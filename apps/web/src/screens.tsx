@@ -20,6 +20,7 @@ import {
   type Position,
   type SeasonSummary,
 } from '@president-fc/engine';
+import { Badge, Count, Form, INBOX_ICON, Icon, Meter, Section, Sparkline, cashSeries, compactEuros, lastResults } from './ui.tsx';
 import { POSITION_LABEL, POSITION_SHORT, longDate, monthLabel, ordinal, seasonLabel, shortDate, thousands } from './format.ts';
 
 type Open = (fixtureId: string) => void;
@@ -65,109 +66,186 @@ export function HomeScreen(props: {
   const myRow = table.find((r) => r.clubId === clubId)!;
   const position = myLeaguePosition(career);
   const expected = expectedPosition(world, clubId);
-  const unread = career.inbox.filter((m) => !m.read);
+  const board = boardOf(career);
+  const f = world.finance[clubId]!;
+  const series = useMemo(() => cashSeries(career, 60), [career, world.currentDate]);
+  const delta30 = series.length > 30 ? series[series.length - 1]! - series[series.length - 31]! : 0;
   const [date, setDate] = useState('');
+  const [picker, setPicker] = useState(false);
+  const upcoming = myFixtures(career).filter((x) => !x.result && x.date >= world.currentDate).slice(0, 5);
+  const myIndex = table.findIndex((r) => r.clubId === clubId);
+  const from = Math.max(0, Math.min(myIndex - 2, table.length - 5));
+  const around = table.slice(from, from + 5);
+  const weekLater = new Date(Date.parse(`${world.currentDate}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const objOk = myRow.played ? position <= board.objective.position : true;
 
   return (
     <>
       {career.phase === 'season-end' && (
-        <section className="card highlight">
-          <h2>La saison est terminée</h2>
-          <p>Le bilan attend votre validation avant l’intersaison.</p>
+        <section className="panel alert-panel">
+          <header className="panel-head"><span><Icon name="trophy" size={15} />Saison terminée</span></header>
+          <p className="small">Le bilan attend votre validation avant l’intersaison.</p>
           <button className="primary" onClick={() => onGoto('bilan')}>Voir le bilan de la saison</button>
         </section>
       )}
 
+      <div className="dash">
+        <button className="tile" onClick={() => onGoto('standings')}>
+          <span className="tile-k">Classement</span>
+          <span className="tile-v">{myRow.played ? ordinal(position) : '–'}<small>/{div.clubIds.length}</small></span>
+          <span className={`tile-s ${objOk ? 'pos' : 'neg'}`}>objectif {ordinal(board.objective.position)} max</span>
+        </button>
+        <div className="tile">
+          <span className="tile-k">{myRow.points} pts · {myRow.wins}-{myRow.draws}-{myRow.losses}</span>
+          <span className="tile-v sm"><Form results={lastResults(career, clubId)} /></span>
+          <span className="tile-s">forme, 5 derniers</span>
+        </div>
+        <button className="tile" onClick={() => onGoto('club')}>
+          <span className="tile-k">Trésorerie</span>
+          <span className={`tile-v ${f.cash < 0 ? 'neg' : ''}`}><Count value={f.cash / 100} format={compactEuros} /></span>
+          <span className="tile-spark"><Sparkline values={series} width={140} height={26} /></span>
+          <span className={`tile-s ${delta30 >= 0 ? 'pos' : 'neg'}`}>{delta30 >= 0 ? '+' : ''}{compactEuros(delta30)} sur 30 jours</span>
+        </button>
+        <div className="tile">
+          <span className="tile-k">Confiance de l’actionnaire</span>
+          <span className="tile-v"><Count value={board.confidence} format={(n) => String(n)} /><small>/100</small></span>
+          <Meter value={board.confidence} />
+          <span className="tile-s">{board.ownerLabel}</span>
+        </div>
+      </div>
+
       {pending.length > 0 && (
-        <section className="card highlight">
-          <p className="label">Décisions en attente ({pending.length})</p>
+        <Section icon="alert" title={`Dossiers urgents (${pending.length})`} className="alert-panel">
           {pending.map((p) => (
-            <button key={p.id} className="option" onClick={() => onOpenProposal(p.id)}>
-              <strong>{p.title}</strong>
-              <span className="small">{p.reserved ? 'Domaine réservé' : p.withinMandate ? 'Dans le mandat' : 'Hors mandat'} · touchez pour ouvrir le dossier</span>
+            <button key={p.id} className="dossier" onClick={() => onOpenProposal(p.id)}>
+              <span><strong>{p.title}</strong><small>{p.reserved ? 'Domaine réservé' : p.withinMandate ? 'Dans le mandat' : 'Hors mandat'}</small></span>
+              <Icon name="chevron" size={16} />
             </button>
           ))}
-          <p className="muted small">Le temps ne peut pas avancer tant que ces dossiers ne sont pas tranchés.</p>
-        </section>
+          <p className="hint">Le temps ne peut pas avancer tant que ces dossiers ne sont pas tranchés.</p>
+        </Section>
       )}
 
-      {next && career.phase === 'season' && (
-        <section className="card">
-          <p className="label">Prochain match</p>
-          <NextMatch career={career} fixture={next} />
-        </section>
-      )}
-
-      <section className="card">
-        <p className="label">{div.name}</p>
-        <div className="kpis">
-          <div><strong>{myRow.played ? ordinal(position) : '–'}</strong><span>classement</span></div>
-          <div><strong>{myRow.points}</strong><span>points</span></div>
-          <div><strong>{myRow.wins}-{myRow.draws}-{myRow.losses}</strong><span>V-N-D</span></div>
-        </div>
-        <p className="muted small">Attente des supporters : {expectationLabel(expected, div.clubIds.length, div.level).toLowerCase()} (club classé {ordinal(expected)} sur {div.clubIds.length} par sa réputation).</p>
-        <p className="small">Objectif de {boardOf(career).ownerLabel} : {boardOf(career).objective.label.toLowerCase()} ({ordinal(boardOf(career).objective.position)} au plus). Confiance : <strong>{boardOf(career).confidence}/100</strong>.</p>
-      </section>
+      {next && career.phase === 'season' && <NextMatchPanel career={career} fixture={next} />}
 
       {career.phase === 'season' && (
-        <section className="card">
-          <p className="label">Faire avancer le temps</p>
-          <div className="advance">
-            <button className="primary" onClick={() => onAdvance({ kind: 'next-match' })}>Jusqu’au prochain match</button>
-            <button className="secondary" onClick={() => onAdvance({ kind: 'day' })}>Jour suivant</button>
+        <Section icon="clock" title="Faire avancer le temps">
+          <div className="advance3">
+            <button className="secondary" onClick={() => onAdvance({ kind: 'day' })}><Icon name="step" size={16} />Jour suivant</button>
+            <button className="secondary" onClick={() => onAdvance({ kind: 'date', date: weekLater })}><Icon name="week" size={16} />Une semaine</button>
+            <button className="primary" onClick={() => onAdvance({ kind: 'next-match' })}><Icon name="play" size={16} />Jusqu’au prochain match</button>
           </div>
-          <div className="date-row">
-            <input type="date" value={date} min={world.currentDate} onChange={(e) => setDate(e.target.value)} aria-label="Date cible" />
-            <button className="secondary" disabled={!date || date <= world.currentDate} onClick={() => onAdvance({ kind: 'date', date })}>Avancer jusqu’à cette date</button>
-          </div>
-          <p className="muted small">Le temps s’arrête toujours si une décision vous attend.</p>
-        </section>
+          {picker ? (
+            <div className="date-row">
+              <input type="date" value={date} min={world.currentDate} onChange={(e) => setDate(e.target.value)} aria-label="Date cible" />
+              <button className="secondary" disabled={!date || date <= world.currentDate} onClick={() => onAdvance({ kind: 'date', date })}>Avancer jusqu’à cette date</button>
+            </div>
+          ) : <button className="link small" onClick={() => setPicker(true)}>Choisir une date…</button>}
+        </Section>
       )}
+
+      <div className="two-col">
+        <Section icon="calendar" title="Agenda" right={<button className="link small" onClick={() => onGoto('calendar')}>Tout</button>}>
+          {upcoming.length === 0 ? <p className="hint">Aucun match à venir.</p> : (
+            <ul className="agenda">
+              {upcoming.map((x) => {
+                const home = x.homeId === clubId;
+                const opp = world.clubs[home ? x.awayId : x.homeId]!;
+                const comp = career.season.competitions.find((c) => c.id === x.competitionId)!;
+                return (
+                  <li key={x.id}>
+                    <span className="ag-date">{shortDate(x.date)}</span>
+                    <Badge club={opp} size={20} />
+                    <span className="ag-opp">{opp.name}</span>
+                    <span className={`tag ${comp.kind !== 'league' ? 'cup' : ''}`}>{home ? 'DOM' : 'EXT'}{comp.kind !== 'league' ? ' · coupe' : ''}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+
+        <Section icon="table" title={div.name} right={<button className="link small" onClick={() => onGoto('standings')}>Classement</button>}>
+          <table className="mini-table">
+            <tbody>
+              {around.map((r) => {
+                const i = table.indexOf(r) + 1;
+                const c = world.clubs[r.clubId]!;
+                return (
+                  <tr key={r.clubId} className={r.clubId === clubId ? 'mine' : ''}>
+                    <td className="num">{i}</td>
+                    <td><Badge club={c} size={18} /></td>
+                    <td className="club">{c.name}</td>
+                    <td className="num muted-c">{r.goalsFor - r.goalsAgainst > 0 ? '+' : ''}{r.goalsFor - r.goalsAgainst}</td>
+                    <td className="num"><strong>{r.points}</strong></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="hint">Attente des supporters : {expectationLabel(expected, div.clubIds.length, div.level).toLowerCase()} ({ordinal(expected)} par la réputation).</p>
+        </Section>
+      </div>
 
       {last && (
-        <section className="card">
-          <p className="label">Dernier résultat</p>
-          <button className={`fixture ${outcomeClass(career, last)}`} onClick={() => onOpenMatch(last.id)}>
-            <span className="fx-date">{shortDate(last.date)}</span>
-            <span className="fx-teams">{world.clubs[last.homeId]!.name} – {world.clubs[last.awayId]!.name}</span>
-            <strong>{scoreText(last)}</strong>
+        <Section icon="ball" title="Dernier résultat">
+          <button className={`result-row ${outcomeClass(career, last)}`} onClick={() => onOpenMatch(last.id)}>
+            <Badge club={world.clubs[last.homeId]!} size={24} />
+            <span className="rr-team">{world.clubs[last.homeId]!.name}</span>
+            <strong className="rr-score">{scoreText(last)}</strong>
+            <span className="rr-team right">{world.clubs[last.awayId]!.name}</span>
+            <Badge club={world.clubs[last.awayId]!} size={24} />
           </button>
-        </section>
+          <p className="hint">{shortDate(last.date)}{last.attendance ? ` · ${thousands(last.attendance)} spectateurs` : ''}</p>
+        </Section>
       )}
 
-      <section className="card">
-        <p className="label">Boîte de réception {unread.length > 0 && <span className="badge">{unread.length}</span>}</p>
-        {career.inbox.slice(0, 3).map((m) => (
-          <p key={m.id} className={m.read ? 'muted' : ''}>{m.title}</p>
-        ))}
-        <button className="link" onClick={() => onGoto('inbox')}>Tous les messages</button>
-      </section>
+      <Section icon="mail" title="Messagerie" right={<button className="link small" onClick={() => onGoto('inbox')}>Tous les messages</button>}>
+        <ul className="feed">
+          {career.inbox.slice(0, 5).map((m) => (
+            <li key={m.id} className={m.read ? 'read' : ''}>
+              <Icon name={INBOX_ICON[m.kind] ?? 'info'} size={16} />
+              <span className="feed-t">{m.title}</span>
+              <span className="feed-d">{shortDate(m.date)}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
     </>
   );
 }
 
-function NextMatch({ career, fixture }: { career: Career; fixture: Fixture }) {
+function NextMatchPanel({ career, fixture }: { career: Career; fixture: Fixture }) {
   const { world, clubId } = career;
   const home = fixture.homeId === clubId;
   const opp = world.clubs[home ? fixture.awayId : fixture.homeId]!;
+  const me = world.clubs[clubId]!;
   const comp = career.season.competitions.find((c) => c.id === fixture.competitionId)!;
-  const isCup = comp.kind !== 'league';
   const round = comp.kind === 'cup' ? career.season.cup.rounds[fixture.round - 1]! : comp.kind === 'playoff' ? career.season.playoff!.rounds[fixture.round - 1]! : null;
   const days = Math.round((Date.parse(fixture.date) - Date.parse(world.currentDate)) / 86_400_000);
-  let oppInfo = '';
-  if (!isCup) {
-    const pos = standingsFor(career.season, comp.id).findIndex((r) => r.clubId === opp.id) + 1;
-    oppInfo = `${ordinal(pos)} au classement`;
-  } else oppInfo = world.divisions.find((d) => d.id === opp.divisionId)!.name;
-  return (
-    <div className="next">
-      <h2>{opp.name}</h2>
-      <p>{round?.neutral ? 'Terrain neutre' : home ? 'À domicile' : 'À l’extérieur'} · {oppInfo}</p>
-      <p className="muted small">
-        {isCup ? `${comp.name} · ${round!.name}${fixture.id.endsWith('-L1') ? ' (aller)' : fixture.id.endsWith('-L2') ? ' (retour)' : ''}` : `${comp.name} · journée ${fixture.round}`}
-        {' · '}{longDate(fixture.date)}{days === 0 ? ' (aujourd’hui)' : days === 1 ? ' (demain)' : ` (dans ${days} jours)`}
-      </p>
+  const table = comp.kind === 'league' ? standingsFor(career.season, comp.id) : null;
+  const rank = (id: string) => (table ? table.findIndex((r) => r.clubId === id) + 1 : 0);
+  const side = (c: typeof me) => (
+    <div className="nm-side">
+      <Badge club={c} size={44} />
+      <strong>{c.name}</strong>
+      {table ? <span className="small muted-c">{ordinal(rank(c.id))}</span> : <span className="small muted-c">{world.divisions.find((d) => d.id === c.divisionId)!.name}</span>}
+      <Form results={lastResults(career, c.id)} small />
     </div>
+  );
+  const h = home ? me : opp;
+  const a = home ? opp : me;
+  return (
+    <Section icon="ball" title="Prochain match" right={<span className="tag">{days === 0 ? 'aujourd’hui' : days === 1 ? 'demain' : `J-${days}`}</span>}>
+      <div className="nm">
+        {side(h)}
+        <div className="nm-mid"><span className="vs">VS</span><span className="small muted-c">{round?.neutral ? 'neutre' : home ? 'domicile' : 'extérieur'}</span></div>
+        {side(a)}
+      </div>
+      <p className="hint center">
+        {comp.kind !== 'league' ? `${comp.name} · ${round!.name}${fixture.id.endsWith('-L1') ? ' (aller)' : fixture.id.endsWith('-L2') ? ' (retour)' : ''}` : `${comp.name} · journée ${fixture.round}`} · {longDate(fixture.date)}
+      </p>
+    </Section>
   );
 }
 
@@ -289,16 +367,17 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
       <h2>{comp.name} {seasonLabel(career.season.year)}</h2>
       <table className="standings">
         <thead>
-          <tr><th>#</th><th className="club">Club</th><th>J</th><th>V</th><th>N</th><th>D</th><th>Diff.</th><th>Pts</th></tr>
+          <tr><th>#</th><th className="club">Club</th><th>J</th><th className="wide">V</th><th className="wide">N</th><th className="wide">D</th><th className="wide">Buts</th><th>Diff.</th><th>Pts</th><th className="form-col">Forme</th></tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.clubId} className={`${hasLower && i >= rows.length - comp.rules.relegatedCount ? 'down' : ''} ${mark(r.clubId)} ${r.clubId === career.clubId ? 'mine' : ''}`}>
               <td>{i + 1}</td>
-              <td className="club">{career.world.clubs[r.clubId]!.name}</td>
-              <td>{r.played}</td><td>{r.wins}</td><td>{r.draws}</td><td>{r.losses}</td>
+              <td className="club"><span className="club-cell"><Badge club={career.world.clubs[r.clubId]!} size={18} /><span>{career.world.clubs[r.clubId]!.name}</span></span></td>
+              <td>{r.played}</td><td className="wide">{r.wins}</td><td className="wide">{r.draws}</td><td className="wide">{r.losses}</td><td className="wide">{r.goalsFor}:{r.goalsAgainst}</td>
               <td>{r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference}</td>
               <td><strong>{r.points}</strong></td>
+              <td className="form-col"><Form results={lastResults(career, r.clubId)} small /></td>
             </tr>
           ))}
         </tbody>
@@ -387,16 +466,16 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
       <section className="card">
         <h2>Effectif</h2>
         <table className="squad">
-          <thead><tr><th>Poste</th><th className="club">Joueur</th><th>Âge</th><th title="Niveau sur 20">Niv.</th><th>MJ</th><th>B</th><th></th></tr></thead>
+          <thead><tr><th>Poste</th><th className="club">Joueur</th><th>Âge</th><th title="Note du staff sur 100">Note</th><th>MJ</th><th>B</th><th></th></tr></thead>
           <tbody>
             {players.map((p) => {
               const s = stats.get(p.id);
               return (
                 <tr key={p.id} className="tap" onClick={() => onOpenPlayer(p.id)}>
-                  <td title={POSITION_LABEL[p.position]}>{POSITION_SHORT[p.position]}</td>
+                  <td title={POSITION_LABEL[p.position]}><span className={`pos-chip pos-${p.position}`}>{POSITION_SHORT[p.position]}</span></td>
                   <td className="club">{p.firstName.charAt(0)}. {p.lastName}</td>
                   <td>{ageAt(p.birthDate, world.currentDate)}</td>
-                  <td>{playerAbility(p).toFixed(1)}</td>
+                  <td className="note-cell"><span className="note"><Meter value={playerAbility(p) * 5} /><b>{Math.round(playerAbility(p) * 5)}</b></span></td>
                   <td>{s?.apps ?? 0}</td>
                   <td>{s?.goals ?? 0}</td>
                   <td className="status">
@@ -409,7 +488,7 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
             })}
           </tbody>
         </table>
-        <p className="muted small">Niv. : niveau au poste, sur 20. MJ : matchs joués cette saison. B : buts.</p>
+        <p className="muted small">Note : niveau au poste évalué par le staff, sur 100. MJ : matchs joués cette saison. B : buts.</p>
       </section>
       {career.history.length > 0 && (
         <section className="card">

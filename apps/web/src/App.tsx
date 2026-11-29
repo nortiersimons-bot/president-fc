@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Badge, Icon, Ticker, clubAccent, compactEuros } from './ui.tsx';
 import {
   advance,
   closeSeason,
@@ -405,14 +406,17 @@ export function App() {
   const unread = career.inbox.filter((m) => !m.read).length;
 
   return (
-    <div className="app">
-      <header className="topbar" style={{ borderColor: club.colors[0] }}>
-        <div>
+    <div className="app" style={{ ['--club' as string]: clubAccent(club.colors) }}>
+      <header className="topbar">
+        <Badge club={club} size={34} />
+        <div className="tb-id">
           <strong>{club.name}</strong>
           <span className="muted small">{longDate(career.world.currentDate)}</span>
         </div>
-        <button className="icon" onClick={openMenu} aria-label="Menu">☰</button>
+        <div className="tb-cash"><span>Trésorerie</span><strong className={career.world.finance[career.clubId]!.cash < 0 ? 'neg' : ''}>{compactEuros(career.world.finance[career.clubId]!.cash / 100)}</strong></div>
+        <button className="icon" onClick={openMenu} aria-label="Menu"><Icon name="menu" size={22} /></button>
       </header>
+      <Ticker career={career} />
 
       <main className="shell content">
         {errorBox}
@@ -462,14 +466,14 @@ export function App() {
 
       <nav className="tabbar">
         {([
-          ['home', '🏠', 'Accueil'],
-          ['inbox', '✉️', 'Messages'],
-          ['calendar', '📅', 'Calendrier'],
-          ['standings', '📊', 'Classements'],
-          ['club', '👥', 'Club'],
+          ['home', 'desk', 'Accueil'],
+          ['inbox', 'mail', 'Messages'],
+          ['calendar', 'calendar', 'Calendrier'],
+          ['standings', 'table', 'Classements'],
+          ['club', 'shield', 'Club'],
         ] as const).map(([id, icon, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            <span>{icon}{id === 'inbox' && unread > 0 && <i className="dot" />}</span>
+            <span><Icon name={icon} size={22} />{id === 'inbox' && unread > 0 && <i className="dot" />}</span>
             {label}
           </button>
         ))}
