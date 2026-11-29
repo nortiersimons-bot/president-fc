@@ -11,6 +11,7 @@ import {
   myLeaguePosition,
   myNextFixture,
   playerAbility,
+  perceivedAbility,
   roundTies,
   standingsFor,
   tieWinner,
@@ -503,7 +504,7 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
   const div = world.divisions.find((d) => d.id === club.divisionId)!;
   const players = club.playerIds
     .map((id) => world.players[id]!)
-    .sort((a, b) => POSITION_ORDER.indexOf(a.position) - POSITION_ORDER.indexOf(b.position) || playerAbility(b) - playerAbility(a));
+    .sort((a, b) => POSITION_ORDER.indexOf(a.position) - POSITION_ORDER.indexOf(b.position) || perceivedAbility(career, b) - perceivedAbility(career, a));
   const stats = useMemo(() => {
     const m = new Map<string, { apps: number; goals: number; assists: number }>();
     for (const f of myFixtures(career)) {
@@ -543,7 +544,7 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
                   <td title={POSITION_LABEL[p.position]}><span className={`pos-chip pos-${p.position}`}>{POSITION_SHORT[p.position]}</span></td>
                   <td className="club">{p.firstName.charAt(0)}. {p.lastName}</td>
                   <td>{ageAt(p.birthDate, world.currentDate)}</td>
-                  <td className="note-cell"><span className="note"><Meter value={playerAbility(p) * 5} /><b>{Math.round(playerAbility(p) * 5)}</b></span></td>
+                  <td className="note-cell"><span className="note"><Meter value={perceivedAbility(career, p) * 5} /><b>{Math.round(perceivedAbility(career, p) * 5)}</b></span></td>
                   <td>{s?.apps ?? 0}</td>
                   <td>{s?.goals ?? 0}</td>
                   <td className="status">
