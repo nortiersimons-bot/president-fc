@@ -1,3 +1,4 @@
+import type { StadiumState } from './stadium.ts';
 import type { EndedContract, PartnerContract } from './partners.ts';
 /**
  * Comptabilité d'un club, vérifiable : chaque écriture a un effet sur la trésorerie (cash)
@@ -136,6 +137,8 @@ export interface ClubFinance {
   partnersEnded?: EndedContract[];
   /** Part des recettes commerciales qui revient aux partenaires locaux et autres ventes. */
   localShare?: number;
+  /** Projets de stade et installations construites (absent : aucun projet). */
+  stadium?: StadiumState;
 }
 
 /** Paramètres qui ajustent le modèle du jeu aux comptes réels d'un club. */

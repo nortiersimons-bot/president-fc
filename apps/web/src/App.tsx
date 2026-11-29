@@ -11,6 +11,8 @@ import {
   requestFunding,
   setTransferListed,
   setInvolvement,
+  launchStadium,
+  abandonStadium,
   type FundingPurpose,
   offerForPlayer,
   releaseOwnPlayer,
@@ -36,10 +38,11 @@ import {
 import { SavesMenu } from './SavesMenu.tsx';
 import { longDate } from './format.ts';
 import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
+import { StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'owner' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'owner' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -421,7 +424,7 @@ export function App() {
         {tab === 'club' && (
           <>
             <div className="segmented">
-              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['owner', 'Actionnaire'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
+              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['stadium', 'Stade'], ['owner', 'Actionnaire'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
                 <button key={id} className={clubTab === id ? 'on' : ''} onClick={() => setClubTab(id)}>{label}</button>
               ))}
             </div>
@@ -432,6 +435,13 @@ export function App() {
                 career={career}
                 onPrices={(m, s) => void act((c) => { setTicketPrices(c, cents(m), cents(s)); return 'Prix des places mis à jour'; })}
                 onBudget={(t, w) => void act((c) => { setBudget(c, cents(t), cents(w)); return 'Budget modifié'; })}
+              />
+            )}
+            {clubTab === 'stadium' && (
+              <StadiumScreen
+                career={career}
+                onLaunch={(req) => void act((c) => launchStadium(c, req), 'projet de stade')}
+                onAbandon={(id) => void act((c) => abandonStadium(c, id))}
               />
             )}
             {clubTab === 'owner' && (

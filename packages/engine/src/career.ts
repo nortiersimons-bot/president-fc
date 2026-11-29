@@ -14,7 +14,9 @@ import { refreshAbroadPool } from './transfer/market.ts';
 import { inferNextPlayerNumber } from './world/ids.ts';
 import { generateCommercialDirectors, generateWorldStaff, type StaffRole } from './staff/staff.ts';
 import { commercialDaily } from './staff/commercial.ts';
+import { stadiumDailyForPresident } from './stadiumPresident.ts';
 import { initPartners } from './finance/partners.ts';
+import { initRealStadiumProjects } from './finance/stadium.ts';
 import { roundTies, tieWinner } from './competition/cup.ts';
 import {
   advanceOneDay,
@@ -344,6 +346,7 @@ function stepDay(career: Career): Fixture[] {
   staffDailyForPresident(career, leagueSituation(world, season).get(clubId));
   transferDailyForPresident(career);
   commercialDaily(career);
+  stadiumDailyForPresident(career);
   delegateDaily(career);
   return mine;
 }
@@ -448,6 +451,7 @@ export function validateCareer(data: unknown): Career {
     const f = c.world.finance?.[cl.id];
     if (f && !f.partners && f.sponsorAnnual > 0) initPartners(c.world, cl, f, f.sponsorAnnual);
   }
+  if (c.world.finance && !Object.values(c.world.finance).some((f) => f.stadium)) initRealStadiumProjects(c.world);
   if (!Array.isArray(c.inbox) || !Array.isArray(c.history)) throw new Error('Sauvegarde incomplète ou corrompue');
   return c as Career;
 }

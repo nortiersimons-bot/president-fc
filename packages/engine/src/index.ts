@@ -45,3 +45,6 @@ export * from './world/europeData.ts';
 export * from './finance/partners.ts';
 export * from './world/partnersData.ts';
 export * from './staff/commercial.ts';
+export * from './finance/stadium.ts';
+export * from './world/stadiumData.ts';
+export * from './stadiumPresident.ts';

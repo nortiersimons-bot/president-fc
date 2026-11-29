@@ -21,6 +21,7 @@ import {
 } from './economy.ts';
 import { recordFlow, type ClubFinance } from './ledger.ts';
 import { seasonPartners } from './partners.ts';
+import { initRealStadiumProjects, stadiumMonthly } from './stadium.ts';
 
 export function divisionLevel(world: World, club: Club): number {
   return world.divisions.find((d) => d.id === club.divisionId)?.level ?? 3;
@@ -76,6 +77,7 @@ export function initFinances(world: World): void {
     if (club.accounts && isSimulatedClub(world, club)) calibrateFromAccounts(world, club, f, club.accounts, divisionLevel(world, club), staffWageBill(world, club));
     else applyRealDebt(world, club, f);
   }
+  initRealStadiumProjects(world);
   openFinancialSeason(world);
 }
 
@@ -88,6 +90,8 @@ export function openFinancialSeason(world: World, humanClubId: string | null = n
     const f = (world.finance[club.id] ??= newFinance(world, club));
     if (!isSimulatedClub(world, club)) continue;
     const level = divisionLevel(world, club);
+    // Ouverture d'un stade ou étape de chantier au 1er juillet, avant la campagne d'abonnements.
+    if (f.stadium) stadiumMonthly(world, club, f, world.currentDate);
     f.tvAnnual = roundEuros(tvRightsEuros(level, club.reputation, f.lastRankShare), 1_000);
     const commercial = roundEuros(sponsorshipEuros(level, club.reputation) * (f.calibration?.sponsorMultiplier ?? 1), 1_000);
     f.sponsorAnnual = seasonPartners(world, club, f, commercial, club.id === humanClubId);
