@@ -76,3 +76,23 @@ describe('Stade', () => {
     expect(p.log.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('Remplissage du stade', () => {
+  it('calcule le taux, les matchs complets et la billetterie perdue', async () => {
+    const { occupancyOf } = await import('../src/finance/stadium.ts');
+    const fx = [
+      { homeId: 'a', attendance: 9_000, turnedAway: 2_000, result: {} },
+      { homeId: 'a', attendance: 9_000, turnedAway: 10, result: {} },
+      { homeId: 'a', attendance: 8_000, turnedAway: 0, result: {} },
+      { homeId: 'b', attendance: 5_000, result: {} },
+      { homeId: 'a' },
+    ];
+    const o = occupancyOf(fx, 'a', 10_000, 4_000, 2_000, '2026-27');
+    expect(o.matches).toBe(3);
+    expect(o.average).toBe(8_667);
+    expect(o.fillPct).toBe(86.7);
+    expect(o.soldOut).toBe(1);
+    expect(o.turnedAwayAvg).toBe(670);
+    expect(o.lostGateEuros).toBe(40_200);
+  });
+});

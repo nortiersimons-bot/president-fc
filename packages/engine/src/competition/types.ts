@@ -12,6 +12,8 @@ export interface Fixture {
   result?: MatchResult;
   /** Spectateurs présents. */
   attendance?: number;
+  /** Demandes de places non servies faute de place (stade plein). */
+  turnedAway?: number;
 }
 
 export type TieBreaker = 'wins' | 'goalDifference' | 'goalsFor' | 'awayGoals' | 'awayWins' | 'headToHead';

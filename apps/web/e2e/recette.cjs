@@ -103,6 +103,7 @@ async function run(width) {
     }
     if (t === 'Stade') {
       check(await p.locator('[data-testid=stadium] >> text=Projet réel').count() > 0, 'stade : projet réel affiché (Sclessin 2.0)');
+      check(await p.locator('[data-testid=occupancy] >> text=Remplissage').count() > 0, 'stade : carte de remplissage affichée');
       check(await p.locator('text=Lancer le projet').count() > 0, 'stade : lancement d’un projet possible');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `stade-${width}.png`), fullPage: true });
     }

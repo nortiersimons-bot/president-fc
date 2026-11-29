@@ -14,7 +14,7 @@ import { refreshAbroadPool } from './transfer/market.ts';
 import { inferNextPlayerNumber } from './world/ids.ts';
 import { generateCommercialDirectors, generateWorldStaff, type StaffRole } from './staff/staff.ts';
 import { commercialDaily } from './staff/commercial.ts';
-import { stadiumDailyForPresident } from './stadiumPresident.ts';
+import { archiveOccupancy, stadiumDailyForPresident } from './stadiumPresident.ts';
 import { imageDaily, imageSeasonEnd } from './imagePresident.ts';
 import { newImage } from './finance/image.ts';
 import { initPartners } from './finance/partners.ts';
@@ -406,6 +406,7 @@ function enterSeasonEnd(career: Career): void {
 export function closeSeason(career: Career): SeasonSummary {
   if (career.phase !== 'season-end') throw new Error('La saison n’est pas terminée');
   const prev = career.season;
+  archiveOccupancy(career);
   const { summary, next } = endSeasonAndStartNext(career.world, career.season, career.clubId);
   for (const e of prev.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });
   career.history.push(summary);

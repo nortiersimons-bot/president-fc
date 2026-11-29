@@ -5,7 +5,7 @@
 import { cents, formatEuros } from './money.ts';
 import { postMessage } from './inbox.ts';
 import type { Career } from './career.ts';
-import { abandonProject, launchProject, stadiumOf, type ProjectRequest } from './finance/stadium.ts';
+import { abandonProject, launchProject, occupancyOf, stadiumOf, type Occupancy, type ProjectRequest } from './finance/stadium.ts';
 import { audit } from './staff/president.ts';
 
 export function launchStadium(c: Career, req: ProjectRequest): string {
@@ -44,3 +44,19 @@ export function stadiumDailyForPresident(c: Career): void {
   }
 }
 
+
+/** Remplissage du stade du président pour la saison en cours. */
+export function currentOccupancy(c: Career): Occupancy {
+  const club = c.world.clubs[c.clubId]!;
+  const f = c.world.finance[c.clubId]!;
+  return occupancyOf(c.season.fixtures, c.clubId, club.stadiumCapacity, f.seasonTicketHolders, f.prices.matchday, `${c.season.year}-${String((c.season.year + 1) % 100).padStart(2, '0')}`);
+}
+
+/** Garde le remplissage de la saison qui se termine (appelé avant le changement de saison). */
+export function archiveOccupancy(c: Career): void {
+  const occ = currentOccupancy(c);
+  if (!occ.matches) return;
+  const st = stadiumOf(c.world.finance[c.clubId]!);
+  (st.occupancyHistory ??= []).unshift(occ);
+  if (st.occupancyHistory.length > 10) st.occupancyHistory.length = 10;
+}

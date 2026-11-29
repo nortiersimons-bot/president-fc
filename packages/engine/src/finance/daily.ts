@@ -33,6 +33,7 @@ export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, ne
   const walkUp = Math.max(0, Math.min(capacity - holders, Math.round(demand - holders * 0.85)));
   const attendance = Math.min(capacity, Math.round(holders * 0.85) + walkUp);
   const gate = cents(walkUp * f.prices.matchday);
+  if (!neutral) fixture.turnedAway = Math.max(0, Math.round(demand) - attendance);
   if (neutral) {
     // Finale : la recette est partagée entre les deux finalistes.
     const half = cents(Math.round(gate / 2));

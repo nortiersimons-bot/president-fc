@@ -57,6 +57,44 @@ export interface StadiumState {
   monthlyDepreciation: Cents;
   /** Dernier mois traité (AAAA-MM), pour ne jamais compter deux fois un mois. */
   lastMonth?: string;
+  /** Remplissage des saisons passées (championnat et coupe à domicile). */
+  occupancyHistory?: Occupancy[];
+}
+
+/** Remplissage du stade sur une saison, calculé à partir des matchs joués à domicile. */
+export interface Occupancy {
+  season: string;
+  matches: number;
+  capacity: number;
+  average: number;
+  /** Taux de remplissage moyen, en %. */
+  fillPct: number;
+  /** Matchs à guichets fermés : plus aucun billet à vendre (les places d'abonnés absents ne sont pas revendues). */
+  soldOut: number;
+  /** Demandes non servies en moyenne par match, faute de place. */
+  turnedAwayAvg: number;
+  seasonTicketHolders: number;
+  /** Recette de billetterie perdue sur la saison faute de place, estimée au prix moyen d'une place, en euros. */
+  lostGateEuros: number;
+}
+
+export function occupancyOf(
+  fixtures: { homeId: string; attendance?: number; turnedAway?: number; result?: unknown }[],
+  clubId: string, capacity: number, seasonTicketHolders: number, matchdayPriceCents: number, season: string,
+): Occupancy {
+  const home = fixtures.filter((x) => x.homeId === clubId && x.result && x.attendance !== undefined);
+  const n = home.length;
+  const total = home.reduce((a, x) => a + x.attendance!, 0);
+  const away = home.reduce((a, x) => a + (x.turnedAway ?? 0), 0);
+  const average = n ? Math.round(total / n) : 0;
+  return {
+    season, matches: n, capacity, average,
+    fillPct: n && capacity ? Math.round((average / capacity) * 1000) / 10 : 0,
+    soldOut: home.filter((x) => (x.turnedAway ?? 0) >= 50 || x.attendance! >= capacity * 0.98).length,
+    turnedAwayAvg: n ? Math.round(away / n) : 0,
+    seasonTicketHolders,
+    lostGateEuros: Math.round((away * matchdayPriceCents) / 100),
+  };
 }
 
 /** Estimations du jeu (aucune statistique publiée) : refus de permis, recours, annulation. */

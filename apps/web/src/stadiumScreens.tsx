@@ -5,6 +5,8 @@ import {
   GROUP_LABEL,
   IMAGE_METHOD,
   attendanceFactor,
+  currentOccupancy,
+  type Occupancy,
   sponsorFactor,
   PERMIT_ODDS,
   PHASE_LABEL,
@@ -58,6 +60,8 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
         ))}
         {info && info.sources.filter((x) => !info.projects.some((p) => p.source === x)).length ? <p className="muted small">Sources : {info.sources.filter((x) => !info.projects.some((p) => p.source === x)).join(' ; ')}.</p> : null}
       </section>
+
+      <OccupancyCard current={currentOccupancy(career)} history={f.stadium?.occupancyHistory ?? []} />
 
       {projects.length > 0 && (
         <section className="card">
@@ -138,5 +142,38 @@ export function ImageScreen({ career }: { career: Career }) {
         )}
       </section>
     </>
+  );
+}
+
+function occupancyVerdict(o: Occupancy): string {
+  if (!o.matches) return 'Aucun match joué à domicile cette saison : le remplissage apparaîtra après le premier.';
+  const share = o.soldOut / o.matches;
+  if (share >= 0.5 && o.turnedAwayAvg >= 300) return `Le stade est trop petit : guichets fermés ${o.soldOut} fois sur ${o.matches}, et en moyenne ${thousands(o.turnedAwayAvg)} personnes par match sans place. Agrandir rapporterait de la billetterie.`;
+  if (o.soldOut > 0) return `Le stade est plein pour les grandes affiches (${o.soldOut} fois sur ${o.matches}), mais pas à chaque match. Un agrandissement ne se rentabiliserait que si la demande monte encore.`;
+  if (o.fillPct >= 70) return 'Il reste des billets à chaque match : agrandir n’apporterait pas de recette tant que la demande ne monte pas.';
+  return 'Le stade est loin d’être plein : la priorité est d’attirer du public (prix, résultats, image), pas d’ajouter des places.';
+}
+
+function OccupancyCard({ current, history }: { current: Occupancy; history: Occupancy[] }) {
+  const row = (o: Occupancy) => (
+    <li key={o.season}><span>{o.season} · {o.matches} matchs · {thousands(o.average)} de moyenne</span><strong>{o.fillPct.toLocaleString('fr-BE')} %</strong></li>
+  );
+  return (
+    <section className="card" data-testid="occupancy">
+      <h2>Remplissage</h2>
+      {current.matches > 0 ? (
+        <>
+          <div className="gauge">
+            <div className="small"><span>Taux de remplissage moyen</span> <strong>{current.fillPct.toLocaleString('fr-BE')} %</strong></div>
+            <div className="gauge-track"><div className="gauge-fill" style={{ width: `${Math.min(100, current.fillPct)}%`, background: current.fillPct >= 95 ? '#3fb950' : current.fillPct >= 70 ? '#e5a100' : 'var(--neg, #e5484d)' }} /></div>
+          </div>
+          <p className="small">{thousands(current.average)} spectateurs en moyenne pour {thousands(current.capacity)} places, sur {current.matches} match{current.matches > 1 ? 's' : ''} à domicile (championnat et coupe). Guichets fermés : {current.soldOut} fois. Abonnés : {thousands(current.seasonTicketHolders)}.</p>
+          {current.turnedAwayAvg > 0 && <p className="small">Demandes non servies : {thousands(current.turnedAwayAvg)} par match en moyenne, soit environ {eur(current.lostGateEuros)} de billetterie perdue cette saison (au prix d’une place).</p>}
+        </>
+      ) : null}
+      <p className="small"><strong>{occupancyVerdict(current)}</strong></p>
+      {history.length > 0 && <ul className="ledger small">{history.map(row)}</ul>}
+      <p className="muted small">Calcul : spectateurs présents à chaque match à domicile, simulés par le jeu à partir de la demande (réputation, prix, adversaire, forme, image). Environ 15 % des abonnés ne viennent pas, et leurs places ne sont pas revendues : un stade peut afficher guichets fermés sans être rempli à 100 %. Les matchs européens ne sont pas comptés.</p>
+    </section>
   );
 }
