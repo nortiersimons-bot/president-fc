@@ -9,10 +9,19 @@ import {
   fundingNeed,
   leagueSituation,
   licenceStatus,
+  COMPARABLES,
+  INVESTOR_PROFILES,
+  SHAREHOLDING_RULES,
+  acceptanceChance,
+  clubValuation,
+  evMultiple,
+  pendingOffer,
+  shareholdingOf,
   type Career,
   type FundingPurpose,
 } from '@president-fc/engine';
 import { shortDate } from './format.ts';
+import { InfoTip } from './ui.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros * 100)));
 const eurCents = (c: number) => formatEuros(cents(Math.round(c)));
@@ -32,10 +41,11 @@ const PURPOSE_LABEL: Record<FundingPurpose, string> = {
   recrutement: 'Financer le recrutement',
 };
 
-export function OwnerScreen({ career, onRequest, onAutoFunding }: {
+export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
   career: Career;
   onRequest: (purpose: FundingPurpose, euros: number) => void;
   onAutoFunding: (on: boolean) => void;
+  onAdvise: (offerId: string, advice: 'for' | 'against') => void;
 }) {
   const b = boardOf(career);
   const o = b.owner;
@@ -112,8 +122,97 @@ export function OwnerScreen({ career, onRequest, onAutoFunding }: {
         )}
       </section>
 
+      <ValuationCard career={career} />
+      <OffersCard career={career} onAdvise={onAdvise} />
+      <AgCard career={career} />
       <LicenceCard career={career} />
     </>
+  );
+}
+
+const mEur = (euros: number) => `${(euros / 1e6).toFixed(1).replace('.', ',')} M€`;
+const x2 = (n: number) => `${n.toFixed(2).replace('.', ',')}×`;
+
+/** Valeur estimée des actions, par les transactions belges réelles. */
+function ValuationCard({ career }: { career: Career }) {
+  const v = clubValuation(career);
+  return (
+    <section className="card" data-testid="valuation">
+      <h2>Valeur du club</h2>
+      <div className="kpis">
+        <div><span className="muted small">basse</span><strong>{mEur(v.equity.low)}</strong></div>
+        <div><span className="muted small">centrale</span><strong>{mEur(v.equity.mid)}</strong></div>
+        <div><span className="muted small">haute</span><strong>{mEur(v.equity.high)}</strong></div>
+      </div>
+      <p className="small">
+        Produits de référence : {mEur(v.revenueEuros)} ({v.revenueBasis}). Dette nette : {mEur(v.netDebtEuros)}.
+        Multiples des transactions belges : {x2(v.multiples.low)} à {x2(v.multiples.high)} les produits.
+        <InfoTip>
+          Valeur des actions = produits d’exploitation × multiple − dette nette. Les multiples viennent de vraies opérations belges, rapportées aux comptes déposés à la BNB à ce moment :
+          {COMPARABLES.map((x) => (
+            <span key={x.club} style={{ display: 'block', marginTop: 4 }}>
+              <strong>{x.club}, {x.date}</strong> : {x.deal} Multiple {x2(evMultiple(x))} ({x.accounts}{x.note ? ` ; ${x.note}` : ''}). Source : {x.sources.join(', ')}.
+            </span>
+          ))}
+          <span style={{ display: 'block', marginTop: 4 }}>C’est une estimation : les autres prix de rachat belges (Standard, RWDM, Antwerp) ne sont pas publiés. Une saison exceptionnelle (ventes de joueurs, Ligue des champions) gonfle la valeur.</span>
+        </InfoTip>
+      </p>
+    </section>
+  );
+}
+
+function OffersCard({ career, onAdvise }: { career: Career; onAdvise: (offerId: string, advice: 'for' | 'against') => void }) {
+  const s = shareholdingOf(career);
+  const o = pendingOffer(career);
+  const past = s.offers.filter((x) => x.status !== 'pending').slice(0, 5);
+  return (
+    <section className="card" data-testid="offers">
+      <h2>Investisseurs</h2>
+      {o ? (
+        <div className="offer">
+          <h3>{o.kind === 'rachat' ? 'Offre de rachat' : 'Entrée au capital'} : {INVESTOR_PROFILES[o.profile].label}</h3>
+          <p className="small">
+            {o.kind === 'rachat'
+              ? <>Rachat de 100 % des actions pour <strong>{o.euros > 0 ? mEur(o.euros) : '0 €, avec reprise des dettes'}</strong>.</>
+              : <>Apport de <strong>{mEur(o.euros)}</strong> d’argent frais contre <strong>{String(o.stake).replace('.', ',')} %</strong> du capital (valeur supposée : {mEur(o.impliedEquity)}).</>}
+            {' '}Modèle réel : {INVESTOR_PROFILES[o.profile].model}.
+          </p>
+          <p className="small">L’actionnaire tranche le {shortDate(o.decisionDate)}. Chances d’accord avec votre avis actuel : <strong>{Math.round(acceptanceChance(career, o) * 100)} %</strong>.</p>
+          {o.kind === 'rachat' && <p className="muted small">Un nouveau propriétaire examine votre bilan (confiance, classement, trésorerie) et vous remplace sous {SHAREHOLDING_RULES.keepPresident}. S’opposer à une vente qui se fait vous coûte sa confiance.</p>}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className={o.advice === 'for' ? 'primary' : 'secondary'} disabled={career.phase === 'ended'} onClick={() => onAdvise(o.id, 'for')}>Recommander</button>
+            <button className={o.advice === 'against' ? 'primary' : 'secondary'} disabled={career.phase === 'ended'} onClick={() => onAdvise(o.id, 'against')}>Déconseiller</button>
+          </div>
+        </div>
+      ) : (
+        <p className="small">Aucune offre en cours.</p>
+      )}
+      {past.length > 0 && (
+        <ul className="ledger small">
+          {past.map((x) => <li key={x.id}><span>{shortDate(x.date)} · {INVESTOR_PROFILES[x.profile].label}</span><strong>{x.status === 'accepted' ? 'acceptée' : 'refusée'}</strong></li>)}
+        </ul>
+      )}
+      <p className="muted small">
+        Profils sans nom, tirés des opérations belges réelles de 2021 à 2026 (fonds américains, groupes multiclubs, entrepreneurs belges, investisseurs du Golfe).
+        Fréquence : une dizaine d’opérations en cinq ans pour environ 34 clubs professionnels, soit environ 6 % par club et par saison, davantage si les fonds propres sont négatifs.
+      </p>
+    </section>
+  );
+}
+
+function AgCard({ career }: { career: Career }) {
+  const ags = shareholdingOf(career).ags;
+  return (
+    <section className="card" data-testid="ag">
+      <h2>Assemblée générale</h2>
+      <p className="small">Chaque année le {dm(SHAREHOLDING_RULES.agDate)} : approbation des comptes clos le 30/06 et vote de la décharge du président et des administrateurs (refusée si la confiance de l’actionnaire passe sous {SHAREHOLDING_RULES.discharge}).</p>
+      {ags.length > 0 ? (
+        <ul className="ledger small">
+          {ags.map((a) => <li key={a.date}><span>{shortDate(a.date)} · exercice {a.fiscalYear} : résultat {mEur(a.resultEuros)}, fonds propres {mEur(a.equityEuros)}</span><strong>{a.discharge ? 'décharge' : 'refus'}</strong></li>)}
+        </ul>
+      ) : <p className="muted small">Pas encore d’assemblée tenue sous votre présidence.</p>}
+      <p className="muted small">Délais légaux : AG dans les 6 mois de la clôture, dépôt des comptes à la BNB dans les 7 mois (Jubel.be, 13/05/2026). La date du 15 octobre est une règle du jeu.</p>
+    </section>
   );
 }
 

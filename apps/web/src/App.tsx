@@ -11,6 +11,7 @@ import {
   updateMandate,
   cents,
   requestFunding,
+  adviseOffer,
   setTransferListed,
   setInvolvement,
   launchStadium,
@@ -451,6 +452,7 @@ export function App() {
                 career={career}
                 onRequest={(purpose: FundingPurpose, euros: number) => void act((c) => requestFunding(c, purpose, euros).answer, 'demande d’apport')}
                 onAutoFunding={(on) => void act((c) => { c.autoFunding = on; return on ? 'Le directeur financier demandera les apports nécessaires' : 'Vous demanderez vous-même les apports'; })}
+                onAdvise={(id, advice) => void act((c) => adviseOffer(c, id, advice))}
               />
             )}
             {clubTab === 'staff' && <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />}

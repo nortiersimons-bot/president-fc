@@ -37,6 +37,7 @@ import type { Club, IsoDate, World } from './world/types.ts';
 import { COMP_NAME, STAGE_NAME } from './competition/europe.ts';
 import { delegateDaily, setInvolvement, type Involvement } from './involvement.ts';
 import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
+import { shareholdingDaily, type ShareholdingState } from './shareholding.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
 
@@ -70,6 +71,8 @@ export interface Career {
   scenario?: Scenario;
   /** Actionnaire de référence : confiance, objectif, apports (créé à la première utilisation). */
   board?: BoardState;
+  /** Actionnariat : offres d'investisseurs et assemblées générales (créé à la première utilisation). */
+  shareholding?: ShareholdingState;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
   autoFunding?: boolean;
   /** Niveau d'implication du président (absent : « avec seuils »). */
@@ -346,6 +349,7 @@ function stepDay(career: Career): Fixture[] {
   // Point mensuel de l'actionnaire.
   if (world.currentDate.slice(8) === '01' && career.phase === 'season') boardMonthly(career);
   financeDirectorRequests(career);
+  if (career.phase === 'season') shareholdingDaily(career);
   const situation = leagueSituation(world, season).get(clubId);
   staffDailyForPresident(career, situation);
   imageDaily(career, situation);

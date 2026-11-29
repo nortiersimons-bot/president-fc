@@ -38,6 +38,7 @@ export * from './world/results.ts';
 export * from './world/owners.ts';
 export * from './licence.ts';
 export * from './board.ts';
+export * from './shareholding.ts';
 export * from './finance/ownerFunding.ts';
 export * from './involvement.ts';
 export * from './competition/europe.ts';

@@ -53,6 +53,8 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.8 | Stade réel : propriétaire, mode d’occupation, pelouse et projets publiés de chaque club de D1 (sources datées) ; chantier réel du Club Brugge simulé (40 116 places, 200 M€, ouverture 2029-30) ; projets du président (tribune ou nouveau stade) avec coûts par place de chantiers belges réels, permis, recours, travaux, emprunt, participation de la commune, amortissement sur 30 ans | Terminé |
 | V1.9 | Image du club : trois jauges (public, sponsors, médias) et humeur des ultras, des clubs de supporters et des abonnés, point de départ neutre faute d’indicateur publié ; effets sur l’affluence et les offres des sponsors ; réactions à la vente du nom du stade, aux sponsors sensibles, aux résultats, aux prix et aux trophées | Terminé |
 | V1.10 | Refonte « tableau de bord » : icônes dessinées, pastilles aux couleurs des clubs, en-tête avec trésorerie, fil d’actualités, bureau du jour (tuiles, courbe de trésorerie, forme, prochain match, agenda, mini-classement), classement avec forme, effectif avec notes sur 100 ; carte de remplissage du stade | Terminé |
+| V1.11 | Finances en graphiques, calendrier en grille du mois, fiche joueur avec radar du staff, bouton ⓘ méthode et sources, paysage avec onglets en rail | Terminé |
+| V1.12 | Actionnariat : valeur du club par trois transactions belges réelles (comptes BNB), offres d’investisseurs anonymes (minoritaires ou rachat), avis du président, nouveau propriétaire qui juge le bilan, AG annuelle (comptes et décharge) | Terminé |
 
 ## Pour les développeurs
 

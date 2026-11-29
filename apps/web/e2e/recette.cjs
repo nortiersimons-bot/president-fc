@@ -101,6 +101,11 @@ async function run(width) {
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `joueur-${width}.png`) });
       await p.click('.sheet-close');
     }
+    if (t === 'Actionnaire') {
+      check(await p.locator('[data-testid=valuation] >> text=Valeur du club').count() > 0, 'actionnariat : valeur du club par transactions réelles');
+      check(await p.locator('[data-testid=ag] >> text=Assemblée générale').count() > 0, 'actionnariat : assemblée générale annuelle');
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `actionnaire-${width}.png`), fullPage: true });
+    }
     if (t === 'Mandats') {
       check(await p.locator('text=Votre implication').count() > 0, 'niveau d’implication réglable en cours de partie');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `mandats-${width}.png`), fullPage: true });
