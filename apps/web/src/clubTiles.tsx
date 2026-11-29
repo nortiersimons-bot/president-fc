@@ -19,7 +19,7 @@ export function ClubTiles({ career, current, onPick }: { career: Career; current
     { id: 'mercato', label: 'Mercato', icon: 'transfer', value: `${compactEuros(Math.max(0, transferLeft))} dispo`, alert: pending > 0 },
     { id: 'finances', label: 'Finances', icon: 'euro', value: compactEuros(f.cash / 100), alert: f.cash < 0 },
     { id: 'stadium', label: 'Stade', icon: 'shield', value: occ.matches ? `${Math.round(occ.fillPct)} % rempli` : 'remplissage –' },
-    { id: 'image', label: 'Image', icon: 'chart', value: f.image ? `public ${Math.round(f.image.public)}/100` : '–', alert: !!f.image && f.image.groups.ultras < 25 },
+    { id: 'image', label: 'Image et presse', icon: 'chart', value: career.press?.interviews.some((i) => i.status === 'pending') ? 'interview demandée' : f.image ? `public ${Math.round(f.image.public)}/100` : '–', alert: (!!f.image && f.image.groups.ultras < 25) || !!career.press?.interviews.some((i) => i.status === 'pending') },
     { id: 'owner', label: 'Actionnaire', icon: 'desk', value: `confiance ${board.confidence}`, alert: board.confidence < 30 },
     { id: 'staff', label: 'Staff', icon: 'users', value: vacant ? `${vacant} poste${vacant > 1 ? 's' : ''} vacant${vacant > 1 ? 's' : ''}` : 'au complet', alert: vacant > 0 },
     { id: 'mandates', label: 'Mandats', icon: 'week', value: 'délégation' },

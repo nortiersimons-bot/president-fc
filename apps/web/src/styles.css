@@ -470,3 +470,4 @@ button.tile:active { background: var(--surface2); }
   .content { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   .standings td.form-col { text-align: right; }
 }
+.ledger li .small-btn { flex: none; align-self: center; padding: 4px 10px; min-height: 36px; font-size: 0.8rem; white-space: nowrap; }

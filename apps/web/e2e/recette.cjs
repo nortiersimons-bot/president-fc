@@ -126,6 +126,10 @@ async function run(width) {
     }
     if (t === 'Image') {
       check(await p.locator('[data-testid=image] >> text=Public et supporters').count() > 0, 'image du club : trois jauges');
+      check(await p.locator('[data-testid=press] >> text=Revue de presse').count() > 0, 'presse : interviews et revue de presse');
+      await p.locator('[data-testid=relations] button:has-text("Déjeuner")').first().click();
+      await p.waitForTimeout(250);
+      check(await p.locator('[data-testid=relations] button:has-text("dès le")').count() > 0, 'relations : déjeuner avec un autre président');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `image-${width}.png`), fullPage: true });
     }
     if (t === 'Actionnaire') {

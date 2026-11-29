@@ -3,6 +3,7 @@
  * directeur sportif, prolongations des joueurs, budget proposé par le directeur financier,
  * prix des places et apports en capital. Les mandats fixent ce que le staff conclut seul.
  */
+import { changeRelation, relationFeeFactor } from '../press.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { postMessage } from '../inbox.ts';
@@ -102,6 +103,7 @@ function buyerName(c: Career, o: { buyerClubId: string | null; buyerLabel: strin
 
 function sell(c: Career, p: Player, buyerClubId: string | null, buyerLabel: string, fee: Cents): void {
   const buyer = buyerClubId ? c.world.clubs[buyerClubId]! : null;
+  if (buyerClubId) changeRelation(c, buyerClubId, 4);
   executeTransfer(c.world, {
     playerId: p.id,
     toClubId: buyerClubId,
@@ -291,7 +293,7 @@ export function searchMarket(c: Career, criteria: MarketCriteria = {}, limit = 4
 
 export function offerOutlookForPlayer(c: Career, playerId: string, fee: Cents, wage: Cents, years: number): { probability: number; label: string } {
   const p = c.world.players[playerId]!;
-  const prob = sellerAcceptance(c.world, p, fee) * playerAcceptance(c.world, p, club(c), wage, years);
+  const prob = sellerAcceptance(c.world, p, cents(fee * relationFeeFactor(c, p.clubId))) * playerAcceptance(c.world, p, club(c), wage, years);
   const label = prob >= 0.75 ? 'Accord très probable' : prob >= 0.5 ? 'Accord probable' : prob >= 0.25 ? 'Accord incertain' : 'Accord peu probable';
   return { probability: prob, label };
 }
@@ -309,7 +311,7 @@ export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMont
   const f = finance(c);
   const upfront = Math.round(fee * 0.5);
   if (f.cash - upfront < -overdraftLimit(c)) return { accepted: false, message: `${dafLabel(c)} bloque l’opération : la trésorerie dépasserait le découvert autorisé par la banque (${formatEuros(overdraftLimit(c))}).` };
-  const prob = sellerAcceptance(c.world, p, fee) * playerAcceptance(c.world, p, cl, wageMonthly, years);
+  const prob = sellerAcceptance(c.world, p, cents(fee * relationFeeFactor(c, p.clubId))) * playerAcceptance(c.world, p, cl, wageMonthly, years);
   if (rollFor(c, 'buy', p.id, fee, wageMonthly, years) >= prob) {
     c.cooldowns[`buy-${p.id}`] = addDays(c.world.currentDate, 7);
     audit(c, actor, 'Offre refusée', `${pname(p)} : ${formatEuros(fee)}, ${perMonth(wageMonthly)}, ${years} saison(s)`);
@@ -317,6 +319,7 @@ export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMont
   }
   const overBudget = fee > transferBudgetLeft(c) || wageMonthly > wageRoom(c);
   const from = p.clubId ? c.world.clubs[p.clubId]!.name : p.abroadClub ?? 'libre';
+  if (p.clubId) changeRelation(c, p.clubId, 4);
   executeTransfer(c.world, { playerId: p.id, toClubId: cl.id, fee, wageMonthly, years });
   audit(c, actor, 'Recrutement', `${pname(p)} (${from}) : ${formatEuros(fee)}, ${perMonth(wageMonthly)}, ${years} saison(s)${overBudget ? ' — hors budget' : ''}`);
   postMessage(c, {

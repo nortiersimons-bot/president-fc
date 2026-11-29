@@ -39,6 +39,7 @@ import { delegateDaily, setInvolvement, type Involvement } from './involvement.t
 import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
 import { shareholdingDaily, type ShareholdingState } from './shareholding.ts';
 import { academyDaily, type AcademyState } from './academy.ts';
+import { pressDaily, pressSeasonEnd, type PressState } from './press.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
 
@@ -76,6 +77,8 @@ export interface Career {
   shareholding?: ShareholdingState;
   /** Formation : budget supplémentaire et approches étrangères des jeunes. */
   academy?: AcademyState;
+  /** Presse, interviews et relations avec les autres présidents. */
+  press?: PressState;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
   autoFunding?: boolean;
   /** Niveau d'implication du président (absent : « avec seuils »). */
@@ -357,6 +360,7 @@ function stepDay(career: Career): Fixture[] {
   const situation = leagueSituation(world, season).get(clubId);
   staffDailyForPresident(career, situation);
   imageDaily(career, situation);
+  pressDaily(career, situation);
   transferDailyForPresident(career);
   commercialDaily(career);
   stadiumDailyForPresident(career);
@@ -400,6 +404,7 @@ export function advance(career: Career, mode: AdvanceMode, maxDays = 400): Advan
 
 function enterSeasonEnd(career: Career): void {
   career.phase = 'season-end';
+  pressSeasonEnd(career);
   const pos = myLeaguePosition(career);
   const club = career.world.clubs[career.clubId]!;
   postMessage(career, {

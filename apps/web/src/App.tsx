@@ -13,6 +13,9 @@ import {
   requestFunding,
   adviseOffer,
   setAcademyBudget,
+  answerInterview,
+  giveFreeInterview,
+  lunchWith,
   answerApproach,
   setTransferListed,
   setInvolvement,
@@ -46,6 +49,7 @@ import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './finan
 import { ImageScreen, StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
+import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
@@ -454,7 +458,13 @@ export function App() {
                 onAbandon={(id) => void act((c) => abandonStadium(c, id))}
               />
             )}
-            {clubTab === 'image' && <ImageScreen career={career} />}
+            {clubTab === 'image' && (
+              <>
+                <ImageScreen career={career} />
+                <PressCard career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />
+                <RelationsCard career={career} onLunch={(id) => void act((c) => lunchWith(c, id))} />
+              </>
+            )}
             {clubTab === 'owner' && (
               <OwnerScreen
                 career={career}

@@ -57,6 +57,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.12 | Actionnariat : valeur du club par trois transactions belges réelles (comptes BNB), offres d’investisseurs anonymes (minoritaires ou rachat), avis du président, nouveau propriétaire qui juge le bilan, AG annuelle (comptes et décharge) | Terminé |
 | V1.13 | Affluences réelles : public de chaque club de D1 réglé sur les moyennes 2026-27 publiées (moyenne simulée 9 974, réelle 9 970), liste d’attente d’abonnés, classement des affluences avec repère réel | Terminé |
 | V1.14 | Formation : qualité réelle du centre (classement des licences jeunes de la Pro League), budget voté par le président, approches de grands clubs étrangers et indemnités de formation FIFA (circulaire 1936) | Terminé |
+| V1.15 | Presse et relations : revue de presse tirée des faits de la partie (médias génériques, rumeurs issues des vraies offres), interviews imposées (présentation, crise, veille de derby, fin de saison) et libres, relations avec les autres présidents (anonymes, derbies réels) qui pèsent sur les transferts | Terminé |
 
 ## Pour les développeurs
 
