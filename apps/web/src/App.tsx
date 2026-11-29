@@ -10,6 +10,7 @@ import {
   cents,
   requestFunding,
   setTransferListed,
+  setInvolvement,
   type FundingPurpose,
   offerForPlayer,
   releaseOwnPlayer,
@@ -441,7 +442,7 @@ export function App() {
               />
             )}
             {clubTab === 'staff' && <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />}
-            {clubTab === 'mandates' && <MandatesScreen career={career} onUpdate={onUpdateMandate} />}
+            {clubTab === 'mandates' && <MandatesScreen career={career} onUpdate={onUpdateMandate} onInvolvement={(l) => void act((c) => setInvolvement(c, l), 'changement d’implication')} />}
             {clubTab === 'audit' && <AuditScreen career={career} onOpenProposal={setProposal} />}
           </>
         )}

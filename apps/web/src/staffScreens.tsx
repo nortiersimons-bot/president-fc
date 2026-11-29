@@ -13,11 +13,14 @@ import {
   totalBy,
   type Career,
   type Mandate,
+  type Involvement,
+  involvementOf,
   type Proposal,
   type StaffMember,
   type StaffRole,
 } from '@president-fc/engine';
 import { longDate, shortDate } from './format.ts';
+import { InvolvementPicker } from './InvolvementPicker.tsx';
 
 const name = (s: StaffMember) => `${s.firstName} ${s.lastName}`;
 
@@ -201,9 +204,14 @@ export function MarketSheet({ career, role, onClose, onOpenStaff }: { career: Ca
 
 /* ---------- Mandats et historique ---------- */
 
-export function MandatesScreen({ career, onUpdate }: { career: Career; onUpdate: (id: string, patch: Partial<Pick<Mandate, 'active' | 'autonomy' | 'expires'>> & { limits?: Partial<Mandate['limits']> }) => void }) {
+export function MandatesScreen({ career, onUpdate, onInvolvement }: { career: Career; onUpdate: (id: string, patch: Partial<Pick<Mandate, 'active' | 'autonomy' | 'expires'>> & { limits?: Partial<Mandate['limits']> }) => void; onInvolvement: (level: Involvement) => void }) {
   return (
     <>
+      <section className="card">
+        <h2>Votre implication</h2>
+        <InvolvementPicker value={involvementOf(career)} onChange={(l) => { if (l !== involvementOf(career) && confirm('Les mandats ci-dessous seront remis au réglage de ce niveau. Continuer ?')) onInvolvement(l); }} />
+        <p className="muted small">Choisir un niveau règle tous les mandats d’un coup. Vous pouvez ensuite les ajuster un par un ci-dessous.</p>
+      </section>
       {career.mandates.map((m) => (
         <section className="card" key={m.id}>
           <p className="label">{ROLE_LABEL[m.role]}</p>
@@ -227,12 +235,12 @@ export function MandatesScreen({ career, onUpdate }: { career: Career; onUpdate:
             <>
               <label className="field"><span>Indemnité maximale par joueur</span>
                 <select value={m.limits.maxFee ?? 0} onChange={(e) => onUpdate(m.id, { limits: { maxFee: cents(Number(e.target.value)) } })}>
-                  {[0, 10_000_000, 25_000_000, 50_000_000, 100_000_000, 200_000_000, 500_000_000].map((v) => <option key={v} value={v}>{v === 0 ? 'Joueurs libres seulement' : formatEuros(cents(v))}</option>)}
+                  {[...new Set([0, 10_000_000, 25_000_000, 50_000_000, 100_000_000, 200_000_000, 500_000_000, m.limits.maxFee ?? 0])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v === 0 ? 'Joueurs libres seulement' : formatEuros(cents(v))}</option>)}
                 </select>
               </label>
               <label className="field"><span>Salaire mensuel maximal par joueur</span>
                 <select value={m.limits.maxWageMonthly ?? 0} onChange={(e) => onUpdate(m.id, { limits: { maxWageMonthly: cents(Number(e.target.value)) } })}>
-                  {[500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000].map((v) => <option key={v} value={v}>{formatEuros(cents(v))}</option>)}
+                  {[...new Set([500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, m.limits.maxWageMonthly ?? 500_000])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{formatEuros(cents(v))}</option>)}
                 </select>
               </label>
             </>

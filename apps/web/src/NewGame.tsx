@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createCareerWorld, expectationLabel, newCareer, selectableClubs, type Career } from '@president-fc/engine';
+import { createCareerWorld, expectationLabel, newCareer, selectableClubs, type Career, type Involvement } from '@president-fc/engine';
+import { InvolvementPicker } from './InvolvementPicker.tsx';
 import { seasonLabel, thousands } from './format.ts';
 import { SlotList } from './SavesMenu.tsx';
 import type { SlotMeta } from './storage.ts';
@@ -21,6 +22,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const [name, setName] = useState('');
   const [division, setDivision] = useState<'D1' | 'D2'>('D1');
   const [chosen, setChosen] = useState<string | null>(null);
+  const [involvement, setInvolvement] = useState<Involvement>('seuils');
   const world = useMemo(() => createCareerWorld(seed), [seed]);
   const clubs = selectableClubs(world).filter((c) => c.divisionId === division);
   const pick = chosen ? selectableClubs(world).find((c) => c.club.id === chosen) : undefined;
@@ -49,6 +51,12 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
           <button className="link" onClick={onImport}>Importer une sauvegarde</button>
         </div>
         {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
+      </section>
+
+      <section className="card">
+        <h2>Votre implication</h2>
+        <InvolvementPicker value={involvement} onChange={setInvolvement} />
+        <p className="muted small">Modifiable à tout moment dans Club, puis Mandats, où chaque mandat se règle aussi un par un.</p>
       </section>
 
       <div className="segmented">
@@ -81,7 +89,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
         <div className="sticky-cta">
           <button
             className="primary"
-            onClick={() => onStart(newCareer({ world: createCareerWorld(seed), clubId: pick.club.id, presidentName: name }))}
+            onClick={() => onStart(newCareer({ world: createCareerWorld(seed), clubId: pick.club.id, presidentName: name, involvement }))}
           >
             Présider {pick.club.name}
           </button>

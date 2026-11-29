@@ -87,6 +87,10 @@ async function run(width) {
     await p.click(`.segmented >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
+    if (t === 'Mandats') {
+      check(await p.locator('text=Votre implication').count() > 0, 'niveau d’implication réglable en cours de partie');
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `mandats-${width}.png`), fullPage: true });
+    }
     if (t === 'Actionnaire') {
       check(await p.locator('text=SDL Holding').count() > 0, 'actionnaire réel affiché (SDL Holding)');
       check(await p.locator('text=Commission des licences').count() > 0, 'statut de licence affiché');

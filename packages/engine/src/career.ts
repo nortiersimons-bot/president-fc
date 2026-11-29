@@ -28,6 +28,7 @@ import type { Fixture } from './competition/types.ts';
 import { daysBetween } from './world/dates.ts';
 import { BELGIAN_SPEC_DIVISIONS, generateWorld } from './world/generate.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
+import { delegateDaily, setInvolvement, type Involvement } from './involvement.ts';
 import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
@@ -64,6 +65,8 @@ export interface Career {
   board?: BoardState;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
   autoFunding?: boolean;
+  /** Niveau d'implication du président (absent : « avec seuils »). */
+  involvement?: Involvement;
 }
 
 export interface SelectableClub {
@@ -116,7 +119,7 @@ function ownerIntro(b: BoardState): string {
   return `${o.name}, actionnaire de référence${o.since ? ` depuis ${o.since}` : ''},`;
 }
 
-export function newCareer(params: { world: World; clubId: string; presidentName: string; now?: string }): Career {
+export function newCareer(params: { world: World; clubId: string; presidentName: string; now?: string; involvement?: Involvement }): Career {
   const { world, clubId } = params;
   const club = world.clubs[clubId];
   if (!club) throw new RangeError(`Club inconnu : ${clubId}`);
@@ -158,6 +161,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
       `Attente des supporters : ${expectationLabel(pos, div.clubIds.length, div.level).toLowerCase()}. ` +
       `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (cinq responsables) attend vos orientations. Consultez-le dans Club, puis Staff.` + debtNote,
   });
+  if (params.involvement && params.involvement !== 'seuils') setInvolvement(career, params.involvement);
   return career;
 }
 
@@ -296,6 +300,7 @@ function stepDay(career: Career): Fixture[] {
   financeDirectorRequests(career);
   staffDailyForPresident(career, leagueSituation(world, season).get(clubId));
   transferDailyForPresident(career);
+  delegateDaily(career);
   return mine;
 }
 

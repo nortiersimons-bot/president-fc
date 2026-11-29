@@ -39,3 +39,4 @@ export * from './world/owners.ts';
 export * from './licence.ts';
 export * from './board.ts';
 export * from './finance/ownerFunding.ts';
+export * from './involvement.ts';

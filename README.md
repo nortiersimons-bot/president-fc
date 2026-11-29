@@ -47,6 +47,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.2 | Niveau des clubs corrigé par leurs résultats réels : 3 saisons complètes (RSSSF) et la saison en cours | Terminé |
 | V1.3 | Actionnaires réels (BNB, presse) qui fixent l’objectif, décident des apports et peuvent démettre le président ; licence belge (dettes, fonds propres, stade, sanctions, recours) ; liste des transferts | Terminé |
 | V1.4 | Mêmes règles pour les actionnaires des clubs de l’ordinateur : enveloppe d’apports limitée, ventes forcées si la trésorerie ne tient pas jusqu’au 30 juin, licence refusée sinon (environ un club par saison) | Terminé |
+| V1.5 | Implication réglable : Au quotidien, Avec seuils, Stratège (le staff tranche selon sa recommandation), puis réglage fin mandat par mandat | Terminé |
 
 ## Pour les développeurs
 
