@@ -1,3 +1,4 @@
+import type { ClubImage } from './image.ts';
 import type { StadiumState } from './stadium.ts';
 import type { EndedContract, PartnerContract } from './partners.ts';
 /**
@@ -139,6 +140,8 @@ export interface ClubFinance {
   localShare?: number;
   /** Projets de stade et installations construites (absent : aucun projet). */
   stadium?: StadiumState;
+  /** Image du club (club du président seulement). */
+  image?: ClubImage;
 }
 
 /** Paramètres qui ajustent le modèle du jeu aux comptes réels d'un club. */

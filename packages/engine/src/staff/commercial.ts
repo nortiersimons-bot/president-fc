@@ -23,6 +23,7 @@ import { GAMBLING_BAN_PRO_CLUBS, GAMBLING_BAN_SOURCE, REAL_PARTNERS_2026 } from 
 import { addDays } from '../world/dates.ts';
 import type { Club, IsoDate } from '../world/types.ts';
 import { postMessage } from '../inbox.ts';
+import { SENSITIVE_REACTION, applyImage, namingReaction } from '../finance/image.ts';
 import type { Career } from '../career.ts';
 import { checkSale, isMandateInForce, sponsorshipMandate, type Proposal, type ProposalOption } from './delegation.ts';
 import { audit, close, isCooling, mandateFor, newProposal, pendingProposals, rngFor, staffOf, type DecisionInput } from './president.ts';
@@ -57,7 +58,12 @@ interface Offer {
   sector: string;
   annual: Cents;
   years: number;
+  /** Secteur sensible : plus d'argent, mais l'image du club en pâtit. */
+  sensitive?: boolean;
 }
+
+/** Secteurs sensibles proposés pour le maillot (règle du jeu : +30 % d'argent, réaction du public et des médias). */
+const SENSITIVE_SECTORS = ['Plateforme de cryptomonnaies', 'Fonds d’investissement d’un État étranger'];
 
 function buildOffers(c: Career, kind: SlotKind, current: PartnerContract | undefined, startOn: IsoDate): Offer[] {
   const cl = club(c);
@@ -78,6 +84,9 @@ function buildOffers(c: Career, kind: SlotKind, current: PartnerContract | undef
     const annual = round(market * (0.85 + rng.next() * 0.3));
     offers.push({ id: `new-${i}`, partner: null, sector, annual, years: rng.weighted([2, 3, 4], [3, 4, 2]) });
   }
+  if (kind === 'shirt' && rng.chance(0.5)) {
+    offers.push({ id: 'sensitive', partner: null, sector: rng.pick(SENSITIVE_SECTORS), annual: round(market * (1.25 + rng.next() * 0.1)), years: 3, sensitive: true });
+  }
   offers.sort((a, b) => b.annual - a.annual);
   return offers;
 }
@@ -96,8 +105,8 @@ function proposeSponsor(c: Career, kind: SlotKind, current: PartnerContract | un
   const historic = real?.stadium.historic ?? true;
   const reserved = kind === 'naming';
   const reference = current?.annual ?? marketAnnual(c.world, cl, kind, commercialModel(c));
-  const best = offers[0]!;
-  const options: ProposalOption[] = offers.map((o) => ({ id: o.id, label: offerLabel(o), detail: o.partner ? 'Partenaire actuel' : 'Nouveau partenaire (entreprise anonyme)' }));
+  const best = offers.find((o) => !o.sensitive) ?? offers[0]!;
+  const options: ProposalOption[] = offers.map((o) => ({ id: o.id, label: offerLabel(o), detail: o.sensitive ? 'Secteur sensible : réaction attendue du public et des médias' : o.partner ? 'Partenaire actuel' : 'Nouveau partenaire (entreprise anonyme)' }));
   options.push({ id: 'wait', label: kind === 'naming' ? 'Garder le nom actuel du stade' : 'Refuser et chercher encore', detail: kind === 'naming' ? 'Pas de vente du nom.' : 'Le directeur commercial revient dans un mois.' });
   const mandate = mandateFor(c, 'COM', 'sponsorship');
   const breaches = reserved ? ['Nom du stade : décision réservée au président'] : checkSale(mandate, c.world.currentDate, best.annual, reference, false);
@@ -172,13 +181,16 @@ export function decideSponsor(c: Career, p: Proposal, input: DecisionInput): str
   const o = JSON.parse(raw) as Offer;
   const contract = signOffer(c, p, o);
   close(c, p, 'accepted', `Signé : ${offerLabel(o)}`);
+  const img = c.world.finance[c.clubId]!.image;
+  if (img && kind === 'naming') applyImage(img, c.world.currentDate, 'Vente du nom du stade', namingReaction(REAL_PARTNERS_2026[c.clubId]?.stadium.historic ?? true));
+  if (img && o.sensitive) applyImage(img, c.world.currentDate, `Sponsor sensible (${o.sector.toLowerCase()})`, SENSITIVE_REACTION);
   audit(c, 'Président', 'Partenariat signé', `${PARTNER_KIND_LABEL[kind]} : ${offerLabel(o)}`);
   return `Contrat signé avec ${o.partner ?? `une entreprise (${o.sector.toLowerCase()})`} : ${formatEuros(o.annual)} par saison du ${fr(contract.start)} au ${fr(contract.end)}.`;
 }
 
 /** Ce que ferait le directeur commercial : la meilleure offre, s'il y en a une. */
 export function sponsorRecommendation(p: Proposal): DecisionInput | null {
-  const first = p.options.find((o) => o.id !== 'wait');
+  const first = p.options.find((o) => o.id !== 'wait' && o.id !== 'sensitive');
   return first ? { action: 'option', optionId: first.id } : null;
 }
 

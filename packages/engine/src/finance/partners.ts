@@ -20,6 +20,7 @@ import type { Club, IsoDate, World } from '../world/types.ts';
 import { staffRating } from '../staff/staff.ts';
 import type { ClubFinance } from './ledger.ts';
 import { recordFlow } from './ledger.ts';
+import { sponsorFactor } from './image.ts';
 
 export type PartnerKind = 'shirt' | 'kit' | 'naming' | 'local';
 
@@ -190,7 +191,7 @@ export function initPartners(world: World, club: Club, f: ClubFinance, total: Ce
 
 /** Valeur de marché d'un contrat (euros… en centimes) pour un total commercial donné. */
 export function marketAnnual(world: World, club: Club, kind: Exclude<PartnerKind, 'local'>, modelTotal: Cents): Cents {
-  return roundK(Math.min(KIND_CAP_EUROS[kind] * 1.1, (modelTotal / 100) * KIND_SHARE[kind]) * commercialSkillFactor(world, club));
+  return roundK(Math.min(KIND_CAP_EUROS[kind] * 1.1, (modelTotal / 100) * KIND_SHARE[kind]) * commercialSkillFactor(world, club) * sponsorFactor(world.finance[club.id]?.image));
 }
 
 /**

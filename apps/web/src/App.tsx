@@ -38,11 +38,11 @@ import {
 import { SavesMenu } from './SavesMenu.tsx';
 import { longDate } from './format.ts';
 import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
-import { StadiumScreen } from './stadiumScreens.tsx';
+import { ImageScreen, StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'owner' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -424,7 +424,7 @@ export function App() {
         {tab === 'club' && (
           <>
             <div className="segmented">
-              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['stadium', 'Stade'], ['owner', 'Actionnaire'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
+              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['stadium', 'Stade'], ['image', 'Image'], ['owner', 'Actionnaire'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
                 <button key={id} className={clubTab === id ? 'on' : ''} onClick={() => setClubTab(id)}>{label}</button>
               ))}
             </div>
@@ -444,6 +444,7 @@ export function App() {
                 onAbandon={(id) => void act((c) => abandonStadium(c, id))}
               />
             )}
+            {clubTab === 'image' && <ImageScreen career={career} />}
             {clubTab === 'owner' && (
               <OwnerScreen
                 career={career}

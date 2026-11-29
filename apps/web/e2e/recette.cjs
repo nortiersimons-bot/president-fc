@@ -88,7 +88,7 @@ async function run(width) {
   check(await overflowFree(p), 'Classements / Europe sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `europe-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
-  for (const t of ['Effectif', 'Mercato', 'Finances', 'Stade', 'Actionnaire', 'Staff', 'Mandats', 'Historique']) {
+  for (const t of ['Effectif', 'Mercato', 'Finances', 'Stade', 'Image', 'Actionnaire', 'Staff', 'Mandats', 'Historique']) {
     await p.click(`.segmented >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
@@ -105,6 +105,10 @@ async function run(width) {
       check(await p.locator('[data-testid=stadium] >> text=Projet réel').count() > 0, 'stade : projet réel affiché (Sclessin 2.0)');
       check(await p.locator('text=Lancer le projet').count() > 0, 'stade : lancement d’un projet possible');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `stade-${width}.png`), fullPage: true });
+    }
+    if (t === 'Image') {
+      check(await p.locator('[data-testid=image] >> text=Public et supporters').count() > 0, 'image du club : trois jauges');
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `image-${width}.png`), fullPage: true });
     }
     if (t === 'Actionnaire') {
       check(await p.locator('text=SDL Holding').count() > 0, 'actionnaire réel affiché (SDL Holding)');

@@ -51,6 +51,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.6 | Coupes d’Europe 2026-27 réelles : parcours réels des clubs belges (Brugge, Union, Anderlecht, Saint-Trond, Gent), plateau et coefficients UEFA, notes footballtransfers, phase de ligue, phase finale, primes de la circulaire UEFA 48/2026 ; places européennes des saisons suivantes ; moteur de match recalé (2,67 buts, 29 % de nuls) | Terminé |
 | V1.7 | Partenariats réels : sponsor maillot, équipementier et nom du stade 2026-27 relevés et sourcés (montants publiés quand ils existent, sinon estimés et signalés), clauses de descente et primes, directeur commercial (6e fonction) qui apporte les offres et signe dans son mandat, nom du stade réservé au président, fin légale des sponsors de paris au 01/01/2028 | Terminé |
 | V1.8 | Stade réel : propriétaire, mode d’occupation, pelouse et projets publiés de chaque club de D1 (sources datées) ; chantier réel du Club Brugge simulé (40 116 places, 200 M€, ouverture 2029-30) ; projets du président (tribune ou nouveau stade) avec coûts par place de chantiers belges réels, permis, recours, travaux, emprunt, participation de la commune, amortissement sur 30 ans | Terminé |
+| V1.9 | Image du club : trois jauges (public, sponsors, médias) et humeur des ultras, des clubs de supporters et des abonnés, point de départ neutre faute d’indicateur publié ; effets sur l’affluence et les offres des sponsors ; réactions à la vente du nom du stade, aux sponsors sensibles, aux résultats, aux prix et aux trophées | Terminé |
 
 ## Pour les développeurs
 

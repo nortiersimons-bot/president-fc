@@ -254,3 +254,7 @@ select {
 .list li.mine { background: #1f2b39; border-radius: 6px; padding-left: 6px; padding-right: 6px; }
 .list .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .list p { margin: 4px 0 0; }
+.gauge { margin: 8px 0; }
+.gauge .small { display: flex; justify-content: space-between; }
+.gauge-track { height: 8px; border-radius: 4px; background: #2b3a4d; overflow: hidden; }
+.gauge-fill { height: 100%; border-radius: 4px; }

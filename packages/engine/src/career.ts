@@ -15,6 +15,8 @@ import { inferNextPlayerNumber } from './world/ids.ts';
 import { generateCommercialDirectors, generateWorldStaff, type StaffRole } from './staff/staff.ts';
 import { commercialDaily } from './staff/commercial.ts';
 import { stadiumDailyForPresident } from './stadiumPresident.ts';
+import { imageDaily, imageSeasonEnd } from './imagePresident.ts';
+import { newImage } from './finance/image.ts';
 import { initPartners } from './finance/partners.ts';
 import { initRealStadiumProjects } from './finance/stadium.ts';
 import { roundTies, tieWinner } from './competition/cup.ts';
@@ -156,6 +158,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     budgetYear: null,
     scenario: clubScenario(world, div.level, pos0, club),
   };
+  career.world.finance[clubId]!.image ??= newImage();
   const sc = career.scenario!;
   const debtNote = sc.id === 'indebted' ? ` Situation financière : ${sc.challenge} Source : ${sc.source}.` : '';
   const pos = pos0;
@@ -343,7 +346,9 @@ function stepDay(career: Career): Fixture[] {
   // Point mensuel de l'actionnaire.
   if (world.currentDate.slice(8) === '01' && career.phase === 'season') boardMonthly(career);
   financeDirectorRequests(career);
-  staffDailyForPresident(career, leagueSituation(world, season).get(clubId));
+  const situation = leagueSituation(world, season).get(clubId);
+  staffDailyForPresident(career, situation);
+  imageDaily(career, situation);
   transferDailyForPresident(career);
   commercialDaily(career);
   stadiumDailyForPresident(career);
@@ -404,6 +409,7 @@ export function closeSeason(career: Career): SeasonSummary {
   const { summary, next } = endSeasonAndStartNext(career.world, career.season, career.clubId);
   for (const e of prev.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });
   career.history.push(summary);
+  imageSeasonEnd(career, summary);
   career.season = next;
   career.phase = 'season';
   for (const m of career.inbox) if (m.kind === 'season-end') m.blocking = false;
@@ -452,6 +458,7 @@ export function validateCareer(data: unknown): Career {
     if (f && !f.partners && f.sponsorAnnual > 0) initPartners(c.world, cl, f, f.sponsorAnnual);
   }
   if (c.world.finance && !Object.values(c.world.finance).some((f) => f.stadium)) initRealStadiumProjects(c.world);
+  if (c.world.finance?.[c.clubId]) c.world.finance[c.clubId]!.image ??= newImage();
   if (!Array.isArray(c.inbox) || !Array.isArray(c.history)) throw new Error('Sauvegarde incomplète ou corrompue');
   return c as Career;
 }

@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import {
   COMMUNE_SHARE,
+  GAUGE_LABEL,
+  GROUP_LABEL,
+  IMAGE_METHOD,
+  attendanceFactor,
+  sponsorFactor,
   PERMIT_ODDS,
   PHASE_LABEL,
   SYNTHETIC_RULE,
@@ -95,6 +100,41 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
             <p className="muted small">Coûts : {cost.method}. Commune : {COMMUNE_SHARE.source}. {PERMIT_ODDS.method}</p>
             <button className="block" onClick={() => onLaunch({ kind, seats: effSeats, loanShare: loan / 100, askCommune: commune })}>Lancer le projet</button>
           </>
+        )}
+      </section>
+    </>
+  );
+}
+
+export function ImageScreen({ career }: { career: Career }) {
+  const img = career.world.finance[career.clubId]!.image;
+  if (!img) return <section className="card"><p>Image non disponible.</p></section>;
+  const bar = (label: string, v: number) => (
+    <div key={label} className="gauge">
+      <div className="small"><span>{label}</span> <strong>{Math.round(v)}/100</strong></div>
+      <div className="gauge-track"><div className="gauge-fill" style={{ width: `${v}%`, background: v < 30 ? 'var(--neg, #e5484d)' : v < 50 ? '#e5a100' : '#3fb950' }} /></div>
+    </div>
+  );
+  return (
+    <>
+      <section className="card" data-testid="image">
+        <h2>Image du club</h2>
+        {(['public', 'sponsors', 'media'] as const).map((g) => bar(GAUGE_LABEL[g], img[g]))}
+        <p className="muted small">Effets : le public pèse sur l’affluence ({Math.round((attendanceFactor(img) - 1) * 100)} % aujourd’hui), la jauge sponsors sur les offres des entreprises ({Math.round((sponsorFactor(img) - 1) * 100)} %).</p>
+      </section>
+      <section className="card">
+        <h2>Supporters</h2>
+        {(['ultras', 'official', 'subscribers'] as const).map((g) => bar(GROUP_LABEL[g], img.groups[g]))}
+        <p className="muted small">{IMAGE_METHOD}</p>
+      </section>
+      <section className="card">
+        <h2>Ce qui a fait bouger l’image</h2>
+        {img.events.length === 0 ? <p className="small">Rien pour l’instant.</p> : (
+          <ul className="ledger small">
+            {img.events.slice(0, 12).map((e, i) => (
+              <li key={i}><span>{dmy(e.date)} · {e.reason}</span><strong>{Object.entries(e.changes).filter(([k]) => k === 'public' || k === 'media' || k === 'sponsors').map(([k, v]) => `${k === 'public' ? 'Public' : k === 'media' ? 'Médias' : 'Sponsors'} ${v! > 0 ? '+' : ''}${Math.round(v! * 10) / 10}`).join(' · ') || 'Supporters'}</strong></li>
+            ))}
+          </ul>
         )}
       </section>
     </>

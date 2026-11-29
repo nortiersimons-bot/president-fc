@@ -48,3 +48,5 @@ export * from './staff/commercial.ts';
 export * from './finance/stadium.ts';
 export * from './world/stadiumData.ts';
 export * from './stadiumPresident.ts';
+export * from './finance/image.ts';
+export * from './imagePresident.ts';

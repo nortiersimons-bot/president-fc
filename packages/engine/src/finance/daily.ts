@@ -13,6 +13,7 @@ import { divisionLevel, isSimulatedClub, playerWageBill } from './setup.ts';
 import { aiOwnerFunds } from './ownerFunding.ts';
 import { partnersDaily } from './partners.ts';
 import { stadiumMonthly } from './stadium.ts';
+import { attendanceFactor } from './image.ts';
 
 /** Recette d'un match à domicile. Renvoie l'affluence. */
 export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, neutral: boolean): number {
@@ -25,7 +26,7 @@ export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, ne
   const priceRatio = f.prices.matchday / 100 / referenceMatchPrice(level, home.reputation);
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'gate', fixture.id));
   const form = recentForm(world, home.id);
-  let demand = capacity * demandRate(home.reputation, priceRatio, away.reputation, form) * (f.calibration?.attendanceMultiplier ?? 1) * (0.93 + rng.next() * 0.14);
+  let demand = capacity * demandRate(home.reputation, priceRatio, away.reputation, form) * (f.calibration?.attendanceMultiplier ?? 1) * attendanceFactor(f.image) * (0.93 + rng.next() * 0.14);
   if (neutral) demand = 20_000 + (home.reputation + away.reputation) * 180;
   // Les abonnés viennent pour le championnat ; en coupe, tout le monde paie sa place.
   const holders = cup ? 0 : Math.min(f.seasonTicketHolders, capacity);

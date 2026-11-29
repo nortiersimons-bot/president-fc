@@ -22,6 +22,7 @@ import {
 import { recordFlow, type ClubFinance } from './ledger.ts';
 import { seasonPartners } from './partners.ts';
 import { initRealStadiumProjects, stadiumMonthly } from './stadium.ts';
+import { attendanceFactor } from './image.ts';
 
 export function divisionLevel(world: World, club: Club): number {
   return world.divisions.find((d) => d.id === club.divisionId)?.level ?? 3;
@@ -98,7 +99,7 @@ export function openFinancialSeason(world: World, humanClubId: string | null = n
     if (club.id !== humanClubId) f.prices = defaultTicketPrices(level, club.reputation);
     const ratio = f.prices.seasonTicket / 100 / (referenceMatchPrice(level, club.reputation) * (level === 1 ? 17 : 15) * 0.72);
     // Une partie du public s'abonne ; le reste achète au match.
-    f.seasonTicketHolders = Math.round(club.stadiumCapacity * demandRate(club.reputation, ratio, 50, 0) * (f.calibration?.attendanceMultiplier ?? 1) * 0.55);
+    f.seasonTicketHolders = Math.round(club.stadiumCapacity * demandRate(club.reputation, ratio, 50, 0) * (f.calibration?.attendanceMultiplier ?? 1) * attendanceFactor(f.image) * 0.55);
     recordFlow(world, club.id, world.currentDate, 'season-tickets', cents(f.seasonTicketHolders * f.prices.seasonTicket), `Campagne d’abonnements (${f.seasonTicketHolders} abonnés)`);
     f.transferSpent = cents(0);
     f.capitalThisSeason = cents(0);
