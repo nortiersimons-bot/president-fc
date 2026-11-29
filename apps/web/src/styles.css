@@ -480,3 +480,5 @@ button.tile:active { background: var(--surface2); }
 .tribune li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .tribune .min { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tribune .loge { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+.stepper { display: flex; gap: 6px; flex: none; align-self: center; }
+.stepper .small-btn { min-width: 40px; }

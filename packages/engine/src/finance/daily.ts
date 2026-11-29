@@ -118,7 +118,7 @@ export function financeDaily(world: World, humanClubId: string | null): void {
     const cal = f.calibration;
     const ops = operatingCostsEuros(divisionLevel(world, club), club.reputation, club.stadiumCapacity) * (cal?.operationsMultiplier ?? 1);
     recordFlow(world, club.id, today, 'operations', cents(-roundEuros(ops, 100)), 'Frais de fonctionnement (stade, formation, déplacements, administration)');
-    if (cal?.otherStaffMonthly) recordFlow(world, club.id, today, 'other-staff-wages', cents(-cal.otherStaffMonthly), 'Salaires des autres employés (administration, formation, commercial)');
+    if (cal?.otherStaffMonthly) recordFlow(world, club.id, today, 'other-staff-wages', cents(-Math.round(cal.otherStaffMonthly * (f.otherStaffScale ?? 1))), 'Salaires des autres employés (administration, formation, commercial)');
     if (cal?.depreciationMonthly) {
       // Charge sans sortie de caisse : la valeur des installations diminue d'autant.
       f.otherNetAssets = cents((f.otherNetAssets ?? 0) - cal.depreciationMonthly);

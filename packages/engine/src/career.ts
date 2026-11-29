@@ -41,6 +41,7 @@ import { shareholdingDaily, type ShareholdingState } from './shareholding.ts';
 import { academyDaily, type AcademyState } from './academy.ts';
 import { pressDaily, pressSeasonEnd, type PressState } from './press.ts';
 import { agendaDaily, type AgendaState } from './agenda.ts';
+import { adminDaily, type AdminState } from './admin.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
 
@@ -82,6 +83,8 @@ export interface Career {
   press?: PressState;
   /** Créneaux libres de la semaine et rendez-vous pris. */
   agenda?: AgendaState;
+  /** Personnel administratif par service. */
+  admin?: AdminState;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
   autoFunding?: boolean;
   /** Niveau d'implication du président (absent : « avec seuils »). */
@@ -365,6 +368,7 @@ function stepDay(career: Career): Fixture[] {
   imageDaily(career, situation);
   pressDaily(career, situation);
   agendaDaily(career);
+  adminDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);
   stadiumDailyForPresident(career);

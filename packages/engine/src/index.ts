@@ -55,3 +55,4 @@ export * from './world/attendance.ts';
 export * from './academy.ts';
 export * from './press.ts';
 export * from './agenda.ts';
+export * from './admin.ts';

@@ -144,6 +144,8 @@ export interface ClubFinance {
   localShare?: number;
   /** Projets de stade et installations construites (absent : aucun projet). */
   stadium?: StadiumState;
+  /** Effectif des autres employés par rapport à celui des comptes publiés (club du président). */
+  otherStaffScale?: number;
   /** Image du club (club du président seulement). */
   image?: ClubImage;
 }

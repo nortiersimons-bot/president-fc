@@ -142,6 +142,9 @@ async function run(width) {
       check(await p.locator('text=Lancer le projet').count() > 0, 'stade : lancement d’un projet possible');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `stade-${width}.png`), fullPage: true });
     }
+    if (t === 'Staff') {
+      check(await p.locator('[data-testid=admin-staff] >> text=ETP au bilan social').count() > 0, 'personnel du club : effectif réel du bilan social');
+    }
     if (t === 'Image') {
       check(await p.locator('[data-testid=image] >> text=Public et supporters').count() > 0, 'image du club : trois jauges');
       check(await p.locator('[data-testid=press] >> text=Revue de presse').count() > 0, 'presse : interviews et revue de presse');

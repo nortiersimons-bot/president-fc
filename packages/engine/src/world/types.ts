@@ -133,6 +133,8 @@ export interface World {
   schemaVersion: number;
   /** Gain de qualité des centres de formation obtenu par le budget des présidents (club → points). */
   academyBonus?: Record<string, number>;
+  /** Effet de l'encadrement de la formation (personnel du club du président) sur la qualité du centre. */
+  academyStaffBonus?: Record<string, number>;
   seed: string;
   currentDate: IsoDate;
   seasonYear: number;

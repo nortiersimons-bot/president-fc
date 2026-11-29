@@ -17,6 +17,7 @@ import {
   giveFreeInterview,
   lunchWith,
   doActivity,
+  setDepartment,
   answerApproach,
   setTransferListed,
   setInvolvement,
@@ -52,6 +53,7 @@ import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaCard } from './agendaScreens.tsx';
+import { AdminCard } from './adminScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
@@ -477,7 +479,12 @@ export function App() {
                 onAdvise={(id, advice) => void act((c) => adviseOffer(c, id, advice))}
               />
             )}
-            {clubTab === 'staff' && <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />}
+            {clubTab === 'staff' && (
+              <>
+                <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />
+                <AdminCard career={career} onSet={(d, n) => void act((c) => setDepartment(c, d, n))} />
+              </>
+            )}
             {clubTab === 'mandates' && <MandatesScreen career={career} onUpdate={onUpdateMandate} onInvolvement={(l) => void act((c) => setInvolvement(c, l), 'changement d’implication')} />}
             {clubTab === 'audit' && <AuditScreen career={career} onOpenProposal={setProposal} />}
           </>
