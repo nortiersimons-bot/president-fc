@@ -58,6 +58,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.13 | Affluences réelles : public de chaque club de D1 réglé sur les moyennes 2026-27 publiées (moyenne simulée 9 974, réelle 9 970), liste d’attente d’abonnés, classement des affluences avec repère réel | Terminé |
 | V1.14 | Formation : qualité réelle du centre (classement des licences jeunes de la Pro League), budget voté par le président, approches de grands clubs étrangers et indemnités de formation FIFA (circulaire 1936) | Terminé |
 | V1.15 | Presse et relations : revue de presse tirée des faits de la partie (médias génériques, rumeurs issues des vraies offres), interviews imposées (présentation, crise, veille de derby, fin de saison) et libres, relations avec les autres présidents (anonymes, derbies réels) qui pèsent sur les transferts | Terminé |
+| V1.16 | Agenda du président : créneaux libres par semaine selon l’implication (10, 6 ou 3), rendez-vous à effets (entraînement, vestiaire, supporters, partenaires, formation, staff), déjeuners et interviews comptés, rapport hebdomadaire du DG le lundi | Terminé |
 
 ## Pour les développeurs
 

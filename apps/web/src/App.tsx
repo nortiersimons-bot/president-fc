@@ -16,6 +16,7 @@ import {
   answerInterview,
   giveFreeInterview,
   lunchWith,
+  doActivity,
   answerApproach,
   setTransferListed,
   setInvolvement,
@@ -50,6 +51,7 @@ import { ImageScreen, StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
+import { AgendaCard } from './agendaScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
@@ -431,6 +433,7 @@ export function App() {
         {errorBox}
         {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
         {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
+        {tab === 'home' && career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} />}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
         {tab === 'calendar' && <CalendarScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}

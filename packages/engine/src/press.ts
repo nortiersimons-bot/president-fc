@@ -12,6 +12,7 @@ import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { applyImage, type ImageEvent } from './finance/image.ts';
 import { imageOf } from './imagePresident.ts';
+import { takeSlot } from './agenda.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 
@@ -137,6 +138,8 @@ export function lunchWith(c: Career, clubId: string): string {
   if (!club || clubId === c.clubId) throw new Error('Club introuvable');
   const next = lunchAvailable(c, clubId);
   if (next) return `Vous avez déjà déjeuné avec le président de ${club.name} ce mois-ci (prochain rendez-vous possible le ${next.split('-').reverse().join('/')}).`;
+  const full = takeSlot(c, `Déjeuner avec le président de ${club.name}`);
+  if (full) return full;
   const s = pressOf(c);
   s.lastLunch[clubId] = c.world.currentDate;
   const before = relationWith(c, clubId);
@@ -244,6 +247,8 @@ export function giveFreeInterview(c: Career, topic: FreeTopic): string {
   if (!t) throw new Error('Sujet inconnu');
   const next = nextFreeInterview(c);
   if (next) return `Les médias viennent de vous entendre : prochaine interview utile le ${next.split('-').reverse().join('/')}.`;
+  const full = takeSlot(c, `Interview : ${t.label.toLowerCase()}`);
+  if (full) return full;
   const s = pressOf(c);
   s.lastFreeInterview = c.world.currentDate;
   applyImage(imageOf(c), c.world.currentDate, `Interview : ${t.label.toLowerCase()}`, t.image);

@@ -471,3 +471,7 @@ button.tile:active { background: var(--surface2); }
   .standings td.form-col { text-align: right; }
 }
 .ledger li .small-btn { flex: none; align-self: center; padding: 4px 10px; min-height: 36px; font-size: 0.8rem; white-space: nowrap; }
+.slots { display: flex; gap: 4px; margin: 6px 0 4px; }
+.slots span { flex: 1; height: 8px; border-radius: 3px; background: #3fb950; }
+.slots span.used { background: var(--line); }
+.option:disabled { opacity: 0.55; }

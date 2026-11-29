@@ -81,6 +81,14 @@ async function run(width) {
     await p.click(`.tabbar >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `${t} sans défilement horizontal`);
+    if (t === 'Accueil') {
+      const slots = () => p.locator('[data-testid=agenda] .slots span:not(.used)').count();
+      const free = await slots();
+      await p.locator('[data-testid=agenda] button:has-text("Assister à l’entraînement")').click();
+      await p.waitForTimeout(250);
+      check(free > 0 && (await slots()) === free - 1, 'agenda : un rendez-vous prend un créneau de la semaine');
+      if (process.env.SHOTS) await p.locator('[data-testid=agenda]').screenshot({ path: path.join(process.env.SHOTS, `agenda-${width}.png`) });
+    }
   }
   await p.click('.segmented >> text=Europe');
   await p.waitForTimeout(250);
