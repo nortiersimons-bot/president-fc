@@ -63,12 +63,22 @@ async function run(width) {
   await p.click('text=Présider Standard de Liège');
   await p.waitForSelector('.tabbar');
   // Avance jusqu'à ce que le club ait joué au moins un match (les décisions arrêtent le temps).
+  let sawTribune = false;
   for (let k = 0; k < 12 && !(await p.locator('text=Dernier résultat').count()); k++) {
     await p.click('.tabbar >> text=Accueil');
     await p.click('text=Jusqu’au prochain match');
     await p.waitForSelector('.busy', { state: 'detached', timeout: 60000 });
+    if (!sawTribune && (await p.locator('[data-testid=tribune]').count())) {
+      sawTribune = true;
+      await p.waitForTimeout(1500);
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `tribune-${width}.png`) });
+      await p.click('[data-testid=tribune] button:has-text("Résultat")');
+      await p.waitForTimeout(200);
+      check(await p.locator('[data-testid=tribune]').count() === 0 && await p.locator('.sheet .stats').count() > 0, 'tribune : match en direct, puis résultat complet');
+    }
     await closeSheets(p);
   }
+  check(sawTribune, 'tribune : le match du club se suit en direct');
   const before = await p.locator('.topbar .small').textContent();
   await p.waitForTimeout(800);
   await ctx.close();

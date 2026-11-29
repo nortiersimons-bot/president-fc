@@ -59,6 +59,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.14 | Formation : qualité réelle du centre (classement des licences jeunes de la Pro League), budget voté par le président, approches de grands clubs étrangers et indemnités de formation FIFA (circulaire 1936) | Terminé |
 | V1.15 | Presse et relations : revue de presse tirée des faits de la partie (médias génériques, rumeurs issues des vraies offres), interviews imposées (présentation, crise, veille de derby, fin de saison) et libres, relations avec les autres présidents (anonymes, derbies réels) qui pèsent sur les transferts | Terminé |
 | V1.16 | Agenda du président : créneaux libres par semaine selon l’implication (10, 6 ou 3), rendez-vous à effets (entraînement, vestiaire, supporters, partenaires, formation, staff), déjeuners et interviews comptés, rapport hebdomadaire du DG le lundi | Terminé |
+| V1.17 | Tribune présidentielle : match du club suivi en direct par texte (rapide par défaut, normal, lent ou résultat direct, vitesse retenue), réactions de la loge, puis rapport complet | Terminé |
 
 ## Pour les développeurs
 

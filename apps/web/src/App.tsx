@@ -81,6 +81,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [busy, setBusy] = useState<string | null>(null);
   const [openMatch, setOpenMatch] = useState<string | null>(null);
+  const [liveMatch, setLiveMatch] = useState(false);
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -210,7 +211,7 @@ export function App() {
         : month !== lastPointMonth.current ? `Début de ${new Date(`${month}-01T12:00:00`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' })}` : undefined;
       await persist(career, point);
       if (r.stoppedBecause === 'season-end') setTab('bilan');
-      else if (r.myResults.length === 1 && mode.kind === 'next-match') setOpenMatch(r.myResults[0]!.id);
+      else if (r.myResults.length === 1 && mode.kind === 'next-match') { setLiveMatch(true); setOpenMatch(r.myResults[0]!.id); }
       else if (r.myResults.length > 0) setToast(`${r.myResults.length} match(s) joué(s) en ${r.days} jour(s)`);
       else if (r.stoppedBecause === 'decision') {
         const first = pendingProposals(career)[0];
@@ -499,7 +500,7 @@ export function App() {
         ))}
       </nav>
 
-      {fixture && <MatchReport career={career} fixture={fixture} onClose={() => setOpenMatch(null)} />}
+      {fixture && <MatchReport career={career} fixture={fixture} live={liveMatch} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
       {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}
