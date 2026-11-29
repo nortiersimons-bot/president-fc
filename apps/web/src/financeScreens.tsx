@@ -26,6 +26,7 @@ import {
   type TransactionCategory,
 } from '@president-fc/engine';
 import { POSITION_LABEL, shortDate, thousands } from './format.ts';
+import { Section, Sparkline, compactEuros } from './ui.tsx';
 
 const eur = (c: number) => formatEuros(cents(Math.round(c)));
 const POSITIONS: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
@@ -60,6 +61,7 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
   const recent = [...ledger].reverse().slice(0, 25);
   return (
     <>
+      <FinanceCharts career={career} />
       <section className="card">
         <h2>Trésorerie</h2>
         <div className="kpis">
@@ -382,5 +384,50 @@ function PublishedAccountsCard({ club }: { club: Career['world']['clubs'][string
       {a.previous && <p className="muted small">Exercice précédent (clos le {dmy(a.previous.periodEnd)}) : résultat {m(a.previous.netResult)}.</p>}
       <p className="muted small">Source : {accountsSource(a)}. La répartition des recettes entre droits TV, billetterie et partenaires, la part des joueurs dans les rémunérations et l’échéancier des dettes ne sont pas publiés : ce sont des estimations du jeu.</p>
     </section>
+  );
+}
+
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/** Graphiques de la saison : courbe de trésorerie et barres d'entrées/sorties par mois (grand livre du club). */
+function FinanceCharts({ career }: { career: Career }) {
+  const f = career.world.finance[career.clubId]!;
+  const ledger = career.world.ledger[career.clubId] ?? [];
+  const { curve, months } = useMemo(() => {
+    const byDay = new Map<string, number>();
+    const byMonth = new Map<string, { inc: number; out: number }>();
+    for (const t of ledger) {
+      byDay.set(t.date, (byDay.get(t.date) ?? 0) + t.cash);
+      const k = t.date.slice(0, 7);
+      const m = byMonth.get(k) ?? { inc: 0, out: 0 };
+      if (t.cash >= 0) m.inc += t.cash; else m.out -= t.cash;
+      byMonth.set(k, m);
+    }
+    const days = [...byDay.keys()].sort();
+    let bal: number = f.cash;
+    const pts: number[] = [bal / 100];
+    for (let i = days.length - 1; i >= 0; i--) { bal -= byDay.get(days[i]!)!; pts.push(bal / 100); }
+    return { curve: pts.reverse(), months: [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-8) };
+  }, [ledger.length, career.world.currentDate]);
+  const max = Math.max(1, ...months.flatMap(([, m]) => [m.inc, m.out]));
+  return (
+    <Section icon="euro" title="Trésorerie de la saison" right={<strong className={f.cash < 0 ? 'neg' : ''}>{compactEuros(f.cash / 100)}</strong>}>
+      <div className="big-spark"><Sparkline values={curve} width={360} height={90} /></div>
+      <div className="fin-legend small"><span>début de saison : {compactEuros(curve[0] ?? 0)}</span><span>bas : {compactEuros(Math.min(...curve))}</span><span>haut : {compactEuros(Math.max(...curve))}</span></div>
+      {months.length > 0 && (
+        <div className="bars" role="img" aria-label="Entrées et sorties de caisse par mois">
+          {months.map(([k, m]) => (
+            <div key={k} className="bar-col">
+              <div className="bar-pair">
+                <span className="b-in" style={{ height: `${(m.inc / max) * 100}%` }} title={`Entrées ${compactEuros(m.inc / 100)}`} />
+                <span className="b-out" style={{ height: `${(m.out / max) * 100}%` }} title={`Sorties ${compactEuros(m.out / 100)}`} />
+              </div>
+              <small>{MONTHS[Number(k.slice(5, 7)) - 1]}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="hint"><span className="dot-in" /> entrées <span className="dot-out" /> sorties de caisse par mois (transferts compris).</p>
+    </Section>
   );
 }
