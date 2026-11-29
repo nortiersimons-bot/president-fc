@@ -409,7 +409,10 @@ function proposeBudget(c: Career): void {
     title: `Budget de la saison ${c.season.year}-${String(c.season.year + 1).slice(2)}`,
     reasoning:
       `${dafLabel(c)} présente le budget. Trésorerie : ${formatEuros(f.cash)}. Recettes attendues : droits TV ${formatEuros(f.tvAnnual)}, sponsoring ${formatEuros(f.sponsorAnnual)}, ` +
-      `abonnements encaissés ${formatEuros(cents(f.seasonTicketHolders * f.prices.seasonTicket))} (${f.seasonTicketHolders} abonnés).`,
+      `abonnements encaissés ${formatEuros(cents(f.seasonTicketHolders * f.prices.seasonTicket))} (${f.seasonTicketHolders} abonnés).` +
+      ((f.loans ?? []).length
+        ? ` Emprunts : ${formatEuros(cents((f.loans ?? []).reduce((x, l) => x + l.outstanding, 0)))} restant dus, ${formatEuros(cents((f.loans ?? []).reduce((x, l) => x + l.monthlyPayment, 0)))} à rembourser chaque mois, déjà déduits de la masse salariale proposée.`
+        : ''),
     alternatives: options.map((x) => `${x.label} : ${x.detail}`),
     costs: 'Le budget encadre le staff : au-delà, le DS doit vous consulter. Vous pouvez le modifier en cours de saison.',
     risks: 'Un budget ambitieux sans ventes peut creuser le découvert (intérêts de 6 % par an) et inquiéter le conseil.',

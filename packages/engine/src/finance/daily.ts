@@ -105,6 +105,7 @@ export function financeDaily(world: World, humanClubId: string | null): void {
     if (day === 15 && (month >= 8 || month <= 5)) recordFlow(world, club.id, today, 'tv', cents(Math.round(f.tvAnnual / 10)), 'Droits TV (mensualité)');
     if (day === 15 && [7, 10, 1, 4].includes(month)) recordFlow(world, club.id, today, 'sponsorship', cents(Math.round(f.sponsorAnnual / 4)), 'Sponsoring (trimestre)');
     settleInstallments(world, club.id, f, today);
+    if (day === 1) payLoans(world, club.id, f, today);
     if (!monthEnd) continue;
     recordFlow(world, club.id, today, 'player-wages', cents(-playerWageBill(world, club)), 'Salaires des joueurs');
     recordFlow(world, club.id, today, 'operations', cents(-roundEuros(operatingCostsEuros(divisionLevel(world, club), club.reputation, club.stadiumCapacity), 100)), 'Frais de fonctionnement (stade, formation, déplacements, administration)');
@@ -115,4 +116,19 @@ export function financeDaily(world: World, humanClubId: string | null): void {
       record(world, club.id, { date: today, category: 'capital', cash: top, pnl: cents(0), label: 'Apport des actionnaires' });
     }
   }
+}
+
+/** Mensualités des emprunts, le 1er du mois : les intérêts sont une charge, le capital remboursé non. */
+export function payLoans(world: World, clubId: string, f: ClubFinance, today: IsoDate): void {
+  if (!f.loans?.length) return;
+  for (const loan of f.loans) {
+    const interest = Math.round((loan.outstanding * loan.rate) / 12);
+    const principal = Math.min(loan.outstanding, Math.max(0, loan.monthlyPayment - interest));
+    if (interest > 0) recordFlow(world, clubId, today, 'interest', cents(-interest), `Intérêts : ${loan.label}`);
+    if (principal > 0) {
+      loan.outstanding = cents(loan.outstanding - principal);
+      record(world, clubId, { date: today, category: 'loan-repayment', cash: cents(-principal), pnl: cents(0), label: `Remboursement : ${loan.label}` });
+    }
+  }
+  f.loans = f.loans.filter((l) => l.outstanding > 0);
 }

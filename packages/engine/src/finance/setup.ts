@@ -1,6 +1,7 @@
 /**
  * Mise en place des contrats et des comptes, et ouverture de chaque saison financière.
  */
+import { applyRealDebt } from '../scenario.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { ageAt } from '../world/dates.ts';
@@ -66,6 +67,7 @@ export function initFinances(world: World): void {
       p.contract = { wageMonthly: roundEuros((wage / 100) * (0.85 + rng.next() * 0.3), 100), end: `${world.seasonYear + years}-06-30` };
     }
     world.finance[club.id] = newFinance(world, club);
+    applyRealDebt(world, club, world.finance[club.id]!);
   }
   openFinancialSeason(world);
 }
@@ -118,7 +120,9 @@ export function defaultBudget(world: World, club: Club): { transfers: Cents; wag
   const revenue = f.tvAnnual + f.sponsorAnnual + f.seasonTicketHolders * f.prices.seasonTicket * 2;
   // Un club riche réinvestit sa trésorerie : en Belgique, la masse salariale dépasse souvent les recettes hors transferts.
   const surplus = Math.max(0, f.cash - revenue * 0.4);
-  const wages = Math.round((revenue * 0.68 + surplus * 0.25) / 12);
+  // Les mensualités d'emprunt passent avant les salaires.
+  const debtService = 12 * (f.loans ?? []).reduce((x, l) => x + l.monthlyPayment, 0);
+  const wages = Math.max(0, Math.round((revenue * 0.68 + surplus * 0.25 - debtService) / 12));
   const transfers = Math.max(0, Math.round(surplus * 0.5));
   return { transfers: cents(Math.round(transfers / 100_000) * 100_000), wagesMonthly: cents(Math.round(wages / 10_000) * 10_000) };
 }

@@ -60,14 +60,16 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
       <section className="card">
         <h2>Choisissez votre club</h2>
         <ul className="club-list">
-          {clubs.map(({ club, expectedPosition }) => (
+          {clubs.map(({ club, expectedPosition, scenario }) => (
             <li key={club.id}>
               <button className={`club-pick ${chosen === club.id ? 'on' : ''}`} onClick={() => setChosen(club.id)}>
                 <span className="swatch" style={{ background: `linear-gradient(135deg, ${club.colors[0]} 50%, ${club.colors[1]} 50%)` }} />
                 <span className="club-info">
                   <strong>{club.name}</strong>
                   <span className="muted small">{club.city} · {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estim.)' : ''} · réputation {club.reputation}</span>
-                  <span className="small">{expectationLabel(expectedPosition, clubs.length, division === 'D1' ? 1 : 2)}</span>
+                  <span className="small"><span className="scenario">{scenario.label}</span> · {expectationLabel(expectedPosition, clubs.length, division === 'D1' ? 1 : 2)}</span>
+                  {scenario.id === 'indebted' && <span className="muted small">{scenario.challenge}</span>}
+                  {club.heritage && <span className="muted small">{club.heritage}</span>}
                 </span>
               </button>
             </li>

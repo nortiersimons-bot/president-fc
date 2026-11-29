@@ -4,8 +4,10 @@ Jeu mobile de gestion d'un club de football, du point de vue du **président** :
 vous recrutez et dirigez le staff, fixez les budgets et validez les grandes
 décisions. Vous ne jouez jamais les matchs : ils sont simulés automatiquement.
 
-Univers fictif inspiré du football belge (D1 de 18 clubs sans play-offs,
-D2 de 16 clubs, coupe nationale).
+Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs),
+Challenger Pro League (15 dont 4 équipes U23), barrages de montée, Coupe de
+Belgique. Stades, capacités, force des équipes, palmarès et dette publiée
+viennent de sources publiques datées ; les joueurs sont générés.
 
 ## Jouer sur votre téléphone Android
 
@@ -13,8 +15,16 @@ D2 de 16 clubs, coupe nationale).
 2. Menu ⋮ puis **Ajouter à l'écran d'accueil** (ou **Installer l'application**).
 3. Lancez le jeu depuis l'icône, comme une application.
 
-Les parties sont enregistrées sur le téléphone. Effacer les données de Chrome
-efface aussi les parties : pensez à exporter votre carrière (bientôt disponible).
+Les parties sont enregistrées sur le téléphone, avec 5 points de restauration.
+Effacer les données de Chrome efface aussi les parties : exportez-les de temps
+en temps (menu ☰, « Exporter » ou « Envoyer… »).
+
+## Vérifier le jeu (développeurs)
+
+- `npm test` : tests du moteur, dont la recette V1 (`packages/engine/test/acceptance.test.ts`).
+- `npm run build && npm run e2e -w @president-fc/web` : recette dans Chromium à 360 et 412 px
+  (reprise après fermeture, restauration, export/import, sauvegarde endommagée, hors ligne).
+- `node --experimental-strip-types packages/engine/scripts/equilibrage.ts 3 10` : mesures d'équilibrage.
 
 ## État d'avancement
 
@@ -26,7 +36,7 @@ efface aussi les parties : pensez à exporter votre carrière (bientôt disponib
 | J3 | Staff et délégation : 5 responsables, mandats et seuils, dossiers à valider, licenciements, marché, historique | Terminé |
 | J4 | Finances et transferts, vrais clubs belges 2026-27 (joueurs générés), barrages de montée | Terminé |
 | J5 | Interface mobile et sauvegarde : plusieurs parties, points de restauration, export compressé, installation Android | Terminé |
-| J6 | Recette de la V1 | À venir |
+| J6 | Recette de la V1 : 14 critères vérifiés (tests moteur + recette navigateur), mesures d’équilibrage, scénarios réels | Terminé |
 
 ## Pour les développeurs
 

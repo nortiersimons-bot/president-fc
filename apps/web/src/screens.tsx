@@ -370,6 +370,8 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
       <section className="card">
         <h2>{club.name}</h2>
         <p className="muted small">{club.city} · {club.stadiumName ? `${club.stadiumName} · ` : ''}{div.name}</p>
+        {career.scenario && <p className="small"><span className="scenario">{career.scenario.label}</span> : {career.scenario.challenge}</p>}
+        {career.scenario?.source && <p className="muted small">Source : {career.scenario.source}.</p>}
         <div className="kpis">
           <div><strong>{club.reputation}</strong><span>réputation /100</span></div>
           <div><strong>{thousands(club.stadiumCapacity)}</strong><span>places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}</span></div>

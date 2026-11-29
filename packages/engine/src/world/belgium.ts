@@ -17,6 +17,13 @@
  */
 import type { Club } from './types.ts';
 
+export interface RealDebt {
+  euros: number;
+  /** Date des comptes dont provient le chiffre. */
+  asOf: string;
+  source: string;
+}
+
 export interface RealClub {
   id: string;
   name: string;
@@ -33,6 +40,10 @@ export interface RealClub {
   reserveOf?: string;
   /** Données sans source publique trouvée (estimations du jeu). */
   estimated?: ('capacity' | 'skill' | 'stadium')[];
+  /** Passé glorieux d'un club aujourd'hui loin de son rang (palmarès vérifié). */
+  heritage?: string;
+  /** Dette financière publiée par le club (comptes les plus récents disponibles). */
+  debt?: RealDebt;
 }
 
 export const BELGIAN_D1: RealClub[] = [
@@ -42,7 +53,8 @@ export const BELGIAN_D1: RealClub[] = [
   { id: 'anderlecht', name: 'RSC Anderlecht', shortName: 'Anderlecht', city: 'Anderlecht (Bruxelles)', region: 'bruxelles', colors: ['#4B2A85', '#FFFFFF'], stadium: 'Lotto Park (stade Constant Vanden Stock)', capacity: 21_500, skill: 59.6, reputation: 88 },
   { id: 'genk', name: 'KRC Genk', shortName: 'Genk', city: 'Genk', region: 'flandre', colors: ['#0047AB', '#FFFFFF'], stadium: 'Cegeka Arena', capacity: 24_956, skill: 58.6, reputation: 82 },
   { id: 'sint-truiden', name: 'Sint-Truidense VV', shortName: 'STVV', city: 'Saint-Trond', region: 'flandre', colors: ['#FFE600', '#003DA5'], stadium: 'Stayen', capacity: 14_600, skill: 58.2, reputation: 60 },
-  { id: 'standard', name: 'Standard de Liège', shortName: 'Standard', city: 'Liège', region: 'wallonie', colors: ['#D50000', '#FFFFFF'], stadium: 'Stade Maurice Dufrasne (Sclessin)', capacity: 30_023, skill: 57.9, reputation: 84 },
+  { id: 'standard', name: 'Standard de Liège', shortName: 'Standard', city: 'Liège', region: 'wallonie', colors: ['#D50000', '#FFFFFF'], stadium: 'Stade Maurice Dufrasne (Sclessin)', capacity: 30_023, skill: 57.9, reputation: 84,
+    debt: { euros: 28_700_000, asOf: '2025-06-30', source: 'Communiqué du conseil d’administration de la SA Standard de Liège, 1er décembre 2025 (endettement ramené de 69 à 28,7 M€)' } },
   { id: 'charleroi', name: 'Sporting Charleroi', shortName: 'Charleroi', city: 'Charleroi', region: 'wallonie', colors: ['#111111', '#FFFFFF'], stadium: 'Stade du Pays de Charleroi', capacity: 14_000, skill: 56.5, reputation: 66 },
   { id: 'westerlo', name: 'KVC Westerlo', shortName: 'Westerlo', city: 'Westerlo', region: 'flandre', colors: ['#FFDD00', '#0050A0'], stadium: 'Het Kuipje', capacity: 8_035, skill: 56.4, reputation: 58 },
   { id: 'oh-leuven', name: 'Oud-Heverlee Louvain', shortName: 'OH Louvain', city: 'Louvain', region: 'flandre', colors: ['#FFFFFF', '#00843D'], stadium: 'Den Dreef', capacity: 10_000, skill: 56.0, reputation: 60 },
@@ -57,17 +69,17 @@ export const BELGIAN_D1: RealClub[] = [
 ];
 
 export const BELGIAN_D2: RealClub[] = [
-  { id: 'beerschot', name: 'K Beerschot VA', shortName: 'Beerschot', city: 'Anvers', region: 'flandre', colors: ['#5B2C83', '#FFFFFF'], stadium: 'Olympisch Stadion', capacity: 12_771, skill: 52.0, reputation: 56 },
+  { id: 'beerschot', name: 'K Beerschot VA', shortName: 'Beerschot', city: 'Anvers', region: 'flandre', colors: ['#5B2C83', '#FFFFFF'], stadium: 'Olympisch Stadion', capacity: 12_771, skill: 52.0, reputation: 56, heritage: '7 titres de champion de Belgique (1922-1939) sous le nom de Beerschot AC' },
   { id: 'dender', name: 'FCV Dender EH', shortName: 'Dender', city: 'Denderleeuw', region: 'flandre', colors: ['#D0021B', '#FFFFFF'], stadium: 'Dender Football Complex', capacity: 6_429, skill: 52.6, reputation: 44 },
   { id: 'eupen', name: 'KAS Eupen', shortName: 'Eupen', city: 'Eupen', region: 'germanophone', colors: ['#FFFFFF', '#111111'], stadium: 'Kehrwegstadion', capacity: 8_363, skill: 50.8, reputation: 48 },
   { id: 'patro-eisden', name: 'Patro Eisden Maasmechelen', shortName: 'Patro Eisden', city: 'Maasmechelen', region: 'flandre', colors: ['#111111', '#FFFFFF'], stadium: 'Gemeentelijk Sportstadion', capacity: 5_000, skill: 49.6, reputation: 38, estimated: ['capacity'] },
   { id: 'francs-borains', name: 'Royal Francs Borains', shortName: 'Francs Borains', city: 'Boussu', region: 'wallonie', colors: ['#D0021B', '#FFFFFF'], stadium: 'Stade Robert Urbain', capacity: 6_000, skill: 49.0, reputation: 38, estimated: ['skill'] },
   { id: 'hasselt', name: 'Sporting Hasselt', shortName: 'Hasselt', city: 'Hasselt', region: 'flandre', colors: ['#0047AB', '#FFFFFF'], stadium: 'Stedelijk Sportstadion', capacity: 8_800, skill: 48.5, reputation: 40, estimated: ['skill'] },
   { id: 'virton', name: 'Royal Excelsior Virton', shortName: 'Virton', city: 'Virton', region: 'wallonie', colors: ['#00843D', '#FFFFFF'], stadium: 'Stade Yvan Georges', capacity: 4_015, skill: 48.5, reputation: 40, estimated: ['skill'] },
-  { id: 'lokeren', name: 'KSC Lokeren', shortName: 'Lokeren', city: 'Lokeren', region: 'flandre', colors: ['#FFFFFF', '#111111'], stadium: 'Daknamstadion', capacity: 12_136, skill: 49.0, reputation: 48, estimated: ['skill'] },
-  { id: 'lierse', name: 'Lierse SK', shortName: 'Lierse', city: 'Lierre', region: 'flandre', colors: ['#FFD700', '#111111'], stadium: 'Herman Vanderpoortenstadion', capacity: 13_539, skill: 46.6, reputation: 48 },
+  { id: 'lokeren', name: 'KSC Lokeren', shortName: 'Lokeren', city: 'Lokeren', region: 'flandre', colors: ['#FFFFFF', '#111111'], stadium: 'Daknamstadion', capacity: 12_136, skill: 49.0, reputation: 48, estimated: ['skill'], heritage: 'Coupe de Belgique 2012 et 2014, vice-champion 1981' },
+  { id: 'lierse', name: 'Lierse SK', shortName: 'Lierse', city: 'Lierre', region: 'flandre', colors: ['#FFD700', '#111111'], stadium: 'Herman Vanderpoortenstadion', capacity: 13_539, skill: 46.6, reputation: 48, heritage: '4 titres de champion de Belgique, le dernier en 1997' },
   { id: 'seraing', name: 'RFC Seraing', shortName: 'Seraing', city: 'Seraing', region: 'wallonie', colors: ['#D10000', '#111111'], stadium: 'Stade du Pairay', capacity: 8_207, skill: 47.8, reputation: 44 },
-  { id: 'rfc-liege', name: 'RFC Liège', shortName: 'RFC Liège', city: 'Liège', region: 'wallonie', colors: ['#D10000', '#0033A0'], stadium: 'Stade de Rocourt', capacity: 3_500, skill: 47.9, reputation: 46 },
+  { id: 'rfc-liege', name: 'RFC Liège', shortName: 'RFC Liège', city: 'Liège', region: 'wallonie', colors: ['#D10000', '#0033A0'], stadium: 'Stade de Rocourt', capacity: 3_500, skill: 47.9, reputation: 46, heritage: '5 titres de champion de Belgique (1896-1953), Coupe de Belgique 1990' },
   { id: 'jong-gent', name: 'Jong KAA Gent', shortName: 'Jong Gent', city: 'Gand', region: 'flandre', colors: ['#0055A4', '#FFFFFF'], stadium: 'Complexe d’entraînement de Gand', capacity: 2_000, skill: 46.0, reputation: 24, reserveOf: 'gent', estimated: ['capacity', 'skill', 'stadium'] },
   { id: 'club-nxt', name: 'Club NXT', shortName: 'Club NXT', city: 'Bruges', region: 'flandre', colors: ['#0067B1', '#111111'], stadium: 'Complexe d’entraînement du Club Brugge', capacity: 2_000, skill: 45.1, reputation: 26, reserveOf: 'club-brugge', estimated: ['capacity', 'stadium'] },
   { id: 'jong-genk', name: 'Jong Genk', shortName: 'Jong Genk', city: 'Genk', region: 'flandre', colors: ['#0047AB', '#FFFFFF'], stadium: 'Complexe d’entraînement de Genk', capacity: 2_000, skill: 46.0, reputation: 24, reserveOf: 'genk', estimated: ['capacity', 'skill', 'stadium'] },

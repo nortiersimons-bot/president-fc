@@ -4,7 +4,7 @@
  * (échéancier) mais n'est porté en charge que par l'amortissement sur la durée du contrat.
  *
  * Identité vérifiée par les tests :
- *   trésorerie + valeur nette des contrats + créances − dettes = capitaux propres
+ *   trésorerie + valeur nette des contrats + créances − dettes − emprunts = capitaux propres
  *   capitaux propres = capitaux d'ouverture + apports + résultats cumulés
  */
 import { cents, type Cents } from '../money.ts';
@@ -15,7 +15,7 @@ export type TransactionCategory =
   | 'player-wages' | 'staff-wages' | 'operations' | 'interest'
   | 'staff-compensation' | 'staff-compensation-received' | 'player-compensation'
   | 'transfer-purchase' | 'transfer-sale' | 'transfer-installment-paid' | 'transfer-installment-received'
-  | 'amortization' | 'agent-fees' | 'investment' | 'capital';
+  | 'amortization' | 'agent-fees' | 'investment' | 'capital' | 'loan' | 'loan-repayment';
 
 export const CATEGORY_LABEL: Record<TransactionCategory, string> = {
   tv: 'Droits TV',
@@ -39,6 +39,8 @@ export const CATEGORY_LABEL: Record<TransactionCategory, string> = {
   'agent-fees': 'Commissions d’agents',
   investment: 'Investissements (infrastructures)',
   capital: 'Apports en capital',
+  loan: 'Emprunts reçus',
+  'loan-repayment': 'Remboursements d’emprunts',
 };
 
 export interface Transaction {
@@ -64,6 +66,24 @@ export interface Registration {
   startDate: IsoDate;
   months: number;
   amortized: Cents;
+}
+
+/** Emprunt bancaire remboursé par mensualités constantes (capital + intérêts). */
+export interface Loan {
+  id: string;
+  label: string;
+  /** Capital restant dû. */
+  outstanding: Cents;
+  /** Taux annuel (0.06 = 6 %). */
+  rate: number;
+  monthlyPayment: Cents;
+  startDate: IsoDate;
+}
+
+/** Mensualité constante d'un prêt de `principal` sur `months` mois au taux annuel `rate`. */
+export function annuity(principal: number, rate: number, months: number): number {
+  const r = rate / 12;
+  return r === 0 ? principal / months : (principal * r) / (1 - (1 + r) ** -months);
 }
 
 export interface SeasonAccounts {
@@ -95,6 +115,12 @@ export interface ClubFinance {
   /** Classement de la saison passée ramené entre 0 (dernier) et 1 (premier), pour les droits TV. */
   lastRankShare: number;
   history: SeasonAccounts[];
+  /** Emprunts en cours (absent dans les sauvegardes antérieures : aucun emprunt). */
+  loans?: Loan[];
+}
+
+export function totalDebt(f: ClubFinance): Cents {
+  return cents((f.loans ?? []).reduce((s, l) => s + l.outstanding, 0));
 }
 
 export function financeOf(world: World, clubId: string): ClubFinance {
@@ -140,6 +166,7 @@ export interface BalanceSheet {
   playerRegistrations: Cents;
   receivables: Cents;
   payables: Cents;
+  loans: Cents;
   equity: Cents;
   /** Écart de l'identité comptable : doit toujours valoir 0. */
   check: Cents;
@@ -149,8 +176,9 @@ export function balanceSheet(f: ClubFinance): BalanceSheet {
   const nbv = netBookValue(f);
   const rec = sumInstallments(f.receivables);
   const pay = sumInstallments(f.payables);
+  const debt = totalDebt(f);
   const equity = cents(f.openingEquity + f.capital + f.retained);
-  return { cash: f.cash, playerRegistrations: nbv, receivables: rec, payables: pay, equity, check: cents(f.cash + nbv + rec - pay - equity) };
+  return { cash: f.cash, playerRegistrations: nbv, receivables: rec, payables: pay, loans: debt, equity, check: cents(f.cash + nbv + rec - pay - debt - equity) };
 }
 
 /** Récapitulatif d'une saison par catégorie, avant remise à zéro du journal. */

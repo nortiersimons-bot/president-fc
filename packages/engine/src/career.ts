@@ -9,6 +9,7 @@ import { pendingProposals, staffDailyForPresident } from './staff/president.ts';
 import { transferDailyForPresident } from './transfer/president.ts';
 import { playerMandates } from './staff/delegation.ts';
 import { initFinances } from './finance/setup.ts';
+import { clubScenario, type Scenario } from './scenario.ts';
 import { refreshAbroadPool } from './transfer/market.ts';
 import { inferNextPlayerNumber } from './world/ids.ts';
 import { generateWorldStaff, type StaffRole } from './staff/staff.ts';
@@ -54,12 +55,16 @@ export interface Career {
   lastWages: Partial<Record<StaffRole, number>>;
   /** Saison dont le budget a déjà été présenté par le directeur financier. */
   budgetYear: number | null;
+  /** Scénario de départ choisi (absent dans les sauvegardes antérieures). */
+  scenario?: Scenario;
 }
 
 export interface SelectableClub {
   club: Club;
   divisionId: string;
   divisionName: string;
+  /** Scénario naturel du club (cahier, § 3.2). */
+  scenario: Scenario;
   /** Rang du club par réputation dans sa division (1 = favori). */
   expectedPosition: number;
 }
@@ -81,7 +86,10 @@ export function selectableClubs(world: World): SelectableClub[] {
   return world.divisions
     .filter((d) => d.simulated)
     .flatMap((d) =>
-      d.clubIds.filter((id) => !world.clubs[id]!.reserveOf).map((id) => ({ club: world.clubs[id]!, divisionId: d.id, divisionName: d.name, expectedPosition: expectedPosition(world, id) })),
+      d.clubIds.filter((id) => !world.clubs[id]!.reserveOf).map((id) => {
+        const pos = expectedPosition(world, id);
+        return { club: world.clubs[id]!, divisionId: d.id, divisionName: d.name, expectedPosition: pos, scenario: clubScenario(world, d.level, pos, world.clubs[id]!) };
+      }),
     )
     .sort((a, b) => a.divisionId.localeCompare(b.divisionId) || a.expectedPosition - b.expectedPosition);
 }
@@ -99,6 +107,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
   const club = world.clubs[clubId];
   if (!club) throw new RangeError(`Club inconnu : ${clubId}`);
   const div = world.divisions.find((d) => d.id === club.divisionId)!;
+  const pos0 = div.simulated ? expectedPosition(world, clubId) : 0;
   if (!div.simulated) throw new RangeError('Ce club ne joue pas dans une division simulée');
   if (club.reserveOf) throw new RangeError('Une équipe U23 ne peut pas être présidée séparément de son club');
   const career: Career = {
@@ -121,15 +130,18 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     cooldowns: {},
     lastWages: {},
     budgetYear: null,
+    scenario: clubScenario(world, div.level, pos0, club),
   };
-  const pos = expectedPosition(world, clubId);
+  const sc = career.scenario!;
+  const debtNote = sc.id === 'indebted' ? ` Situation financière : ${sc.challenge} Source : ${sc.source}.` : '';
+  const pos = pos0;
   postMessage(career, {
     kind: 'welcome',
     title: `Bienvenue à la présidence : ${club.name}`,
     body:
       `Le conseil d'administration vous confie le club pour la saison ${world.seasonYear}-${String(world.seasonYear + 1).slice(2)} en ${div.name}. ` +
       `Attente des supporters : ${expectationLabel(pos, div.clubIds.length, div.level).toLowerCase()}. ` +
-      `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (cinq responsables) attend vos orientations. Consultez-le dans Club, puis Staff.`,
+      `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (cinq responsables) attend vos orientations. Consultez-le dans Club, puis Staff.` + debtNote,
   });
   return career;
 }

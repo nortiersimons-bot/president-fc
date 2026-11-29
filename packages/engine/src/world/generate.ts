@@ -195,6 +195,8 @@ export function generateWorld(spec: WorldSpec): World {
           stadiumName: real.stadium,
           ...(real.reserveOf ? { reserveOf: real.reserveOf } : {}),
           ...(real.estimated ? { estimated: [...real.estimated] } : {}),
+          ...(real.heritage ? { heritage: real.heritage } : {}),
+          ...(real.debt ? { realDebt: { ...real.debt } } : {}),
           divisionId: div.id,
           playerIds: [],
           staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },

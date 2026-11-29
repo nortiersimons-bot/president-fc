@@ -91,6 +91,10 @@ export interface Club {
   stadiumName?: string;
   /** Équipe U23 : club parent. Une équipe U23 ne peut pas monter en première division. */
   reserveOf?: string;
+  /** Passé glorieux d'un club aujourd'hui loin de son rang. */
+  heritage?: string;
+  /** Dette financière réelle publiée (euros), avec sa source. */
+  realDebt?: { euros: number; asOf: string; source: string };
   /** Données estimées faute de source publique (affichées comme telles). */
   estimated?: string[];
   divisionId: string;

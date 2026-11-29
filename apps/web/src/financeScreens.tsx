@@ -89,10 +89,16 @@ export function FinancesScreen({ career, onPrices, onBudget, onCapital }: {
             <tr><td>Contrats de joueurs (valeur nette)</td><td>{eur(bs.playerRegistrations)}</td></tr>
             <tr><td>Créances (ventes à encaisser)</td><td>{eur(bs.receivables)}</td></tr>
             <tr><td>Dettes (achats à payer)</td><td className="neg">{eur(-bs.payables)}</td></tr>
+            {bs.loans > 0 && <tr><td>Emprunts bancaires</td><td className="neg">{eur(-bs.loans)}</td></tr>}
             <tr><th>Capitaux propres</th><th>{eur(bs.equity)}</th></tr>
           </tbody>
         </table>
         <p className="muted small">Contrôle : actif − dettes − capitaux propres = {eur(bs.check)} (toujours 0).</p>
+        {(f.loans ?? []).map((l) => (
+          <p key={l.id} className="small">
+            {l.label} : {eur(l.outstanding)} restant dus, mensualité de {eur(l.monthlyPayment)} le 1er de chaque mois (taux {(l.rate * 100).toLocaleString('fr-BE')} %).
+          </p>
+        ))}
         {f.payables.length + f.receivables.length > 0 && (
           <ul className="small">
             {f.receivables.map((i) => <li key={`r${i.label}${i.date}`}>À recevoir le {shortDate(i.date)} : {eur(i.amount)} ({i.label})</li>)}

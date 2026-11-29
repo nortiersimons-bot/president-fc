@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
-    "test": "node --experimental-strip-types --no-warnings --test src/saveCodec.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test src/saveCodec.test.ts",
+    "e2e": "node e2e/recette.cjs"
   },
   "dependencies": {
     "@president-fc/engine": "*",

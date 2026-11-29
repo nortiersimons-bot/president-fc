@@ -31,3 +31,4 @@ export * from './world/ids.ts';
 export * from './transfer/president.ts';
 export * from './world/belgium.ts';
 export * from './competition/playoff.ts';
+export * from './scenario.ts';

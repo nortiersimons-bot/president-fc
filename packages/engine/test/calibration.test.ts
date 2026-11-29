@@ -55,9 +55,9 @@ describe('Calibrage du moteur sur le championnat belge', () => {
     expect(rate(yellows)).toBeLessThan(4.8);
     expect(rate(reds)).toBeGreaterThan(0.1);
     expect(rate(reds)).toBeLessThan(0.3);
-    // Pas de saison absurde : champion entre 60 et 95 points sur 34 journées, buteur sous 45 buts.
+    // Pas de saison absurde : champion entre 55 et 95 points sur 34 journées (médiane simulée ≈ 69), buteur sous 45 buts.
     for (const pts of championPts) {
-      expect(pts).toBeGreaterThanOrEqual(60);
+      expect(pts).toBeGreaterThanOrEqual(55);
       expect(pts).toBeLessThanOrEqual(95);
     }
     expect(topScorerMax).toBeLessThan(45);

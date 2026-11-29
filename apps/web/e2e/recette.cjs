@@ -1,0 +1,153 @@
+/**
+ * Recette dans un vrai navigateur (Chromium, Playwright) — critères 12 et 13 du cahier, et hors ligne.
+ * Usage : npm run build -w @president-fc/web && npm run e2e -w @president-fc/web
+ * Vérifie : création de partie, reprise après fermeture du navigateur, points de restauration,
+ * export/import, plusieurs parties, sauvegarde endommagée, fonctionnement hors ligne,
+ * absence de défilement horizontal sur tous les écrans à 360 et 412 px de large.
+ */
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const PORT = 4179;
+const URL = `http://localhost:${PORT}/president-fc/`;
+let failures = 0;
+const check = (ok, label) => {
+  console.log(`${ok ? '✓' : '✗'} ${label}`);
+  if (!ok) failures++;
+};
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(URL);
+      if (r.ok) return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('Serveur de prévisualisation injoignable');
+}
+
+async function overflowFree(p) {
+  return p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+}
+
+async function closeSheets(p) {
+  for (let i = 0; i < 6; i++) {
+    const opt = p.locator('.sheet .option').first();
+    if (await opt.count()) { await opt.click(); await p.waitForTimeout(250); continue; }
+    const close = p.locator('.sheet-close').first();
+    if (await close.count()) { await close.click(); await p.waitForTimeout(200); continue; }
+    break;
+  }
+}
+
+async function run(width) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfc-e2e-'));
+  const open = async () => {
+    const ctx = await chromium.launchPersistentContext(dir, { viewport: { width, height: 760 }, acceptDownloads: true });
+    const p = ctx.pages()[0] || (await ctx.newPage());
+    p.on('pageerror', (e) => check(false, `erreur JavaScript : ${e}`));
+    p.on('dialog', (d) => d.accept());
+    return { ctx, p };
+  };
+  console.log(`\n— Largeur ${width} px —`);
+  let { ctx, p } = await open();
+  await p.goto(URL);
+  await p.waitForSelector('text=Choisissez votre club');
+  check(await overflowFree(p), 'écran de nouvelle partie sans défilement horizontal');
+  check((await p.locator('text=Club fortement endetté').count()) > 0, 'scénario réel affiché (club fortement endetté)');
+  await p.click('text=Standard de Liège');
+  await p.click('text=Présider Standard de Liège');
+  await p.waitForSelector('.tabbar');
+  // Avance jusqu'à ce que le club ait joué au moins un match (les décisions arrêtent le temps).
+  for (let k = 0; k < 12 && !(await p.locator('text=Dernier résultat').count()); k++) {
+    await p.click('.tabbar >> text=Accueil');
+    await p.click('text=Jusqu’au prochain match');
+    await p.waitForSelector('.busy', { state: 'detached', timeout: 60000 });
+    await closeSheets(p);
+  }
+  const before = await p.locator('.topbar .small').textContent();
+  await p.waitForTimeout(800);
+  await ctx.close();
+  ({ ctx, p } = await open());
+  await p.goto(URL);
+  await p.waitForSelector('.tabbar', { timeout: 15000 });
+  check((await p.locator('.topbar .small').textContent()) === before, `partie restaurée après fermeture (${before})`);
+
+  for (const t of ['Accueil', 'Messages', 'Calendrier', 'Classements']) {
+    await p.click(`.tabbar >> text=${t}`);
+    await p.waitForTimeout(250);
+    check(await overflowFree(p), `${t} sans défilement horizontal`);
+  }
+  await p.click('.tabbar >> text=Club');
+  for (const t of ['Effectif', 'Mercato', 'Finances', 'Staff', 'Mandats', 'Historique']) {
+    await p.click(`.segmented >> text=${t}`);
+    await p.waitForTimeout(250);
+    check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
+  }
+
+  await p.click('button[aria-label=Menu]');
+  await p.waitForTimeout(500);
+  check(await overflowFree(p), 'menu sans défilement horizontal');
+  check((await p.locator('.points li').count()) >= 2, 'points de restauration créés');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('text=Exporter (fichier)')]);
+  const exported = path.join(dir, 'export.json.gz');
+  await dl.saveAs(exported);
+  check(dl.suggestedFilename().endsWith('.json.gz'), `export ${dl.suggestedFilename()}`);
+  await p.locator('.points li button').last().click();
+  await p.waitForSelector('.busy', { state: 'detached' });
+  check((await p.locator('.topbar .small').textContent()) !== before, 'retour à un point de restauration');
+
+  await p.click('button[aria-label=Menu]');
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.sheet >> text=Importer')]);
+  await fc.setFiles(exported);
+  await p.waitForTimeout(1500);
+  check((await p.locator('.topbar .small').textContent()) === before, 'import de la sauvegarde exportée');
+  await p.click('button[aria-label=Menu]');
+  await p.waitForTimeout(400);
+  check((await p.locator('.slots li').count()) === 1, 'deux parties côte à côte');
+  await p.click('.sheet-close');
+
+  // Sauvegarde endommagée : reprise au dernier point valide.
+  await p.evaluate(() => new Promise((res) => {
+    const rq = indexedDB.open('president-fc', 2);
+    rq.onsuccess = () => {
+      const db = rq.result;
+      const t = db.transaction(['data', 'settings'], 'readwrite');
+      t.objectStore('settings').get('activeSlot').onsuccess = (e) => {
+        const key = `${e.target.result}|current`;
+        const s = t.objectStore('data');
+        s.get(key).onsuccess = (ev) => { const r = ev.target.result; r.bytes = r.bytes.slice(0, 40); s.put(r, key); };
+      };
+      t.oncomplete = () => { db.close(); res(); };
+    };
+  }));
+  await p.reload();
+  await p.waitForSelector('.tabbar');
+  check((await p.locator('.error').count()) === 1, 'sauvegarde endommagée détectée et reprise au dernier point');
+
+  // Hors ligne : le jeu se lance et la partie se charge sans réseau.
+  await p.waitForTimeout(1500);
+  await ctx.setOffline(true);
+  await p.reload();
+  await p.waitForSelector('.tabbar', { timeout: 15000 }).catch(() => {});
+  check((await p.locator('.tabbar').count()) === 1, 'lancement et partie disponibles hors ligne');
+  await ctx.setOffline(false);
+  await ctx.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+(async () => {
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+  try {
+    await waitForServer();
+    for (const w of [360, 412]) await run(w);
+  } finally {
+    server.kill();
+  }
+  console.log(failures ? `\n${failures} vérification(s) en échec` : '\nToutes les vérifications sont passées');
+  process.exit(failures ? 1 : 0);
+})();
