@@ -97,20 +97,43 @@ export function openFinancialSeason(world: World, humanClubId: string | null = n
     f.transferSpent = cents(0);
     f.capitalThisSeason = cents(0);
     if (club.id !== humanClubId) {
-      investSurplus(world, club, f);
+      refreshWageScale(world, club, f);
+      // Pas la première saison : la trésorerie de départ est celle des comptes publiés.
+      if (f.history.length > 0) investSurplus(world, club, f);
       f.budget = defaultBudget(world, club);
     }
   }
 }
 
 /**
- * Un club géré par l'IA qui accumule de la trésorerie investit une partie de l'excédent dans ses
+ * Barème salarial d'un club géré par l'IA et calé sur ses comptes : chaque saison, il est recalculé
+ * pour que l'effectif actuel, payé au barème, coûte la masse salariale publiée (60 % hors D1).
+ * Les contrats en cours ne changent pas ; les prolongations et les recrues suivent ce barème.
+ * Sans cela, un club qui vend ses cadres et les remplace par des jeunes verrait sa masse salariale
+ * fondre, alors que les clubs belges maintiennent la leur (comptes publiés, saison après saison).
+ */
+export function refreshWageScale(world: World, club: Club, f: ClubFinance): void {
+  if (!f.calibration || f.calibration.playerWagesMonthly <= 0) return;
+  const level = divisionLevel(world, club);
+  const model = club.playerIds.reduce((s, id) => {
+    const p = world.players[id]!;
+    return s + playerWage(playerAbility(p), ageAt(p.birthDate, world.currentDate), club.reputation, level);
+  }, 0);
+  if (model <= 0) return;
+  const target = f.calibration.playerWagesMonthly * (level === 1 ? 1 : 0.6);
+  f.calibration = { ...f.calibration, wageScale: Math.round(Math.min(3, Math.max(0.3, target / model)) * 1000) / 1000 };
+}
+
+/**
+ * Un club géré par l'IA qui accumule de la trésorerie investit chaque été la moitié de l'excédent dans ses
  * infrastructures (stade, centre d'entraînement). Simplification : la dépense est passée en charge
  * de l'exercice ; elle agrandit le stade à raison d'environ 6 000 € par place, jusqu'à 45 000 places.
  */
 function investSurplus(world: World, club: Club, f: ClubFinance): void {
   const revenue = f.tvAnnual + f.sponsorAnnual + f.seasonTicketHolders * f.prices.seasonTicket * 2;
-  const excess = f.cash - Math.max(revenue, 500_000_000);
+  // Réserve gardée : les clubs de D1 détiennent environ 15 % de leur chiffre d'affaires en trésorerie
+  // (74 M€ pour 491 M€ dans les derniers comptes publiés de 17 clubs) ; le jeu garde 25 %, au moins 1 M€.
+  const excess = f.cash - Math.max(revenue * 0.25, 100_000_000);
   if (excess <= 0) return;
   const spend = roundEuros((excess * 0.5) / 100, 100_000);
   if (spend <= 0) return;

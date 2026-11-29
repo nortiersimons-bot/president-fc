@@ -17,6 +17,20 @@ import type { Club, IsoDate, Player, Position, World } from '../world/types.ts';
 /** Intensité de la demande étrangère, réglée pour retrouver le volume des ventes publiées (code 74). */
 export const FOREIGN_INTEREST = 1;
 
+/**
+ * Montant que les clubs étrangers dépensent pour des joueurs des clubs belges, par fenêtre.
+ * Sources : été 2025, 381 M€ de ventes (D1 et D2, annonce de la Pro League, Belga) ; été 2026,
+ * 390 M€ en D1 et environ 20 M€ en D2 (Voetbalkrant, 04/09/2026) ; hiver 2023-24, 80,2 M€ (Sporza,
+ * 02/02/2024). Ces totaux comprennent quelques ventes entre clubs belges, simulées à part : le plafond
+ * en retient environ 90 % (estimation du jeu, la répartition n'étant pas publiée).
+ */
+export const FOREIGN_DEMAND_EUROS = { summer: 350_000_000, winter: 70_000_000 } as const;
+
+function windowKey(date: IsoDate): { key: string; cap: number } {
+  const winter = date.slice(5) < '06-01';
+  return { key: `${date.slice(0, 4)}-${winter ? 'hiver' : 'ete'}`, cap: (winter ? FOREIGN_DEMAND_EUROS.winter : FOREIGN_DEMAND_EUROS.summer) * 100 };
+}
+
 export function isWindowOpen(date: IsoDate): boolean {
   const md = date.slice(5);
   return (md >= '06-15' && md <= '09-06') || (md >= '01-07' && md <= '02-03');
@@ -122,6 +136,12 @@ export function executeTransfer(world: World, deal: TransferDeal): void {
   const from = p.clubId ? world.clubs[p.clubId]! : null;
   const to = deal.toClubId ? world.clubs[deal.toClubId]! : null;
   const pay = splitPayment(deal.fee, today);
+  // Vente à l'étranger (club humain compris) : comptée dans la demande étrangère de la fenêtre.
+  if (!to && from && deal.fee > 0) {
+    const win = windowKey(today);
+    if (world.foreignSales?.window !== win.key) world.foreignSales = { window: win.key, total: cents(0) };
+    world.foreignSales.total = cents(world.foreignSales.total + deal.fee);
+  }
 
   // Vendeur
   if (from) {
@@ -280,7 +300,10 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
 
   // 1. Les clubs étrangers viennent chercher les meilleurs éléments (le lundi).
   if (monday) {
-    for (const club of clubs) {
+    const win = windowKey(today);
+    if (world.foreignSales?.window !== win.key) world.foreignSales = { window: win.key, total: cents(0) };
+    // Ordre tiré au sort : le plafond ne favorise pas les premiers clubs de la liste.
+    for (const club of rng.shuffle([...clubs])) {
       for (const id of [...club.playerIds]) {
         const p = world.players[id]!;
         const v = valueOf(world, p);
@@ -291,6 +314,7 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
         const pr = FOREIGN_INTEREST * (0.025 + (age <= 23 && p.potential >= 15 ? 0.03 : 0) + Math.min(0.04, (vRef - 150_000_000) / 3_000_000_000));
         if (!rng.chance(pr)) continue;
         const fee = roundEuros((v / 100) * (1.05 + rng.next() * 0.55), 50_000);
+        if (world.foreignSales!.total + fee > win.cap) continue;
         const buyer = rng.pick(FOREIGN_BUYERS);
         if (club.id === humanClubId) offers.push({ playerId: p.id, buyerClubId: null, buyerLabel: buyer, fee });
         else if (fee >= askingFee(world, p) * 0.95 || age >= 28) {

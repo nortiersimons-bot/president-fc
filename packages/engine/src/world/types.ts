@@ -143,4 +143,6 @@ export interface World {
   ledger: Record<string, Transaction[]>;
   /** Comptes de chaque club. */
   finance: Record<string, ClubFinance>;
+  /** Ventes à l'étranger conclues pendant la fenêtre de transferts en cours (plafond FOREIGN_DEMAND_EUROS). */
+  foreignSales?: { window: string; total: Cents };
 }

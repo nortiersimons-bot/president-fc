@@ -88,6 +88,15 @@ export function rollPlayersOver(world: World, minutesById: Map<string, number>, 
  * Les jeunes du centre de formation comblent les postes manquants, après les fins de contrat
  * (1er juillet). Renvoie les identifiants des jeunes promus, encore sans contrat.
  */
+/**
+ * Marge de progression moyenne d'un jeune qui sort du centre (écart entre potentiel et niveau).
+ * Un jeune sort environ 2,2 points sous le niveau visé du club : avec une marge moyenne de 2,4, il
+ * plafonne en moyenne au niveau du club, et seule la queue de la distribution (écart type 1,6)
+ * donne des joueurs au-dessus. Estimation du jeu, choisie pour que le niveau moyen de la D1 reste
+ * stable d'une saison à l'autre, comme le classement UEFA de la Belgique.
+ */
+export const YOUTH_POTENTIAL_GAP = 2.4;
+
 /** Taille maximale d'un effectif. */
 const MAX_SQUAD = 26;
 
@@ -121,7 +130,7 @@ export function promoteYouth(world: World, newSeasonStart: string): string[] {
         // Un jeune de 17 à 19 ans, avec une marge de progression.
         const age = rng.int(17, 19);
         p.birthDate = `${Number(newSeasonStart.slice(0, 4)) - age}-${String(rng.int(1, 12)).padStart(2, '0')}-${String(rng.int(1, 28)).padStart(2, '0')}`;
-        p.potential = Math.min(20, Math.round((abilityAt(p.attributes, pos) + Math.max(0.5, rng.normal(3.5 + bonus.potential, 1.6))) * 10) / 10);
+        p.potential = Math.min(20, Math.round((abilityAt(p.attributes, pos) + Math.max(0.5, rng.normal(YOUTH_POTENTIAL_GAP + bonus.potential, 1.6))) * 10) / 10);
         world.players[id] = p;
         club.playerIds.push(id);
         counts.set(pos, (counts.get(pos) ?? 0) + 1);
