@@ -1,0 +1,14 @@
+{
+  "name": "president-fc",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build -w @president-fc/web",
+    "dev": "npm run dev -w @president-fc/web"
+  },
+  "engines": { "node": ">=20" }
+}

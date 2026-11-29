@@ -1,0 +1,46 @@
+# Président FC
+
+Jeu mobile de gestion d'un club de football, du point de vue du **président** :
+vous recrutez et dirigez le staff, fixez les budgets et validez les grandes
+décisions. Vous ne jouez jamais les matchs : ils sont simulés automatiquement.
+
+Univers fictif inspiré du football belge (D1 de 18 clubs sans play-offs,
+D2 de 16 clubs, coupe nationale).
+
+## Jouer sur votre téléphone Android
+
+1. Ouvrez **https://nortiersimons-bot.github.io/president-fc/** dans Chrome.
+2. Menu ⋮ puis **Ajouter à l'écran d'accueil** (ou **Installer l'application**).
+3. Lancez le jeu depuis l'icône, comme une application.
+
+Les parties sont enregistrées sur le téléphone. Effacer les données de Chrome
+efface aussi les parties : pensez à exporter votre carrière (bientôt disponible).
+
+## État d'avancement
+
+| Jalon | Contenu | État |
+| --- | --- | --- |
+| J0 | Fondations : projet, tests, hasard reproductible, publication | Terminé |
+| J1 | Monde et moteur de match | À venir |
+| J2 | Première saison jouable | À venir |
+| J3 | Staff et délégation | À venir |
+| J4 | Finances et transferts | À venir |
+| J5 | Interface mobile complète et sauvegarde | À venir |
+| J6 | Recette de la V1 | À venir |
+
+## Pour les développeurs
+
+Prérequis : Node.js 20 ou plus.
+
+```bash
+npm install
+npm test          # tests du moteur
+npm run typecheck # vérification des types
+npm run dev       # application en local
+npm run build     # version de production (apps/web/dist)
+```
+
+Organisation :
+
+- `packages/engine` : moteur de jeu en TypeScript pur, sans dépendance au navigateur.
+- `apps/web` : application React + Vite, installable (PWA).

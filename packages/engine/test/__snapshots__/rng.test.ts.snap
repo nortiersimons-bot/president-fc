@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Rng > valeurs de référence figées (détecte tout changement involontaire de l’algorithme) 1`] = `
+[
+  2362519631,
+  1372257905,
+  1950484222,
+  3404699538,
+  4210064646,
+]
+`;
