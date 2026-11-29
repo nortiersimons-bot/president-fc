@@ -70,7 +70,7 @@ export function aiOwnerFunds(world: World, clubId: string, wantedEuros: number, 
   return euros;
 }
 
-const NON_RECURRING = new Set(['capital', 'loan', 'loan-repayment', 'transfer-purchase', 'transfer-sale', 'transfer-installment-paid', 'transfer-installment-received', 'investment', 'depreciation', 'amortization', 'agent-fees', 'staff-compensation', 'staff-compensation-received', 'player-compensation']);
+const NON_RECURRING = new Set(['capital', 'uefa-prize', 'loan', 'loan-repayment', 'transfer-purchase', 'transfer-sale', 'transfer-installment-paid', 'transfer-installment-received', 'investment', 'depreciation', 'amortization', 'agent-fees', 'staff-compensation', 'staff-compensation-received', 'player-compensation']);
 
 /**
  * Prévision de trésorerie au 30 juin d'un club de l'ordinateur, hors transferts : trésorerie actuelle,

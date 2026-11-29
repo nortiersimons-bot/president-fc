@@ -48,6 +48,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.3 | Actionnaires réels (BNB, presse) qui fixent l’objectif, décident des apports et peuvent démettre le président ; licence belge (dettes, fonds propres, stade, sanctions, recours) ; liste des transferts | Terminé |
 | V1.4 | Mêmes règles pour les actionnaires des clubs de l’ordinateur : enveloppe d’apports limitée, ventes forcées si la trésorerie ne tient pas jusqu’au 30 juin, licence refusée sinon (environ un club par saison) | Terminé |
 | V1.5 | Implication réglable : Au quotidien, Avec seuils, Stratège (le staff tranche selon sa recommandation), puis réglage fin mandat par mandat | Terminé |
+| V1.6 | Coupes d’Europe 2026-27 réelles : parcours réels des clubs belges (Brugge, Union, Anderlecht, Saint-Trond, Gent), plateau et coefficients UEFA, notes footballtransfers, phase de ligue, phase finale, primes de la circulaire UEFA 48/2026 ; places européennes des saisons suivantes ; moteur de match recalé (2,67 buts, 29 % de nuls) | Terminé |
 
 ## Pour les développeurs
 

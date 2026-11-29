@@ -5,7 +5,7 @@
 import { Rng, deriveSeed } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
 import type { MatchResult } from '../match/types.ts';
-import { addDays, parseDate, weekday } from '../world/dates.ts';
+import { addDays, daysBetween, parseDate, weekday } from '../world/dates.ts';
 import { aiStaffWeekly, payStaffWages, staffSeasonRollover } from '../staff/life.ts';
 import { promoteYouth, rollPlayersOver } from '../world/progression.ts';
 import { cupPrizes, financeDaily, matchdayRevenue } from '../finance/daily.ts';
@@ -13,6 +13,8 @@ import { closeAccounts } from '../finance/ledger.ts';
 import { openFinancialSeason } from '../finance/setup.ts';
 import { aiMarketDaily, closeWindowCleanup, contractsRollover, isWindowOpen, graduateReserves, purgeDeparted, refreshAbroadPool, signUnsignedPlayers, type IncomingOffer } from '../transfer/market.ts';
 import type { IsoDate, World } from '../world/types.ts';
+import { belgianEntries, createEurope, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
+import type { EuroComp } from '../world/europeData.ts';
 import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type CupState } from './cup.ts';
 import { buildLeagueFixtures } from './schedule.ts';
 import { createPlayoff, drawPlayoff, promotableOrder } from './playoff.ts';
@@ -46,6 +48,8 @@ export interface SeasonState {
   licences?: Record<string, LicenceDecision>;
   /** Étapes de licence du club du joueur, à lui transmettre. */
   licenceEvents?: LicenceEvent[];
+  /** Coupes d'Europe de la saison (clubs belges qualifiés et plateau européen). */
+  europe?: EuropeState;
 }
 
 export interface SeasonSummary {
@@ -59,6 +63,10 @@ export interface SeasonSummary {
   youthCount: number;
   /** Joueurs du club humain partis libres en fin de contrat. */
   contractsExpired: string[];
+  /** Parcours européens des clubs belges. */
+  europe?: { clubId: string; comp: EuroComp; stage: EuroStage; prizeEuros: number; history: string[] }[];
+  /** Vainqueurs des trois coupes d'Europe. */
+  europeWinners?: Partial<Record<EuroComp, string>>;
 }
 
 /** Dates de reprise : la D1 commence fin juillet, la D2 une semaine plus tard. */
@@ -71,7 +79,7 @@ export function seasonEndDate(year: number): IsoDate {
   return `${year + 1}-06-30`;
 }
 
-export function createSeason(world: World): SeasonState {
+export function createSeason(world: World, europeEntries?: { clubId: string; comp: EuroComp; stage: EuroStage }[]): SeasonState {
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'season', world.seasonYear));
   const starts = seasonStartDates(world.seasonYear);
   const competitions: Competition[] = [];
@@ -95,7 +103,10 @@ export function createSeason(world: World): SeasonState {
     competitions.push({ id: playoff.id, name: `${second.name} : barrages de montée`, kind: 'playoff', divisionId: second.id, clubIds: [...second.clubIds], rules: DEFAULT_LEAGUE_RULES });
   }
   sortFixtures(fixtures);
-  return { year: world.seasonYear, competitions, fixtures, cup, playoff, news: [], offers: [] };
+  // Coupes d'Europe : en 2026-27, parcours réels des clubs belges ; ensuite, places gagnées la saison précédente.
+  const hasD1 = world.divisions.some((d) => d.simulated && d.level === 1 && d.clubIds.includes('club-brugge'));
+  const europe = europeEntries ? createEurope(world, world.seasonYear, europeEntries) : world.seasonYear === 2026 && hasD1 ? createEurope(world, 2026) : undefined;
+  return { year: world.seasonYear, competitions, fixtures, cup, playoff, news: [], offers: [], ...(europe ? { europe } : {}) };
 }
 
 function sortFixtures(fixtures: Fixture[]): void {
@@ -223,10 +234,40 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
   if (weekday(world.currentDate) === 1) {
     for (const text of aiStaffWeekly(world, humanClubId, leagueSituation(world, season))) season.news.push({ date: world.currentDate, text });
   }
+  if (season.europe) {
+    europeDaily(world, season.europe);
+    rescheduleForEurope(season, world.currentDate);
+  }
   payStaffWages(world);
   cupPrizes(world, season.cup, season.fixtures, today);
   dailyEconomy(world, season, humanClubId);
   return today;
+}
+
+/**
+ * Comme le fait la Pro League, un club engagé en coupe d'Europe le jeudi (ou le mercredi) ne rejoue pas
+ * en championnat dans les deux jours : son match est déplacé au troisième jour (le dimanche après un jeudi).
+ */
+function rescheduleForEurope(season: SeasonState, today: IsoDate): void {
+  const eu = season.europe!;
+  let moved = false;
+  const horizon = addDays(today, 14);
+  for (const m of eu.matches) {
+    if (m.result || m.date > horizon) continue;
+    for (const clubId of [m.homeId, m.awayId]) {
+      if (!eu.teams[clubId]?.belgian) continue;
+      for (const f of season.fixtures) {
+        if (f.result || (f.homeId !== clubId && f.awayId !== clubId)) continue;
+        const gap = daysBetween(m.date, f.date);
+        if (gap < 1 || gap > 2) continue;
+        const target = addDays(m.date, 3);
+        const other = f.homeId === clubId ? f.awayId : f.homeId;
+        const clash = season.fixtures.some((g) => g !== f && g.date === target && [g.homeId, g.awayId].some((x) => x === other || x === clubId));
+        if (!clash) { f.date = target; moved = true; }
+      }
+    }
+  }
+  if (moved) sortFixtures(season.fixtures);
 }
 
 /** Finances et marché d'une journée (y compris pendant l'intersaison). */
@@ -241,7 +282,7 @@ function dailyEconomy(world: World, season: SeasonState, humanClubId: string | n
 }
 
 export function isSeasonFinished(season: SeasonState): boolean {
-  return season.fixtures.every((f) => !!f.result) && !!season.cup.winnerId && (!season.playoff || !!season.playoff.winnerId);
+  return season.fixtures.every((f) => !!f.result) && !!season.cup.winnerId && (!season.playoff || !!season.playoff.winnerId) && isEuropeFinished(season.europe);
 }
 
 export function lastFixtureDate(season: SeasonState): IsoDate {
@@ -455,8 +496,16 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     retiredCount: retired.length,
     youthCount: youth.length,
     contractsExpired: leftHuman,
+    ...(season.europe ? {
+      europe: season.europe.runs.map((r) => ({ clubId: r.clubId, comp: r.comp, stage: r.stage, prizeEuros: r.prizeEuros, history: [...r.history] })),
+      europeWinners: Object.fromEntries((['UCL', 'UEL', 'UECL'] as const).map((c) => [c, season.europe!.teams[season.europe!.comps[c].winnerId ?? '']?.name ?? ''])),
+    } : {}),
   };
-  const next = createSeason(world);
+  // Places européennes : classement final de la D1 et vainqueur de la coupe (clubs encore en D1 et licenciés).
+  const d1 = world.divisions.find((d) => d.simulated && d.level === 1);
+  const d1Table = d1 ? (tables[ordered.find((d) => d.level === 1)!.id] ?? []).map((r) => r.clubId).filter((id) => d1.clubIds.includes(id) && !world.clubs[id]!.reserveOf) : [];
+  const cupWinner = season.cup.winnerId && d1?.clubIds.includes(season.cup.winnerId) ? season.cup.winnerId : null;
+  const next = createSeason(world, d1Table.length ? belgianEntries(d1Table, cupWinner) : []);
   startPenalties(season, next);
   next.offers = season.offers.filter((o) => world.players[o.playerId]?.clubId === humanClubId);
   return { summary, next };

@@ -18,9 +18,9 @@ import type { Lineup, MatchEvent, MatchResult, PlayerMatchLine, Side, TeamStats 
 export const MATCH_TUNING = {
   segments: 18,
   /** Occasions par équipe et par match à forces égales. */
-  baseShotsPerMatch: 13.3,
+  baseShotsPerMatch: 14.0,
   /** Sensibilité du nombre d'occasions à l'écart de niveau. */
-  strengthSensitivity: 0.12,
+  strengthSensitivity: 0.13,
   homeShotFactor: 1.12,
   awayShotFactor: 0.84,
   /** Paramètres de la loi lognormale de la qualité d'occasion. */

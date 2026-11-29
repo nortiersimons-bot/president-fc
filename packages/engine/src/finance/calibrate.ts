@@ -19,6 +19,14 @@ import { accountsSource, type PublishedAccounts } from '../world/accounts.ts';
 import type { Club, World } from '../world/types.ts';
 import { defaultTicketPrices, demandRate, marketValueEuros, operatingCostsEuros, spendPerFan, sponsorshipEuros, tvRightsEuros } from './economy.ts';
 import { annuity, type ClubFinance, type Registration } from './ledger.ts';
+import { BELGIAN_UEFA_EARNINGS } from '../world/europeData.ts';
+
+/** Primes UEFA publiées pour l'exercice clos à cette date (saison sportive 1er juillet - 30 juin). */
+export function uefaEurosInPeriod(clubId: string, periodEnd: string): number {
+  const y = Number(periodEnd.slice(0, 4));
+  const season = `${y - 1}-${String(y).slice(2)}`;
+  return BELGIAN_UEFA_EARNINGS[clubId]?.find((e) => e.season === season)?.euros ?? 0;
+}
 
 /** Part estimée des joueurs dans les rémunérations d'un club professionnel (estimation du jeu). */
 export const PLAYER_WAGE_SHARE = 0.8;
@@ -119,7 +127,12 @@ export function calibrateFromAccounts(world: World, club: Club, f: ClubFinance, 
   const opsModel = operatingCostsEuros(level, club.reputation, club.stadiumCapacity) * 12;
   const operationsMultiplier = a.goodsAndServices !== undefined && a.turnover !== undefined ? a.goodsAndServices / opsModel : 1;
   // Modèle abrégé sans chiffre d'affaires : la marge brute publiée vaut recettes moins achats et services.
-  const turnover = a.turnover ?? (a.grossMargin !== undefined ? a.grossMargin + opsModel * operationsMultiplier : undefined);
+  const published = a.turnover ?? (a.grossMargin !== undefined ? a.grossMargin + opsModel * operationsMultiplier : undefined);
+  // Les primes UEFA de l'exercice sont simulées à part (coupes d'Europe) : on les retire du chiffre
+  // d'affaires publié quand il les contient manifestement (au plus 60 % du chiffre d'affaires ; au-delà,
+  // le club les a comptées ailleurs, en autres produits d'exploitation, comme Union en 2025-26).
+  const uefa = uefaEurosInPeriod(club.id, a.periodEnd);
+  const turnover = published !== undefined && uefa > 0 && uefa <= published * 0.6 ? published - uefa : published;
   // Les recettes commerciales comblent l'écart ; si les droits TV et la billetterie du modèle dépassent
   // déjà le chiffre d'affaires publié, c'est que le public réel est moins nombreux.
   const MIN_COMMERCIAL = 0.15;

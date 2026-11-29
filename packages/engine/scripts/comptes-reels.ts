@@ -16,7 +16,7 @@ function resolveAll(c: Career): void {
   for (const m of pendingDecisions(c)) if (m.kind !== 'season-end') m.blocking = false;
 }
 
-const REVENUE: TransactionCategory[] = ['tv', 'sponsorship', 'season-tickets', 'ticketing', 'matchday-extras', 'cup-prize'];
+const REVENUE: TransactionCategory[] = ['tv', 'sponsorship', 'season-tickets', 'ticketing', 'matchday-extras', 'cup-prize', 'uefa-prize'];
 const PERSONNEL: TransactionCategory[] = ['player-wages', 'staff-wages', 'other-staff-wages'];
 const TRANSFERS: TransactionCategory[] = ['transfer-sale', 'player-compensation', 'agent-fees', 'staff-compensation', 'staff-compensation-received', 'investment'];
 

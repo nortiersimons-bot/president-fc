@@ -28,6 +28,7 @@ import type { Fixture } from './competition/types.ts';
 import { daysBetween } from './world/dates.ts';
 import { BELGIAN_SPEC_DIVISIONS, generateWorld } from './world/generate.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
+import { COMP_NAME, STAGE_NAME } from './competition/europe.ts';
 import { delegateDaily, setInvolvement, type Involvement } from './involvement.ts';
 import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
 
@@ -67,6 +68,8 @@ export interface Career {
   autoFunding?: boolean;
   /** Niveau d'implication du président (absent : « avec seuils »). */
   involvement?: Involvement;
+  /** Dernier jour où le club a joué un match européen (arrêt « prochain match »). */
+  lastEuroMatchDay?: string;
 }
 
 export interface SelectableClub {
@@ -273,6 +276,40 @@ function reportDay(career: Career, played: Fixture[], newCupFixtures: Fixture[],
   return mine;
 }
 
+/** Messages européens du jour : nouveaux matchs tirés, résultats, étapes du parcours. */
+function europeReport(career: Career, known: Set<string>, historyBefore: number): boolean {
+  const eu = career.season.europe;
+  if (!eu) return false;
+  const { clubId, world } = career;
+  const run = eu.runs.find((r) => r.clubId === clubId);
+  if (!run) return false;
+  const name = (id: string) => eu.teams[id]?.name ?? world.clubs[id]?.name ?? id;
+  const mine = eu.matches.filter((m) => m.homeId === clubId || m.awayId === clubId);
+  let played = false;
+  for (const m of mine.filter((x) => x.date === world.currentDate && x.result)) {
+    played = true;
+    const r = m.result!;
+    const gf = m.homeId === clubId ? r.home : r.away, ga = m.homeId === clubId ? r.away : r.home;
+    const outcome = gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
+    const extra = r.penalties ? ` (t.a.b. ${r.penalties.home}-${r.penalties.away})` : r.extraTime ? ' (a.p.)' : '';
+    postMessage(career, { kind: 'result', title: `${outcome} : ${name(m.homeId)} ${r.home}-${r.away} ${name(m.awayId)}${extra}`, body: `${COMP_NAME[m.comp]}, ${STAGE_NAME[m.stage]}${m.attendance ? ` · ${m.attendance} spectateurs` : ''}.` });
+  }
+  const fresh = mine.filter((m) => !known.has(m.id));
+  if (fresh.length) {
+    const first = fresh.sort((a, b) => a.date.localeCompare(b.date))[0]!;
+    const stage = first.stage;
+    const opps = [...new Set(fresh.map((m) => (m.homeId === clubId ? m.awayId : m.homeId)))];
+    postMessage(career, {
+      kind: 'cup-draw',
+      title: stage === 'league' ? `${COMP_NAME[first.comp]} : vos ${fresh.length} adversaires de la phase de ligue` : `${COMP_NAME[first.comp]}, ${STAGE_NAME[stage]} : ${opps.map(name).join(', ')}`,
+      body: stage === 'league' ? opps.map(name).join(', ') + '.' : `Premier match le ${first.date.split('-').reverse().join('/')}${first.neutral ? ', sur terrain neutre' : first.homeId === clubId ? ', à domicile' : ', à l’extérieur'}.`,
+    });
+  }
+  for (const h of run.history.slice(historyBefore)) postMessage(career, { kind: 'info', title: h, body: `Primes UEFA touchées cette saison : ${(run.prizeEuros / 1e6).toFixed(1).replace('.', ',')} M€.` });
+  if (played) career.lastEuroMatchDay = world.currentDate;
+  return played;
+}
+
 /** Avance d'un seul jour en produisant les messages du président. */
 function stepDay(career: Career): Fixture[] {
   const { world, season, clubId } = career;
@@ -284,7 +321,11 @@ function stepDay(career: Career): Fixture[] {
   );
   const known = new Set(season.fixtures.filter((f) => f.competitionId === season.cup.id).map((f) => f.id));
   const newsBefore = season.news.length;
+  const euroKnown = new Set((season.europe?.matches ?? []).map((m) => m.id));
+  const runBefore = season.europe?.runs.find((r) => r.clubId === clubId);
+  const historyBefore = runBefore?.history.length ?? 0;
   const played = advanceOneDay(world, season, clubId);
+  europeReport(career, euroKnown, historyBefore);
   const newCup = season.fixtures.filter((f) => f.competitionId === season.cup.id && !known.has(f.id));
   const mine = reportDay(career, played, newCup, before);
   // Brèves des autres clubs de la division (changements d'entraîneur).
@@ -329,7 +370,7 @@ export function advance(career: Career, mode: AdvanceMode, maxDays = 400): Advan
       break;
     }
     if (mode.kind === 'day') break;
-    if (mode.kind === 'next-match' && mine.length) {
+    if (mode.kind === 'next-match' && (mine.length || career.lastEuroMatchDay === career.world.currentDate)) {
       report.stoppedBecause = 'match';
       break;
     }

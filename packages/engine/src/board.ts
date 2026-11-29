@@ -128,7 +128,7 @@ export function fundingNeed(c: Career): { debts: number; equity: number } {
   return { debts, equity };
 }
 
-const NON_RECURRING = new Set(['capital', 'loan', 'loan-repayment', 'transfer-purchase', 'transfer-sale', 'investment', 'depreciation', 'amortization']);
+const NON_RECURRING = new Set(['capital', 'uefa-prize', 'loan', 'loan-repayment', 'transfer-purchase', 'transfer-sale', 'investment', 'depreciation', 'amortization']);
 
 /**
  * Prévision de trésorerie du directeur financier : si le mois qui vient ressemble aux 30 derniers jours

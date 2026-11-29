@@ -82,6 +82,11 @@ async function run(width) {
     await p.waitForTimeout(250);
     check(await overflowFree(p), `${t} sans défilement horizontal`);
   }
+  await p.click('.segmented >> text=Europe');
+  await p.waitForTimeout(250);
+  check(await p.locator('text=Clubs belges en Europe').count() > 0, 'coupes d’Europe : parcours des clubs belges');
+  check(await overflowFree(p), 'Classements / Europe sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `europe-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
   for (const t of ['Effectif', 'Mercato', 'Finances', 'Actionnaire', 'Staff', 'Mandats', 'Historique']) {
     await p.click(`.segmented >> text=${t}`);

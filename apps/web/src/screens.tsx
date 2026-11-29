@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { EuropeView } from './europeScreens.tsx';
 import {
   ageAt,
   boardOf,
@@ -261,10 +262,12 @@ export function StandingsScreen({ career, onOpenMatch }: { career: Career; onOpe
         ))}
         <button className={tab === 'cup' ? 'on' : ''} onClick={() => setTab('cup')}>Coupe</button>
         {career.season.playoff && <button className={tab === 'po' ? 'on' : ''} onClick={() => setTab('po')}>Barrages</button>}
+        {career.season.europe && <button className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Europe</button>}
       </div>
+      {tab === 'europe' && career.season.europe && <EuropeView career={career} />}
       {tab === 'cup' && <CupView career={career} cup={career.season.cup} onOpenMatch={onOpenMatch} note="Matchs secs avec prolongation et tirs au but. Demi-finales en aller-retour, sans règle des buts à l’extérieur. Finale sur terrain neutre. Les équipes U23 ne participent pas." />}
       {tab === 'po' && career.season.playoff && <CupView career={career} cup={career.season.playoff} onOpenMatch={onOpenMatch} note="Les quatre meilleurs clubs éligibles derrière le champion (2e à 5e hors U23) : demi-finales et finale en aller-retour, le mieux classé reçoit au retour. Le vainqueur monte en Jupiler Pro League." />}
-      {tab !== 'cup' && tab !== 'po' && <LeagueTable career={career} competitionId={tab} />}
+      {tab !== 'cup' && tab !== 'po' && tab !== 'europe' && <LeagueTable career={career} competitionId={tab} />}
     </>
   );
 }
