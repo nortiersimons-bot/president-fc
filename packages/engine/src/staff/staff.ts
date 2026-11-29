@@ -3,6 +3,7 @@
  * et leurs effets sur le jeu (l'entraîneur pilote les compositions, le responsable
  * formation la qualité des jeunes, le DG la qualité des dossiers…).
  */
+import { academyYouthBonus } from '../academy.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { addDays } from '../world/dates.ts';
@@ -305,9 +306,10 @@ export function releaseStaff(world: World, club: Club, role: StaffRole): StaffMe
  * Un responsable moyen (10) ne change rien ; un excellent (18) donne environ +0,8 de niveau et +1 de potentiel.
  */
 export function youthBonus(world: World, club: Club): { level: number; potential: number } {
+  const centre = academyYouthBonus(world, club);
   const id = club.staffIds?.SCOUT;
-  if (!id) return { level: -0.6, potential: -0.8 };
+  if (!id) return { level: -0.6 + centre.level, potential: -0.8 + centre.potential };
   const s = world.staff[id]!;
   const q = s.skills.youth * 0.7 + s.skills.analysis * 0.3 - 10;
-  return { level: q * 0.1, potential: q * 0.13 };
+  return { level: q * 0.1 + centre.level, potential: q * 0.13 + centre.potential };
 }

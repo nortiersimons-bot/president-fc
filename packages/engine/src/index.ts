@@ -52,3 +52,4 @@ export * from './stadiumPresident.ts';
 export * from './finance/image.ts';
 export * from './imagePresident.ts';
 export * from './world/attendance.ts';
+export * from './academy.ts';

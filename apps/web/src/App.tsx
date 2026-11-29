@@ -12,6 +12,8 @@ import {
   cents,
   requestFunding,
   adviseOffer,
+  setAcademyBudget,
+  answerApproach,
   setTransferListed,
   setInvolvement,
   launchStadium,
@@ -43,6 +45,7 @@ import { longDate } from './format.ts';
 import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
 import { ImageScreen, StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
+import { AcademyCard } from './academyScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
@@ -430,7 +433,12 @@ export function App() {
         {tab === 'club' && (
           <>
             <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />
-            {clubTab === 'squad' && <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />}
+            {clubTab === 'squad' && (
+              <>
+                <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />
+                <AcademyCard career={career} onBudget={(e) => void act((c) => setAcademyBudget(c, e))} onAnswer={(id, keep) => void act((c) => answerApproach(c, id, keep), 'réponse à une approche')} />
+              </>
+            )}
             {clubTab === 'mercato' && <MercatoScreen career={career} onOpenTarget={setTarget} />}
             {clubTab === 'finances' && (
               <FinancesScreen

@@ -131,6 +131,8 @@ export interface Division {
 export interface World {
   /** Version du schéma de données, pour les migrations de sauvegarde. */
   schemaVersion: number;
+  /** Gain de qualité des centres de formation obtenu par le budget des présidents (club → points). */
+  academyBonus?: Record<string, number>;
   seed: string;
   currentDate: IsoDate;
   seasonYear: number;

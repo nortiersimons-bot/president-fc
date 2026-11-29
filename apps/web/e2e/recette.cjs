@@ -93,10 +93,11 @@ async function run(width) {
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
     if (t === 'Effectif') {
+      check(await p.locator('[data-testid=academy] >> text=Qualité du centre').count() > 0, 'formation : qualité réelle du centre affichée');
       await p.locator('tr.tap').first().click();
       await p.waitForTimeout(250);
       check(await p.locator('[data-testid=player-radar] svg.radar').count() > 0, 'fiche joueur : radar du staff affiché');
-      await p.click('.info-btn');
+      await p.click('.sheet .info-btn');
       check(await p.locator('.info-pop').count() > 0, 'bouton ⓘ : méthode et sources dépliées');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `joueur-${width}.png`) });
       await p.click('.sheet-close');

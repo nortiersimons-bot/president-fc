@@ -104,6 +104,7 @@ describe('Staff', () => {
     boardOf(a).confidence = 100;
     playSeason(a);
     closeSeason(a);
+    boardOf(a).confidence = 100;
     const b = validateCareer(JSON.parse(JSON.stringify(a)));
     playSeason(a);
     playSeason(b);
