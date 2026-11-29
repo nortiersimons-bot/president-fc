@@ -8,10 +8,10 @@ describe('Saison complète', () => {
   it('joue tous les matchs et produit des classements cohérents', () => {
     const world = generateWorld(spec);
     const season = createSeason(world);
-    expect(season.fixtures).toHaveLength(18 * 17 + 16 * 15);
+    expect(season.fixtures.filter((f) => !f.competitionId.startsWith('CUP'))).toHaveLength(18 * 17 + 16 * 15);
     simulateWholeSeason(world, season);
     expect(isSeasonFinished(season)).toBe(true);
-    for (const comp of season.competitions) {
+    for (const comp of season.competitions.filter((c) => c.kind === 'league')) {
       const table = standingsFor(season, comp.id);
       const n = comp.clubIds.length;
       for (const row of table) expect(row.played).toBe(2 * (n - 1));
@@ -55,7 +55,8 @@ describe('Saison complète', () => {
         for (const line of f.result!.lineups.home.starters.concat(f.result!.lineups.away.starters)) {
           const p = before[line.playerId]!;
           // La récupération du jour a lieu avant le match : un jour de blessure restant est encore purgé.
-          expect(p.injuryDays <= 1 && p.suspensionMatches === 0).toBe(true);
+          const suspended = f.competitionId.startsWith('CUP') ? p.cupSuspensionMatches : p.suspensionMatches;
+          expect(p.injuryDays <= 1 && suspended === 0).toBe(true);
           checked++;
         }
       }

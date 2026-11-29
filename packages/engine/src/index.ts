@@ -1,4 +1,4 @@
-export const ENGINE_VERSION = '0.1.0';
+export { ENGINE_VERSION_INTERNAL as ENGINE_VERSION } from './version.ts';
 export { Rng, hashSeed, deriveSeed } from './rng.ts';
 export type { RngState } from './rng.ts';
 export { cents, euros, addCents, subCents, splitCents, formatEuros } from './money.ts';
@@ -14,3 +14,6 @@ export * from './competition/types.ts';
 export * from './competition/schedule.ts';
 export * from './competition/standings.ts';
 export * from './competition/season.ts';
+export * from './competition/cup.ts';
+export * from './world/progression.ts';
+export * from './career.ts';

@@ -45,8 +45,12 @@ export interface PlayerMatchLine {
 
 export interface MatchResult {
   seed: string;
+  /** Buts après 90 minutes, ou après prolongation si elle a eu lieu. */
   homeGoals: number;
   awayGoals: number;
+  extraTime: boolean;
+  /** Tirs au but, s'il y en a eu. */
+  penalties: { home: number; away: number } | null;
   events: MatchEvent[];
   stats: { home: TeamStats; away: TeamStats };
   players: PlayerMatchLine[];

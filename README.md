@@ -22,7 +22,7 @@ efface aussi les parties : pensez à exporter votre carrière (bientôt disponib
 | --- | --- | --- |
 | J0 | Fondations : projet, tests, hasard reproductible, publication | Terminé |
 | J1 | Monde et moteur de match, calibré sur la D1 belge | Terminé |
-| J2 | Première saison jouable | À venir |
+| J2 | Saison jouable : choix du club, calendrier, coupe nationale, bilan, saison suivante, sauvegarde sur l’appareil | Terminé |
 | J3 | Staff et délégation | À venir |
 | J4 | Finances et transferts | À venir |
 | J5 | Interface mobile complète et sauvegarde | À venir |

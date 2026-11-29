@@ -1,0 +1,167 @@
+/**
+ * Coupe nationale, inspirée du format de la Coupe de Belgique :
+ * tirage intégral sans tête de série, matchs secs avec prolongation et tirs au but,
+ * demi-finales en aller-retour (prolongation seulement au retour, pas de règle des buts
+ * à l'extérieur), finale sur terrain neutre au stade national.
+ * Notre monde ne simule que 34 clubs : un tour préliminaire entre les 4 clubs de D2
+ * les moins réputés ramène le tableau à 32.
+ */
+import { Rng, deriveSeed } from '../rng.ts';
+import { addDays, weekday } from '../world/dates.ts';
+import type { IsoDate, World } from '../world/types.ts';
+import type { Fixture } from './types.ts';
+
+export interface CupRoundDef {
+  name: string;
+  /** Une date par manche (deux pour un aller-retour). */
+  dates: IsoDate[];
+  neutral: boolean;
+}
+
+export interface CupState {
+  id: string;
+  name: string;
+  rounds: CupRoundDef[];
+  /** Clubs encore en lice à l'entrée de chaque tour (rempli au tirage). */
+  entrants: string[][];
+  /** Clubs exemptés du tour préliminaire, qui entrent au tour 2. */
+  byes: string[];
+  /** Index du dernier tour tiré (-1 : aucun). */
+  drawnRound: number;
+  winnerId: string | null;
+}
+
+function wednesdayOnOrAfter(d: IsoDate): IsoDate {
+  let x = d;
+  while (weekday(x) !== 3) x = addDays(x, 1);
+  return x;
+}
+
+export function cupRounds(year: number): CupRoundDef[] {
+  const w = (d: string) => wednesdayOnOrAfter(d);
+  return [
+    { name: 'Tour préliminaire', dates: [w(`${year}-09-16`)], neutral: false },
+    { name: 'Seizièmes de finale', dates: [w(`${year}-10-28`)], neutral: false },
+    { name: 'Huitièmes de finale', dates: [w(`${year}-12-02`)], neutral: false },
+    { name: 'Quarts de finale', dates: [w(`${year + 1}-01-20`)], neutral: false },
+    { name: 'Demi-finales', dates: [w(`${year + 1}-02-10`), w(`${year + 1}-03-03`)], neutral: false },
+    { name: 'Finale', dates: [w(`${year + 1}-04-28`)], neutral: true },
+  ];
+}
+
+export function createCup(world: World, year: number): CupState {
+  const simulated = world.divisions.filter((d) => d.simulated);
+  const all = simulated.flatMap((d) => d.clubIds);
+  const lowest = simulated.at(-1)!.clubIds
+    .slice()
+    .sort((a, b) => world.clubs[a]!.reputation - world.clubs[b]!.reputation || a.localeCompare(b));
+  const extra = all.length - 32;
+  const prelim = extra > 0 ? lowest.slice(0, extra * 2) : [];
+  return {
+    id: `CUP-${year}`,
+    name: 'Coupe nationale',
+    rounds: cupRounds(year),
+    entrants: [],
+    byes: all.filter((id) => !prelim.includes(id)),
+    drawnRound: -1,
+    winnerId: null,
+  };
+}
+
+/** Vainqueur d'une confrontation (un ou deux matchs). */
+export function tieWinner(legs: Fixture[]): string | null {
+  if (legs.some((f) => !f.result)) return null;
+  const last = legs.at(-1)!;
+  const goals = new Map<string, number>([[last.homeId, 0], [last.awayId, 0]]);
+  for (const f of legs) {
+    goals.set(f.homeId, (goals.get(f.homeId) ?? 0) + f.result!.homeGoals);
+    goals.set(f.awayId, (goals.get(f.awayId) ?? 0) + f.result!.awayGoals);
+  }
+  const gh = goals.get(last.homeId)!;
+  const ga = goals.get(last.awayId)!;
+  if (gh !== ga) return gh > ga ? last.homeId : last.awayId;
+  const pens = last.result!.penalties;
+  if (!pens) throw new Error(`Confrontation sans vainqueur : ${last.id}`);
+  return pens.home > pens.away ? last.homeId : last.awayId;
+}
+
+function roundFixtures(fixtures: Fixture[], cup: CupState, round: number): Fixture[] {
+  return fixtures.filter((f) => f.competitionId === cup.id && f.round === round + 1);
+}
+
+/** Confrontations d'un tour, regroupées par affiche. */
+export function roundTies(fixtures: Fixture[], cup: CupState, round: number): Fixture[][] {
+  const byTie = new Map<string, Fixture[]>();
+  for (const f of roundFixtures(fixtures, cup, round)) {
+    const key = f.id.replace(/-L\d$/, '');
+    byTie.set(key, [...(byTie.get(key) ?? []), f]);
+  }
+  return [...byTie.values()].map((legs) => legs.sort((a, b) => a.id.localeCompare(b.id)));
+}
+
+/** Clubs qualifiés à l'issue d'un tour, ou null si le tour n'est pas fini. */
+export function roundQualifiers(fixtures: Fixture[], cup: CupState, round: number): string[] | null {
+  const ties = roundTies(fixtures, cup, round);
+  if (ties.length === 0) return null;
+  const winners: string[] = [];
+  for (const legs of ties) {
+    const w = tieWinner(legs);
+    if (!w) return null;
+    winners.push(w);
+  }
+  return winners;
+}
+
+/**
+ * Effectue le tirage du tour suivant si le précédent est terminé.
+ * Renvoie les nouveaux matchs créés (vide si rien à tirer).
+ */
+export function drawNextCupRound(world: World, cup: CupState, fixtures: Fixture[]): Fixture[] {
+  const next = cup.drawnRound + 1;
+  if (next >= cup.rounds.length || cup.winnerId) return [];
+  let entrants: string[];
+  if (next === 0) {
+    entrants = Object.values(world.clubs)
+      .filter((c) => world.divisions.find((d) => d.id === c.divisionId)?.simulated && !cup.byes.includes(c.id))
+      .map((c) => c.id)
+      .sort();
+  } else {
+    const q = roundQualifiers(fixtures, cup, next - 1);
+    if (!q) return [];
+    entrants = next === 1 ? [...cup.byes, ...q].sort() : q;
+  }
+  const def = cup.rounds[next]!;
+  const rng = Rng.fromSeed(deriveSeed(world.seed, 'cup-draw', cup.id, next));
+  const drawn = rng.shuffle(entrants);
+  const created: Fixture[] = [];
+  for (let i = 0; i + 1 < drawn.length; i += 2) {
+    const a = drawn[i]!;
+    const b = drawn[i + 1]!;
+    const base = `${cup.id}-R${next + 1}-${i / 2 + 1}`;
+    if (def.dates.length === 2) {
+      created.push({ id: `${base}-L1`, competitionId: cup.id, round: next + 1, date: def.dates[0]!, homeId: a, awayId: b });
+      created.push({ id: `${base}-L2`, competitionId: cup.id, round: next + 1, date: def.dates[1]!, homeId: b, awayId: a });
+    } else {
+      created.push({ id: base, competitionId: cup.id, round: next + 1, date: def.dates[0]!, homeId: a, awayId: b });
+    }
+  }
+  cup.entrants[next] = entrants;
+  cup.drawnRound = next;
+  return created;
+}
+
+/** Après la finale, enregistre le vainqueur. */
+export function updateCupWinner(cup: CupState, fixtures: Fixture[]): void {
+  if (cup.winnerId || cup.drawnRound !== cup.rounds.length - 1) return;
+  const q = roundQualifiers(fixtures, cup, cup.drawnRound);
+  if (q && q.length === 1) cup.winnerId = q[0]!;
+}
+
+/** Score du match aller vu depuis les équipes du match retour. */
+export function aggregateBefore(fixture: Fixture, fixtures: Fixture[]): { home: number; away: number } | undefined {
+  if (!fixture.id.endsWith('-L2')) return undefined;
+  const first = fixtures.find((f) => f.id === fixture.id.replace(/-L2$/, '-L1'));
+  if (!first?.result) return undefined;
+  // Au retour, les rôles sont inversés : l'équipe qui reçoit jouait à l'extérieur à l'aller.
+  return { home: first.result.awayGoals, away: first.result.homeGoals };
+}

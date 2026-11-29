@@ -66,7 +66,7 @@ describe('Calendrier aller-retour', () => {
 describe('Classement', () => {
   const mk = (id: string, h: string, a: string, hg: number, ag: number): Fixture => ({
     id, competitionId: 'L', round: 1, date: '2026-08-01', homeId: h, awayId: a,
-    result: { seed: '', homeGoals: hg, awayGoals: ag, events: [], players: [],
+    result: { seed: '', homeGoals: hg, awayGoals: ag, extraTime: false, penalties: null, events: [], players: [],
       stats: { home: {} as never, away: {} as never }, lineups: {} as never },
   });
 

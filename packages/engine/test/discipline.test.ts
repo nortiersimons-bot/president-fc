@@ -10,7 +10,7 @@ const fixture: Fixture = { id: 'f', competitionId: 'D1-2026', round: 1, date: '2
 const pid = world.clubs[h]!.playerIds[4]!;
 
 function result(events: MatchEvent[], seed = 's'): MatchResult {
-  return { seed, homeGoals: 0, awayGoals: 0, events, players: [], stats: {} as never, lineups: {} as never };
+  return { seed, homeGoals: 0, awayGoals: 0, extraTime: false, penalties: null, events, players: [], stats: {} as never, lineups: {} as never };
 }
 
 describe('Discipline', () => {

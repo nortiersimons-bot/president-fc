@@ -119,13 +119,19 @@ export interface MatchInput {
   homeLineup?: Lineup;
   awayLineup?: Lineup;
   neutralVenue?: boolean;
+  competitionKind?: 'league' | 'cup';
+  /**
+   * Match à élimination directe : prolongation puis tirs au but en cas d'égalité.
+   * `aggregateBefore` donne le score du match aller, vu depuis les équipes de ce match.
+   */
+  knockout?: { aggregateBefore?: { home: number; away: number } };
 }
 
 export function simulateMatch(input: MatchInput): MatchResult {
   const rng = Rng.fromSeed(input.seed);
   const { players } = input;
-  const homeLineup = input.homeLineup ?? selectLineup(input.home, players, rng);
-  const awayLineup = input.awayLineup ?? selectLineup(input.away, players, rng);
+  const homeLineup = input.homeLineup ?? selectLineup(input.home, players, rng, input.competitionKind);
+  const awayLineup = input.awayLineup ?? selectLineup(input.away, players, rng, input.competitionKind);
 
   const makeTeam = (side: Side, club: Club, lineup: Lineup): TeamState => {
     const onPitch = lineup.starters.map((s) => ({ ...s, minuteOn: 0, minuteOff: null, yellow: false, sentOff: false }));
@@ -138,6 +144,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
   const goalsBy = new Map<string, number>();
   const assistsBy = new Map<string, number>();
   let possessionHome = 0;
+  let possessionSegments = 0;
 
   const T = MATCH_TUNING;
   const perSegmentBase = T.baseShotsPerMatch / T.segments;
@@ -181,8 +188,22 @@ export function simulateMatch(input: MatchInput): MatchResult {
     for (const c of candidates.slice(0, count)) substitute(team, c.s, minute, 'tactical');
   };
 
-  for (let seg = 0; seg < T.segments; seg++) {
+  let totalSegments = T.segments;
+  let extraTime = false;
+  const tiedOnAggregate = () => {
+    const agg = input.knockout?.aggregateBefore ?? { home: 0, away: 0 };
+    return home.goals + agg.home === away.goals + agg.away;
+  };
+  for (let seg = 0; seg < T.segments + 6; seg++) {
+    if (seg === T.segments) {
+      if (input.knockout && tiedOnAggregate()) {
+        totalSegments = T.segments + 6;
+        extraTime = true;
+      } else break;
+    }
+    if (seg >= totalSegments) break;
     const minuteStart = seg * 5;
+    if (minuteStart === 95) { tacticalSubs(home, 95, 1); tacticalSubs(away, 95, 1); }
     if (minuteStart === 60) { tacticalSubs(home, 60, 2); tacticalSubs(away, 60, 2); }
     if (minuteStart === 70) { tacticalSubs(home, 70, 2); tacticalSubs(away, 70, 2); }
     if (minuteStart === 80) { tacticalSubs(home, 80, 1); tacticalSubs(away, 80, 1); }
@@ -191,6 +212,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
     const ua = units(away, players, minuteStart);
     const midShare = uh.midfield / (uh.midfield + ua.midfield);
     possessionHome += midShare;
+    possessionSegments++;
 
     for (const [team, own, opp, otherTeam] of [
       [home, uh, ua, away],
@@ -288,7 +310,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
   events.sort((a, b) => a.minute - b.minute);
   home.stats.goals = home.goals;
   away.stats.goals = away.goals;
-  home.stats.possession = Math.round((possessionHome / T.segments) * 100);
+  home.stats.possession = Math.round((possessionHome / possessionSegments) * 100);
   away.stats.possession = 100 - home.stats.possession;
   for (const t of [home, away]) t.stats.xg = Math.round(t.stats.xg * 100) / 100;
 
@@ -297,7 +319,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
     const conceded = team === home ? away.goals : home.goals;
     const scored = team.goals;
     for (const s of team.history) {
-      const minutes = Math.max(0, (s.minuteOff ?? 90) - s.minuteOn);
+      const minutes = Math.max(0, (s.minuteOff ?? totalSegments * 5) - s.minuteOn);
       if (minutes === 0 && s.minuteOn > 0) continue;
       const p = players[s.playerId]!;
       const goals = goalsBy.get(p.id) ?? 0;
@@ -321,13 +343,54 @@ export function simulateMatch(input: MatchInput): MatchResult {
     }
   }
 
+  let penalties: { home: number; away: number } | null = null;
+  if (input.knockout && tiedOnAggregate()) penalties = shootout(rng, home, away, players);
+
   return {
     seed: input.seed,
     homeGoals: home.goals,
     awayGoals: away.goals,
+    extraTime,
+    penalties,
     events,
     stats: { home: home.stats, away: away.stats },
     players: lines,
     lineups: { home: homeLineup, away: awayLineup },
   };
+}
+
+/** Séance de tirs au but : 5 tirs chacun, puis mort subite. */
+function shootout(rng: Rng, home: TeamState, away: TeamState, players: Record<string, Player>): { home: number; away: number } {
+  const takers = (team: TeamState) =>
+    team.onPitch
+      .filter((s) => s.minuteOff === null && !s.sentOff)
+      .map((s) => players[s.playerId]!)
+      .sort((a, b) => b.attributes.finishing + b.attributes.composure - (a.attributes.finishing + a.attributes.composure));
+  const keeper = (team: TeamState) => {
+    const gk = team.onPitch.find((s) => s.position === 'GK' && s.minuteOff === null && !s.sentOff);
+    return gk ? players[gk.playerId]!.attributes.goalkeeping : 5;
+  };
+  const th = takers(home);
+  const ta = takers(away);
+  const gkHome = keeper(home);
+  const gkAway = keeper(away);
+  const kick = (p: Player, gk: number) => rng.chance(Math.min(0.92, Math.max(0.55, 0.76 + (p.attributes.finishing + p.attributes.composure - 2 * gk) * 0.008)));
+  let h = 0;
+  let a = 0;
+  for (let i = 0; i < 5; i++) {
+    if (kick(th[i % th.length]!, gkAway)) h++;
+    if (h > a + (5 - i)) break;
+    if (kick(ta[i % ta.length]!, gkHome)) a++;
+    if (a > h + (4 - i) || h > a + (4 - i)) break;
+  }
+  let i = 5;
+  while (h === a) {
+    const sh = kick(th[i % th.length]!, gkAway);
+    const sa = kick(ta[i % ta.length]!, gkHome);
+    if (sh) h++;
+    if (sa) a++;
+    i++;
+    if (i > 60) { h++; break; }
+  }
+  return { home: h, away: a };
 }

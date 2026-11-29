@@ -46,9 +46,11 @@ export interface Player {
   morale: number;
   /** Jours d'indisponibilité restants pour blessure. */
   injuryDays: number;
-  /** Matchs de suspension restants. */
+  /** Matchs de championnat de suspension restants. */
   suspensionMatches: number;
-  /** Cartons jaunes accumulés dans la saison (pour les suspensions). */
+  /** Matchs de coupe de suspension restants (les sanctions sont propres à chaque compétition). */
+  cupSuspensionMatches: number;
+  /** Cartons jaunes de championnat accumulés dans la saison. */
   yellowCards: number;
   clubId: string | null;
 }
@@ -84,6 +86,8 @@ export interface Division {
   id: string;
   name: string;
   level: number;
+  /** Faux pour la Nationale 1, réservoir de clubs non simulé. */
+  simulated: boolean;
   clubIds: string[];
 }
 

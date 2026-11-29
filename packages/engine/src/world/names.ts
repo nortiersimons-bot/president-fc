@@ -45,6 +45,14 @@ export const TOWNS: readonly TownDef[] = [
   { name: 'Bruxelles-Nord', region: 'bruxelles' },
   { name: 'Bruxelles-Midi', region: 'bruxelles' },
   { name: 'Eifelstadt', region: 'germanophone' },
+  { name: 'Wolfsrath', region: 'germanophone' },
+  { name: 'Kempenrode', region: 'flandre' },
+  { name: 'Haverbeke', region: 'flandre' },
+  { name: 'Ooievaarsdonk', region: 'flandre' },
+  { name: 'Bois-d’Ardelle', region: 'wallonie' },
+  { name: 'Fosse-la-Roche', region: 'wallonie' },
+  { name: 'Clairval-sur-Ourthe', region: 'wallonie' },
+  { name: 'Bruxelles-Est', region: 'bruxelles' },
 ];
 
 export const CLUB_PATTERNS: Record<Club['region'], readonly string[]> = {

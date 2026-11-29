@@ -1,0 +1,76 @@
+import { useMemo, useState } from 'react';
+import { createCareerWorld, expectationLabel, newCareer, selectableClubs, type Career } from '@president-fc/engine';
+import { seasonLabel, thousands } from './format.ts';
+
+function randomSeed(): string {
+  const a = new Uint32Array(2);
+  crypto.getRandomValues(a);
+  return `pfc-${a[0]!.toString(36)}${a[1]!.toString(36)}`;
+}
+
+export function NewGame({ onStart, onImport, onCancel }: { onStart: (c: Career) => void; onImport: () => void; onCancel?: () => void }) {
+  const [seed, setSeed] = useState(randomSeed);
+  const [name, setName] = useState('');
+  const [division, setDivision] = useState<'D1' | 'D2'>('D1');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const world = useMemo(() => createCareerWorld(seed), [seed]);
+  const clubs = selectableClubs(world).filter((c) => c.divisionId === division);
+  const pick = chosen ? selectableClubs(world).find((c) => c.club.id === chosen) : undefined;
+
+  return (
+    <main className="shell">
+      <header>
+        <h1>Président FC</h1>
+        <p className="tagline">Le joueur dirige le club. Le staff le fait fonctionner.</p>
+      </header>
+      <section className="card">
+        <h2>Nouvelle partie · saison {seasonLabel(world.seasonYear)}</h2>
+        <label className="field">
+          <span>Votre nom de président</span>
+          <input value={name} maxLength={40} placeholder="Président" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <p className="muted small">Univers fictif d’inspiration belge : D1 de 18 clubs, D2 de 16. Les clubs et les joueurs sont inventés.</p>
+        <div className="row-between">
+          <button className="link" onClick={() => { setSeed(randomSeed()); setChosen(null); }}>Générer un autre univers</button>
+          <button className="link" onClick={onImport}>Importer une sauvegarde</button>
+        </div>
+        {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
+      </section>
+
+      <div className="segmented">
+        {(['D1', 'D2'] as const).map((d) => (
+          <button key={d} className={division === d ? 'on' : ''} onClick={() => setDivision(d)}>{d === 'D1' ? 'Première division' : 'Deuxième division'}</button>
+        ))}
+      </div>
+
+      <section className="card">
+        <h2>Choisissez votre club</h2>
+        <ul className="club-list">
+          {clubs.map(({ club, expectedPosition }) => (
+            <li key={club.id}>
+              <button className={`club-pick ${chosen === club.id ? 'on' : ''}`} onClick={() => setChosen(club.id)}>
+                <span className="swatch" style={{ background: `linear-gradient(135deg, ${club.colors[0]} 50%, ${club.colors[1]} 50%)` }} />
+                <span className="club-info">
+                  <strong>{club.name}</strong>
+                  <span className="muted small">{club.city} · {thousands(club.stadiumCapacity)} places · réputation {club.reputation}</span>
+                  <span className="small">{expectationLabel(expectedPosition, clubs.length, division === 'D1' ? 1 : 2)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {pick && (
+        <div className="sticky-cta">
+          <button
+            className="primary"
+            onClick={() => onStart(newCareer({ world: createCareerWorld(seed), clubId: pick.club.id, presidentName: name }))}
+          >
+            Présider {pick.club.name}
+          </button>
+        </div>
+      )}
+    </main>
+  );
+}

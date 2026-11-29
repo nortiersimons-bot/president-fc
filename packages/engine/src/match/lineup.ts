@@ -19,8 +19,11 @@ const FILL_ORDER: readonly Position[] = ['GK', 'ST', 'CB', 'FB', 'DM', 'W', 'AM'
 
 export const BENCH_SIZE = 9;
 
-export function isAvailable(p: Player): boolean {
-  return p.injuryDays <= 0 && p.suspensionMatches <= 0;
+export type CompetitionKind = 'league' | 'cup';
+
+export function isAvailable(p: Player, kind: CompetitionKind = 'league'): boolean {
+  const suspended = kind === 'cup' ? p.cupSuspensionMatches : p.suspensionMatches;
+  return p.injuryDays <= 0 && suspended <= 0;
 }
 
 /** Niveau du joueur tel qu'il jouera ce jour-là : forme, fatigue et moral comptent. */
@@ -37,10 +40,10 @@ export function chooseFormation(coach: CoachProfile): Formation {
   return '4-4-2';
 }
 
-export function selectLineup(club: Club, players: Record<string, Player>, rng: Rng): Lineup {
+export function selectLineup(club: Club, players: Record<string, Player>, rng: Rng, kind: CompetitionKind = 'league'): Lineup {
   const coach = club.coach;
   const formation = chooseFormation(coach);
-  const squad = club.playerIds.map((id) => players[id]).filter((p): p is Player => !!p && isAvailable(p));
+  const squad = club.playerIds.map((id) => players[id]).filter((p): p is Player => !!p && isAvailable(p, kind));
   // Erreur d'appréciation de l'entraîneur : plus il est compétent, plus elle est faible.
   const judgementNoise = Math.max(0.1, (20 - coach.tactics) / 12);
   const noise = new Map(squad.map((p) => [p.id, rng.normal(0, judgementNoise)]));

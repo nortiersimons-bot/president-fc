@@ -8,9 +8,10 @@ const spec = { seed: 'test-monde', seasonYear: 2026, divisions: BELGIAN_SPEC_DIV
 describe('Génération du monde', () => {
   const world = generateWorld(spec);
 
-  it('crée une D1 de 18 clubs et une D2 de 16 clubs', () => {
-    expect(world.divisions.map((d) => d.clubIds.length)).toEqual([18, 16]);
-    expect(Object.keys(world.clubs)).toHaveLength(34);
+  it('crée une D1 de 18 clubs, une D2 de 16 clubs et une réserve N1 non simulée', () => {
+    expect(world.divisions.map((d) => d.clubIds.length)).toEqual([18, 16, 6]);
+    expect(world.divisions.map((d) => d.simulated)).toEqual([true, true, false]);
+    expect(Object.keys(world.clubs)).toHaveLength(40);
   });
 
   it('est identique pour une même graine', () => {

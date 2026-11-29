@@ -17,6 +17,7 @@ export interface DivisionSpec {
   clubCount: number;
   /** Fourchette de réputation des clubs de la division. */
   reputation: [number, number];
+  simulated: boolean;
 }
 
 export interface WorldSpec {
@@ -28,8 +29,10 @@ export interface WorldSpec {
 
 /** Format belge à partir de 2026-27 : D1 de 18 clubs, D2 de 16. */
 export const BELGIAN_SPEC_DIVISIONS: DivisionSpec[] = [
-  { id: 'D1', name: 'Première division', level: 1, clubCount: 18, reputation: [42, 88] },
-  { id: 'D2', name: 'Deuxième division', level: 2, clubCount: 16, reputation: [20, 48] },
+  { id: 'D1', name: 'Première division', level: 1, clubCount: 18, reputation: [42, 88], simulated: true },
+  { id: 'D2', name: 'Deuxième division', level: 2, clubCount: 16, reputation: [20, 48], simulated: true },
+  // Réservoir non simulé : les relégués de D2 y descendent, ses meilleurs clubs montent.
+  { id: 'N1', name: 'Nationale 1', level: 3, clubCount: 6, reputation: [12, 24], simulated: false },
 ];
 
 /** Composition type d'un effectif (22 joueurs). */
@@ -134,6 +137,7 @@ export function generatePlayer(
     morale: 60 + rng.int(0, 20),
     injuryDays: 0,
     suspensionMatches: 0,
+    cupSuspensionMatches: 0,
     yellowCards: 0,
     clubId,
   };
@@ -154,7 +158,7 @@ export function generateWorld(spec: WorldSpec): World {
   const usedNames = new Set<string>();
 
   for (const div of spec.divisions) {
-    const division: Division = { id: div.id, name: div.name, level: div.level, clubIds: [] };
+    const division: Division = { id: div.id, name: div.name, level: div.level, simulated: div.simulated, clubIds: [] };
     const [repMin, repMax] = div.reputation;
     for (let i = 0; i < div.clubCount; i++) {
       const town = towns[townIndex++]!;
@@ -171,7 +175,7 @@ export function generateWorld(spec: WorldSpec): World {
       }
       usedNames.add(name);
       const level = targetLevelForReputation(reputation);
-      const capacityBase = div.level === 1 ? 9_000 + reputation * 280 : 2_500 + reputation * 110;
+      const capacityBase = div.level === 1 ? 9_000 + reputation * 280 : div.level === 2 ? 2_500 + reputation * 110 : 1_200 + reputation * 60;
       const club: Club = {
         id: clubId,
         name,
