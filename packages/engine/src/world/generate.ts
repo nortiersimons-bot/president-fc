@@ -8,6 +8,7 @@ import { initFinances } from '../finance/setup.ts';
 import { PUBLISHED_ACCOUNTS } from './accounts.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { BELGIAN_AMATEUR, BELGIAN_D1, BELGIAN_D2, levelFromSkill, type RealClub } from './belgium.ts';
+import { levelDetails } from './results.ts';
 import { CLUB_COLORS, CLUB_PATTERNS, NAME_POOLS, TOWNS } from './names.ts';
 import { abilityAt, POSITION_WEIGHTS } from './positions.ts';
 import { addDays } from './dates.ts';
@@ -85,6 +86,10 @@ function clampAttr(v: number): number {
  * Niveau moyen visé pour un club, sur l'échelle 1 à 20, selon sa réputation.
  * Réputation 20 → environ 8, réputation 90 → environ 14,5.
  */
+
+let levelCache: ReturnType<typeof levelDetails> | undefined;
+const clubLevels = () => (levelCache ??= levelDetails());
+
 export function targetLevelForReputation(reputation: number): number {
   return 6.2 + reputation * 0.092;
 }
@@ -182,7 +187,8 @@ export function generateWorld(spec: WorldSpec): World {
       let club: Club;
       let level: number;
       if (real) {
-        level = levelFromSkill(real.skill);
+        // Note « Skill » corrigée par les résultats réels (results.ts) ; clubs amateurs : la note seule.
+        level = clubLevels().get(real.id)?.level ?? levelFromSkill(real.skill);
         club = {
           id: real.id,
           name: real.name,

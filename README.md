@@ -29,6 +29,8 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 - `node --experimental-strip-types packages/engine/scripts/equilibrage.ts 3 10` : mesures d'équilibrage.
 - `node --experimental-strip-types packages/engine/scripts/comptes-reels.ts 4` : première saison simulée
   comparée, club par club, aux comptes publiés.
+- `node --experimental-strip-types packages/engine/scripts/niveaux-resultats.ts 8` : niveau de chaque club
+  (note « Skill » seule, niveau retenu, simulation) comparé aux classements réels.
 
 ## État d'avancement
 
@@ -42,6 +44,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | J5 | Interface mobile et sauvegarde : plusieurs parties, points de restauration, export compressé, installation Android | Terminé |
 | J6 | Recette de la V1 : 14 critères vérifiés (tests moteur + recette navigateur), mesures d’équilibrage, scénarios réels | Terminé |
 | V1.1 | Économie réelle : 25 clubs calés sur leurs comptes publiés (BNB), valeurs Transfermarkt, écran « Comptes publiés » | Terminé |
+| V1.2 | Niveau des clubs corrigé par leurs résultats réels : 3 saisons complètes (RSSSF) et la saison en cours | Terminé |
 
 ## Pour les développeurs
 

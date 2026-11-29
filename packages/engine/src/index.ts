@@ -34,3 +34,4 @@ export * from './competition/playoff.ts';
 export * from './scenario.ts';
 export * from './world/accounts.ts';
 export * from './finance/calibrate.ts';
+export * from './world/results.ts';
