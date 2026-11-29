@@ -62,6 +62,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.17 | Tribune présidentielle : match du club suivi en direct par texte (rapide par défaut, normal, lent ou résultat direct, vitesse retenue), réactions de la loge, puis rapport complet | Terminé |
 | V1.18 | Personnel du club : effectif réel du bilan social (BNB, 24 clubs), cinq services à renforcer ou réduire, coût moyen tiré des comptes, préavis du statut unique (18 semaines), effets sur l’image et la formation | Terminé |
 | V1.19 | Panneaux solaires : installations réelles (Antwerp, OHL, Lierse, Genk, Union), accord avec une coopérative d’énergie sur le modèle belge réel (parts des supporters dès 250 €), production calée sur Ostende, prix professionnel CWaPE | Terminé |
+| V1.20 | Vrais effectifs : import d’un fichier CSV privé (club, nom, poste, naissance, note, potentiel) qui remplace les joueurs inventés en gardant contrats et salaires ; le fichier reste sur le téléphone | Terminé |
 
 ## Pour les développeurs
 

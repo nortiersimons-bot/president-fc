@@ -482,3 +482,4 @@ button.tile:active { background: var(--surface2); }
 .tribune .loge { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
 .stepper { display: flex; gap: 6px; flex: none; align-self: center; }
 .stepper .small-btn { min-width: 40px; }
+.file-btn { display: flex; align-items: center; justify-content: center; cursor: pointer; }

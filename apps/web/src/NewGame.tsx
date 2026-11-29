@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { createCareerWorld, expectationLabel, newCareer, selectableClubs, type Career, type Involvement } from '@president-fc/engine';
+import { createCareerWorld, expectationLabel, importSquads, newCareer, selectableClubs, type Career, type Involvement, type SquadImportReport } from '@president-fc/engine';
 import { InvolvementPicker } from './InvolvementPicker.tsx';
 import { seasonLabel, thousands } from './format.ts';
 import { SlotList } from './SavesMenu.tsx';
@@ -23,7 +23,20 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const [division, setDivision] = useState<'D1' | 'D2'>('D1');
   const [chosen, setChosen] = useState<string | null>(null);
   const [involvement, setInvolvement] = useState<Involvement>('seuils');
+  const [csv, setCsv] = useState<string | null>(null);
+  const [csvReport, setCsvReport] = useState<SquadImportReport | null>(null);
   const world = useMemo(() => createCareerWorld(seed), [seed]);
+  const buildWorld = () => {
+    const w = createCareerWorld(seed);
+    if (csv) importSquads(w, csv);
+    return w;
+  };
+  const onCsv = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    setCsv(text);
+    setCsvReport(importSquads(createCareerWorld(seed), text));
+  };
   const clubs = selectableClubs(world).filter((c) => c.divisionId === division);
   const pick = chosen ? selectableClubs(world).find((c) => c.club.id === chosen) : undefined;
 
@@ -51,6 +64,22 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
           <button className="link" onClick={onImport}>Importer une sauvegarde</button>
         </div>
         {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
+      </section>
+
+      <section className="card" data-testid="squad-import">
+        <h2>Vrais effectifs (facultatif)</h2>
+        <p className="muted small">Importez votre propre fichier CSV de joueurs : il reste sur votre téléphone, dans votre partie. En-tête : club;prenom;nom;poste;naissance;note;potentiel (poste G, DC, DL, MD, MC, MO, AI ou BU ; note sur 20 ou sur 100). Chaque ligne remplace un joueur inventé du club, contrat gardé.</p>
+        <label className="secondary block file-btn">
+          Choisir un fichier CSV
+          <input type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => void onCsv(e.target.files?.[0])} />
+        </label>
+        {csvReport && (
+          <p className="small" data-testid="squad-import-report">
+            {csvReport.players} joueur(s) importé(s) dans {csvReport.clubs.length} club(s).
+            {csvReport.errors.length > 0 && <> {csvReport.errors.length} ligne(s) ignorée(s) : {csvReport.errors.slice(0, 3).join(' ; ')}{csvReport.errors.length > 3 ? '…' : ''}</>}
+            {' '}<button className="link small" onClick={() => { setCsv(null); setCsvReport(null); }}>Retirer</button>
+          </p>
+        )}
       </section>
 
       <section className="card">
@@ -89,7 +118,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
         <div className="sticky-cta">
           <button
             className="primary"
-            onClick={() => onStart(newCareer({ world: createCareerWorld(seed), clubId: pick.club.id, presidentName: name, involvement }))}
+            onClick={() => onStart(newCareer({ world: buildWorld(), clubId: pick.club.id, presidentName: name, involvement }))}
           >
             Présider {pick.club.name}
           </button>

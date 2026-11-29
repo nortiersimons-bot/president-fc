@@ -59,6 +59,9 @@ async function run(width) {
   await p.waitForSelector('text=Choisissez votre club');
   check(await overflowFree(p), 'écran de nouvelle partie sans défilement horizontal');
   check((await p.locator('text=Club fortement endetté').count()) > 0, 'scénario réel affiché (club fortement endetté)');
+  await p.setInputFiles('[data-testid=squad-import] input[type=file]', { name: 'effectifs.csv', mimeType: 'text/csv', buffer: Buffer.from('club;prenom;nom;poste;naissance;note;potentiel\nstandard;Jean;Importé;G;1998-04-03;70;75\n') });
+  await p.waitForTimeout(300);
+  check((await p.locator('[data-testid=squad-import-report]').textContent()).includes('1 joueur(s) importé(s)'), 'vrais effectifs : import d’un fichier CSV privé');
   await p.click('text=Standard de Liège');
   await p.click('text=Présider Standard de Liège');
   await p.waitForSelector('.tabbar');
