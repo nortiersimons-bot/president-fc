@@ -288,6 +288,46 @@ export function InboxScreen({ career, onOpenMatch, onRead, onOpenProposal }: { c
 
 /* ---------- Calendrier ---------- */
 
+function MonthGrid({ career, month, fixtures, onOpenMatch }: { career: Career; month: string; fixtures: Fixture[]; onOpenMatch: Open }) {
+  const { world, clubId } = career;
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const offset = (first.getUTCDay() + 6) % 7; // lundi en premier
+  const byDay = new Map<number, Fixture[]>();
+  for (const f of fixtures) if (f.date.startsWith(month)) {
+    const d = Number(f.date.slice(8, 10));
+    byDay.set(d, [...(byDay.get(d) ?? []), f]);
+  }
+  const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(null);
+  return (
+    <div className="mgrid" data-testid="month-grid">
+      {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="mg-head">{d}</span>)}
+      {cells.map((d, i) => {
+        if (d === null) return <span key={i} className="mg-cell empty" />;
+        const iso = `${month}-${String(d).padStart(2, '0')}`;
+        const list = byDay.get(d) ?? [];
+        const f = list[0];
+        const isToday = iso === world.currentDate;
+        const past = iso < world.currentDate;
+        if (!f) return <span key={i} className={`mg-cell ${isToday ? 'today' : ''} ${past ? 'past' : ''}`}><span className="mg-d">{d}</span></span>;
+        const home = f.homeId === clubId;
+        const opp = world.clubs[home ? f.awayId : f.homeId]!;
+        const isCup = f.competitionId === career.season.cup.id;
+        const isLeague = f.competitionId === myLeagueCompetitionId(career);
+        return (
+          <button key={i} className={`mg-cell match ${outcomeClass(career, f)} ${isToday ? 'today' : ''} ${home ? 'home' : 'away'}`} onClick={() => f.result && onOpenMatch(f.id)} title={`${opp.name} (${home ? 'domicile' : 'extérieur'})`}>
+            <span className="mg-d">{d}</span>
+            <Badge club={opp} size={20} />
+            <span className="mg-sub">{f.result ? scoreText(f).split(' ')[0] : isCup ? 'Coupe' : isLeague ? (home ? 'Dom.' : 'Ext.') : 'Europe'}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpenMatch: Open }) {
   const { world, clubId } = career;
   const fixtures = myFixtures(career);
@@ -296,32 +336,60 @@ export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpen
     const k = f.date.slice(0, 7);
     byMonth.set(k, [...(byMonth.get(k) ?? []), f]);
   }
+  const months = [...byMonth.keys()].sort();
+  const current = world.currentDate.slice(0, 7);
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [month, setMonth] = useState(() => (months.includes(current) ? current : months.find((k) => k >= current) ?? months[0] ?? current));
+  const idx = months.indexOf(month);
   const cupDrawPending = career.season.cup.winnerId === null && !fixtures.some((f) => f.competitionId === career.season.cup.id && !f.result);
+  const row = (f: Fixture) => {
+    const home = f.homeId === clubId;
+    const opp = world.clubs[home ? f.awayId : f.homeId]!;
+    const isCup = f.competitionId === career.season.cup.id;
+    const isToday = f.date === world.currentDate;
+    return (
+      <button key={f.id} className={`fixture ${outcomeClass(career, f)} ${isToday ? 'today' : ''}`} onClick={() => f.result && onOpenMatch(f.id)}>
+        <span className="fx-date">{shortDate(f.date)}</span>
+        <span className="fx-teams">
+          <span className={`tag ${isCup ? 'cup' : ''}`}>{isCup ? 'Coupe' : f.competitionId === myLeagueCompetitionId(career) ? `J${f.round}` : 'Europe'}</span> {opp.name} <span className="muted">({home ? 'D' : 'E'})</span>
+        </span>
+        <strong>{scoreText(f)}</strong>
+      </button>
+    );
+  };
+  const played = fixtures.filter((f) => f.result);
+  const tally = { win: 0, draw: 0, loss: 0 } as Record<string, number>;
+  for (const f of played) tally[outcomeClass(career, f)] = (tally[outcomeClass(career, f)] ?? 0) + 1;
   return (
     <section className="card">
-      <h2>Calendrier {seasonLabel(career.season.year)}</h2>
-      {[...byMonth.entries()].map(([month, list]) => (
-        <div key={month}>
-          <h3>{monthLabel(`${month}-01`)}</h3>
-          {list.map((f) => {
-            const home = f.homeId === clubId;
-            const opp = world.clubs[home ? f.awayId : f.homeId]!;
-            const isCup = f.competitionId === career.season.cup.id;
-            const isToday = f.date === world.currentDate;
-            return (
-              <button key={f.id} className={`fixture ${outcomeClass(career, f)} ${isToday ? 'today' : ''}`} onClick={() => f.result && onOpenMatch(f.id)}>
-                <span className="fx-date">{shortDate(f.date)}</span>
-                <span className="fx-teams">
-                  <span className={`tag ${isCup ? 'cup' : ''}`}>{isCup ? 'Coupe' : `J${f.round}`}</span> {opp.name} <span className="muted">({home ? 'D' : 'E'})</span>
-                </span>
-                <strong>{scoreText(f)}</strong>
-              </button>
-            );
-          })}
+      <div className="row-between">
+        <h2>Calendrier {seasonLabel(career.season.year)}</h2>
+        <div className="segmented small-seg">
+          <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}>Mois</button>
+          <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Liste</button>
         </div>
-      ))}
+      </div>
+      <p className="muted small">{fixtures.length} matchs au programme, {played.length} joués : {tally.win ?? 0} V, {tally.draw ?? 0} N, {tally.loss ?? 0} D.</p>
+      {view === 'grid' ? (
+        <>
+          <div className="mg-nav">
+            <button className="ghost" disabled={idx <= 0} onClick={() => setMonth(months[idx - 1]!)} aria-label="Mois précédent">‹</button>
+            <strong>{monthLabel(`${month}-01`)}</strong>
+            <button className="ghost" disabled={idx < 0 || idx >= months.length - 1} onClick={() => setMonth(months[idx + 1]!)} aria-label="Mois suivant">›</button>
+          </div>
+          <MonthGrid career={career} month={month} fixtures={fixtures} onOpenMatch={onOpenMatch} />
+          {(byMonth.get(month) ?? []).map(row)}
+        </>
+      ) : (
+        [...byMonth.entries()].map(([m, list]) => (
+          <div key={m}>
+            <h3>{monthLabel(`${m}-01`)}</h3>
+            {list.map(row)}
+          </div>
+        ))
+      )}
       {cupDrawPending && <p className="muted small">Le prochain tour de coupe sera tiré au sort dès que le tour en cours sera terminé.</p>}
-      <p className="muted small">D : à domicile, E : à l’extérieur. Touchez un match joué pour voir son rapport.</p>
+      <p className="muted small">Pastille : adversaire. Vert : victoire, gris : nul, rouge : défaite. D : à domicile, E : à l’extérieur. Touchez un match joué pour voir son rapport.</p>
     </section>
   );
 }

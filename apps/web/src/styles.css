@@ -422,3 +422,22 @@ button.tile:active { background: var(--surface2); }
 .bar-col small { font-size: .62rem; color: var(--muted); }
 .dot-in, .dot-out { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 3px 0 6px; }
 .dot-in { background: #3fb950; } .dot-out { background: #f85149; }
+
+/* Calendrier en grille du mois */
+.segmented.small-seg { padding: 2px; }
+.segmented.small-seg button { min-height: 30px; padding: 0 12px; font-size: 13px; }
+.mg-nav { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; }
+.mg-nav strong { font-family: var(--cond); font-size: 18px; text-transform: capitalize; letter-spacing: .02em; }
+.mg-nav button { min-width: 40px; font-size: 20px; }
+.mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 10px; }
+.mg-head { text-align: center; font-size: 11px; color: var(--muted, #8b98a8); padding: 2px 0; }
+.mg-cell { min-height: 52px; border-radius: 6px; background: var(--surface, #111a24); border: 1px solid var(--line, #223042); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 3px 1px; font: inherit; color: inherit; }
+.mg-cell.empty { background: transparent; border-color: transparent; }
+.mg-cell.past { opacity: .55; }
+.mg-cell.today { outline: 2px solid var(--club, #58a6ff); }
+.mg-d { font-size: 10px; color: var(--muted, #8b98a8); align-self: flex-start; padding-left: 3px; line-height: 1; }
+.mg-sub { font-family: var(--cond); font-size: 11px; line-height: 1; }
+.mg-cell.match.away { background: #0e151e; }
+.mg-cell.win { border-color: var(--pos, #3fb950); box-shadow: inset 0 -3px 0 var(--pos, #3fb950); }
+.mg-cell.loss { border-color: var(--negc, #f85149); box-shadow: inset 0 -3px 0 var(--negc, #f85149); }
+.mg-cell.draw { box-shadow: inset 0 -3px 0 #8b98a8; }
