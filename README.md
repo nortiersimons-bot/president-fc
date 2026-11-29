@@ -45,6 +45,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | J6 | Recette de la V1 : 14 critères vérifiés (tests moteur + recette navigateur), mesures d’équilibrage, scénarios réels | Terminé |
 | V1.1 | Économie réelle : 25 clubs calés sur leurs comptes publiés (BNB), valeurs Transfermarkt, écran « Comptes publiés » | Terminé |
 | V1.2 | Niveau des clubs corrigé par leurs résultats réels : 3 saisons complètes (RSSSF) et la saison en cours | Terminé |
+| V1.3 | Actionnaires réels (BNB, presse) qui fixent l’objectif, décident des apports et peuvent démettre le président ; licence belge (dettes, fonds propres, stade, sanctions, recours) ; liste des transferts | Terminé |
 
 ## Pour les développeurs
 

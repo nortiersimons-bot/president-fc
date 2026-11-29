@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ageAt,
+  boardOf,
   competitionName,
   expectationLabel,
   expectedPosition,
@@ -104,6 +105,7 @@ export function HomeScreen(props: {
           <div><strong>{myRow.wins}-{myRow.draws}-{myRow.losses}</strong><span>V-N-D</span></div>
         </div>
         <p className="muted small">Attente des supporters : {expectationLabel(expected, div.clubIds.length, div.level).toLowerCase()} (club classé {ordinal(expected)} sur {div.clubIds.length} par sa réputation).</p>
+        <p className="small">Objectif de {boardOf(career).ownerLabel} : {boardOf(career).objective.label.toLowerCase()} ({ordinal(boardOf(career).objective.position)} au plus). Confiance : <strong>{boardOf(career).confidence}/100</strong>.</p>
       </section>
 
       {career.phase === 'season' && (

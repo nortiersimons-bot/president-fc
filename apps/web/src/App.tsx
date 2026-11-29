@@ -8,7 +8,9 @@ import {
   pendingProposals,
   updateMandate,
   cents,
-  injectCapital,
+  requestFunding,
+  setTransferListed,
+  type FundingPurpose,
   offerForPlayer,
   releaseOwnPlayer,
   renewPlayer,
@@ -33,9 +35,10 @@ import {
 import { SavesMenu } from './SavesMenu.tsx';
 import { longDate } from './format.ts';
 import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
+import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'owner' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -409,6 +412,7 @@ export function App() {
 
       <main className="shell content">
         {errorBox}
+        {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
         {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
         {tab === 'calendar' && <CalendarScreen career={career} onOpenMatch={setOpenMatch} />}
@@ -416,7 +420,7 @@ export function App() {
         {tab === 'club' && (
           <>
             <div className="segmented">
-              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
+              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['owner', 'Actionnaire'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
                 <button key={id} className={clubTab === id ? 'on' : ''} onClick={() => setClubTab(id)}>{label}</button>
               ))}
             </div>
@@ -427,7 +431,13 @@ export function App() {
                 career={career}
                 onPrices={(m, s) => void act((c) => { setTicketPrices(c, cents(m), cents(s)); return 'Prix des places mis à jour'; })}
                 onBudget={(t, w) => void act((c) => { setBudget(c, cents(t), cents(w)); return 'Budget modifié'; })}
-                onCapital={(a) => void act((c) => injectCapital(c, cents(a)), 'apport en capital')}
+              />
+            )}
+            {clubTab === 'owner' && (
+              <OwnerScreen
+                career={career}
+                onRequest={(purpose: FundingPurpose, euros: number) => void act((c) => requestFunding(c, purpose, euros).answer, 'demande d’apport')}
+                onAutoFunding={(on) => void act((c) => { c.autoFunding = on; return on ? 'Le directeur financier demandera les apports nécessaires' : 'Vous demanderez vous-même les apports'; })}
               />
             )}
             {clubTab === 'staff' && <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />}
@@ -456,7 +466,7 @@ export function App() {
       {fixture && <MatchReport career={career} fixture={fixture} onClose={() => setOpenMatch(null)} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
-      {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} />}
+      {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}
       {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} onOffer={onPlayerOffer} />}
       {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} />}
 

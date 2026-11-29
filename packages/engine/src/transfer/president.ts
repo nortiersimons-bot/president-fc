@@ -7,7 +7,7 @@ import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { postMessage } from '../inbox.ts';
 import type { Career } from '../career.ts';
-import { record } from '../finance/ledger.ts';
+import { overdraftTolerance, record } from '../finance/ledger.ts';
 import { defaultBudget, playerWageBill } from '../finance/setup.ts';
 import { addDays, ageAt } from '../world/dates.ts';
 import { targetLevelForReputation } from '../world/generate.ts';
@@ -85,8 +85,7 @@ export function wageRoom(c: Career): Cents {
 
 /** Découvert maximal toléré par la banque : 15 % des droits TV et du sponsoring de la saison. */
 export function overdraftLimit(c: Career): Cents {
-  const f = finance(c);
-  return cents(Math.round((f.tvAnnual + f.sponsorAnnual) * 0.15));
+  return overdraftTolerance(finance(c));
 }
 
 function rollFor(c: Career, ...labels: (string | number)[]): number {
@@ -498,6 +497,17 @@ export function renewPlayer(c: Career, playerId: string, wageMonthly: Cents, yea
 export function renewalOutlook(c: Career, playerId: string, wageMonthly: Cents, years: number): { probability: number; demand: Cents } {
   const p = c.world.players[playerId]!;
   return { probability: playerAcceptance(c.world, p, club(c), wageMonthly, years), demand: renewalTerms(c, p).wageMonthly };
+}
+
+/** Place un joueur du club sur la liste des transferts, ou l'en retire. */
+export function setTransferListed(c: Career, playerId: string, listed: boolean): string {
+  const p = c.world.players[playerId];
+  if (!p || p.clubId !== c.clubId) throw new Error('Ce joueur n’appartient pas au club');
+  if (listed) p.transferListed = true;
+  else delete p.transferListed;
+  const name = `${p.firstName} ${p.lastName}`;
+  audit(c, 'Président', listed ? 'Joueur mis sur la liste des transferts' : 'Joueur retiré de la liste des transferts', name);
+  return listed ? `${name} est proposé aux autres clubs. Les offres arriveront pendant le mercato.` : `${name} n’est plus à vendre.`;
 }
 
 export function releaseOwnPlayer(c: Career, playerId: string): string {

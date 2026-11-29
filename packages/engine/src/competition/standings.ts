@@ -5,8 +5,10 @@ function emptyRow(clubId: string): StandingRow {
 }
 
 /** Classement calculé uniquement à partir des matchs joués : aucune donnée stockée à part. */
-export function computeStandings(clubIds: readonly string[], fixtures: readonly Fixture[], rules: LeagueRules): StandingRow[] {
+export function computeStandings(clubIds: readonly string[], fixtures: readonly Fixture[], rules: LeagueRules, penalties?: ReadonlyMap<string, number>): StandingRow[] {
   const rows = new Map(clubIds.map((id) => [id, emptyRow(id)]));
+  // Points retirés par la Commission des licences (dettes échues, fonds propres).
+  if (penalties) for (const [id, pts] of penalties) { const r = rows.get(id); if (r) r.points -= pts; }
   for (const f of fixtures) {
     if (!f.result) continue;
     const h = rows.get(f.homeId);

@@ -66,6 +66,8 @@ export interface Player {
    * consultable dans les feuilles de match de la saison, puis disparaît à l'intersaison.
    */
   left?: string;
+  /** Le club l'a placé sur la liste des transferts : les acheteurs savent qu'il est à vendre. */
+  transferListed?: boolean;
 }
 
 export interface PlayerContract {

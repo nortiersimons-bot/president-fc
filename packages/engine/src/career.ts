@@ -28,6 +28,7 @@ import type { Fixture } from './competition/types.ts';
 import { daysBetween } from './world/dates.ts';
 import { BELGIAN_SPEC_DIVISIONS, generateWorld } from './world/generate.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
+import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
 
@@ -43,7 +44,9 @@ export interface Career {
   history: SeasonSummary[];
   inbox: InboxMessage[];
   nextMessageId: number;
-  phase: 'season' | 'season-end';
+  phase: 'season' | 'season-end' | 'ended';
+  /** Fin de la partie (licence refusée : le club quitte le football professionnel). */
+  ended?: { date: IsoDate; reason: string };
   /** Délégation : mandats en vigueur, dossiers et historique des décisions. */
   mandates: Mandate[];
   proposals: Proposal[];
@@ -57,6 +60,10 @@ export interface Career {
   budgetYear: number | null;
   /** Scénario de départ choisi (absent dans les sauvegardes antérieures). */
   scenario?: Scenario;
+  /** Actionnaire de référence : confiance, objectif, apports (créé à la première utilisation). */
+  board?: BoardState;
+  /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
+  autoFunding?: boolean;
 }
 
 export interface SelectableClub {
@@ -102,6 +109,13 @@ export function expectationLabel(position: number, divisionSize: number, level: 
   return 'Se maintenir';
 }
 
+function ownerIntro(b: BoardState): string {
+  const o = b.owner;
+  if (!o) return 'Le conseil d’administration (actionnariat non publié)';
+  if (o.kind === 'association') return 'Le conseil d’administration de l’ASBL';
+  return `${o.name}, actionnaire de référence${o.since ? ` depuis ${o.since}` : ''},`;
+}
+
 export function newCareer(params: { world: World; clubId: string; presidentName: string; now?: string }): Career {
   const { world, clubId } = params;
   const club = world.clubs[clubId];
@@ -139,7 +153,8 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     kind: 'welcome',
     title: `Bienvenue à la présidence : ${club.name}`,
     body:
-      `Le conseil d'administration vous confie le club pour la saison ${world.seasonYear}-${String(world.seasonYear + 1).slice(2)} en ${div.name}. ` +
+      `${ownerIntro(boardOf(career))} vous nomme président pour la saison ${world.seasonYear}-${String(world.seasonYear + 1).slice(2)} en ${div.name}. ` +
+      `Son objectif : ${boardOf(career).objective.label.toLowerCase()}. Il décide des apports d’argent et peut mettre fin à votre mandat. ` +
       `Attente des supporters : ${expectationLabel(pos, div.clubIds.length, div.level).toLowerCase()}. ` +
       `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (cinq responsables) attend vos orientations. Consultez-le dans Club, puis Staff.` + debtNote,
   });
@@ -274,6 +289,11 @@ function stepDay(career: Career): Fixture[] {
     const concerned = world.divisions.find((d) => d.id === myDiv)!.clubIds.some((id) => n.text.startsWith(world.clubs[id]!.name));
     if (concerned) postMessage(career, { kind: 'news', title: n.text, body: 'Brève du championnat.' });
   }
+  // Étapes de la licence (contrôle intermédiaire, décision, recours).
+  for (const e of season.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });
+  // Point mensuel de l'actionnaire.
+  if (world.currentDate.slice(8) === '01' && career.phase === 'season') boardMonthly(career);
+  financeDirectorRequests(career);
   staffDailyForPresident(career, leagueSituation(world, season).get(clubId));
   transferDailyForPresident(career);
   return mine;
@@ -286,12 +306,14 @@ function stepDay(career: Career): Fixture[] {
 export function advance(career: Career, mode: AdvanceMode, maxDays = 400): AdvanceReport {
   const report: AdvanceReport = { days: 0, myResults: [], stoppedBecause: 'done' };
   if (career.phase === 'season-end') return { ...report, stoppedBecause: 'season-end' };
+  if (career.phase === 'ended') return report;
   if (pendingDecisions(career).length) return { ...report, stoppedBecause: 'decision' };
   if (mode.kind === 'date' && mode.date <= career.world.currentDate) return report;
   while (report.days < maxDays) {
     const mine = stepDay(career);
     report.days++;
     report.myResults.push(...mine);
+    if ((career.phase as Career["phase"]) === "ended") break;
     if (isSeasonFinished(career.season)) {
       enterSeasonEnd(career);
       report.stoppedBecause = 'season-end';
@@ -326,13 +348,26 @@ function enterSeasonEnd(career: Career): void {
 /** Valide le bilan : montées, descentes, évolution des joueurs, puis nouvelle saison. */
 export function closeSeason(career: Career): SeasonSummary {
   if (career.phase !== 'season-end') throw new Error('La saison n’est pas terminée');
+  const prev = career.season;
   const { summary, next } = endSeasonAndStartNext(career.world, career.season, career.clubId);
+  for (const e of prev.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });
   career.history.push(summary);
   career.season = next;
   career.phase = 'season';
   for (const m of career.inbox) if (m.kind === 'season-end') m.blocking = false;
   const club = career.world.clubs[career.clubId]!;
   const div = career.world.divisions.find((d) => d.id === club.divisionId)!;
+  const prevDiv = career.history.length ? Object.entries(summary.tables).find(([, rows]) => rows.some((r) => r.clubId === career.clubId)) : undefined;
+  const finalPosition = prevDiv?.[1].find((r) => r.clubId === career.clubId)?.position ?? null;
+  if (div.simulated && boardSeasonReview(career, finalPosition, false)) return summary;
+  if (!div.simulated) {
+    // Licence refusée ou relégation sportive hors du football professionnel : la partie s'arrête.
+    const lostLicence = prev.licences?.[career.clubId]?.outcome === 'refused';
+    career.phase = 'ended';
+    career.ended = { date: career.world.currentDate, reason: `${lostLicence ? 'Licence refusée' : 'Relégation'} : ${club.name} quitte le football professionnel et rejoint la ${div.name}.` };
+    postMessage(career, { kind: 'info', title: lostLicence ? 'Fin de mandat : le club perd sa licence' : 'Fin de mandat : le club quitte le football professionnel', body: `${career.ended.reason} Votre mandat de président s’achève. Vous pouvez reprendre une sauvegarde ou commencer une nouvelle partie.` });
+    return summary;
+  }
   const moved = [...summary.promoted, ...summary.relegated].find((m) => m.clubId === career.clubId);
   const pos = expectedPosition(career.world, career.clubId);
   postMessage(career, {

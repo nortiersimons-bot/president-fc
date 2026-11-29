@@ -4,7 +4,6 @@ import {
   accountsSource,
   ageAt,
   balanceSheet,
-  capitalLeft,
   cents,
   formatEuros,
   isWindowOpen,
@@ -30,11 +29,10 @@ const POSITIONS: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
 /* ---------- Finances ---------- */
 
-export function FinancesScreen({ career, onPrices, onBudget, onCapital }: {
+export function FinancesScreen({ career, onPrices, onBudget }: {
   career: Career;
   onPrices: (matchday: number, seasonTicket: number) => void;
   onBudget: (transfers: number, wagesMonthly: number) => void;
-  onCapital: (amount: number) => void;
 }) {
   const f = career.world.finance[career.clubId]!;
   const club = career.world.clubs[career.clubId]!;
@@ -55,7 +53,6 @@ export function FinancesScreen({ career, onPrices, onBudget, onCapital }: {
   const [season, setSeason] = useState(Math.round(f.prices.seasonTicket / 100));
   const [bt, setBt] = useState(Math.round(f.budget.transfers / 100));
   const [bw, setBw] = useState(Math.round(f.budget.wagesMonthly / 100));
-  const [capital, setCapital] = useState(0);
   const last = f.history.at(-1);
   const recent = [...ledger].reverse().slice(0, 25);
   return (
@@ -141,12 +138,8 @@ export function FinancesScreen({ career, onPrices, onBudget, onCapital }: {
       </section>
 
       <section className="card">
-        <h2>Apport en capital du président</h2>
-        <p className="small">Disponible cette saison : <strong>{eur(capitalLeft(career))}</strong> (plafond : 1 M€ ou 20 % des recettes de la saison passée). Chaque apport est inscrit en comptabilité et examiné par le conseil.</p>
-        <label className="field"><span>Montant (€)</span>
-          <input type="number" inputMode="numeric" min={0} step={50_000} value={capital} onChange={(e) => setCapital(Number(e.target.value))} />
-        </label>
-        <button className="secondary block" disabled={capital <= 0} onClick={() => { onCapital(capital * 100); setCapital(0); }}>Faire l’apport</button>
+        <h2>Apports en capital</h2>
+        <p className="small">Le président ne met pas son argent : les apports viennent de l’actionnaire, qui décide. Demandez-les dans Club, puis Actionnaire.</p>
       </section>
 
       <section className="card">
@@ -268,12 +261,13 @@ export function TargetSheet({ career, playerId, onClose, onOffer }: {
 
 /* ---------- Fiche d'un joueur du club ---------- */
 
-export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease }: {
+export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease, onList }: {
   career: Career;
   playerId: string;
   onClose: () => void;
   onRenew: (playerId: string, wage: number, years: number) => void;
   onRelease: (playerId: string) => void;
+  onList: (playerId: string, listed: boolean) => void;
 }) {
   const p = career.world.players[playerId];
   const initial = p && p.clubId === career.clubId ? renewalOutlook(career, p.id, p.contract?.wageMonthly ?? cents(0), 2).demand : cents(0);
@@ -301,6 +295,11 @@ export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease }: {
           </label>
           <p className="small">Demande estimée : {eur(outlook.demand)}/mois. Chances d’accord : {Math.round(outlook.probability * 100)} %.</p>
           <button className="primary block" onClick={() => onRenew(p.id, wage * 100, years)}>Proposer la prolongation</button>
+        </div>
+        <div className="offer">
+          <h3>Liste des transferts</h3>
+          <p className="small">{p.transferListed ? 'Ce joueur est proposé aux autres clubs. Les acheteurs le savent : leurs offres partent de sa valeur, sans prime.' : 'Proposer ce joueur aux autres clubs attire davantage d’offres pendant le mercato, à un prix moins élevé.'}</p>
+          <button className="secondary block" onClick={() => onList(p.id, !p.transferListed)}>{p.transferListed ? 'Retirer de la liste des transferts' : 'Mettre sur la liste des transferts'}</button>
         </div>
         <button className="danger block" onClick={() => { if (confirm(`Mettre fin au contrat de ${p.firstName} ${p.lastName} ? Indemnité : ${eur(releasePlayerCost(career.world, p.id))}.`)) onRelease(p.id); }}>
           Mettre fin au contrat ({eur(releasePlayerCost(career.world, p.id))})

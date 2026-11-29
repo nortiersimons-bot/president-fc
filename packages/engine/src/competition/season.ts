@@ -17,6 +17,7 @@ import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type Cup
 import { buildLeagueFixtures } from './schedule.ts';
 import { createPlayoff, drawPlayoff, promotableOrder } from './playoff.ts';
 import { computeStandings } from './standings.ts';
+import { cannotPlayD1, isRefused, licenceDaily, startPenalties, type LicenceDecision, type LicenceEvent, type Penalty } from '../licence.ts';
 import { DEFAULT_LEAGUE_RULES, type Fixture, type LeagueRules, type StandingRow } from './types.ts';
 
 export interface Competition {
@@ -39,6 +40,12 @@ export interface SeasonState {
   news: { date: IsoDate; text: string }[];
   /** Offres reçues par le club du joueur humain, en attente de traitement. */
   offers: IncomingOffer[];
+  /** Sanctions de la Commission des licences (retraits de points) de la saison. */
+  penalties?: Penalty[];
+  /** Décisions de licence pour la saison suivante, par club. */
+  licences?: Record<string, LicenceDecision>;
+  /** Étapes de licence du club du joueur, à lui transmettre. */
+  licenceEvents?: LicenceEvent[];
 }
 
 export interface SeasonSummary {
@@ -230,6 +237,7 @@ function dailyEconomy(world: World, season: SeasonState, humanClubId: string | n
   if (isWindowOpen(d) && !isWindowOpen(yesterday)) refreshAbroadPool(world);
   if (!isWindowOpen(d) && isWindowOpen(yesterday)) closeWindowCleanup(world);
   for (const o of aiMarketDaily(world, humanClubId)) season.offers.push(o);
+  for (const e of licenceDaily(world, season, humanClubId)) (season.licenceEvents ??= []).push(e);
 }
 
 export function isSeasonFinished(season: SeasonState): boolean {
@@ -273,7 +281,9 @@ export function leagueSituation(world: World, season: SeasonState): Map<string, 
 export function standingsFor(season: SeasonState, competitionId: string): StandingRow[] {
   const comp = season.competitions.find((c) => c.id === competitionId);
   if (!comp || comp.kind !== 'league') throw new RangeError(`Championnat inconnu : ${competitionId}`);
-  return computeStandings(comp.clubIds, season.fixtures.filter((f) => f.competitionId === competitionId), comp.rules);
+  const pen = new Map<string, number>();
+  for (const p of season.penalties ?? []) if (p.competitionId === competitionId) pen.set(p.clubId, (pen.get(p.clubId) ?? 0) + p.points);
+  return computeStandings(comp.clubIds, season.fixtures.filter((f) => f.competitionId === competitionId), comp.rules, pen);
 }
 
 /**
@@ -337,31 +347,51 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     const parent = world.clubs[clubId]!.reserveOf;
     return !parent || !world.clubs[parent] || levelOf(parent) < level;
   };
+  // Licence refusée : le club quitte le football professionnel (Division 1 amateur), et le dernier
+  // relégable sportif est repêché pour garder la taille de la division (RWDM et Club NXT, mai 2026).
+  const amateur = ordered.find((d) => !d.simulated);
+  const refused = new Set(ordered.filter((d) => d.simulated).flatMap((d) => d.clubIds).filter((id) => isRefused(season, id)));
+  if (amateur) for (const d of ordered) for (const id of d.clubIds) if (refused.has(id) && d.id !== amateur.id) relegated.push({ clubId: id, from: d.id, to: amateur.id });
+  const target = new Map(ordered.map((d) => [d.id, d.clubIds.length]));
+  const fromAbove = new Map<string, number>();
+  const toAbove = new Map<string, number>();
   for (let i = 0; i + 1 < ordered.length; i++) {
     const upper = ordered[i]!;
     const lower = ordered[i + 1]!;
     const rules = DEFAULT_LEAGUE_RULES;
     const upperRows = finalTables.get(upper.id);
     if (!upperRows) continue;
-    const down = upperRows.slice(-rules.relegatedCount).map((r) => r.clubId);
+    const sizeAfter = target.get(upper.id)! - upper.clubIds.filter((id) => refused.has(id)).length + (fromAbove.get(upper.id) ?? 0) - (toAbove.get(upper.id) ?? 0);
+    const eligible = (id: string) => !refused.has(id) && (upper.level > 1 || !cannotPlayD1(season, id));
     let up: string[];
+    let candidates: string[];
     const lowerRows = finalTables.get(lower.id);
     if (lowerRows) {
       // Le champion éligible monte directement ; le vainqueur des barrages l'accompagne.
-      const order = promotableOrder(world, lowerRows).filter((id) => upper.level > 1 || !world.clubs[id]!.reserveOf);
-      up = order.slice(0, 1);
+      candidates = promotableOrder(world, lowerRows).filter((id) => (upper.level > 1 || !world.clubs[id]!.reserveOf) && eligible(id));
+      up = candidates.slice(0, 1);
       const po = season.playoff && season.competitions.find((c) => c.id === season.playoff!.id)?.divisionId === lower.id ? season.playoff : null;
-      const poWinner = po?.winnerId && world.clubs[po.winnerId] ? po.winnerId : null;
+      const poWinner = po?.winnerId && world.clubs[po.winnerId] && eligible(po.winnerId) ? po.winnerId : null;
       if (poWinner && !up.includes(poWinner)) up.push(poWinner);
-      else if (order[1]) up.push(order[1]);
+      else if (candidates[1]) up.push(candidates[1]);
     } else {
       // Division non simulée : les clubs les plus réputés montent, avec une part de hasard.
-      up = rng.shuffle(lower.clubIds)
-        .filter((id) => reserveAllowed(id, upper.level))
-        .sort((a, b) => world.clubs[b]!.reputation + rng.normal(0, 4) - world.clubs[a]!.reputation)
-        .slice(0, rules.relegatedCount);
+      candidates = rng.shuffle(lower.clubIds)
+        .filter((id) => reserveAllowed(id, upper.level) && !refused.has(id))
+        .sort((a, b) => world.clubs[b]!.reputation + rng.normal(0, 4) - world.clubs[a]!.reputation);
+      up = candidates.slice(0, rules.relegatedCount);
     }
-    for (const id of down) relegated.push({ clubId: id, from: upper.id, to: lower.id });
+    // Autant de descentes que nécessaire pour garder la taille de la division ; s'il manque des clubs,
+    // les suivants du classement de la division inférieure montent en plus.
+    let downCount = sizeAfter + up.length - target.get(upper.id)!;
+    if (downCount < 0) {
+      for (const id of candidates) if (downCount < 0 && !up.includes(id)) { up.push(id); downCount++; }
+      downCount = Math.max(0, downCount);
+    }
+    const downList = downCount === 0 ? [] : upperRows.map((r) => r.clubId).filter((id) => !refused.has(id)).slice(-downCount);
+    fromAbove.set(lower.id, downList.length);
+    toAbove.set(lower.id, up.length);
+    for (const id of downList) relegated.push({ clubId: id, from: upper.id, to: lower.id });
     for (const id of up) promoted.push({ clubId: id, from: lower.id, to: upper.id });
   }
   for (const move of [...relegated, ...promoted]) {
@@ -427,6 +457,7 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     contractsExpired: leftHuman,
   };
   const next = createSeason(world);
+  startPenalties(season, next);
   next.offers = season.offers.filter((o) => world.players[o.playerId]?.clubId === humanClubId);
   return { summary, next };
 }

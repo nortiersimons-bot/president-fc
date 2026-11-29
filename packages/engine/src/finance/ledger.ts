@@ -95,6 +95,8 @@ export interface SeasonAccounts {
   cashByCategory: Partial<Record<TransactionCategory, number>>;
   result: Cents;
   closingCash: Cents;
+  /** Capitaux propres à la clôture (30 juin). */
+  closingEquity?: Cents;
 }
 
 export interface ClubFinance {
@@ -226,9 +228,19 @@ export function closeAccounts(world: World, clubId: string, year: number): Seaso
     cash[t.category] = (cash[t.category] ?? 0) + t.cash;
     if (t.category !== 'capital') result += t.pnl;
   }
-  const acc: SeasonAccounts = { year, pnlByCategory: pnl, cashByCategory: cash, result: cents(result), closingCash: f.cash };
+  const acc: SeasonAccounts = { year, pnlByCategory: pnl, cashByCategory: cash, result: cents(result), closingCash: f.cash, closingEquity: balanceSheet(f).equity };
   f.history.push(acc);
   if (f.history.length > 30) f.history.shift();
   world.ledger[clubId] = [];
   return acc;
+}
+
+/** Découvert bancaire toléré : 15 % des droits TV et du sponsoring de la saison (règle du jeu). */
+export function overdraftTolerance(f: ClubFinance): Cents {
+  return cents(Math.round((f.tvAnnual + f.sponsorAnnual) * 0.15));
+}
+
+/** Dettes échues : la part du découvert qui dépasse ce que la banque tolère (factures impayées). */
+export function overdueDebts(f: ClubFinance): Cents {
+  return cents(Math.max(0, -f.cash - overdraftTolerance(f)));
 }

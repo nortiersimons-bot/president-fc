@@ -35,3 +35,6 @@ export * from './scenario.ts';
 export * from './world/accounts.ts';
 export * from './finance/calibrate.ts';
 export * from './world/results.ts';
+export * from './world/owners.ts';
+export * from './licence.ts';
+export * from './board.ts';

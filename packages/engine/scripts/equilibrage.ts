@@ -63,6 +63,11 @@ for (let s = 0; s < SEEDS; s++) {
       resolveAll(c);
       if (r.stoppedBecause === 'season-end') break;
     }
+    if (c.phase === 'ended') {
+      // Le président a été démis ou le club a perdu sa place : la carrière s'arrête là.
+      process.stderr.write(`graine ${s + 1} : ${c.ended?.reason ?? 'carrière terminée'} (${c.world.currentDate})\n`);
+      break;
+    }
     const leagueId = `D1-${c.season.year}`;
     const fx = c.season.fixtures.filter((f) => f.competitionId === leagueId && f.result);
     const table = standingsFor(c.season, leagueId);
@@ -102,6 +107,10 @@ for (let s = 0; s < SEEDS; s++) {
       if (balanceSheet(c.world.finance[id]!).check !== 0) throw new Error(`Identité comptable rompue : ${id}`);
     }
     closeSeason(c);
+    if (c.phase === 'ended') {
+      process.stderr.write(`graine ${s + 1} : ${c.ended?.reason ?? 'carrière terminée'} (fin de saison)\n`);
+      break;
+    }
   }
   process.stderr.write(`graine ${s + 1}/${SEEDS} terminée\n`);
 }

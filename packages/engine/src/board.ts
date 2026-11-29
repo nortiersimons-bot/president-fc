@@ -1,0 +1,282 @@
+/**
+ * L'actionnaire de référence du club du joueur. Le joueur est le président nommé par cet actionnaire :
+ * l'actionnaire fixe l'objectif, décide des apports demandés et peut mettre fin au mandat.
+ *
+ * Ce qui vient du réel : le nom et le type de l'actionnaire (world/owners.ts, sources datées), les
+ * apports publiés, le résultat publié du club, et le fait que les propriétaires belges comblent les
+ * pertes (200 M€ d'apports en 2025 pour une perte nette de 70,6 M€, Sporza 11/02/2026).
+ * Ce qui est une règle du jeu, faute de donnée publique : l'enveloppe annuelle, la confiance de
+ * l'actionnaire (0 à 100) et ses seuils de décision.
+ */
+import { cents, formatEuros, type Cents } from './money.ts';
+import { postMessage } from './inbox.ts';
+import { record, balanceSheet, overdueDebts, overdraftTolerance, totalBy } from './finance/ledger.ts';
+import { leagueSituation } from './competition/season.ts';
+import { ownerOf, type Owner } from './world/owners.ts';
+import { playerAbility } from './world/positions.ts';
+import { requiredEquity } from './licence.ts';
+import type { Career } from './career.ts';
+import type { IsoDate } from './world/types.ts';
+
+export type FundingPurpose = 'dettes' | 'fonds-propres' | 'recrutement';
+
+export interface FundingRequest {
+  date: IsoDate;
+  purpose: FundingPurpose;
+  euros: number;
+  granted: number;
+  answer: string;
+}
+
+export interface BoardState {
+  owner: Owner | null;
+  /** Nom à afficher : l'actionnaire connu, ou « les actionnaires » si l'actionnariat n'est pas publié. */
+  ownerLabel: string;
+  confidence: number;
+  /** Enveloppe d'apports que l'actionnaire est prêt à consentir sur la saison (estimation). */
+  envelopeEuros: number;
+  /** Méthode de l'estimation de l'enveloppe, affichée au joueur. */
+  envelopeBasis: string;
+  grantedThisSeason: number;
+  year: number;
+  objective: { position: number; label: string };
+  warned: boolean;
+  requests: FundingRequest[];
+}
+
+/** Seuils de confiance (règles du jeu). */
+export const BOARD_RULES = {
+  start: 60,
+  dismissal: 15,
+  warning: 30,
+  /** Confiance minimale pour un apport destiné à des dettes échues ou aux fonds propres. */
+  rescue: 25,
+  /** Confiance minimale pour un apport destiné au recrutement. */
+  investment: 55,
+} as const;
+
+const clamp = (x: number) => Math.max(0, Math.min(100, Math.round(x)));
+
+/**
+ * Enveloppe annuelle : la perte publiée du dernier exercice (que l'actionnaire a dû couvrir), majorée
+ * de 10 %, ou 10 % du chiffre d'affaires si le club gagnait de l'argent ; au moins 1 M€. Un apport
+ * publié plus élevé sert de référence.
+ */
+export function fundingEnvelope(c: Career): { euros: number; basis: string } {
+  const club = c.world.clubs[c.clubId]!;
+  const a = club.accounts;
+  const owner = ownerOf(c.clubId, club.reserveOf);
+  let euros = 1_000_000;
+  let basis = 'Montant minimal retenu par le jeu (1 M€) : pas de comptes publiés exploitables.';
+  if (a) {
+    if (a.netResult < 0) {
+      euros = Math.max(euros, Math.round((-a.netResult * 1.1) / 100_000) * 100_000);
+      basis = `Perte publiée de ${formatEuros(cents(-a.netResult * 100))} au ${a.periodEnd.split('-').reverse().join('/')}, majorée de 10 % (estimation du jeu).`;
+    } else {
+      const turnover = a.turnover ?? a.grossMargin ?? 0;
+      euros = Math.max(euros, Math.round((turnover * 0.1) / 100_000) * 100_000);
+      basis = `Club bénéficiaire au ${a.periodEnd.split('-').reverse().join('/')} : 10 % du chiffre d’affaires publié (estimation du jeu).`;
+    }
+  }
+  const published = Math.max(0, ...(owner?.injections ?? []).map((i) => i.euros));
+  if (published > euros) {
+    euros = published;
+    basis = `Apport publié le plus élevé de l’actionnaire : ${formatEuros(cents(published * 100))} (${owner!.injections!.find((i) => i.euros === published)!.source}).`;
+  }
+  return { euros, basis };
+}
+
+export function boardOf(c: Career): BoardState {
+  if (c.board) return c.board;
+  const club = c.world.clubs[c.clubId]!;
+  const owner = ownerOf(c.clubId, club.reserveOf);
+  const env = fundingEnvelope(c);
+  c.board = {
+    owner,
+    ownerLabel: owner ? (owner.kind === 'association' ? 'le conseil d’administration de l’ASBL' : owner.name) : 'les actionnaires du club (actionnariat non publié)',
+    confidence: BOARD_RULES.start,
+    envelopeEuros: env.euros,
+    envelopeBasis: env.basis,
+    grantedThisSeason: 0,
+    year: c.season.year,
+    objective: objectiveFor(c),
+    warned: false,
+    requests: [],
+  };
+  return c.board;
+}
+
+/**
+ * Rang que vaut l'effectif dans sa division : moyenne des 14 meilleurs joueurs à leur poste. C'est ce
+ * que regarde un actionnaire qui fixe un objectif, plutôt que le palmarès du club.
+ */
+export function squadRank(c: Career): number {
+  const club = c.world.clubs[c.clubId]!;
+  const div = c.world.divisions.find((d) => d.id === club.divisionId)!;
+  const strength = (id: string) => {
+    const lv = c.world.clubs[id]!.playerIds.map((p) => playerAbility(c.world.players[p]!)).sort((a, b) => b - a).slice(0, 14);
+    return lv.reduce((a, b) => a + b, 0) / Math.max(1, lv.length);
+  };
+  const sorted = [...div.clubIds].map((id) => [id, strength(id)] as const).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return sorted.findIndex(([id]) => id === c.clubId) + 1;
+}
+
+/** Objectif de l'actionnaire : la tranche de classement que vaut l'effectif, avec le rang minimal à atteindre. */
+export function objectiveFor(c: Career): { position: number; label: string } {
+  const club = c.world.clubs[c.clubId]!;
+  const div = c.world.divisions.find((d) => d.id === club.divisionId)!;
+  const size = div.clubIds.length;
+  const rank = squadRank(c);
+  const half = Math.ceil(size / 2);
+  if (rank <= 2) return { position: 3, label: div.level === 1 ? 'Jouer le titre' : 'Monter en D1' };
+  if (rank <= 5) return { position: 6, label: div.level === 1 ? 'Finir dans le haut du classement' : 'Viser la montée' };
+  if (rank <= half) return { position: half, label: 'Finir dans la première moitié' };
+  if (rank <= size - 4) return { position: size - 3, label: 'Maintien tranquille' };
+  return { position: size - 1, label: 'Se maintenir' };
+}
+
+export function fundingLeft(c: Career): number {
+  const b = boardOf(c);
+  return Math.max(0, b.envelopeEuros - b.grantedThisSeason);
+}
+
+/** Besoin réel qui justifie un apport : dettes échues (trésorerie négative) ou fonds propres exigés. */
+export function fundingNeed(c: Career): { debts: number; equity: number } {
+  const f = c.world.finance[c.clubId]!;
+  const club = c.world.clubs[c.clubId]!;
+  const debts = Math.ceil(Math.max(overdueDebts(f), projectedShortfall(c)) / 100);
+  const eq = balanceSheet(f).equity;
+  const needed = requiredEquity(club, c.season.year + 1);
+  const equity = eq < 0 && eq < needed ? Math.ceil((needed - eq) / 100) : 0;
+  return { debts, equity };
+}
+
+const NON_RECURRING = new Set(['capital', 'loan', 'loan-repayment', 'transfer-purchase', 'transfer-sale', 'investment', 'depreciation', 'amortization']);
+
+/**
+ * Prévision de trésorerie du directeur financier : si le mois qui vient ressemble aux 30 derniers jours
+ * (salaires, recettes, charges, hors transferts et apports), de combien le découvert dépassera-t-il ce
+ * que la banque tolère ? C'est ce qu'il demande à l'actionnaire avant l'échéance.
+ */
+export function projectedShortfall(c: Career): Cents {
+  const f = c.world.finance[c.clubId]!;
+  const from = addMonthsAgo(c.world.currentDate);
+  const net = totalBy(c.world, c.clubId, (t) => t.date > from && !NON_RECURRING.has(t.category));
+  return cents(Math.max(0, -(f.cash + Math.min(0, net)) - overdraftTolerance(f)));
+}
+
+/**
+ * Le président demande un apport à l'actionnaire. La réponse dépend de l'objet de la demande, de la
+ * confiance de l'actionnaire et de ce qu'il a déjà apporté cette saison.
+ */
+export function requestFunding(c: Career, purpose: FundingPurpose, euros: number): FundingRequest {
+  if (c.phase === 'ended') throw new Error('Le mandat est terminé');
+  if (!(euros > 0)) throw new Error('Montant invalide');
+  const b = boardOf(c);
+  const left = fundingLeft(c);
+  const need = fundingNeed(c);
+  let granted = 0;
+  let answer: string;
+  if (purpose === 'recrutement') {
+    if (b.confidence < BOARD_RULES.investment) answer = `${cap(b.ownerLabel)} refuse : sa confiance (${b.confidence}/100) ne suffit pas pour financer des recrues.`;
+    else {
+      granted = Math.min(euros, Math.round(left * 0.5 / 10_000) * 10_000);
+      answer = granted > 0 ? `${cap(b.ownerLabel)} accepte d’apporter ${formatEuros(cents(granted * 100))} pour le recrutement.` : `${cap(b.ownerLabel)} a déjà épuisé l’enveloppe de la saison.`;
+    }
+  } else {
+    const justified = purpose === 'dettes' ? need.debts : need.equity;
+    if (justified <= 0) answer = purpose === 'dettes' ? 'L’actionnaire ne voit pas de dettes échues à couvrir : le découvert reste dans ce que la banque tolère.' : 'Les fonds propres respectent déjà la trajectoire exigée par la licence.';
+    else if (b.confidence < BOARD_RULES.rescue) answer = `${cap(b.ownerLabel)} refuse de remettre de l’argent : sa confiance est trop basse (${b.confidence}/100).`;
+    else {
+      // Pour sauver la licence, l'actionnaire peut dépasser l'enveloppe si sa confiance le permet.
+      const ceiling = b.confidence >= 60 ? left + b.envelopeEuros * 0.5 : left;
+      granted = Math.min(euros, justified, Math.max(0, Math.floor(ceiling / 10_000) * 10_000));
+      answer = granted > 0
+        ? `${cap(b.ownerLabel)} apporte ${formatEuros(cents(granted * 100))} pour ${purpose === 'dettes' ? 'régler les dettes échues' : 'renforcer les fonds propres'}.${granted < Math.min(euros, justified) ? ' C’est moins que demandé : l’enveloppe de la saison est atteinte.' : ''}`
+        : `${cap(b.ownerLabel)} a atteint l’enveloppe de la saison et refuse d’aller plus loin.`;
+    }
+  }
+  if (granted > 0) {
+    record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport de ${b.owner?.name ?? 'l’actionnaire'} (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : 'fonds propres'})` });
+    b.grantedThisSeason += granted;
+    // Chaque apport entame la patience de l'actionnaire, d'autant plus qu'il est gros.
+    b.confidence = clamp(b.confidence - (granted / b.envelopeEuros) * 10);
+  }
+  const req: FundingRequest = { date: c.world.currentDate, purpose, euros, granted, answer };
+  b.requests.push(req);
+  if (b.requests.length > 30) b.requests.shift();
+  postMessage(c, { kind: 'info', title: granted > 0 ? `Apport accordé : ${formatEuros(cents(granted * 100))}` : 'Apport refusé', body: answer });
+  return req;
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Point mensuel de l'actionnaire (le 1er du mois, en saison) : classement comparé à l'objectif,
+ * trésorerie, sanctions de la licence. Renvoie true si le mandat prend fin.
+ */
+/**
+ * Le directeur financier, s'il est en poste et si le président le laisse faire (réglage par défaut),
+ * demande lui-même à l'actionnaire de couvrir les dettes échues le 25 du mois, et à la mi-juin de
+ * renforcer les fonds propres exigés par la licence.
+ */
+export function financeDirectorRequests(c: Career): void {
+  if (c.autoFunding === false || c.phase === 'ended') return;
+  const club = c.world.clubs[c.clubId]!;
+  if (!club.staffIds.DAF) return;
+  const day = c.world.currentDate.slice(5);
+  const need = fundingNeed(c);
+  if (day.endsWith('-25') && need.debts > 0) requestFunding(c, 'dettes', Math.ceil(need.debts * 1.1 / 10_000) * 10_000);
+  if (day === '06-15' && need.equity > 0) requestFunding(c, 'fonds-propres', Math.ceil(need.equity * 1.05 / 10_000) * 10_000);
+}
+
+export function boardMonthly(c: Career): boolean {
+  const b = boardOf(c);
+  const sit = leagueSituation(c.world, c.season).get(c.clubId);
+  let delta = 0;
+  if (sit && sit.played >= 4) delta += Math.max(-2, Math.min(2, (b.objective.position - sit.position) * 0.3));
+  if (overdueDebts(c.world.finance[c.clubId]!) > 0) delta -= 3;
+  else if (c.world.finance[c.clubId]!.cash < 0) delta -= 1;
+  const penalties = (c.season.penalties ?? []).filter((p) => p.clubId === c.clubId && p.date > addMonthsAgo(c.world.currentDate));
+  // Chaque point retiré par la Commission des licences pèse sur la confiance (5 par point).
+  delta -= penalties.reduce((s, p) => s + p.points, 0) * 5;
+  b.confidence = clamp(b.confidence + delta);
+  return checkConfidence(c, b);
+}
+
+function addMonthsAgo(d: IsoDate): IsoDate {
+  const dt = new Date(`${d}T00:00:00Z`);
+  dt.setUTCMonth(dt.getUTCMonth() - 1);
+  return dt.toISOString().slice(0, 10);
+}
+
+/** Bilan de fin de saison de l'actionnaire, puis objectif de la saison suivante. */
+export function boardSeasonReview(c: Career, finalPosition: number | null, lostLicence: boolean): boolean {
+  const b = boardOf(c);
+  if (finalPosition !== null) b.confidence = clamp(b.confidence + Math.max(-12, Math.min(12, (b.objective.position - finalPosition) * 2)));
+  if (lostLicence) b.confidence = clamp(b.confidence - 40);
+  const ended = checkConfidence(c, b);
+  if (ended) return true;
+  b.year = c.season.year;
+  b.grantedThisSeason = 0;
+  b.objective = objectiveFor(c);
+  b.warned = false;
+  postMessage(c, { kind: 'info', title: `Objectif de ${b.ownerLabel} : ${b.objective.label.toLowerCase()}`, body: `Confiance de l’actionnaire : ${b.confidence}/100. Enveloppe d’apports pour la saison : ${formatEuros(cents(b.envelopeEuros * 100))}.` });
+  return false;
+}
+
+function checkConfidence(c: Career, b: BoardState): boolean {
+  if (b.confidence < BOARD_RULES.dismissal) {
+    c.phase = 'ended';
+    c.ended = { date: c.world.currentDate, reason: `${cap(b.ownerLabel)} met fin à votre mandat de président (confiance : ${b.confidence}/100).` };
+    postMessage(c, { kind: 'info', title: 'Fin de mandat : l’actionnaire vous démet', body: `${c.ended.reason} Vous pouvez reprendre une sauvegarde ou commencer une nouvelle partie.` });
+    return true;
+  }
+  if (b.confidence < BOARD_RULES.warning && !b.warned) {
+    b.warned = true;
+    postMessage(c, { kind: 'info', title: 'Avertissement de l’actionnaire', body: `${cap(b.ownerLabel)} s’inquiète (confiance : ${b.confidence}/100). Sous ${BOARD_RULES.dismissal}, il mettra fin à votre mandat.` });
+  }
+  return false;
+}
+
+export type { Cents };

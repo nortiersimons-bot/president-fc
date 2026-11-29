@@ -83,10 +83,15 @@ async function run(width) {
     check(await overflowFree(p), `${t} sans défilement horizontal`);
   }
   await p.click('.tabbar >> text=Club');
-  for (const t of ['Effectif', 'Mercato', 'Finances', 'Staff', 'Mandats', 'Historique']) {
+  for (const t of ['Effectif', 'Mercato', 'Finances', 'Actionnaire', 'Staff', 'Mandats', 'Historique']) {
     await p.click(`.segmented >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
+    if (t === 'Actionnaire') {
+      check(await p.locator('text=SDL Holding').count() > 0, 'actionnaire réel affiché (SDL Holding)');
+      check(await p.locator('text=Commission des licences').count() > 0, 'statut de licence affiché');
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `actionnaire-${width}.png`), fullPage: true });
+    }
   }
 
   await p.click('button[aria-label=Menu]');

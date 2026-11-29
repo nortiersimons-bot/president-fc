@@ -19,7 +19,10 @@ describe('Enchaînement de saisons', () => {
       // Montée en D1 : le champion éligible et le vainqueur des barrages, jamais une équipe U23.
       const upToD1 = summary.promoted.filter((m) => m.to === 'D1').map((m) => m.clubId);
       expect(upToD1).toHaveLength(2);
-      expect(upToD1).toContain(season.playoff!.winnerId);
+      // Le vainqueur des barrages monte s'il a la licence de D1 (stade : voir licence.ts).
+      const po = season.playoff!.winnerId!;
+      if (season.licences?.[po]?.outcome === 'D1' || !season.licences?.[po]) expect(upToD1).toContain(po);
+      for (const id of upToD1) expect(season.licences?.[id]?.outcome ?? 'D1').toBe('D1');
       for (const id of upToD1) expect(world.clubs[id]!.reserveOf).toBeUndefined();
       for (const c of Object.values(world.clubs)) {
         if (!c.reserveOf) continue;
