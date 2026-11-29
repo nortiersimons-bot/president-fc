@@ -18,6 +18,7 @@ import {
   lunchWith,
   doActivity,
   setDepartment,
+  signSolar,
   answerApproach,
   setTransferListed,
   setInvolvement,
@@ -54,6 +55,7 @@ import { AcademyCard } from './academyScreens.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaCard } from './agendaScreens.tsx';
 import { AdminCard } from './adminScreens.tsx';
+import { SolarCard } from './solarScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
@@ -464,6 +466,7 @@ export function App() {
                 onAbandon={(id) => void act((c) => abandonStadium(c, id))}
               />
             )}
+            {clubTab === 'stadium' && <SolarCard career={career} onSign={(sup) => void act((c) => signSolar(c, sup), 'panneaux solaires')} />}
             {clubTab === 'image' && (
               <>
                 <ImageScreen career={career} />

@@ -61,6 +61,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.16 | Agenda du président : créneaux libres par semaine selon l’implication (10, 6 ou 3), rendez-vous à effets (entraînement, vestiaire, supporters, partenaires, formation, staff), déjeuners et interviews comptés, rapport hebdomadaire du DG le lundi | Terminé |
 | V1.17 | Tribune présidentielle : match du club suivi en direct par texte (rapide par défaut, normal, lent ou résultat direct, vitesse retenue), réactions de la loge, puis rapport complet | Terminé |
 | V1.18 | Personnel du club : effectif réel du bilan social (BNB, 24 clubs), cinq services à renforcer ou réduire, coût moyen tiré des comptes, préavis du statut unique (18 semaines), effets sur l’image et la formation | Terminé |
+| V1.19 | Panneaux solaires : installations réelles (Antwerp, OHL, Lierse, Genk, Union), accord avec une coopérative d’énergie sur le modèle belge réel (parts des supporters dès 250 €), production calée sur Ostende, prix professionnel CWaPE | Terminé |
 
 ## Pour les développeurs
 

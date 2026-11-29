@@ -139,6 +139,9 @@ async function run(width) {
       check(await p.locator('[data-testid=occupancy] >> text=Remplissage').count() > 0, 'stade : carte de remplissage affichée');
       check(await p.locator('[data-testid=waitlist]').count() > 0, 'stade : liste d’attente d’abonnés affichée');
       check(await p.locator('[data-testid=attendance-ranking] >> text=Club Brugge').count() > 0, 'stade : classement des affluences avec repère réel');
+      await p.click('[data-testid=solar] button:has-text("Signer avec une coopérative")');
+      await p.waitForTimeout(300);
+      check(await p.locator('[data-testid=solar] >> text=Chantier en cours').count() > 0, 'stade : panneaux solaires avec une coopérative');
       check(await p.locator('text=Lancer le projet').count() > 0, 'stade : lancement d’un projet possible');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `stade-${width}.png`), fullPage: true });
     }

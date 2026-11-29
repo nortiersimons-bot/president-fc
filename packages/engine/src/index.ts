@@ -56,3 +56,4 @@ export * from './academy.ts';
 export * from './press.ts';
 export * from './agenda.ts';
 export * from './admin.ts';
+export * from './solar.ts';

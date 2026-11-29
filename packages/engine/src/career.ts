@@ -42,6 +42,7 @@ import { academyDaily, type AcademyState } from './academy.ts';
 import { pressDaily, pressSeasonEnd, type PressState } from './press.ts';
 import { agendaDaily, type AgendaState } from './agenda.ts';
 import { adminDaily, type AdminState } from './admin.ts';
+import { solarDaily, type SolarState } from './solar.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
 
@@ -85,6 +86,8 @@ export interface Career {
   agenda?: AgendaState;
   /** Personnel administratif par service. */
   admin?: AdminState;
+  /** Panneaux solaires du stade. */
+  solar?: SolarState;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
   autoFunding?: boolean;
   /** Niveau d'implication du président (absent : « avec seuils »). */
@@ -369,6 +372,7 @@ function stepDay(career: Career): Fixture[] {
   pressDaily(career, situation);
   agendaDaily(career);
   adminDaily(career);
+  solarDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);
   stadiumDailyForPresident(career);
