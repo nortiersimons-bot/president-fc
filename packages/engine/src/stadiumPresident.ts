@@ -7,6 +7,7 @@ import { postMessage } from './inbox.ts';
 import type { Career } from './career.ts';
 import { abandonProject, launchProject, occupancyOf, stadiumOf, type Occupancy, type ProjectRequest } from './finance/stadium.ts';
 import { audit } from './staff/president.ts';
+import { REAL_ATTENDANCE } from './world/attendance.ts';
 
 export function launchStadium(c: Career, req: ProjectRequest): string {
   const club = c.world.clubs[c.clubId]!;
@@ -59,4 +60,28 @@ export function archiveOccupancy(c: Career): void {
   const st = stadiumOf(c.world.finance[c.clubId]!);
   (st.occupancyHistory ??= []).unshift(occ);
   if (st.occupancyHistory.length > 10) st.occupancyHistory.length = 10;
+}
+
+export interface AttendanceRow {
+  clubId: string;
+  matches: number;
+  average: number;
+  capacity: number;
+  fillPct: number;
+  /** Repère réel publié pour la saison 2026-27 (moyenne après 7 journées), s'il existe. */
+  real?: number;
+}
+
+/** Classement des affluences de la division du club : matchs de championnat à domicile de la saison. */
+export function attendanceRanking(c: Career): AttendanceRow[] {
+  const club = c.world.clubs[c.clubId]!;
+  const div = c.world.divisions.find((d) => d.id === club.divisionId)!;
+  const league = c.season.competitions.find((x) => x.kind === 'league' && x.divisionId === div.id)?.id;
+  const rows = div.clubIds.map((id) => {
+    const fx = c.season.fixtures.filter((f) => f.homeId === id && f.competitionId === league && f.attendance !== undefined);
+    const average = fx.length ? Math.round(fx.reduce((s, f) => s + f.attendance!, 0) / fx.length) : 0;
+    const capacity = c.world.clubs[id]!.stadiumCapacity;
+    return { clubId: id, matches: fx.length, average, capacity, fillPct: capacity ? Math.round((average / capacity) * 1000) / 10 : 0, ...(REAL_ATTENDANCE[id] ? { real: REAL_ATTENDANCE[id] } : {}) };
+  });
+  return rows.sort((a, b) => b.average - a.average || (b.real ?? 0) - (a.real ?? 0));
 }

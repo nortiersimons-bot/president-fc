@@ -3,6 +3,7 @@ import { advance, closeSeason, createCareerWorld, newCareer, selectableClubs, va
 import { decide, dismiss, makeOffer, pendingProposals, updateMandate } from '../src/staff/president.ts';
 import { STAFF_ROLES, coachProfileFromStaff, staffRating } from '../src/staff/staff.ts';
 import { totalBy } from '../src/finance/ledger.ts';
+import { boardOf } from '../src/board.ts';
 import { cents } from '../src/money.ts';
 
 function start(seed: string, expected = 9): Career {
@@ -99,6 +100,8 @@ describe('Staff', () => {
 
   it('enchaîne deux saisons avec décisions, et reste identique après sauvegarde', () => {
     const a = start('deux-saisons', 4);
+    // Test du staff et de la sauvegarde, pas de l'actionnaire : on évite un renvoi du président.
+    boardOf(a).confidence = 100;
     playSeason(a);
     closeSeason(a);
     const b = validateCareer(JSON.parse(JSON.stringify(a)));

@@ -12,6 +12,7 @@
  * - l'échéancier des dettes à plus d'un an (DEBT_TERM_MONTHS) et leur taux, déduit des charges
  *   financières publiées et borné entre 2 et 8 %.
  */
+import { REAL_ATTENDANCE } from '../world/attendance.ts';
 import { cents, type Cents } from '../money.ts';
 import { ageAt, daysBetween } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
@@ -37,6 +38,21 @@ const MIN_RATE = 0.02;
 const MAX_RATE = 0.08;
 
 /** Recettes courantes annuelles du modèle du jeu, en euros, ventilées. */
+/**
+ * Public réel : multiplicateur qui ramène la demande moyenne du modèle (prix de référence, adversaire
+ * moyen) à l'affluence réelle publiée. Un club qui remplit son stade (93 % ou plus) garde une demande
+ * supérieure à sa capacité : une partie des fans reste dehors.
+ */
+export function realAttendanceMultiplier(club: Club): number | null {
+  const real = REAL_ATTENDANCE[club.id];
+  if (!real) return null;
+  const model = club.stadiumCapacity * demandRate(club.reputation, 1, 50, 0);
+  const target = real >= club.stadiumCapacity * 0.93 ? club.stadiumCapacity * 1.05 : real;
+  // Le modèle (affiches, forme, image, prix réels) donne en moyenne 8 % de public en plus que la
+  // demande de référence : correction mesurée en simulant la saison 2026-27 (29/11/2026).
+  return Math.round(Math.min(2.5, Math.max(0.15, target / model / 1.08)) * 1000) / 1000;
+}
+
 export function modelledRevenueEuros(level: number, reputation: number, capacity: number): { tv: number; sponsor: number; tickets: number; extras: number } {
   const homeGames = level === 1 ? 17 : 15;
   const prices = defaultTicketPrices(level, reputation);
@@ -137,7 +153,9 @@ export function calibrateFromAccounts(world: World, club: Club, f: ClubFinance, 
   // déjà le chiffre d'affaires publié, c'est que le public réel est moins nombreux.
   const MIN_COMMERCIAL = 0.15;
   let attendanceMultiplier = 1;
-  if (turnover !== undefined && turnover - m.tv - m.tickets - m.extras < m.sponsor * MIN_COMMERCIAL) {
+  const real = realAttendanceMultiplier(club);
+  if (real !== null) attendanceMultiplier = real;
+  else if (turnover !== undefined && turnover - m.tv - m.tickets - m.extras < m.sponsor * MIN_COMMERCIAL) {
     attendanceMultiplier = Math.min(1, Math.max(0.25, (turnover - m.tv - m.sponsor * MIN_COMMERCIAL) / (m.tickets + m.extras)));
   }
   const matchday = (m.tickets + m.extras) * attendanceMultiplier;

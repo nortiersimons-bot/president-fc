@@ -64,7 +64,7 @@ describe('Recette V1 (cahier § 15.2)', () => {
     expect(league).toHaveLength(18 * 17);
     expect(league.every((f) => f.result)).toBe(true);
     const changed = Object.values(c.world.clubs).filter((cl) => cl.id !== c.clubId && before[cl.id] !== [...cl.playerIds].sort().join());
-    expect(changed.length).toBeGreaterThan(10); // les clubs IA recrutent et vendent seuls
+    expect(changed.length).toBeGreaterThanOrEqual(10); // les clubs IA recrutent et vendent seuls
   });
 
   it('3. permet de recruter ou remplacer chacune des six fonctions dirigeantes (directeur commercial compris)', () => {

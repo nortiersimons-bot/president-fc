@@ -31,7 +31,10 @@ describe('Économie calée sur les comptes publiés (BNB)', () => {
       const personnel = -((p['player-wages'] ?? 0) + (p['staff-wages'] ?? 0) + (p['other-staff-wages'] ?? 0)) / 100;
       personnelGap += Math.abs(personnel - a.personnel) / a.personnel;
       n++;
-      if (a.turnover !== undefined) {
+      // Club dont le public réel et les droits TV du modèle dépassent déjà le chiffre d'affaires publié :
+      // ses comptes couvrent une saison en division inférieure (promu) ; on ne compare pas ses recettes.
+      const promoted = (w.finance[id]!.calibration?.sponsorMultiplier ?? 1) <= 0.15;
+      if (a.turnover !== undefined && !promoted) {
         const revenue = (['tv', 'sponsorship', 'season-tickets', 'ticketing', 'matchday-extras', 'cup-prize'] as const).reduce((s, k) => s + (p[k] ?? 0), 0) / 100;
         revenueGap += Math.abs(revenue - a.turnover) / a.turnover;
         m++;

@@ -104,6 +104,10 @@ export interface SeasonAccounts {
 }
 
 export interface ClubFinance {
+  /** Public réel d'un club sans comptes publiés (sinon dans calibration). */
+  attendanceMultiplier?: number;
+  /** Demandes d'abonnement non servies faute de places (liste d'attente). */
+  seasonTicketWaitlist?: number;
   cash: Cents;
   openingEquity: Cents;
   capital: Cents;
@@ -256,4 +260,9 @@ export function overdraftTolerance(f: ClubFinance): Cents {
 /** Dettes échues : la part du découvert qui dépasse ce que la banque tolère (factures impayées). */
 export function overdueDebts(f: ClubFinance): Cents {
   return cents(Math.max(0, -f.cash - overdraftTolerance(f)));
+}
+
+/** Multiplicateur de public : comptes publiés et affluence réelle (calibration), sinon modèle. */
+export function attendanceMultiplierOf(f: ClubFinance): number {
+  return f.calibration?.attendanceMultiplier ?? f.attendanceMultiplier ?? 1;
 }

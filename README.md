@@ -55,6 +55,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.10 | Refonte « tableau de bord » : icônes dessinées, pastilles aux couleurs des clubs, en-tête avec trésorerie, fil d’actualités, bureau du jour (tuiles, courbe de trésorerie, forme, prochain match, agenda, mini-classement), classement avec forme, effectif avec notes sur 100 ; carte de remplissage du stade | Terminé |
 | V1.11 | Finances en graphiques, calendrier en grille du mois, fiche joueur avec radar du staff, bouton ⓘ méthode et sources, paysage avec onglets en rail | Terminé |
 | V1.12 | Actionnariat : valeur du club par trois transactions belges réelles (comptes BNB), offres d’investisseurs anonymes (minoritaires ou rachat), avis du président, nouveau propriétaire qui juge le bilan, AG annuelle (comptes et décharge) | Terminé |
+| V1.13 | Affluences réelles : public de chaque club de D1 réglé sur les moyennes 2026-27 publiées (moyenne simulée 9 974, réelle 9 970), liste d’attente d’abonnés, classement des affluences avec repère réel | Terminé |
 
 ## Pour les développeurs
 

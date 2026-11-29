@@ -6,6 +6,8 @@ import {
   IMAGE_METHOD,
   attendanceFactor,
   currentOccupancy,
+  attendanceRanking,
+  REAL_ATTENDANCE_SOURCE,
   type Occupancy,
   sponsorFactor,
   PERMIT_ODDS,
@@ -22,6 +24,7 @@ import {
   type StadiumProjectKind,
 } from '@president-fc/engine';
 import { thousands } from './format.ts';
+import { InfoTip } from './ui.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros * 100)));
 const dmy = (d: string) => d.split('-').reverse().join('/');
@@ -61,7 +64,8 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
         {info && info.sources.filter((x) => !info.projects.some((p) => p.source === x)).length ? <p className="muted small">Sources : {info.sources.filter((x) => !info.projects.some((p) => p.source === x)).join(' ; ')}.</p> : null}
       </section>
 
-      <OccupancyCard current={currentOccupancy(career)} history={f.stadium?.occupancyHistory ?? []} />
+      <OccupancyCard current={currentOccupancy(career)} history={f.stadium?.occupancyHistory ?? []} waitlist={f.seasonTicketWaitlist ?? 0} />
+      <AttendanceRankingCard career={career} />
 
       {projects.length > 0 && (
         <section className="card">
@@ -154,7 +158,7 @@ function occupancyVerdict(o: Occupancy): string {
   return 'Le stade est loin d’être plein : la priorité est d’attirer du public (prix, résultats, image), pas d’ajouter des places.';
 }
 
-function OccupancyCard({ current, history }: { current: Occupancy; history: Occupancy[] }) {
+function OccupancyCard({ current, history, waitlist }: { current: Occupancy; history: Occupancy[]; waitlist: number }) {
   const row = (o: Occupancy) => (
     <li key={o.season}><span>{o.season} · {o.matches} matchs · {thousands(o.average)} de moyenne</span><strong>{o.fillPct.toLocaleString('fr-BE')} %</strong></li>
   );
@@ -171,9 +175,38 @@ function OccupancyCard({ current, history }: { current: Occupancy; history: Occu
           {current.turnedAwayAvg > 0 && <p className="small">Demandes non servies : {thousands(current.turnedAwayAvg)} par match en moyenne, soit environ {eur(current.lostGateEuros)} de billetterie perdue cette saison (au prix d’une place).</p>}
         </>
       ) : null}
+      <p className="small" data-testid="waitlist">Liste d’attente d’abonnés : <strong>{waitlist > 0 ? `${thousands(waitlist)} demandes` : 'aucune'}</strong>.{waitlist > 0 ? ' Les abonnements sont plafonnés à 85 % des places (parcage visiteurs et vente au match) : cette liste mesure la demande que le stade ne peut pas servir.' : ''}</p>
       <p className="small"><strong>{occupancyVerdict(current)}</strong></p>
       {history.length > 0 && <ul className="ledger small">{history.map(row)}</ul>}
       <p className="muted small">Calcul : spectateurs présents à chaque match à domicile, simulés par le jeu à partir de la demande (réputation, prix, adversaire, forme, image). Environ 15 % des abonnés ne viennent pas, et leurs places ne sont pas revendues : un stade peut afficher guichets fermés sans être rempli à 100 %. Les matchs européens ne sont pas comptés.</p>
+    </section>
+  );
+}
+
+/** Classement des affluences de la division, avec le repère réel 2026-27. */
+function AttendanceRankingCard({ career }: { career: Career }) {
+  const rows = attendanceRanking(career);
+  return (
+    <section className="card" data-testid="attendance-ranking">
+      <h2>Affluences de la division</h2>
+      <table className="standings">
+        <thead><tr><th>#</th><th className="club">Club</th><th className="num">Moy.</th><th className="num">Réel</th><th className="num">%</th></tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.clubId} className={r.clubId === career.clubId ? 'mine' : ''}>
+              <td>{i + 1}</td>
+              <td className="club">{career.world.clubs[r.clubId]!.name}</td>
+              <td className="num">{r.matches ? thousands(r.average) : '–'}</td>
+              <td className="num muted">{r.real ? thousands(r.real) : '–'}</td>
+              <td className="num">{r.matches ? Math.round(r.fillPct) : '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small">
+        Moy. : affluence simulée cette saison (championnat, à domicile). Réel : moyenne publiée de la saison 2026-27 après 7 journées.
+        <InfoTip>Source du repère réel : {REAL_ATTENDANCE_SOURCE}. Le public de chaque club de D1 est réglé sur ce chiffre au début de la partie ; ensuite il évolue avec les résultats, les prix, l’affiche et l’image du club. Pour la D2, aucune moyenne par club n’a été trouvée : le public suit le modèle, corrigé par les comptes publiés. Repère 2025-26 : Club Brugge 20 805, Dender 2 155 de moyenne (FootyStats).</InfoTip>
+      </p>
     </section>
   );
 }

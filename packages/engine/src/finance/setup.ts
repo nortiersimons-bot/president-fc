@@ -3,7 +3,7 @@
  */
 import { applyRealDebt } from '../scenario.ts';
 import { staffWageBill } from '../staff/staff.ts';
-import { calibrateFromAccounts } from './calibrate.ts';
+import { calibrateFromAccounts, realAttendanceMultiplier } from './calibrate.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { ageAt } from '../world/dates.ts';
@@ -19,7 +19,7 @@ import {
   sponsorshipEuros,
   tvRightsEuros,
 } from './economy.ts';
-import { recordFlow, type ClubFinance } from './ledger.ts';
+import { attendanceMultiplierOf, recordFlow, type ClubFinance } from './ledger.ts';
 import { seasonPartners } from './partners.ts';
 import { initRealStadiumProjects, stadiumMonthly } from './stadium.ts';
 import { attendanceFactor } from './image.ts';
@@ -77,6 +77,7 @@ export function initFinances(world: World): void {
     const f = (world.finance[club.id] = newFinance(world, club));
     if (club.accounts && isSimulatedClub(world, club)) calibrateFromAccounts(world, club, f, club.accounts, divisionLevel(world, club), staffWageBill(world, club));
     else applyRealDebt(world, club, f);
+    if (!f.calibration) { const real = realAttendanceMultiplier(club); if (real !== null) f.attendanceMultiplier = real; }
   }
   initRealStadiumProjects(world);
   openFinancialSeason(world);
@@ -86,6 +87,9 @@ export function initFinances(world: World): void {
  * Ouverture de la saison (1er juillet) : droits TV et sponsoring de l'année, campagne d'abonnements,
  * budget par défaut. Les recettes d'abonnements sont encaissées en une fois.
  */
+/** Part maximale des places vendue en abonnement (règle du jeu). */
+export const SEASON_TICKET_SHARE_MAX = 0.85;
+
 export function openFinancialSeason(world: World, humanClubId: string | null = null): void {
   for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
     const f = (world.finance[club.id] ??= newFinance(world, club));
@@ -99,7 +103,12 @@ export function openFinancialSeason(world: World, humanClubId: string | null = n
     if (club.id !== humanClubId) f.prices = defaultTicketPrices(level, club.reputation);
     const ratio = f.prices.seasonTicket / 100 / (referenceMatchPrice(level, club.reputation) * (level === 1 ? 17 : 15) * 0.72);
     // Une partie du public s'abonne ; le reste achète au match.
-    f.seasonTicketHolders = Math.round(club.stadiumCapacity * demandRate(club.reputation, ratio, 50, 0) * (f.calibration?.attendanceMultiplier ?? 1) * attendanceFactor(f.image) * 0.55);
+    const wanted = Math.round(club.stadiumCapacity * demandRate(club.reputation, ratio, 50, 0) * attendanceMultiplierOf(f) * attendanceFactor(f.image) * 0.55);
+    // Les abonnements s'arrêtent à 85 % des places (parcage visiteurs et vente au match) : le surplus
+    // forme la liste d'attente, comme dans les clubs belges qui affichent complet (règle du jeu).
+    const ceiling = Math.round(club.stadiumCapacity * SEASON_TICKET_SHARE_MAX);
+    f.seasonTicketHolders = Math.min(wanted, ceiling);
+    f.seasonTicketWaitlist = Math.max(0, wanted - ceiling);
     recordFlow(world, club.id, world.currentDate, 'season-tickets', cents(f.seasonTicketHolders * f.prices.seasonTicket), `Campagne d’abonnements (${f.seasonTicketHolders} abonnés)`);
     f.transferSpent = cents(0);
     f.capitalThisSeason = cents(0);
