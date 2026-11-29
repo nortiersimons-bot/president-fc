@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Icon, Ticker, clubAccent, compactEuros } from './ui.tsx';
+import { ClubTiles } from './clubTiles.tsx';
 import {
   advance,
   closeSeason,
@@ -427,11 +428,7 @@ export function App() {
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'club' && (
           <>
-            <div className="segmented">
-              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['stadium', 'Stade'], ['image', 'Image'], ['owner', 'Actionnaire'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
-                <button key={id} className={clubTab === id ? 'on' : ''} onClick={() => setClubTab(id)}>{label}</button>
-              ))}
-            </div>
+            <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />
             {clubTab === 'squad' && <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />}
             {clubTab === 'mercato' && <MercatoScreen career={career} onOpenTarget={setTarget} />}
             {clubTab === 'finances' && (

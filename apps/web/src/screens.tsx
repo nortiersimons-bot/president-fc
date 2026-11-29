@@ -103,7 +103,7 @@ export function HomeScreen(props: {
         <button className="tile" onClick={() => onGoto('club')}>
           <span className="tile-k">Trésorerie</span>
           <span className={`tile-v ${f.cash < 0 ? 'neg' : ''}`}><Count value={f.cash / 100} format={compactEuros} /></span>
-          <span className="tile-spark"><Sparkline values={series} width={140} height={26} /></span>
+          <span className="tile-spark"><Sparkline values={series.slice(-31)} width={140} height={26} /></span>
           <span className={`tile-s ${delta30 >= 0 ? 'pos' : 'neg'}`}>{delta30 >= 0 ? '+' : ''}{compactEuros(delta30)} sur 30 jours</span>
         </button>
         <div className="tile">

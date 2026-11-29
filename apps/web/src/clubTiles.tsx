@@ -1,0 +1,39 @@
+/** Onglet Club en grille de tuiles, chacune avec son chiffre clé (choix de Simon, 29/11/2026). */
+import { boardOf, currentOccupancy, type Career } from '@president-fc/engine';
+import { Icon, compactEuros } from './ui.tsx';
+
+export type ClubTabId = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
+
+export function ClubTiles({ career, current, onPick }: { career: Career; current: ClubTabId; onPick: (id: ClubTabId) => void }) {
+  const { world, clubId } = career;
+  const f = world.finance[clubId]!;
+  const squad = Object.values(world.players).filter((p) => p.clubId === clubId).length;
+  const occ = currentOccupancy(career);
+  const board = boardOf(career);
+  const staffIds = world.clubs[clubId]!.staffIds as Record<string, string | null>;
+  const vacant = Object.values(staffIds).filter((v) => !v).length;
+  const pending = career.proposals.filter((p) => p.status === 'pending').length;
+  const transferLeft = (f.budget.transfers - f.transferSpent) / 100;
+  const tiles: { id: ClubTabId; label: string; icon: string; value: string; alert?: boolean }[] = [
+    { id: 'squad', label: 'Effectif', icon: 'users', value: `${squad} joueurs` },
+    { id: 'mercato', label: 'Mercato', icon: 'transfer', value: `${compactEuros(Math.max(0, transferLeft))} dispo`, alert: pending > 0 },
+    { id: 'finances', label: 'Finances', icon: 'euro', value: compactEuros(f.cash / 100), alert: f.cash < 0 },
+    { id: 'stadium', label: 'Stade', icon: 'shield', value: occ.matches ? `${Math.round(occ.fillPct)} % rempli` : 'remplissage –' },
+    { id: 'image', label: 'Image', icon: 'chart', value: f.image ? `public ${Math.round(f.image.public)}/100` : '–', alert: !!f.image && f.image.groups.ultras < 25 },
+    { id: 'owner', label: 'Actionnaire', icon: 'desk', value: `confiance ${board.confidence}`, alert: board.confidence < 30 },
+    { id: 'staff', label: 'Staff', icon: 'users', value: vacant ? `${vacant} poste${vacant > 1 ? 's' : ''} vacant${vacant > 1 ? 's' : ''}` : 'au complet', alert: vacant > 0 },
+    { id: 'mandates', label: 'Mandats', icon: 'week', value: 'délégation' },
+    { id: 'audit', label: 'Historique', icon: 'clock', value: `${career.history.length} saison${career.history.length > 1 ? 's' : ''}` },
+  ];
+  return (
+    <div className="segmented tiles-nav">
+      {tiles.map((t) => (
+        <button key={t.id} className={`${current === t.id ? 'on' : ''}${t.alert ? ' warn' : ''}`} onClick={() => onPick(t.id)}>
+          <Icon name={t.icon} size={18} />
+          <span className="tn-label">{t.label}</span>
+          <small>{t.value}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
