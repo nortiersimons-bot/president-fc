@@ -67,9 +67,9 @@ describe('Recette V1 (cahier § 15.2)', () => {
     expect(changed.length).toBeGreaterThan(10); // les clubs IA recrutent et vendent seuls
   });
 
-  it('3. permet de recruter ou remplacer chacune des cinq fonctions dirigeantes', () => {
+  it('3. permet de recruter ou remplacer chacune des six fonctions dirigeantes (directeur commercial compris)', () => {
     const c = start('recette-3');
-    expect(STAFF_ROLES).toHaveLength(5);
+    expect(STAFF_ROLES).toHaveLength(6);
     for (const role of STAFF_ROLES) {
       const old = staffOf(c, role)!;
       expect(old).toBeTruthy();

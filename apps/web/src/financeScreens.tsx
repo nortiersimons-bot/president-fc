@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
   CATEGORY_LABEL,
+  PARTNER_KIND_LABEL,
+  SHARE_METHOD,
   accountsSource,
+  effectiveAnnual,
   ageAt,
   balanceSheet,
   cents,
@@ -124,6 +127,8 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
         <p className="muted small">Le budget encadre le staff : au-delà, le directeur sportif doit vous consulter.</p>
       </section>
 
+      <PartnersCard career={career} />
+
       <section className="card">
         <h2>Billetterie</h2>
         <p className="small">{thousands(f.seasonTicketHolders)} abonnés · {club.stadiumName ?? 'stade'} : {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}.</p>
@@ -151,6 +156,42 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
         </ul>
       </section>
     </>
+  );
+}
+
+/* ---------- Partenariats ---------- */
+
+
+function PartnersCard({ career }: { career: Career }) {
+  const f = career.world.finance[career.clubId]!;
+  const club = career.world.clubs[career.clubId]!;
+  const today = career.world.currentDate;
+  const list = (f.partners ?? []).slice().sort((a, b) => a.start.localeCompare(b.start));
+  const ended = (f.partnersEnded ?? []).slice(-5).reverse();
+  return (
+    <section className="card" data-testid="partners">
+      <h2>Partenaires</h2>
+      <p className="small">Sponsoring de la saison : <strong>{eur(f.sponsorAnnual)}</strong>, versé par trimestre (15 juillet, octobre, janvier et avril).</p>
+      <ul className="list">
+        {list.map((c) => {
+          const future = c.start > today;
+          const amount = effectiveAnnual(career.world, club, c);
+          return (
+            <li key={c.id}>
+              <div><strong>{PARTNER_KIND_LABEL[c.kind]}</strong>{future ? ' (à partir du ' + dmy(c.start) + ')' : ''}</div>
+              <div>{c.partner ?? (c.kind === 'local' ? c.sector : 'Partenaire non identifié par les sources')}{c.partner && c.kind !== 'local' ? ` · ${c.sector}` : ''}{c.stadiumName ? ` · ${c.stadiumName}` : ''}</div>
+              <div className="small">{eur(amount)} par saison{c.estimated ? ' (estimation)' : ' (montant publié)'}{amount < c.annual ? ` · clause de descente : −${c.relegationCutPct} %` : ''} · jusqu’au {dmy(c.end)}{c.endEstimated ? ' (durée estimée)' : ''}</div>
+              {c.kind !== 'local' && <div className="muted small">Primes : {eur(c.titleBonus)} pour un titre, {eur(c.europeBonus)} pour une phase de ligue européenne.{c.gamblingLinked ? ' Partenaire lié aux jeux de hasard : contrat arrêté au plus tard le 31/12/2027 (loi).' : ''}</div>}
+              {c.source && <div className="muted small">Source : {c.source}</div>}
+            </li>
+          );
+        })}
+      </ul>
+      {ended.length > 0 && (
+        <p className="muted small">Contrats terminés : {ended.map((e) => `${e.partner ?? PARTNER_KIND_LABEL[e.kind]} (${dmy(e.date)}, ${e.reason.toLowerCase()})`).join(' ; ')}.</p>
+      )}
+      <p className="muted small">Montants non publiés : {SHARE_METHOD}. Le total reste celui des comptes publiés du club. Votre directeur commercial apporte les offres environ quatre mois avant chaque échéance ; ses limites se règlent dans Club, puis Mandats.</p>
+    </section>
   );
 }
 

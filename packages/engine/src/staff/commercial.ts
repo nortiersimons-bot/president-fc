@@ -1,0 +1,246 @@
+/**
+ * Le directeur commercial du club du président : il négocie les contrats de partenariat et apporte
+ * les offres au président, qui valide (ou le laisse conclure dans les limites de son mandat).
+ *
+ * Calendrier : les offres arrivent environ quatre mois avant l'échéance d'un contrat (le 1er mars pour
+ * un contrat qui finit le 30 juin). Un emplacement vacant (maillot, équipementier) est relancé chaque mois.
+ * Les partenaires proposés sont des entreprises anonymes décrites par leur secteur : le jeu ne prête
+ * pas de contrat inventé à une vraie marque.
+ */
+import { cents, formatEuros, type Cents } from '../money.ts';
+import { sponsorshipEuros } from '../finance/economy.ts';
+import { divisionLevel } from '../finance/setup.ts';
+import {
+  BONUS_PCT,
+  PARTNER_KIND_LABEL,
+  RELEGATION_CUT_PCT,
+  marketAnnual,
+  signPartner,
+  type PartnerContract,
+  type PartnerKind,
+} from '../finance/partners.ts';
+import { GAMBLING_BAN_PRO_CLUBS, GAMBLING_BAN_SOURCE, REAL_PARTNERS_2026 } from '../world/partnersData.ts';
+import { addDays } from '../world/dates.ts';
+import type { Club, IsoDate } from '../world/types.ts';
+import { postMessage } from '../inbox.ts';
+import type { Career } from '../career.ts';
+import { checkSale, isMandateInForce, sponsorshipMandate, type Proposal, type ProposalOption } from './delegation.ts';
+import { audit, close, isCooling, mandateFor, newProposal, pendingProposals, rngFor, staffOf, type DecisionInput } from './president.ts';
+import { staffRating } from './staff.ts';
+
+type SlotKind = Exclude<PartnerKind, 'local'>;
+
+/** Secteurs des entreprises qui se présentent (anonymes, sans nom de marque). */
+const SECTORS: Record<SlotKind, string[]> = {
+  shirt: ['Banque belge', 'Assureur belge', 'Brasseur belge', 'Groupe de distribution', 'Entreprise de construction', 'Fournisseur d’énergie', 'Opérateur télécom', 'Société informatique'],
+  kit: ['Équipementier international', 'Équipementier européen', 'Équipementier belge'],
+  naming: ['Groupe immobilier', 'Société informatique', 'Banque belge', 'Fournisseur d’énergie', 'Groupe de distribution'],
+};
+
+function club(c: Career): Club {
+  return c.world.clubs[c.clubId]!;
+}
+
+/** Total commercial du modèle cette saison (calé sur les comptes publiés), en centimes. */
+export function commercialModel(c: Career): Cents {
+  const cl = club(c);
+  const f = c.world.finance[cl.id]!;
+  return cents(Math.round(sponsorshipEuros(divisionLevel(c.world, cl), cl.reputation) * (f.calibration?.sponsorMultiplier ?? 1) * 100));
+}
+
+const seasonEnd = (year: number): IsoDate => `${year + 1}-06-30`;
+const fr = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+
+interface Offer {
+  id: string;
+  partner: string | null;
+  sector: string;
+  annual: Cents;
+  years: number;
+}
+
+function buildOffers(c: Career, kind: SlotKind, current: PartnerContract | undefined, startOn: IsoDate): Offer[] {
+  const cl = club(c);
+  const rng = rngFor(c, 'sponsor', kind, startOn);
+  const market = marketAnnual(c.world, cl, kind, commercialModel(c));
+  const round = (v: number) => cents(Math.round(v / 100_000) * 100_000);
+  const offers: Offer[] = [];
+  const renewable = current?.partner && !current.gamblingLinked;
+  if (renewable) {
+    // Le partenaire en place tient compte de son contrat actuel et du marché.
+    const base = Math.max(market * 0.9, current!.annual * 0.92) * (0.97 + rng.next() * 0.1);
+    offers.push({ id: 'renew', partner: current!.partner, sector: current!.sector, annual: round(base), years: 3 });
+  }
+  const n = renewable ? 2 : 3;
+  const sectors = [...SECTORS[kind]];
+  for (let i = 0; i < n && sectors.length; i++) {
+    const sector = sectors.splice(rng.int(0, sectors.length - 1), 1)[0]!;
+    const annual = round(market * (0.85 + rng.next() * 0.3));
+    offers.push({ id: `new-${i}`, partner: null, sector, annual, years: rng.weighted([2, 3, 4], [3, 4, 2]) });
+  }
+  offers.sort((a, b) => b.annual - a.annual);
+  return offers;
+}
+
+function offerLabel(o: Offer): string {
+  return `${o.partner ?? o.sector} : ${formatEuros(o.annual)} par saison pendant ${o.years} saison${o.years > 1 ? 's' : ''}`;
+}
+
+/** Ouvre un dossier de partenariat (renouvellement, emplacement vacant, nom du stade). */
+function proposeSponsor(c: Career, kind: SlotKind, current: PartnerContract | undefined, startOn: IsoDate, note: string): Proposal | null {
+  const cl = club(c);
+  const com = staffOf(c, 'COM');
+  const offers = buildOffers(c, kind, current, startOn);
+  if (!offers.length) return null;
+  const real = REAL_PARTNERS_2026[cl.id];
+  const historic = real?.stadium.historic ?? true;
+  const reserved = kind === 'naming';
+  const reference = current?.annual ?? marketAnnual(c.world, cl, kind, commercialModel(c));
+  const best = offers[0]!;
+  const options: ProposalOption[] = offers.map((o) => ({ id: o.id, label: offerLabel(o), detail: o.partner ? 'Partenaire actuel' : 'Nouveau partenaire (entreprise anonyme)' }));
+  options.push({ id: 'wait', label: kind === 'naming' ? 'Garder le nom actuel du stade' : 'Refuser et chercher encore', detail: kind === 'naming' ? 'Pas de vente du nom.' : 'Le directeur commercial revient dans un mois.' });
+  const mandate = mandateFor(c, 'COM', 'sponsorship');
+  const breaches = reserved ? ['Nom du stade : décision réservée au président'] : checkSale(mandate, c.world.currentDate, best.annual, reference, false);
+  if (!reserved && mandate && best.years > mandate.limits.maxContractYears) breaches.push(`Contrat de ${best.years} saisons (plafond : ${mandate.limits.maxContractYears})`);
+  const data: Record<string, string | number> = { kind, startOn, reference };
+  for (const o of offers) data[o.id] = JSON.stringify(o);
+  const p = newProposal(c, {
+    kind: 'sponsor-offer',
+    fromRole: com ? 'COM' : null,
+    fromStaffId: com?.id ?? null,
+    subjectStaffId: null,
+    subjectRole: 'COM',
+    title: kind === 'naming' ? `Vendre le nom du stade (${cl.stadiumName ?? 'stade du club'})` : `${PARTNER_KIND_LABEL[kind]} à partir du ${fr(startOn)}`,
+    reasoning:
+      `${note}${com ? `${com.firstName} ${com.lastName}, directeur commercial (${staffRating(com, 'COM').toFixed(1)}/20 en négociation)` : 'Le conseil d’administration (poste de directeur commercial vacant)'} ` +
+      `a reçu ${offers.length} offre${offers.length > 1 ? 's' : ''}. Montants estimés d’après les recettes commerciales publiées du club ; ` +
+      `clauses types : prime de ${BONUS_PCT} % pour un titre et pour une phase de ligue européenne, baisse de ${RELEGATION_CUT_PCT} % en cas de descente.`,
+    alternatives: [kind === 'naming' ? 'Ne pas vendre le nom : aucune recette, aucune réaction des supporters.' : 'Attendre une meilleure offre : l’emplacement reste vide en attendant.'],
+    costs: current ? `Contrat actuel : ${formatEuros(current.annual)} par saison.` : 'Aucun contrat en cours pour cet emplacement.',
+    risks: kind === 'naming'
+      ? historic ? 'Stade historique : les supporters réagiront mal à un changement de nom (effet sur l’image du club à venir avec les jauges d’image).' : 'Stade récent : réaction modérée attendue des supporters.'
+      : 'Une entreprise peut se retirer en cours de contrat en cas de faillite, de scandale ou de changement de loi.',
+    options,
+    terms: null,
+    withinMandate: breaches.length === 0,
+    breaches,
+    reserved,
+    data,
+  });
+  return p;
+}
+
+/** Signe une offre retenue. */
+function signOffer(c: Career, p: Proposal, o: Offer): PartnerContract {
+  const cl = club(c);
+  const f = c.world.finance[cl.id]!;
+  const kind = String(p.data.kind) as SlotKind;
+  const startOn = String(p.data.startOn) as IsoDate;
+  const today = c.world.currentDate;
+  const start = startOn > today ? startOn : today;
+  const startSeason = Number(start.slice(0, 4)) - (start.slice(5) < '07-01' ? 1 : 0);
+  const contract = signPartner(c.world, cl, f, {
+    kind,
+    partner: o.partner,
+    sector: o.sector,
+    annual: o.annual,
+    start,
+    end: seasonEnd(startSeason + o.years - 1),
+    estimated: true,
+    endEstimated: false,
+    source: 'Contrat signé en jeu (montant négocié)',
+    relegationCutPct: RELEGATION_CUT_PCT,
+    gamblingLinked: false,
+    ...(kind === 'naming' ? { stadiumName: `Stade (${o.sector.toLowerCase()})` } : {}),
+  });
+  // Emplacement vacant repris en cours de saison : les trimestres restants sont versés.
+  if (start <= today) f.sponsorAnnual = cents(f.sponsorAnnual + o.annual);
+  return contract;
+}
+
+export function decideSponsor(c: Career, p: Proposal, input: DecisionInput): string {
+  if (input.action !== 'option') throw new Error('Choisissez une offre');
+  const kind = String(p.data.kind) as SlotKind;
+  if (input.optionId === 'wait') {
+    close(c, p, 'refused', 'Offres écartées');
+    c.cooldowns[`sponsor-${kind}`] = addDays(c.world.currentDate, 30);
+    audit(c, 'Président', 'Offres de partenariat écartées', p.title);
+    return kind === 'naming' ? 'Le stade garde son nom.' : 'Le directeur commercial reprend ses recherches et reviendra dans un mois.';
+  }
+  const raw = p.data[input.optionId];
+  if (typeof raw !== 'string') throw new Error('Offre introuvable');
+  const o = JSON.parse(raw) as Offer;
+  const contract = signOffer(c, p, o);
+  close(c, p, 'accepted', `Signé : ${offerLabel(o)}`);
+  audit(c, 'Président', 'Partenariat signé', `${PARTNER_KIND_LABEL[kind]} : ${offerLabel(o)}`);
+  return `Contrat signé avec ${o.partner ?? `une entreprise (${o.sector.toLowerCase()})`} : ${formatEuros(o.annual)} par saison du ${fr(contract.start)} au ${fr(contract.end)}.`;
+}
+
+/** Ce que ferait le directeur commercial : la meilleure offre, s'il y en a une. */
+export function sponsorRecommendation(p: Proposal): DecisionInput | null {
+  const first = p.options.find((o) => o.id !== 'wait');
+  return first ? { action: 'option', optionId: first.id } : null;
+}
+
+/** Routine quotidienne du directeur commercial pour le club du président. */
+export function commercialDaily(c: Career): void {
+  if (c.phase !== 'season') return;
+  const cl = club(c);
+  const f = c.world.finance[cl.id];
+  if (!f?.partners) return;
+  const today = c.world.currentDate;
+  if (!c.mandates.some((m) => m.domain === 'sponsorship')) c.mandates.push(sponsorshipMandate(today, c.involvement === 'quotidien' ? 'propose' : 'execute', c.involvement === 'stratege' ? 90 : 95));
+
+  // Ruptures annoncées aujourd'hui (loi sur les jeux de hasard).
+  for (const e of f.partnersEnded ?? []) {
+    if (e.date === today && e.reason !== 'Fin de contrat') {
+      postMessage(c, { kind: 'info', title: `Fin du contrat ${PARTNER_KIND_LABEL[e.kind].toLowerCase()} : ${e.partner ?? 'partenaire'}`, body: `${e.reason} (${GAMBLING_BAN_SOURCE}). Les versements restants de la saison sont perdus.` });
+    }
+  }
+
+  const pending = pendingProposals(c).filter((p) => p.kind === 'sponsor-offer');
+  const has = (kind: SlotKind) => pending.some((p) => p.data.kind === kind);
+  const active = f.partners.filter((x) => x.kind !== 'local');
+  for (const kind of ['shirt', 'kit', 'naming'] as SlotKind[]) {
+    if (has(kind) || isCooling(c, `sponsor-${kind}`)) continue;
+    const mine = active.filter((x) => x.kind === kind).sort((a, b) => b.end.localeCompare(a.end));
+    const latest = mine[0];
+    if (latest) {
+      // Offres quatre mois avant l'échéance (1er mars pour le 30 juin).
+      if (addDays(latest.end, -121) !== today) continue;
+      const law = latest.gamblingLinked ? `Le contrat de ${latest.partner} s’arrête le ${fr(latest.end)} : la loi interdit les sponsors de jeux de hasard aux clubs professionnels dès le ${fr(GAMBLING_BAN_PRO_CLUBS)}. ` : '';
+      const p = proposeSponsor(c, kind, latest, addDays(latest.end, 1), `${law}Le contrat ${PARTNER_KIND_LABEL[kind].toLowerCase()} arrive à échéance le ${fr(latest.end)}. `);
+      if (p) route(c, p);
+      continue;
+    }
+    if (kind === 'naming') {
+      // Une offre de nom de stade de temps en temps, au 1er mars.
+      if (today.slice(5) !== '03-01' || !rngFor(c, 'naming-offer').chance(0.35)) continue;
+      const p = proposeSponsor(c, kind, undefined, `${c.season.year + 1}-07-01`, 'Une entreprise souhaite donner son nom au stade. ');
+      if (p) route(c, p);
+      continue;
+    }
+    // Emplacement vacant : relance le 1er du mois.
+    if (today.slice(8) !== '01') continue;
+    const p = proposeSponsor(c, kind, undefined, today, `Emplacement ${PARTNER_KIND_LABEL[kind].toLowerCase()} libre. `);
+    if (p) route(c, p);
+  }
+}
+
+/** Dans son mandat, le directeur commercial signe seul ; sinon le dossier remonte au président. */
+function route(c: Career, p: Proposal): void {
+  const m = mandateFor(c, 'COM', 'sponsorship');
+  const com = staffOf(c, 'COM');
+  if (!p.reserved && p.withinMandate && m && isMandateInForce(m, c.world.currentDate) && m.autonomy === 'execute' && com) {
+    const choice = sponsorRecommendation(p);
+    if (choice) {
+      const msg = decideSponsor(c, p, choice);
+      p.status = 'auto-executed';
+      p.decision = `Conclu par le directeur commercial : ${p.decision ?? ''}`;
+      audit(c, `${com.firstName} ${com.lastName}`, 'Partenariat conclu dans le mandat', msg);
+      postMessage(c, { kind: 'staff', title: `${com.firstName} ${com.lastName} a signé un partenariat`, body: `${msg} Conclu dans les limites de son mandat.` });
+      return;
+    }
+  }
+  postMessage(c, { kind: 'decision', title: `À décider : ${p.title}`, body: p.reasoning, proposalId: p.id, blocking: true });
+}

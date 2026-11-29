@@ -11,6 +11,7 @@ import { promoteYouth, rollPlayersOver } from '../world/progression.ts';
 import { cupPrizes, financeDaily, matchdayRevenue } from '../finance/daily.ts';
 import { closeAccounts } from '../finance/ledger.ts';
 import { openFinancialSeason } from '../finance/setup.ts';
+import { payPartnerBonuses } from '../finance/partners.ts';
 import { aiMarketDaily, closeWindowCleanup, contractsRollover, isWindowOpen, graduateReserves, purgeDeparted, refreshAbroadPool, signUnsignedPlayers, type IncomingOffer } from '../transfer/market.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import { belgianEntries, createEurope, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
@@ -355,6 +356,13 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     finalTables.set(comp.divisionId!, rows);
     tables[comp.divisionId!] = rows.map((r, i) => ({ clubId: r.clubId, points: r.points, position: i + 1 }));
     champions[comp.divisionId!] = rows[0]!.clubId;
+  }
+  // Primes de résultat des partenaires : titre de champion, phase de ligue européenne.
+  const euroLeague = new Set((season.europe?.runs ?? []).filter((r) => !['Q2', 'Q3', 'PO'].includes(r.stage)).map((r) => r.clubId));
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    const f = world.finance[club.id];
+    const champion = Object.values(champions).includes(club.id);
+    if (f?.partners && (champion || euroLeague.has(club.id))) payPartnerBonuses(world, club, f, champion, euroLeague.has(club.id), world.currentDate);
   }
 
   // Clôture des comptes de l'exercice (1er juillet – 30 juin) et part de classement pour les droits TV.

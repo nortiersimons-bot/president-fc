@@ -245,6 +245,11 @@ export function MandatesScreen({ career, onUpdate, onInvolvement }: { career: Ca
               </label>
             </>
           )}
+          {m.domain === 'sponsorship' && (
+            <label className="field"><span>Montant minimal : {m.limits.minFeePctOfValue ?? 95} % du contrat actuel (ou de la valeur de marché)</span>
+              <input type="range" min={70} max={130} step={5} value={m.limits.minFeePctOfValue ?? 95} onChange={(e) => onUpdate(m.id, { limits: { minFeePctOfValue: Number(e.target.value) } })} />
+            </label>
+          )}
           {m.domain === 'player-sale' && (
             <>
               <label className="field"><span>Prix minimal : {m.limits.minFeePctOfValue ?? 100} % de la valeur estimée</span>

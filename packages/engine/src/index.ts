@@ -42,3 +42,6 @@ export * from './finance/ownerFunding.ts';
 export * from './involvement.ts';
 export * from './competition/europe.ts';
 export * from './world/europeData.ts';
+export * from './finance/partners.ts';
+export * from './world/partnersData.ts';
+export * from './staff/commercial.ts';

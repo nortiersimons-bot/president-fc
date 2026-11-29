@@ -9,8 +9,9 @@ import { addDays } from '../world/dates.ts';
 import { NAME_POOLS } from '../world/names.ts';
 import type { Club, CoachProfile, IsoDate, World } from '../world/types.ts';
 
-export type StaffRole = 'DS' | 'DAF' | 'COACH' | 'SCOUT' | 'DG';
-export const STAFF_ROLES: readonly StaffRole[] = ['COACH', 'DS', 'DAF', 'SCOUT', 'DG'];
+export type StaffRole = 'DS' | 'DAF' | 'COACH' | 'SCOUT' | 'DG' | 'COM';
+/** Le directeur commercial (COM) vient en dernier : les tirages des cinq premières fonctions restent inchangés. */
+export const STAFF_ROLES: readonly StaffRole[] = ['COACH', 'DS', 'DAF', 'SCOUT', 'DG', 'COM'];
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
   COACH: 'Entraîneur principal',
@@ -18,6 +19,7 @@ export const ROLE_LABEL: Record<StaffRole, string> = {
   DAF: 'Directeur financier',
   SCOUT: 'Responsable recrutement et formation',
   DG: 'Directeur général',
+  COM: 'Directeur commercial',
 };
 
 export interface StaffSkills {
@@ -79,6 +81,7 @@ export const ROLE_SKILL_WEIGHTS: Record<StaffRole, Partial<Record<keyof StaffSki
   DAF: { finance: 0.55, organisation: 0.25, analysis: 0.2 },
   SCOUT: { youth: 0.45, analysis: 0.35, sport: 0.2 },
   DG: { organisation: 0.4, people: 0.3, negotiation: 0.3 },
+  COM: { negotiation: 0.5, people: 0.3, organisation: 0.2 },
 };
 
 /** Note globale du responsable dans sa fonction (1 à 20). */
@@ -94,7 +97,7 @@ export function staffRating(s: StaffMember, role: StaffRole = s.role): number {
 }
 
 /** Part du salaire de l'entraîneur selon la fonction. */
-const ROLE_WAGE_FACTOR: Record<StaffRole, number> = { COACH: 1, DS: 0.8, DG: 0.7, DAF: 0.5, SCOUT: 0.4 };
+const ROLE_WAGE_FACTOR: Record<StaffRole, number> = { COACH: 1, DS: 0.8, DG: 0.7, DAF: 0.5, SCOUT: 0.4, COM: 0.5 };
 
 /**
  * Salaire mensuel de marché, en euros, pour un responsable d'une réputation donnée.
@@ -224,8 +227,9 @@ export function generateWorldStaff(world: World): void {
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'staff'));
   world.staff = {};
   for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
-    club.staffIds = { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null };
+    club.staffIds = { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null, COM: null };
     for (const role of STAFF_ROLES) {
+      if (role === 'COM') continue;
       // Les petits clubs n'ont pas toujours un directeur financier ou un DG à plein temps : on garde
       // néanmoins les cinq fonctions, avec un niveau en rapport avec la réputation.
       const id = nextStaffId(world);
@@ -242,6 +246,21 @@ export function generateWorldStaff(world: World): void {
     }
   }
   refillFreeAgents(world, rng);
+  generateCommercialDirectors(world);
+}
+
+/**
+ * Directeurs commerciaux (ajoutés avec le module partenariats) : tirage séparé, pour que le reste
+ * du monde reste identique. Sert aussi à compléter les sauvegardes antérieures.
+ */
+export function generateCommercialDirectors(world: World): void {
+  const rng = Rng.fromSeed(deriveSeed(world.seed, 'staff-com'));
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (club.staffIds.COM !== undefined && club.staffIds.COM !== null) continue;
+    const id = nextStaffId(world);
+    world.staff[id] = generateStaff(rng, id, { role: 'COM', level: staffLevelForReputation(club.reputation), reputation: club.reputation, clubId: club.id, seasonYear: world.seasonYear });
+    club.staffIds.COM = id;
+  }
 }
 
 /** Masse salariale mensuelle du staff d'un club. */

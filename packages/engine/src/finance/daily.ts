@@ -11,6 +11,7 @@ import { CUP_PRIZE_EUROS, OVERDRAFT_RATE, operatingCostsEuros, demandRate, refer
 import { record, recordFlow, type ClubFinance } from './ledger.ts';
 import { divisionLevel, isSimulatedClub, playerWageBill } from './setup.ts';
 import { aiOwnerFunds } from './ownerFunding.ts';
+import { partnersDaily } from './partners.ts';
 
 /** Recette d'un match à domicile. Renvoie l'affluence. */
 export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, neutral: boolean): number {
@@ -103,6 +104,7 @@ export function financeDaily(world: World, humanClubId: string | null): void {
   for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
     if (!isSimulatedClub(world, club)) continue;
     const f = world.finance[club.id]!;
+    if (day === 1 && f.partners) partnersDaily(world, club, f, today);
     if (day === 15 && (month >= 8 || month <= 5)) recordFlow(world, club.id, today, 'tv', cents(Math.round(f.tvAnnual / 10)), 'Droits TV (mensualité)');
     if (day === 15 && [7, 10, 1, 4].includes(month)) recordFlow(world, club.id, today, 'sponsorship', cents(Math.round(f.sponsorAnnual / 4)), 'Sponsoring (trimestre)');
     settleInstallments(world, club.id, f, today);

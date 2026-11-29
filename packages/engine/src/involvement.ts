@@ -11,6 +11,7 @@
 import { defaultMandates, type Mandate, type Proposal } from './staff/delegation.ts';
 import { audit, decide, pendingProposals, type DecisionInput } from './staff/president.ts';
 import { staffRating } from './staff/staff.ts';
+import { sponsorRecommendation } from './staff/commercial.ts';
 import { valueOf } from './transfer/market.ts';
 import { postMessage } from './inbox.ts';
 import type { Career } from './career.ts';
@@ -48,6 +49,7 @@ function mandatesFor(level: Involvement, today: string, budgetTransfers: Cents):
     if (m.domain === 'player-renewal') Object.assign(limits, { maxWageRisePct: 30, maxContractYears: 4 });
     if (m.domain === 'player-purchase') Object.assign(limits, { maxContractYears: 4, maxFee: Math.max(limits.maxFee ?? 0, budgetTransfers) as Cents, maxWageMonthly: Math.max(limits.maxWageMonthly ?? 0, 5_000_000) as Cents });
     if (m.domain === 'player-sale') Object.assign(limits, { minFeePctOfValue: 100 });
+    if (m.domain === 'sponsorship') Object.assign(limits, { minFeePctOfValue: 90 });
     return { ...m, autonomy: 'execute' as const, limits, updatedOn: today };
   });
 }
@@ -75,6 +77,8 @@ export function staffRecommendation(c: Career, p: Proposal): DecisionInput | nul
     case 'player-shortlist':
       // Premier profil de la liste : le mieux évalué par le staff.
       return p.options.length ? { action: 'option', optionId: p.options[0]!.id } : null;
+    case 'sponsor-offer':
+      return sponsorRecommendation(p);
     case 'staff-poach': {
       const s = p.subjectStaffId ? c.world.staff[p.subjectStaffId] : undefined;
       // Un bon responsable, on tente de le garder ; sinon on encaisse l'indemnité.
@@ -100,7 +104,7 @@ export function delegateDaily(c: Career): void {
   for (const p of pendingProposals(c)) {
     const input = staffRecommendation(c, p);
     if (!input) continue;
-    const who = p.fromRole ? { DG: 'Le DG', DS: 'Le directeur sportif', DAF: 'Le directeur financier', COACH: 'L’entraîneur', SCOUT: 'Le recruteur' }[p.fromRole] ?? 'Le staff' : 'Le conseil d’administration';
+    const who = p.fromRole ? { DG: 'Le DG', DS: 'Le directeur sportif', DAF: 'Le directeur financier', COACH: 'L’entraîneur', SCOUT: 'Le recruteur', COM: 'Le directeur commercial' }[p.fromRole] ?? 'Le staff' : 'Le conseil d’administration';
     let result: string;
     try {
       result = decide(c, p.id, input);

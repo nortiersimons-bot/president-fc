@@ -12,7 +12,9 @@ import { initFinances } from './finance/setup.ts';
 import { clubScenario, type Scenario } from './scenario.ts';
 import { refreshAbroadPool } from './transfer/market.ts';
 import { inferNextPlayerNumber } from './world/ids.ts';
-import { generateWorldStaff, type StaffRole } from './staff/staff.ts';
+import { generateCommercialDirectors, generateWorldStaff, type StaffRole } from './staff/staff.ts';
+import { commercialDaily } from './staff/commercial.ts';
+import { initPartners } from './finance/partners.ts';
 import { roundTies, tieWinner } from './competition/cup.ts';
 import {
   advanceOneDay,
@@ -162,7 +164,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
       `${ownerIntro(boardOf(career))} vous nomme président pour la saison ${world.seasonYear}-${String(world.seasonYear + 1).slice(2)} en ${div.name}. ` +
       `Son objectif : ${boardOf(career).objective.label.toLowerCase()}. Il décide des apports d’argent et peut mettre fin à votre mandat. ` +
       `Attente des supporters : ${expectationLabel(pos, div.clubIds.length, div.level).toLowerCase()}. ` +
-      `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (cinq responsables) attend vos orientations. Consultez-le dans Club, puis Staff.` + debtNote,
+      `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (six responsables) attend vos orientations. Consultez-le dans Club, puis Staff.` + debtNote,
   });
   if (params.involvement && params.involvement !== 'seuils') setInvolvement(career, params.involvement);
   return career;
@@ -341,6 +343,7 @@ function stepDay(career: Career): Fixture[] {
   financeDirectorRequests(career);
   staffDailyForPresident(career, leagueSituation(world, season).get(clubId));
   transferDailyForPresident(career);
+  commercialDaily(career);
   delegateDaily(career);
   return mine;
 }
@@ -439,6 +442,12 @@ export function validateCareer(data: unknown): Career {
   if (c.schemaVersion === 2) migrateV2toV3(c as Career);
   if (c.schemaVersion !== CAREER_SCHEMA_VERSION) throw new Error(`Version de sauvegarde non prise en charge (${String(c.schemaVersion)})`);
   if (!c.world || !c.season || !c.clubId || !c.world.clubs?.[c.clubId]) throw new Error('Sauvegarde incomplète ou corrompue');
+  // Sauvegardes antérieures au module partenariats : directeurs commerciaux et contrats.
+  if (Object.values(c.world.clubs).some((cl) => !cl.staffIds?.COM && cl.staffIds)) generateCommercialDirectors(c.world);
+  for (const cl of Object.values(c.world.clubs)) {
+    const f = c.world.finance?.[cl.id];
+    if (f && !f.partners && f.sponsorAnnual > 0) initPartners(c.world, cl, f, f.sponsorAnnual);
+  }
   if (!Array.isArray(c.inbox) || !Array.isArray(c.history)) throw new Error('Sauvegarde incomplète ou corrompue');
   return c as Career;
 }

@@ -6,6 +6,7 @@ import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { recordFlow } from '../finance/ledger.ts';
 import { decideTransfer } from '../transfer/president.ts';
+import { decideSponsor } from './commercial.ts';
 import { postMessage } from '../inbox.ts';
 import type { Career } from '../career.ts';
 import { addDays, ageAt } from '../world/dates.ts';
@@ -300,6 +301,7 @@ export function decide(c: Career, proposalId: string, input: DecisionInput): str
   const p = c.proposals.find((x) => x.id === proposalId);
   if (!p || p.status !== 'pending') throw new Error('Dossier introuvable ou déjà traité');
   if (p.kind === 'player-offer' || p.kind === 'player-renewal' || p.kind === 'player-shortlist' || p.kind === 'budget') return decideTransfer(c, p, input);
+  if (p.kind === 'sponsor-offer') return decideSponsor(c, p, input);
   const cl = club(c);
   const s = p.subjectStaffId ? c.world.staff[p.subjectStaffId] : undefined;
 

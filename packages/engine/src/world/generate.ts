@@ -207,7 +207,7 @@ export function generateWorld(spec: WorldSpec): World {
           ...(PUBLISHED_ACCOUNTS[real.id] ? { accounts: { ...PUBLISHED_ACCOUNTS[real.id]! } } : {}),
           divisionId: div.id,
           playerIds: [],
-          staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },
+          staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null, COM: null },
           coach: { tactics: 10, attackingBias: 0, manManagement: 10 },
         };
       } else {
@@ -235,7 +235,7 @@ export function generateWorld(spec: WorldSpec): World {
           stadiumCapacity: Math.round((capacityBase * (0.85 + rng.next() * 0.3)) / 100) * 100,
           divisionId: div.id,
           playerIds: [],
-          staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },
+          staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null, COM: null },
           coach: { tactics: 10, attackingBias: 0, manManagement: 10 },
         };
       }

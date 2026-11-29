@@ -7,7 +7,7 @@ import type { IsoDate } from '../world/types.ts';
 import type { StaffRole } from './staff.ts';
 
 /** Domaines délégables. */
-export type MandateDomain = 'staff-renewal' | 'player-renewal' | 'player-purchase' | 'player-sale';
+export type MandateDomain = 'staff-renewal' | 'player-renewal' | 'player-purchase' | 'player-sale' | 'sponsorship';
 
 export interface MandateLimits {
   /** Hausse de salaire maximale accordée lors d'une prolongation, en pourcentage. */
@@ -42,11 +42,12 @@ export const DOMAIN_LABEL: Record<MandateDomain, string> = {
   'player-renewal': 'Prolongation des contrats des joueurs',
   'player-purchase': 'Achats de joueurs',
   'player-sale': 'Ventes de joueurs',
+  sponsorship: 'Contrats de partenariat (maillot, équipementier)',
 };
 
 export type ProposalKind =
   | 'staff-renewal' | 'staff-poach' | 'staff-shortlist'
-  | 'player-offer' | 'player-renewal' | 'player-shortlist' | 'budget';
+  | 'player-offer' | 'player-renewal' | 'player-shortlist' | 'budget' | 'sponsor-offer';
 
 export type ProposalStatus = 'pending' | 'accepted' | 'refused' | 'modification-requested' | 'auto-executed' | 'withdrawn';
 
@@ -107,7 +108,25 @@ export function defaultMandates(today: IsoDate): Mandate[] {
       updatedOn: today,
     },
     ...playerMandates(today),
+    sponsorshipMandate(today),
   ];
+}
+
+/**
+ * Mandat du directeur commercial : il signe seul une offre au moins égale à 95 % du contrat actuel
+ * (ou de la valeur de marché pour un emplacement vide). Le nom du stade reste réservé au président.
+ */
+export function sponsorshipMandate(today: IsoDate, autonomy: Mandate['autonomy'] = 'execute', minPct = 95): Mandate {
+  return {
+    id: 'mandate-com-sponsorship',
+    role: 'COM',
+    domain: 'sponsorship',
+    active: true,
+    autonomy,
+    limits: { maxWageRisePct: 0, maxContractYears: 3, minFeePctOfValue: minPct },
+    expires: null,
+    updatedOn: today,
+  };
 }
 
 /** Mandats du directeur sportif (ajoutés au jalon 4). */

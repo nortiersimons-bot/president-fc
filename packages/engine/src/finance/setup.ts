@@ -20,6 +20,7 @@ import {
   tvRightsEuros,
 } from './economy.ts';
 import { recordFlow, type ClubFinance } from './ledger.ts';
+import { seasonPartners } from './partners.ts';
 
 export function divisionLevel(world: World, club: Club): number {
   return world.divisions.find((d) => d.id === club.divisionId)?.level ?? 3;
@@ -88,7 +89,8 @@ export function openFinancialSeason(world: World, humanClubId: string | null = n
     if (!isSimulatedClub(world, club)) continue;
     const level = divisionLevel(world, club);
     f.tvAnnual = roundEuros(tvRightsEuros(level, club.reputation, f.lastRankShare), 1_000);
-    f.sponsorAnnual = roundEuros(sponsorshipEuros(level, club.reputation) * (f.calibration?.sponsorMultiplier ?? 1), 1_000);
+    const commercial = roundEuros(sponsorshipEuros(level, club.reputation) * (f.calibration?.sponsorMultiplier ?? 1), 1_000);
+    f.sponsorAnnual = seasonPartners(world, club, f, commercial, club.id === humanClubId);
     if (club.id !== humanClubId) f.prices = defaultTicketPrices(level, club.reputation);
     const ratio = f.prices.seasonTicket / 100 / (referenceMatchPrice(level, club.reputation) * (level === 1 ? 17 : 15) * 0.72);
     // Une partie du public s'abonne ; le reste achète au match.

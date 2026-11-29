@@ -1,3 +1,4 @@
+import type { EndedContract, PartnerContract } from './partners.ts';
 /**
  * Comptabilité d'un club, vérifiable : chaque écriture a un effet sur la trésorerie (cash)
  * et un effet sur le résultat (pnl), qui peuvent différer. Un achat de joueur sort de la caisse
@@ -130,6 +131,11 @@ export interface ClubFinance {
   otherNetAssets?: Cents;
   /** Calage de l'économie du club sur ses comptes publiés (absent : économie estimée du jeu). */
   calibration?: Calibration;
+  /** Contrats de partenariat en cours (absent dans les sauvegardes antérieures : créés à l'ouverture de saison). */
+  partners?: PartnerContract[];
+  partnersEnded?: EndedContract[];
+  /** Part des recettes commerciales qui revient aux partenaires locaux et autres ventes. */
+  localShare?: number;
 }
 
 /** Paramètres qui ajustent le modèle du jeu aux comptes réels d'un club. */
