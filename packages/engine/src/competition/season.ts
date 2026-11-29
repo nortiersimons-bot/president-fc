@@ -60,6 +60,8 @@ export function dailyRecovery(world: World): void {
 /** Conséquences d'un match pour les joueurs : fatigue, forme, moral, cartons, blessures. */
 export function applyMatchConsequences(world: World, fixture: Fixture, result: MatchResult, rules: LeagueRules): void {
   const played = new Set(result.players.map((l) => l.playerId));
+  // Décisions disciplinaires reproductibles, propres à ce match.
+  const discipline = Rng.fromSeed(deriveSeed(result.seed, 'discipline'));
   const homeWon = result.homeGoals > result.awayGoals;
   const awayWon = result.awayGoals > result.homeGoals;
   for (const line of result.players) {
@@ -74,15 +76,17 @@ export function applyMatchConsequences(world: World, fixture: Fixture, result: M
   for (const ev of result.events) {
     if (ev.type === 'yellow') {
       const p = world.players[ev.playerId]!;
+      // Le second jaune d'un même match est sanctionné par l'exclusion, pas par le cumul.
+      const sentOff = result.events.some((e) => e.type === 'red' && e.secondYellow && e.playerId === ev.playerId && e.minute === ev.minute);
+      if (sentOff) continue;
       p.yellowCards++;
-      if (p.yellowCards >= rules.yellowCardsForSuspension) {
-        p.suspensionMatches += 1;
-        p.yellowCards = 0;
-      }
+      const threshold = rules.yellowThresholds.find((t) => t.count === p.yellowCards);
+      if (threshold) p.suspensionMatches += threshold.matches;
     } else if (ev.type === 'red') {
       const p = world.players[ev.playerId]!;
-      p.suspensionMatches += ev.secondYellow ? rules.secondYellowSuspension : rules.directRedSuspension;
-      if (ev.secondYellow) p.yellowCards = Math.max(0, p.yellowCards - 1);
+      p.suspensionMatches += ev.secondYellow
+        ? rules.secondYellowSuspension
+        : discipline.weighted([1, 2, 3], rules.directRedWeights);
     } else if (ev.type === 'injury') {
       world.players[ev.playerId]!.injuryDays = Math.max(world.players[ev.playerId]!.injuryDays, ev.days);
     }
@@ -93,7 +97,8 @@ export function applyMatchConsequences(world: World, fixture: Fixture, result: M
     for (const id of club.playerIds) {
       const p = world.players[id]!;
       if (played.has(id)) continue;
-      if (p.suspensionMatches > 0 && !result.events.some((e) => e.type === 'red' && e.playerId === id)) p.suspensionMatches--;
+      const involved = result.events.some((e) => 'playerId' in e && e.playerId === id);
+      if (p.suspensionMatches > 0 && !involved) p.suspensionMatches--;
       else if (p.injuryDays <= 0) p.morale = clamp(p.morale - 0.5, 0, 100);
     }
   }

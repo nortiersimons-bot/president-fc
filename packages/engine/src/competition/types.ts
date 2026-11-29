@@ -22,10 +22,18 @@ export interface LeagueRules {
   pointsForWin: number;
   pointsForDraw: number;
   tieBreakers: TieBreaker[];
-  /** Nombre de cartons jaunes entraînant un match de suspension. */
-  yellowCardsForSuspension: number;
-  /** Matchs de suspension après un carton rouge direct. */
-  directRedSuspension: number;
+  /**
+   * Seuils de cartons jaunes cumulés et suspension correspondante.
+   * Source : walfoot.be, 17/03/2026 (5e jaune : suspension ; 9e jaune : deux matchs).
+   * Le seuil du 13e jaune est une extrapolation non vérifiée.
+   */
+  yellowThresholds: { count: number; matches: number }[];
+  /**
+   * Rouge direct : en Belgique, le parquet de l'Union belge propose une sanction
+   * au cas par cas (souvent 1 à 4 matchs, parfois en partie avec sursis).
+   * Le jeu tire une suspension effective selon ces poids (1, 2, 3 matchs).
+   */
+  directRedWeights: [number, number, number];
   /** Matchs de suspension après deux jaunes dans le même match. */
   secondYellowSuspension: number;
   maxSubstitutions: number;
@@ -37,8 +45,12 @@ export const DEFAULT_LEAGUE_RULES: LeagueRules = {
   pointsForWin: 3,
   pointsForDraw: 1,
   tieBreakers: ['wins', 'goalDifference', 'goalsFor', 'awayGoals', 'awayWins'],
-  yellowCardsForSuspension: 5,
-  directRedSuspension: 2,
+  yellowThresholds: [
+    { count: 5, matches: 1 },
+    { count: 9, matches: 2 },
+    { count: 13, matches: 3 },
+  ],
+  directRedWeights: [45, 40, 15],
   secondYellowSuspension: 1,
   maxSubstitutions: 5,
   relegatedCount: 2,
