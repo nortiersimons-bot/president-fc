@@ -2,13 +2,14 @@
  * Génération de l'univers fictif : divisions, clubs et effectifs.
  * Entièrement déterministe à partir de la graine de la carrière.
  */
+import { generateWorldStaff } from '../staff/staff.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { CLUB_COLORS, CLUB_PATTERNS, NAME_POOLS, TOWNS } from './names.ts';
 import { abilityAt, POSITION_WEIGHTS } from './positions.ts';
 import { addDays } from './dates.ts';
 import type { AttributeKey, Attributes, Club, Division, Player, Position, World } from './types.ts';
 
-export const WORLD_SCHEMA_VERSION = 1;
+export const WORLD_SCHEMA_VERSION = 2;
 
 export interface DivisionSpec {
   id: string;
@@ -188,6 +189,7 @@ export function generateWorld(spec: WorldSpec): World {
         stadiumCapacity: Math.round((capacityBase * (0.85 + rng.next() * 0.3)) / 100) * 100,
         divisionId: div.id,
         playerIds: [],
+        staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },
         coach: {
           tactics: clampAttr(8 + reputation * 0.08 + rng.normal(0, 2.5)),
           attackingBias: Math.round((rng.next() * 1.4 - 0.7) * 100) / 100,
@@ -213,7 +215,7 @@ export function generateWorld(spec: WorldSpec): World {
     divisions.push(division);
   }
 
-  return {
+  const world: World = {
     schemaVersion: WORLD_SCHEMA_VERSION,
     seed: spec.seed,
     currentDate: seasonStart,
@@ -221,5 +223,9 @@ export function generateWorld(spec: WorldSpec): World {
     divisions,
     clubs,
     players,
+    staff: {},
+    ledger: {},
   };
+  generateWorldStaff(world);
+  return world;
 }

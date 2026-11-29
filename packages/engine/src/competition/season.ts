@@ -5,7 +5,8 @@
 import { Rng, deriveSeed } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
 import type { MatchResult } from '../match/types.ts';
-import { addDays, parseDate } from '../world/dates.ts';
+import { addDays, parseDate, weekday } from '../world/dates.ts';
+import { aiStaffWeekly, payStaffWages, staffSeasonRollover } from '../staff/life.ts';
 import { rollPlayersOver } from '../world/progression.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type CupState } from './cup.ts';
@@ -27,6 +28,8 @@ export interface SeasonState {
   competitions: Competition[];
   fixtures: Fixture[];
   cup: CupState;
+  /** Brèves du monde (changements d'entraîneur…), les plus récentes à la fin. */
+  news: { date: IsoDate; text: string }[];
 }
 
 export interface SeasonSummary {
@@ -67,7 +70,7 @@ export function createSeason(world: World): SeasonState {
   });
   fixtures.push(...drawNextCupRound(world, cup, fixtures));
   sortFixtures(fixtures);
-  return { year: world.seasonYear, competitions, fixtures, cup };
+  return { year: world.seasonYear, competitions, fixtures, cup, news: [] };
 }
 
 function sortFixtures(fixtures: Fixture[]): void {
@@ -163,7 +166,7 @@ export function playFixture(world: World, season: SeasonState, fixture: Fixture)
 }
 
 /** Avance d'un jour : récupération, tirage de coupe éventuel, puis matchs de la nouvelle date. */
-export function advanceOneDay(world: World, season: SeasonState): Fixture[] {
+export function advanceOneDay(world: World, season: SeasonState, humanClubId: string | null = null): Fixture[] {
   world.currentDate = addDays(world.currentDate, 1);
   dailyRecovery(world);
   const drawn = drawNextCupRound(world, season.cup, season.fixtures);
@@ -180,6 +183,11 @@ export function advanceOneDay(world: World, season: SeasonState): Fixture[] {
     season.fixtures.push(...next);
     sortFixtures(season.fixtures);
   }
+  // Le lundi, les clubs gérés par l'IA font le point sur leur staff.
+  if (weekday(world.currentDate) === 1) {
+    for (const text of aiStaffWeekly(world, humanClubId, leagueSituation(world, season))) season.news.push({ date: world.currentDate, text });
+  }
+  payStaffWages(world);
   return today;
 }
 
@@ -193,12 +201,32 @@ export function lastFixtureDate(season: SeasonState): IsoDate {
 }
 
 /** Joue toute la saison (simulation de contrôle, tests). */
-export function simulateWholeSeason(world: World, season: SeasonState): void {
+export function simulateWholeSeason(world: World, season: SeasonState, humanClubId: string | null = null): void {
   let guard = 0;
   while (!isSeasonFinished(season)) {
-    advanceOneDay(world, season);
+    advanceOneDay(world, season, humanClubId);
     if (++guard > 400) throw new Error('Saison bloquée : des matchs restent impossibles à jouer');
   }
+}
+
+/** Situation de chaque club en championnat, pour les décisions de l'IA. */
+export function leagueSituation(world: World, season: SeasonState): Map<string, { position: number; expected: number; played: number; lastFivePoints: number }> {
+  const out = new Map<string, { position: number; expected: number; played: number; lastFivePoints: number }>();
+  for (const comp of season.competitions.filter((c) => c.kind === 'league')) {
+    const rows = standingsFor(season, comp.id);
+    const byRep = [...comp.clubIds].sort((a, b) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b));
+    const played = season.fixtures.filter((f) => f.competitionId === comp.id && f.result);
+    rows.forEach((r, i) => {
+      const mine = played.filter((f) => f.homeId === r.clubId || f.awayId === r.clubId).slice(-5);
+      const pts = mine.reduce((s, f) => {
+        const gf = f.homeId === r.clubId ? f.result!.homeGoals : f.result!.awayGoals;
+        const ga = f.homeId === r.clubId ? f.result!.awayGoals : f.result!.homeGoals;
+        return s + (gf > ga ? 3 : gf === ga ? 1 : 0);
+      }, 0);
+      out.set(r.clubId, { position: i + 1, expected: byRep.indexOf(r.clubId) + 1, played: r.played, lastFivePoints: pts });
+    });
+  }
+  return out;
 }
 
 export function standingsFor(season: SeasonState, competitionId: string): StandingRow[] {
@@ -211,8 +239,15 @@ export function standingsFor(season: SeasonState, competitionId: string): Standi
  * Clôture la saison et prépare la suivante : classements finaux, montées et descentes,
  * évolution des joueurs, retraites, jeunes, réputations. Renvoie le bilan et la nouvelle saison.
  */
-export function endSeasonAndStartNext(world: World, season: SeasonState): { summary: SeasonSummary; next: SeasonState } {
+export function endSeasonAndStartNext(world: World, season: SeasonState, humanClubId: string | null = null): { summary: SeasonSummary; next: SeasonState } {
   if (!isSeasonFinished(season)) throw new Error('La saison n’est pas terminée');
+  // Les salaires de mai et juin sont dus même sans match.
+  for (let d = addDays(world.currentDate, 1); d <= seasonEndDate(season.year); d = addDays(d, 1)) payStaffWages(world, d);
+  // Bilan sportif par club pour la réputation du staff : rang attendu moins rang obtenu.
+  const situation = leagueSituation(world, season);
+  const staffResults = new Map<string, number>();
+  for (const [clubId, s] of situation) staffResults.set(clubId, Math.max(-6, Math.min(6, s.expected - s.position)));
+  if (season.cup.winnerId) staffResults.set(season.cup.winnerId, (staffResults.get(season.cup.winnerId) ?? 0) + 2);
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'intersaison', season.year));
   const tables: SeasonSummary['tables'] = {};
   const champions: Record<string, string> = {};
@@ -280,6 +315,7 @@ export function endSeasonAndStartNext(world: World, season: SeasonState): { summ
 
   world.seasonYear = nextYear;
   world.currentDate = `${nextYear}-07-01`;
+  staffSeasonRollover(world, humanClubId, staffResults);
   const summary: SeasonSummary = {
     year: season.year,
     tables,

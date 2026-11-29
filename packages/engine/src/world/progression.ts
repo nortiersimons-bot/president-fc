@@ -5,6 +5,7 @@
 import { Rng, deriveSeed } from '../rng.ts';
 import { ageAt } from './dates.ts';
 import { generatePlayer, targetLevelForReputation } from './generate.ts';
+import { youthBonus } from '../staff/staff.ts';
 import { abilityAt, POSITION_WEIGHTS } from './positions.ts';
 import type { AttributeKey, Player, Position, World } from './types.ts';
 
@@ -85,15 +86,17 @@ export function rollPlayersOver(world: World, minutesById: Map<string, number>, 
       counts.set(pos, (counts.get(pos) ?? 0) + 1);
     }
     let counter = Object.keys(world.players).length + retired.length;
+    // La qualité du responsable formation se voit dans les jeunes qui sortent du centre.
+    const bonus = youthBonus(world, club);
     for (const [pos, wanted] of Object.entries(SQUAD_SHAPE) as [Position, number][]) {
       while ((counts.get(pos) ?? 0) < wanted) {
         let id = '';
         do id = `p-${++counter}`; while (world.players[id]);
-        const p = generatePlayer(rng, id, pos, level - 2.2 + rng.normal(0, 0.8), newSeasonStart, club.id);
+        const p = generatePlayer(rng, id, pos, level - 2.2 + bonus.level + rng.normal(0, 0.8), newSeasonStart, club.id);
         // Un jeune de 17 à 19 ans, avec une marge de progression.
         const age = rng.int(17, 19);
         p.birthDate = `${Number(newSeasonStart.slice(0, 4)) - age}-${String(rng.int(1, 12)).padStart(2, '0')}-${String(rng.int(1, 28)).padStart(2, '0')}`;
-        p.potential = Math.min(20, Math.round((abilityAt(p.attributes, pos) + Math.max(0.5, rng.normal(3.5, 1.6))) * 10) / 10);
+        p.potential = Math.min(20, Math.round((abilityAt(p.attributes, pos) + Math.max(0.5, rng.normal(3.5 + bonus.potential, 1.6))) * 10) / 10);
         world.players[id] = p;
         club.playerIds.push(id);
         counts.set(pos, (counts.get(pos) ?? 0) + 1);

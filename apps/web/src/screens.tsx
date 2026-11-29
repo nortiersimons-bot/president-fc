@@ -49,8 +49,10 @@ export function HomeScreen(props: {
   onAdvance: (mode: { kind: 'day' } | { kind: 'next-match' } | { kind: 'date'; date: string }) => void;
   onOpenMatch: Open;
   onGoto: (tab: Tab) => void;
+  onOpenProposal: (id: string) => void;
 }) {
-  const { career, onAdvance, onOpenMatch, onGoto } = props;
+  const { career, onAdvance, onOpenMatch, onGoto, onOpenProposal } = props;
+  const pending = career.proposals.filter((p) => p.status === 'pending');
   const { world, clubId } = career;
   const club = world.clubs[clubId]!;
   const div = world.divisions.find((d) => d.id === club.divisionId)!;
@@ -70,6 +72,19 @@ export function HomeScreen(props: {
           <h2>La saison est terminée</h2>
           <p>Le bilan attend votre validation avant l’intersaison.</p>
           <button className="primary" onClick={() => onGoto('bilan')}>Voir le bilan de la saison</button>
+        </section>
+      )}
+
+      {pending.length > 0 && (
+        <section className="card highlight">
+          <p className="label">Décisions en attente ({pending.length})</p>
+          {pending.map((p) => (
+            <button key={p.id} className="option" onClick={() => onOpenProposal(p.id)}>
+              <strong>{p.title}</strong>
+              <span className="small">{p.reserved ? 'Domaine réservé' : p.withinMandate ? 'Dans le mandat' : 'Hors mandat'} · touchez pour ouvrir le dossier</span>
+            </button>
+          ))}
+          <p className="muted small">Le temps ne peut pas avancer tant que ces dossiers ne sont pas tranchés.</p>
         </section>
       )}
 
@@ -154,7 +169,7 @@ function NextMatch({ career, fixture }: { career: Career; fixture: Fixture }) {
 
 /* ---------- Messages ---------- */
 
-export function InboxScreen({ career, onOpenMatch, onRead }: { career: Career; onOpenMatch: Open; onRead: (id: string | 'all') => void }) {
+export function InboxScreen({ career, onOpenMatch, onRead, onOpenProposal }: { career: Career; onOpenMatch: Open; onRead: (id: string | 'all') => void; onOpenProposal: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section className="card">
@@ -179,6 +194,7 @@ export function InboxScreen({ career, onOpenMatch, onRead }: { career: Career; o
               <div className="inbox-body">
                 <p>{m.body}</p>
                 {m.fixtureId && <button className="link" onClick={() => onOpenMatch(m.fixtureId!)}>Voir le rapport du match</button>}
+                {m.proposalId && <button className="link" onClick={() => onOpenProposal(m.proposalId!)}>Ouvrir le dossier</button>}
               </div>
             )}
           </li>

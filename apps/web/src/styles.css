@@ -171,3 +171,36 @@ input {
 }
 .error { background: #3b1212; border: 1px solid #7f1d1d; border-radius: 10px; padding: 12px; margin: 8px 16px 0; }
 .error p { margin: 0; }
+
+/* ---------- Jalon 3 : staff et délégation ---------- */
+.staff-list { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+.staff-row {
+  width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: #131c26; color: var(--text); min-height: 44px;
+}
+.staff-row.vacant { border-style: dashed; border-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips .secondary { font-size: 0.85rem; }
+.bar { display: inline-block; width: 100%; height: 8px; background: #0b121a; border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.bar span { display: block; height: 100%; background: var(--accent); }
+.skills { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
+.skills th { text-align: left; font-weight: 400; color: var(--muted); white-space: nowrap; padding: 3px 8px 3px 0; width: 40%; }
+.skills td:last-child { text-align: right; width: 2.5em; font-variant-numeric: tabular-nums; }
+.option {
+  width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; margin-top: 6px; border-radius: 10px;
+  border: 1px solid var(--line); background: #1f2b39; color: var(--text); min-height: 44px;
+}
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; margin: 4px 0 !important; }
+.pill.ok { background: #14532d; color: #bbf7d0; }
+.pill.warn { background: #4a3b10; color: var(--accent); }
+.breaches { color: #fca5a5; font-size: 0.9rem; margin: 4px 0; padding-left: 18px; }
+.toggle { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.toggle input { width: 22px; height: 22px; min-height: 0; }
+input[type=range] { padding: 0; min-height: 32px; accent-color: var(--accent); background: none; border: 0; }
+select {
+  font: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #0b121a; color: var(--text);
+  padding: 0 10px; width: 100%;
+}
+.offer { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+.audit { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
+.audit li { padding: 6px 0; border-bottom: 1px solid var(--line); }

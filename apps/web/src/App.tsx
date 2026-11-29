@@ -3,6 +3,15 @@ import {
   ENGINE_VERSION,
   advance,
   closeSeason,
+  decide,
+  dismiss,
+  makeOffer,
+  pendingProposals,
+  updateMandate,
+  cents,
+  type DecisionInput,
+  type Mandate,
+  type StaffRole,
   type AdvanceMode,
   type AdvanceReport,
   type Career,
@@ -13,6 +22,9 @@ import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
 import { exportCareer, importCareerFile, loadCareer, requestPersistence, saveCareer } from './storage.ts';
 import { longDate } from './format.ts';
+import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
+
+type ClubTab = 'squad' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -101,7 +113,11 @@ export function App() {
       if (r.stoppedBecause === 'season-end') setTab('bilan');
       else if (r.myResults.length === 1 && mode.kind === 'next-match') setOpenMatch(r.myResults[0]!.id);
       else if (r.myResults.length > 0) setToast(`${r.myResults.length} match(s) joué(s) en ${r.days} jour(s)`);
-      else if (r.stoppedBecause === 'decision') setToast('Une décision vous attend dans la boîte de réception');
+      else if (r.stoppedBecause === 'decision') {
+        const first = pendingProposals(career)[0];
+        if (first) setProposal(first.id);
+        else setToast('Une décision vous attend');
+      }
     } catch (e) {
       setError(`Erreur de simulation : ${String(e instanceof Error ? e.message : e)}`);
     } finally {
@@ -124,6 +140,42 @@ export function App() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const [clubTab, setClubTab] = useState<ClubTab>('squad');
+  const [staffSheet, setStaffSheet] = useState<string | null>(null);
+  const [marketRole, setMarketRole] = useState<StaffRole | null>(null);
+  const [proposal, setProposal] = useState<string | null>(null);
+
+  /** Exécute une action du président, puis rafraîchit et sauvegarde. */
+  const act = (fn: (c: Career) => string) => {
+    if (!career) return;
+    try {
+      setToast(fn(career));
+      refresh();
+      void persist(career);
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e));
+    }
+  };
+  const onDecide = (id: string, input: DecisionInput) => {
+    act((c) => decide(c, id, input));
+    setProposal(null);
+  };
+  const onDismiss = (role: StaffRole) => {
+    act((c) => dismiss(c, role));
+    setStaffSheet(null);
+  };
+  const onOffer = (staffId: string, wage: number, years: number) => {
+    act((c) => makeOffer(c, staffId, cents(wage), years).message);
+    setStaffSheet(null);
+    setMarketRole(null);
+  };
+  const onUpdateMandate = (id: string, patch: Partial<Pick<Mandate, 'active' | 'autonomy' | 'expires'>> & { limits?: Partial<Mandate['limits']> }) => {
+    act((c) => {
+      updateMandate(c, id, patch);
+      return 'Mandat mis à jour';
+    });
   };
 
   const onRead = (id: string | 'all') => {
@@ -189,11 +241,23 @@ export function App() {
 
       <main className="shell content">
         {errorBox}
-        {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} />}
-        {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} />}
+        {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
+        {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
         {tab === 'calendar' && <CalendarScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}
-        {tab === 'club' && <ClubScreen career={career} />}
+        {tab === 'club' && (
+          <>
+            <div className="segmented">
+              {([['squad', 'Effectif'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
+                <button key={id} className={clubTab === id ? 'on' : ''} onClick={() => setClubTab(id)}>{label}</button>
+              ))}
+            </div>
+            {clubTab === 'squad' && <ClubScreen career={career} />}
+            {clubTab === 'staff' && <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />}
+            {clubTab === 'mandates' && <MandatesScreen career={career} onUpdate={onUpdateMandate} />}
+            {clubTab === 'audit' && <AuditScreen career={career} onOpenProposal={setProposal} />}
+          </>
+        )}
         {tab === 'bilan' && <SeasonEndScreen career={career} lastSummary={lastSummary} onClose={() => void onCloseSeason()} />}
       </main>
 
@@ -213,6 +277,9 @@ export function App() {
       </nav>
 
       {fixture && <MatchReport career={career} fixture={fixture} onClose={() => setOpenMatch(null)} />}
+      {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
+      {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
+      {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} />}
 
       {menu && (
         <div className="sheet-backdrop" onClick={() => setMenu(false)}>

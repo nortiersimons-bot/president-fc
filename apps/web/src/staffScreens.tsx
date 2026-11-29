@@ -1,0 +1,336 @@
+import { useState } from 'react';
+import {
+  DOMAIN_LABEL,
+  ROLE_LABEL,
+  STAFF_ROLES,
+  ageAt,
+  cents,
+  dismissalCost,
+  formatEuros,
+  offerOutlook,
+  staffRating,
+  staffWageBill,
+  totalBy,
+  type Career,
+  type Mandate,
+  type Proposal,
+  type StaffMember,
+  type StaffRole,
+} from '@president-fc/engine';
+import { longDate, shortDate } from './format.ts';
+
+const name = (s: StaffMember) => `${s.firstName} ${s.lastName}`;
+
+const SKILL_LABEL: Record<keyof StaffMember['skills'], string> = {
+  sport: 'Expertise sportive', finance: 'Finances', negotiation: 'Négociation', people: 'Gestion humaine',
+  organisation: 'Organisation', youth: 'Formation', analysis: 'Analyse',
+};
+const TRAIT_LABEL: Record<keyof StaffMember['personality'], string> = {
+  prudence: 'Prudence', ambition: 'Ambition', loyalty: 'Loyauté', audacity: 'Audace', patience: 'Patience', ethics: 'Éthique', riskTolerance: 'Goût du risque',
+};
+
+function Bar({ value, max = 20 }: { value: number; max?: number }) {
+  return <span className="bar"><span style={{ width: `${(value / max) * 100}%` }} /></span>;
+}
+
+/* ---------- Staff ---------- */
+
+export function StaffScreen({ career, onOpenStaff, onMarket }: { career: Career; onOpenStaff: (id: string) => void; onMarket: (role: StaffRole) => void }) {
+  const club = career.world.clubs[career.clubId]!;
+  const season = String(career.season.year);
+  const spentSeason = -totalBy(career.world, club.id, (t) => t.date >= `${season}-07-01` && (t.category === 'staff-wages' || t.category === 'staff-compensation'));
+  return (
+    <>
+      <section className="card">
+        <h2>Staff dirigeant</h2>
+        <ul className="staff-list">
+          {STAFF_ROLES.map((role) => {
+            const id = club.staffIds[role];
+            const s = id ? career.world.staff[id]! : null;
+            return (
+              <li key={role}>
+                {s ? (
+                  <button className="staff-row" onClick={() => onOpenStaff(s.id)}>
+                    <span className="muted small">{ROLE_LABEL[role]}</span>
+                    <strong>{name(s)}</strong>
+                    <span className="small">Note {staffRating(s).toFixed(1)}/20 · {ageAt(s.birthDate, career.world.currentDate)} ans · contrat {s.contractEnd?.slice(0, 4)} · moral {Math.round(s.morale)}</span>
+                  </button>
+                ) : (
+                  <button className="staff-row vacant" onClick={() => onMarket(role)}>
+                    <span className="muted small">{ROLE_LABEL[role]}</span>
+                    <strong>Poste vacant</strong>
+                    <span className="small">{role === 'COACH' ? 'Un adjoint assure l’intérim. ' : ''}Touchez pour consulter le marché.</span>
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="kpis">
+          <div><strong>{formatEuros(staffWageBill(career.world, club))}</strong><span>salaires / mois</span></div>
+          <div><strong>{formatEuros(cents(spentSeason))}</strong><span>dépensé cette saison</span></div>
+          <div><strong>{career.proposals.filter((p) => p.status === 'pending').length}</strong><span>dossiers en attente</span></div>
+        </div>
+        <p className="muted small">Salaires bruts mensuels estimés. La trésorerie complète du club arrive avec les finances (jalon 4).</p>
+      </section>
+      <section className="card">
+        <h2>Marché des responsables libres</h2>
+        <div className="chips">
+          {STAFF_ROLES.map((r) => <button key={r} className="secondary" onClick={() => onMarket(r)}>{ROLE_LABEL[r]}</button>)}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function StaffSheet({ career, staffId, onClose, onDismiss, onOffer }: {
+  career: Career;
+  staffId: string;
+  onClose: () => void;
+  onDismiss: (role: StaffRole) => void;
+  onOffer: (staffId: string, wage: number, years: number) => void;
+}) {
+  const s = career.world.staff[staffId];
+  const club = career.world.clubs[career.clubId]!;
+  const [offering, setOffering] = useState(false);
+  if (!s) return null;
+  const mine = s.clubId === club.id;
+  const vacant = !club.staffIds[s.role];
+  const cost = mine ? dismissalCost(s, career.world.currentDate) : null;
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <p className="muted small">{ROLE_LABEL[s.role]}{mine ? '' : s.clubId ? ` · ${career.world.clubs[s.clubId]!.name}` : ' · libre'}</p>
+        <h2>{name(s)}</h2>
+        <p className="small">
+          {ageAt(s.birthDate, career.world.currentDate)} ans · {s.nationality} · {s.experienceYears} ans d’expérience · réputation {s.reputation}/100
+          {mine && <> · salaire {formatEuros(s.wageMonthly)}/mois · contrat jusqu’au {s.contractEnd ? longDate(s.contractEnd) : '–'}</>}
+        </p>
+        <p><strong>Note dans la fonction : {staffRating(s).toFixed(1)}/20</strong></p>
+        <h3>Compétences</h3>
+        <table className="skills"><tbody>
+          {(Object.keys(SKILL_LABEL) as (keyof StaffMember['skills'])[]).map((k) => (
+            <tr key={k}><th>{SKILL_LABEL[k]}</th><td><Bar value={s.skills[k]} /></td><td>{s.skills[k]}</td></tr>
+          ))}
+        </tbody></table>
+        <h3>Personnalité</h3>
+        <table className="skills"><tbody>
+          {(Object.keys(TRAIT_LABEL) as (keyof StaffMember['personality'])[]).map((k) => (
+            <tr key={k}><th>{TRAIT_LABEL[k]}</th><td><Bar value={s.personality[k]} /></td><td>{s.personality[k]}</td></tr>
+          ))}
+        </tbody></table>
+        {s.role === 'COACH' && <p className="small">Style de jeu : {s.style > 0.3 ? 'offensif' : s.style < -0.3 ? 'prudent' : 'équilibré'}.</p>}
+        {mine && <p className="small">Moral {Math.round(s.morale)}/100 · relation avec vous {Math.round(s.relation)}/100</p>}
+
+        {offering ? (
+          <OfferForm career={career} s={s} onCancel={() => setOffering(false)} onSubmit={(w, y) => { onOffer(s.id, w, y); setOffering(false); }} />
+        ) : (
+          <div className="advance">
+            {mine && <button className="secondary" onClick={() => setOffering(true)}>Proposer une prolongation</button>}
+            {!mine && !s.clubId && vacant && <button className="primary" onClick={() => setOffering(true)}>Faire une offre</button>}
+            {!mine && !s.clubId && !vacant && <p className="muted small">Le poste est occupé : licenciez d’abord le titulaire pour recruter.</p>}
+            {mine && cost !== null && (
+              <button
+                className="danger"
+                onClick={() => {
+                  if (confirm(`Licencier ${name(s)} ? Indemnité : ${formatEuros(cost)} (salaire restant dû, plafonné à 12 mois).`)) onDismiss(s.role);
+                }}
+              >
+                Licencier (indemnité {formatEuros(cost)})
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function OfferForm({ career, s, onCancel, onSubmit }: { career: Career; s: StaffMember; onCancel: () => void; onSubmit: (wageCents: number, years: number) => void }) {
+  const initial = offerOutlook(career, s.id, s.wageMonthly, 2).ask;
+  const [euros, setEuros] = useState(Math.round(initial / 100));
+  const [years, setYears] = useState(2);
+  const wage = cents(Math.max(0, Math.round(euros)) * 100);
+  const outlook = offerOutlook(career, s.id, wage, years);
+  return (
+    <div className="offer">
+      <h3>Votre offre</h3>
+      <label className="field"><span>Salaire mensuel brut (€)</span>
+        <input type="number" inputMode="numeric" min={0} step={500} value={euros} onChange={(e) => setEuros(Number(e.target.value))} />
+      </label>
+      <label className="field"><span>Durée</span>
+        <select value={years} onChange={(e) => setYears(Number(e.target.value))}>
+          {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{y} saison{y > 1 ? 's' : ''}</option>)}
+        </select>
+      </label>
+      <p className="small">Demande estimée : {formatEuros(outlook.ask)}/mois. <strong>{outlook.label}</strong>.</p>
+      <div className="date-row">
+        <button className="secondary" onClick={onCancel}>Annuler</button>
+        <button className="primary" onClick={() => onSubmit(wage, years)}>Envoyer l’offre</button>
+      </div>
+    </div>
+  );
+}
+
+export function MarketSheet({ career, role, onClose, onOpenStaff }: { career: Career; role: StaffRole; onClose: () => void; onOpenStaff: (id: string) => void }) {
+  const free = Object.values(career.world.staff)
+    .filter((s) => !s.clubId && s.role === role)
+    .sort((a, b) => staffRating(b) - staffRating(a));
+  const club = career.world.clubs[career.clubId]!;
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <h2>{ROLE_LABEL[role]} : libres</h2>
+        {club.staffIds[role] && <p className="muted small">Le poste est occupé : vous pouvez consulter le marché, mais il faudra libérer le poste pour recruter.</p>}
+        <ul className="staff-list">
+          {free.map((s) => (
+            <li key={s.id}>
+              <button className="staff-row" onClick={() => onOpenStaff(s.id)}>
+                <strong>{name(s)}</strong>
+                <span className="small">Note {staffRating(s).toFixed(1)}/20 · {ageAt(s.birthDate, career.world.currentDate)} ans · réputation {s.reputation} · demande environ {formatEuros(offerOutlook(career, s.id, s.wageMonthly, 2).ask)}/mois</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Mandats et historique ---------- */
+
+export function MandatesScreen({ career, onUpdate }: { career: Career; onUpdate: (id: string, patch: Partial<Pick<Mandate, 'active' | 'autonomy' | 'expires'>> & { limits?: Partial<Mandate['limits']> }) => void }) {
+  return (
+    <>
+      {career.mandates.map((m) => (
+        <section className="card" key={m.id}>
+          <p className="label">{ROLE_LABEL[m.role]}</p>
+          <h2>{DOMAIN_LABEL[m.domain]}</h2>
+          <label className="toggle">
+            <input type="checkbox" checked={m.active} onChange={(e) => onUpdate(m.id, { active: e.target.checked })} />
+            <span>Mandat {m.active ? 'actif' : 'suspendu'}</span>
+          </label>
+          <label className="field"><span>Autonomie</span>
+            <select value={m.autonomy} onChange={(e) => onUpdate(m.id, { autonomy: e.target.value as Mandate['autonomy'] })}>
+              <option value="execute">Conclut seul dans les limites</option>
+              <option value="propose">Prépare, je valide toujours</option>
+            </select>
+          </label>
+          <label className="field"><span>Hausse de salaire maximale : {m.limits.maxWageRisePct} %</span>
+            <input type="range" min={0} max={50} step={1} value={m.limits.maxWageRisePct} onChange={(e) => onUpdate(m.id, { limits: { maxWageRisePct: Number(e.target.value) } })} />
+          </label>
+          <label className="field"><span>Durée maximale</span>
+            <select value={m.limits.maxContractYears} onChange={(e) => onUpdate(m.id, { limits: { maxContractYears: Number(e.target.value) } })}>
+              {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{y} saison{y > 1 ? 's' : ''}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>Fin du mandat (vide : sans limite)</span>
+            <input type="date" value={m.expires ?? ''} onChange={(e) => onUpdate(m.id, { expires: e.target.value || null })} />
+          </label>
+          <p className="muted small">Au-delà de ces limites, le dossier vous est toujours soumis. Le contrat du DG, les recrutements, départs et licenciements de responsables vous sont réservés.</p>
+        </section>
+      ))}
+      <section className="card">
+        <p className="muted small">Les mandats de recrutement et de vente de joueurs (directeur sportif) et de dépenses (directeur financier) arriveront avec le mercato et les finances.</p>
+      </section>
+    </>
+  );
+}
+
+export function AuditScreen({ career, onOpenProposal }: { career: Career; onOpenProposal: (id: string) => void }) {
+  const decided = career.proposals.filter((p) => p.status !== 'pending');
+  return (
+    <>
+      <section className="card">
+        <h2>Dossiers traités</h2>
+        {decided.length === 0 && <p className="muted">Aucun dossier pour l’instant.</p>}
+        <ul className="inbox">
+          {decided.slice(0, 60).map((p) => (
+            <li key={p.id}>
+              <button className="inbox-item" onClick={() => onOpenProposal(p.id)}>
+                <span className="muted small">{shortDate(p.decidedOn ?? p.createdOn)} · {STATUS_LABEL[p.status]}</span>
+                <span>{p.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="card">
+        <h2>Journal des décisions</h2>
+        <ul className="audit">
+          {career.audit.slice(0, 100).map((a, i) => (
+            <li key={i}><span className="muted small">{shortDate(a.date)} · {a.actor}</span><br />{a.action} : {a.detail}</li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export const STATUS_LABEL: Record<Proposal['status'], string> = {
+  pending: 'en attente',
+  accepted: 'décidé',
+  refused: 'refusé',
+  'modification-requested': 'renégociation demandée',
+  'auto-executed': 'conclu dans le mandat',
+  withdrawn: 'sans objet',
+};
+
+/* ---------- Dossier de décision ---------- */
+
+export function ProposalSheet({ career, proposalId, onClose, onDecide }: {
+  career: Career;
+  proposalId: string;
+  onClose: () => void;
+  onDecide: (id: string, input: { action: 'accept' } | { action: 'refuse' } | { action: 'modify' } | { action: 'option'; optionId: string }) => void;
+}) {
+  const p = career.proposals.find((x) => x.id === proposalId);
+  if (!p) return null;
+  const from = p.fromStaffId ? career.world.staff[p.fromStaffId] : null;
+  const pending = p.status === 'pending';
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <p className="muted small">Dossier du {shortDate(p.createdOn)} · {from ? `${from.firstName} ${from.lastName} (${ROLE_LABEL[from.role]})` : 'Conseil d’administration'}</p>
+        <h2>{p.title}</h2>
+        <p className={`pill ${p.withinMandate ? 'ok' : 'warn'}`}>
+          {p.reserved ? 'Domaine réservé au président' : p.withinMandate ? 'Dans le mandat' : 'Hors mandat'}
+        </p>
+        {!p.withinMandate && !p.reserved && <ul className="breaches">{p.breaches.map((b) => <li key={b}>{b}</li>)}</ul>}
+        <h3>Analyse</h3>
+        <p>{p.reasoning}</p>
+        {p.options.length === 0 && (
+          <>
+            <h3>Alternatives</h3>
+            <ul>{p.alternatives.map((a) => <li key={a}>{a}</li>)}</ul>
+          </>
+        )}
+        <h3>Coûts</h3>
+        <p>{p.costs}</p>
+        <h3>Risques</h3>
+        <p>{p.risks}</p>
+        {!pending && <p className="highlight-text">Statut : {STATUS_LABEL[p.status]}{p.decision ? ` (${p.decision})` : ''}</p>}
+        {pending && p.options.length > 0 && (
+          <div className="advance">
+            {p.options.map((o) => (
+              <button key={o.id} className="option" onClick={() => onDecide(p.id, { action: 'option', optionId: o.id })}>
+                <strong>{o.label}</strong>
+                <span className="small">{o.detail}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {pending && p.options.length === 0 && (
+          <div className="advance">
+            <button className="primary" onClick={() => onDecide(p.id, { action: 'accept' })}>Accepter</button>
+            <button className="secondary" onClick={() => onDecide(p.id, { action: 'modify' })}>Demander une renégociation</button>
+            <button className="danger" onClick={() => onDecide(p.id, { action: 'refuse' })}>Refuser</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

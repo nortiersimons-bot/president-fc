@@ -1,3 +1,5 @@
+import type { StaffMember, StaffRole } from '../staff/staff.ts';
+import type { Transaction } from '../finance/ledger.ts';
 /**
  * Modèle de données du monde de jeu.
  * Tout est sérialisable en JSON (pas de classes, pas de Date) pour la sauvegarde.
@@ -69,8 +71,10 @@ export interface Club {
   stadiumCapacity: number;
   divisionId: string;
   playerIds: string[];
-  /** Profil de l'entraîneur IA du club (sera relié au staff au jalon 3). */
+  /** Profil utilisé par le moteur de match, dérivé de l'entraîneur en poste. */
   coach: CoachProfile;
+  /** Les cinq responsables du club (null : poste vacant). */
+  staffIds: Record<StaffRole, string | null>;
 }
 
 export interface CoachProfile {
@@ -100,4 +104,8 @@ export interface World {
   divisions: Division[];
   clubs: Record<string, Club>;
   players: Record<string, Player>;
+  /** Tous les responsables, en poste ou libres. */
+  staff: Record<string, StaffMember>;
+  /** Écritures comptables par club. */
+  ledger: Record<string, Transaction[]>;
 }

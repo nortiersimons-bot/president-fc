@@ -3,12 +3,17 @@
  * Tout l'état est sérialisable en JSON (sauvegarde sur l'appareil, export fichier).
  */
 import { ENGINE_VERSION_INTERNAL } from './version.ts';
+import { postMessage, type InboxMessage } from './inbox.ts';
+import { defaultMandates, type AuditEntry, type Mandate, type Proposal } from './staff/delegation.ts';
+import { pendingProposals, staffDailyForPresident } from './staff/president.ts';
+import { generateWorldStaff, type StaffRole } from './staff/staff.ts';
 import { roundTies, tieWinner } from './competition/cup.ts';
 import {
   advanceOneDay,
   createSeason,
   endSeasonAndStartNext,
   isSeasonFinished,
+  leagueSituation,
   standingsFor,
   type SeasonState,
   type SeasonSummary,
@@ -18,21 +23,7 @@ import { daysBetween } from './world/dates.ts';
 import { BELGIAN_SPEC_DIVISIONS, generateWorld } from './world/generate.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
 
-export const CAREER_SCHEMA_VERSION = 1;
-
-export type InboxKind = 'welcome' | 'result' | 'cup-draw' | 'cup-out' | 'injury' | 'suspension' | 'season-end' | 'info';
-
-export interface InboxMessage {
-  id: string;
-  date: IsoDate;
-  kind: InboxKind;
-  title: string;
-  body: string;
-  read: boolean;
-  fixtureId?: string;
-  /** Un message bloquant doit être traité avant de pouvoir avancer le temps. */
-  blocking?: boolean;
-}
+export const CAREER_SCHEMA_VERSION = 2;
 
 export interface Career {
   schemaVersion: number;
@@ -47,6 +38,15 @@ export interface Career {
   inbox: InboxMessage[];
   nextMessageId: number;
   phase: 'season' | 'season-end';
+  /** Délégation : mandats en vigueur, dossiers et historique des décisions. */
+  mandates: Mandate[];
+  proposals: Proposal[];
+  nextProposalId: number;
+  audit: AuditEntry[];
+  /** Délais avant de pouvoir relancer une discussion (clé → date). */
+  cooldowns: Record<string, IsoDate>;
+  /** Dernier salaire connu par poste, pour calibrer les recrutements. */
+  lastWages: Partial<Record<StaffRole, number>>;
 }
 
 export interface SelectableClub {
@@ -56,9 +56,6 @@ export interface SelectableClub {
   /** Rang du club par réputation dans sa division (1 = favori). */
   expectedPosition: number;
 }
-
-/** Nombre maximal de messages conservés (les plus anciens lus disparaissent). */
-const INBOX_LIMIT = 250;
 
 export function createCareerWorld(seed: string, seasonYear = 2026): World {
   return generateWorld({ seed, seasonYear, divisions: BELGIAN_SPEC_DIVISIONS });
@@ -109,6 +106,12 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     inbox: [],
     nextMessageId: 1,
     phase: 'season',
+    mandates: defaultMandates(world.currentDate),
+    proposals: [],
+    nextProposalId: 1,
+    audit: [],
+    cooldowns: {},
+    lastWages: {},
   };
   const pos = expectedPosition(world, clubId);
   postMessage(career, {
@@ -117,27 +120,17 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     body:
       `Le conseil d'administration vous confie le club pour la saison ${world.seasonYear}-${String(world.seasonYear + 1).slice(2)} en ${div.name}. ` +
       `Attente des supporters : ${expectationLabel(pos, div.clubIds.length, div.level).toLowerCase()}. ` +
-      `L'entraîneur s'occupe des compositions et des matchs ; à vous la direction du club.`,
+      `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (cinq responsables) attend vos orientations. Consultez-le dans Club, puis Staff.`,
   });
   return career;
 }
 
-function postMessage(career: Career, msg: Omit<InboxMessage, 'id' | 'date' | 'read'> & { date?: IsoDate }): InboxMessage {
-  const full: InboxMessage = { id: `m${career.nextMessageId++}`, date: msg.date ?? career.world.currentDate, read: false, ...msg };
-  career.inbox.unshift(full);
-  if (career.inbox.length > INBOX_LIMIT) {
-    // On ne supprime jamais un message bloquant ou non lu.
-    for (let i = career.inbox.length - 1; i >= 0 && career.inbox.length > INBOX_LIMIT; i--) {
-      const m = career.inbox[i]!;
-      if (m.read && !m.blocking) career.inbox.splice(i, 1);
-    }
-  }
-  return full;
-}
-
+/** Ce qui attend le président : dossiers en cours et bilan de fin de saison. */
 export function pendingDecisions(career: Career): InboxMessage[] {
   return career.inbox.filter((m) => m.blocking);
 }
+
+export { pendingProposals };
 
 export function myFixtures(career: Career): Fixture[] {
   return career.season.fixtures.filter((f) => f.homeId === career.clubId || f.awayId === career.clubId);
@@ -246,9 +239,18 @@ function stepDay(career: Career): Fixture[] {
     }),
   );
   const known = new Set(season.fixtures.filter((f) => f.competitionId === season.cup.id).map((f) => f.id));
-  const played = advanceOneDay(world, season);
+  const newsBefore = season.news.length;
+  const played = advanceOneDay(world, season, clubId);
   const newCup = season.fixtures.filter((f) => f.competitionId === season.cup.id && !known.has(f.id));
-  return reportDay(career, played, newCup, before);
+  const mine = reportDay(career, played, newCup, before);
+  // Brèves des autres clubs de la division (changements d'entraîneur).
+  const myDiv = world.clubs[clubId]!.divisionId;
+  for (const n of season.news.slice(newsBefore)) {
+    const concerned = world.divisions.find((d) => d.id === myDiv)!.clubIds.some((id) => n.text.startsWith(world.clubs[id]!.name));
+    if (concerned) postMessage(career, { kind: 'news', title: n.text, body: 'Brève du championnat.' });
+  }
+  staffDailyForPresident(career, leagueSituation(world, season).get(clubId));
+  return mine;
 }
 
 /**
@@ -298,7 +300,7 @@ function enterSeasonEnd(career: Career): void {
 /** Valide le bilan : montées, descentes, évolution des joueurs, puis nouvelle saison. */
 export function closeSeason(career: Career): SeasonSummary {
   if (career.phase !== 'season-end') throw new Error('La saison n’est pas terminée');
-  const { summary, next } = endSeasonAndStartNext(career.world, career.season);
+  const { summary, next } = endSeasonAndStartNext(career.world, career.season, career.clubId);
   career.history.push(summary);
   career.season = next;
   career.phase = 'season';
@@ -326,8 +328,27 @@ export function daysUntil(career: Career, date: IsoDate): number {
 export function validateCareer(data: unknown): Career {
   const c = data as Partial<Career> | null;
   if (!c || typeof c !== 'object') throw new Error('Fichier illisible');
+  if (c.schemaVersion === 1) migrateV1toV2(c as Career);
   if (c.schemaVersion !== CAREER_SCHEMA_VERSION) throw new Error(`Version de sauvegarde non prise en charge (${String(c.schemaVersion)})`);
   if (!c.world || !c.season || !c.clubId || !c.world.clubs?.[c.clubId]) throw new Error('Sauvegarde incomplète ou corrompue');
   if (!Array.isArray(c.inbox) || !Array.isArray(c.history)) throw new Error('Sauvegarde incomplète ou corrompue');
   return c as Career;
+}
+
+/** Sauvegardes du jalon 2 : on ajoute le staff, le grand livre et la délégation sans toucher au reste. */
+function migrateV1toV2(c: Career): void {
+  if (!c.world || !c.world.clubs) return;
+  if (!c.world.staff) {
+    c.world.ledger = {};
+    generateWorldStaff(c.world);
+    c.world.schemaVersion = 2;
+  }
+  c.season.news ??= [];
+  c.mandates ??= defaultMandates(c.world.currentDate);
+  c.proposals ??= [];
+  c.nextProposalId ??= 1;
+  c.audit ??= [];
+  c.cooldowns ??= {};
+  c.lastWages ??= {};
+  c.schemaVersion = 2;
 }
