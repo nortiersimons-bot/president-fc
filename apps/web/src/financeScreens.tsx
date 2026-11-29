@@ -26,7 +26,8 @@ import {
   type TransactionCategory,
 } from '@president-fc/engine';
 import { POSITION_LABEL, shortDate, thousands } from './format.ts';
-import { Section, Sparkline, compactEuros } from './ui.tsx';
+import { InfoTip, Radar, Section, Sparkline, compactEuros } from './ui.tsx';
+import { playerAbility } from '@president-fc/engine';
 
 const eur = (c: number) => formatEuros(cents(Math.round(c)));
 const POSITIONS: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
@@ -302,6 +303,55 @@ export function TargetSheet({ career, playerId, onClose, onOffer }: {
   );
 }
 
+/* ---------- Profil du joueur selon le staff ---------- */
+
+type PlayerT = Career['world']['players'][string];
+
+function staffAxes(career: Career, p: PlayerT) {
+  // Le staff voit le joueur avec la même erreur que sa note globale (dépend du recruteur).
+  const bias = perceivedAbility(career, p) - playerAbility(p);
+  const a = p.attributes;
+  const v = (...xs: number[]) => Math.max(1, Math.min(20, xs.reduce((s, x) => s + x, 0) / xs.length + bias));
+  if (p.position === 'GK') {
+    return [
+      { label: 'Arrêts', value: v(a.goalkeeping) },
+      { label: 'Placement', value: v(a.positioning) },
+      { label: 'Jeu au pied', value: v(a.passing) },
+      { label: 'Sang-froid', value: v(a.composure) },
+      { label: 'Physique', value: v(a.strength, a.stamina) },
+      { label: 'Jeu aérien', value: v(a.heading, a.strength) },
+    ];
+  }
+  return [
+    { label: 'Finition', value: v(a.finishing) },
+    { label: 'Technique', value: v(a.passing, a.dribbling) },
+    { label: 'Vision', value: v(a.vision, a.positioning) },
+    { label: 'Défense', value: v(a.tackling, a.marking) },
+    { label: 'Physique', value: v(a.pace, a.stamina, a.strength) },
+    { label: 'Mental', value: v(a.composure) },
+  ];
+}
+
+function PlayerProfile({ career, p }: { career: Career; p: PlayerT }) {
+  const axes = staffAxes(career, p);
+  const note = Math.round(perceivedAbility(career, p) * 5);
+  return (
+    <div className="player-profile" data-testid="player-radar">
+      <Radar axes={axes} />
+      <dl className="kv">
+        <dt>Note du staff</dt><dd>{note}/100</dd>
+        <dt>Forme</dt><dd>{(p.form > 0 ? '+' : '') + p.form.toFixed(1).replace('.', ',')}</dd>
+        <dt>Moral</dt><dd>{Math.round(p.morale)}/100</dd>
+        <dt>Fatigue</dt><dd>{Math.round(p.fatigue)}/100</dd>
+        <dt>Disponibilité</dt><dd>{p.injuryDays > 0 ? `blessé (${p.injuryDays} j)` : p.suspensionMatches > 0 ? `suspendu (${p.suspensionMatches} m.)` : 'disponible'}</dd>
+      </dl>
+      <p className="muted small">Rapport du staff sur 20 par domaine.
+        <InfoTip>Les notes viennent de l’évaluation du staff, pas de la vérité : plus le recruteur est bon, plus elles sont proches du niveau réel. Il n’existe pas de base publique de notes de joueurs belges ; le niveau de départ de chaque club suit la note de force publiée par footballtransfers.com (relevée le 29/11/2026), répartie entre les joueurs selon leur poste. La note sur 100 est la note sur 20 multipliée par 5.</InfoTip>
+      </p>
+    </div>
+  );
+}
+
 /* ---------- Fiche d'un joueur du club ---------- */
 
 export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease, onList }: {
@@ -324,7 +374,8 @@ export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease, onL
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
         <h2>{p.firstName} {p.lastName}</h2>
-        <p className="small">{POSITION_LABEL[p.position]}, {age} ans, {p.nationality}. Niveau estimé par le staff : <strong>{perceivedAbility(career, p).toFixed(1)}/20</strong>.</p>
+        <p className="small">{POSITION_LABEL[p.position]}, {age} ans, {p.nationality}. Niveau estimé par le staff : <strong>{perceivedAbility(career, p).toFixed(1).replace('.', ',')}/20</strong>.</p>
+        <PlayerProfile career={career} p={p} />
         <p className="small">Contrat : {p.contract ? `jusqu’au ${shortDate(p.contract.end)}, ${eur(p.contract.wageMonthly)}/mois` : 'aucun'}. Valeur marchande estimée : {eur(valueOf(career.world, p))}.</p>
         <div className="offer">
           <h3>Prolonger</h3>

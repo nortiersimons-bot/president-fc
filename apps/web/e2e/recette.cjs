@@ -92,6 +92,15 @@ async function run(width) {
     await p.click(`.segmented >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
+    if (t === 'Effectif') {
+      await p.locator('tr.tap').first().click();
+      await p.waitForTimeout(250);
+      check(await p.locator('[data-testid=player-radar] svg.radar').count() > 0, 'fiche joueur : radar du staff affiché');
+      await p.click('.info-btn');
+      check(await p.locator('.info-pop').count() > 0, 'bouton ⓘ : méthode et sources dépliées');
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `joueur-${width}.png`) });
+      await p.click('.sheet-close');
+    }
     if (t === 'Mandats') {
       check(await p.locator('text=Votre implication').count() > 0, 'niveau d’implication réglable en cours de partie');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `mandats-${width}.png`), fullPage: true });

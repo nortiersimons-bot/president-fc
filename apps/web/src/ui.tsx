@@ -226,3 +226,43 @@ export function clubAccent(colors: [string, string]): string {
   if (ok(b)) return b;
   return '#c9a227';
 }
+
+/** Radar SVG (valeurs de 0 à max), axes dans l'ordre donné. */
+export function Radar({ axes, max = 20, size = 220 }: { axes: { label: string; value: number }[]; max?: number; size?: number }) {
+  const c = size / 2;
+  const r = c - 34;
+  const n = axes.length;
+  const pt = (i: number, v: number) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    return [c + Math.cos(a) * r * v, c + Math.sin(a) * r * v] as const;
+  };
+  const poly = (k: number) => axes.map((_, i) => pt(i, k).join(',')).join(' ');
+  const shape = axes.map((a, i) => pt(i, Math.max(0, Math.min(1, a.value / max))).join(',')).join(' ');
+  return (
+    <svg className="radar" viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }} role="img" aria-label={axes.map((a) => `${a.label} ${a.value.toFixed(0)}`).join(', ')}>
+      {[0.25, 0.5, 0.75, 1].map((k) => <polygon key={k} points={poly(k)} className="radar-grid" />)}
+      {axes.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} className="radar-grid" />; })}
+      <polygon points={shape} className="radar-shape" />
+      {axes.map((a, i) => {
+        const [x, y] = pt(i, 1.22);
+        return (
+          <text key={a.label} x={x} y={y} textAnchor="middle" dominantBaseline="middle" className="radar-label">
+            <tspan x={x} dy="-0.4em">{a.label}</tspan>
+            <tspan x={x} dy="1.1em" className="radar-val">{a.value.toFixed(0)}</tspan>
+          </text>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Bouton ⓘ qui déplie la méthode et les sources d'un chiffre. */
+export function InfoTip({ children, label = 'Méthode et sources' }: { children: ReactNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="infotip">
+      <button type="button" className="info-btn" aria-label={label} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>ⓘ</button>
+      {open && <span className="info-pop" role="note">{children}</span>}
+    </span>
+  );
+}
