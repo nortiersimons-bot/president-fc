@@ -25,7 +25,7 @@ efface aussi les parties : pensez à exporter votre carrière (bientôt disponib
 | J2 | Saison jouable : choix du club, calendrier, coupe nationale, bilan, saison suivante, sauvegarde sur l’appareil | Terminé |
 | J3 | Staff et délégation : 5 responsables, mandats et seuils, dossiers à valider, licenciements, marché, historique | Terminé |
 | J4 | Finances et transferts, vrais clubs belges 2026-27 (joueurs générés), barrages de montée | Terminé |
-| J5 | Interface mobile complète et sauvegarde | À venir |
+| J5 | Interface mobile et sauvegarde : plusieurs parties, points de restauration, export compressé, installation Android | Terminé |
 | J6 | Recette de la V1 | À venir |
 
 ## Pour les développeurs

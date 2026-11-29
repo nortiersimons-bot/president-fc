@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { createCareerWorld, expectationLabel, newCareer, selectableClubs, type Career } from '@president-fc/engine';
 import { seasonLabel, thousands } from './format.ts';
+import { SlotList } from './SavesMenu.tsx';
+import type { SlotMeta } from './storage.ts';
 
 function randomSeed(): string {
   const a = new Uint32Array(2);
@@ -8,7 +10,13 @@ function randomSeed(): string {
   return `pfc-${a[0]!.toString(36)}${a[1]!.toString(36)}`;
 }
 
-export function NewGame({ onStart, onImport, onCancel }: { onStart: (c: Career) => void; onImport: () => void; onCancel?: () => void }) {
+export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
+  onStart: (c: Career) => void;
+  onImport: () => void;
+  onCancel?: () => void;
+  slots?: SlotMeta[];
+  onResume?: (slotId: string) => void;
+}) {
   const [seed, setSeed] = useState(randomSeed);
   const [name, setName] = useState('');
   const [division, setDivision] = useState<'D1' | 'D2'>('D1');
@@ -23,6 +31,12 @@ export function NewGame({ onStart, onImport, onCancel }: { onStart: (c: Career) 
         <h1>Président FC</h1>
         <p className="tagline">Le joueur dirige le club. Le staff le fait fonctionner.</p>
       </header>
+      {slots.length > 0 && onResume && !onCancel && (
+        <section className="card">
+          <h2>Reprendre une partie</h2>
+          <SlotList slots={slots} onResume={onResume} />
+        </section>
+      )}
       <section className="card">
         <h2>Nouvelle partie · saison {seasonLabel(world.seasonYear)}</h2>
         <label className="field">

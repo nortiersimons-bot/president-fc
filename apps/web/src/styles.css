@@ -87,7 +87,8 @@ h3 { margin: 14px 0 6px; font-size: 0.95rem; color: var(--muted); }
 .block { display: block; width: 100%; margin-top: 8px; }
 .link { background: none; border: 0; color: var(--accent); padding: 8px 0; min-height: 40px; text-align: left; }
 .advance { display: grid; gap: 8px; }
-.date-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
+.date-row { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+@media (min-width: 420px) { .date-row { grid-template-columns: 1fr auto; } }
 input {
   font: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #0b121a; color: var(--text);
   padding: 0 10px; width: 100%; color-scheme: dark;
@@ -224,3 +225,22 @@ select {
 .market .right { text-align: right; white-space: nowrap; }
 .squad tr.tap { cursor: pointer; }
 .standings tr.po td:first-child { box-shadow: inset 3px 0 0 #f5b041; }
+
+/* ---------- Jalon 5 : parties, points de restauration, menu ---------- */
+.sheet h3 { margin: 18px 0 6px; font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.slots, .points { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+.slots li { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; background: #0b121a; border-radius: 10px; padding: 10px; }
+.slots li.on { outline: 1px solid var(--accent); }
+.slots .swatch { width: 10px; height: 100%; min-height: 44px; border-radius: 4px; }
+.slot-info { display: flex; flex-direction: column; min-width: 0; }
+.slot-info strong { overflow-wrap: anywhere; }
+.slot-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.slot-actions .secondary { min-height: 40px; padding: 0 12px; }
+.danger-link { color: #fca5a5; font-size: 0.85rem; }
+.points li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #0b121a; border-radius: 10px; padding: 8px 10px; }
+.points li > span { display: flex; flex-direction: column; min-width: 0; }
+.points .secondary { min-height: 40px; padding: 0 12px; flex: none; }
+.btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.btn-row > button { flex: 1 1 140px; }
+.notice-warn { background: #3a2a0a; border: 1px solid #a16207; color: #fde68a; border-radius: 10px; padding: 8px 10px; }
+.squad td, .squad th { padding-left: 6px; }

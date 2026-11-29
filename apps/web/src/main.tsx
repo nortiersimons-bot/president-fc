@@ -2,6 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import './styles.css';
+import { registerSW } from 'virtual:pwa-register';
+
+// Mise à jour automatique : dès qu'une nouvelle version est publiée, elle est installée
+// et la page se recharge (la partie est déjà enregistrée après chaque action).
+registerSW({ immediate: true });
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');

@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ENGINE_VERSION,
   advance,
   closeSeason,
   decide,
@@ -26,7 +25,12 @@ import {
 import { MatchReport } from './MatchReport.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
-import { exportCareer, importCareerFile, loadCareer, requestPersistence, saveCareer } from './storage.ts';
+import {
+  activeSlotId, canShareFiles, createRestorePoint, deleteSlot, exportCareer, importCareerFile, listRestorePoints, listSlots, loadSlot,
+  migrateLegacySave, newSlotId, requestPersistence, restorePoint, saveCareer,
+  type RestorePoint, type SlotMeta, type StorageStatus,
+} from './storage.ts';
+import { SavesMenu } from './SavesMenu.tsx';
 import { longDate } from './format.ts';
 import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
@@ -64,24 +68,63 @@ export function App() {
   const [lastSummary, setLastSummary] = useState<SeasonSummary | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [slotId, setSlotId] = useState<string | null>(null);
+  const [slots, setSlots] = useState<SlotMeta[]>([]);
+  const [points, setPoints] = useState<RestorePoint[]>([]);
+  const [storage, setStorage] = useState<StorageStatus | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** Les écritures sont faites l'une après l'autre, dans l'ordre des actions. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const lastPointMonth = useRef<string | null>(null);
   const refresh = () => setVersion((v) => v + 1);
+  const serial = <T,>(job: () => Promise<T>): Promise<T> => {
+    const next = queue.current.then(job, job);
+    queue.current = next.catch(() => undefined);
+    return next;
+  };
+  const errText = (e: unknown) => String(e instanceof Error ? e.message : e);
+
+  const reloadLists = useCallback(async (slot: string | null) => {
+    try {
+      setSlots(await listSlots());
+      const pts = slot ? await listRestorePoints(slot) : [];
+      setPoints(pts);
+      lastPointMonth.current = pts[0]?.gameDate.slice(0, 7) ?? null;
+    } catch {
+      /* listes indisponibles : sans gravité */
+    }
+  }, []);
+
+  const openSlot = useCallback(async (id: string) => {
+    const rec = await loadSlot(id);
+    setCareer(rec.career);
+    setSlotId(id);
+    setSavedAt(rec.savedAt);
+    setLastSummary(null);
+    setTab('home');
+    setStatus('game');
+    if (rec.recoveredFrom) {
+      setError(`La dernière sauvegarde était endommagée. La partie a été reprise au point « ${rec.recoveredFrom.label} » (${longDate(rec.recoveredFrom.gameDate)}).`);
+    }
+    await reloadLists(id);
+  }, [reloadLists]);
 
   useEffect(() => {
-    loadCareer()
-      .then((rec) => {
-        if (rec) {
-          setCareer(rec.career);
-          setSavedAt(rec.savedAt);
-          setStatus('game');
-        } else setStatus('new');
-      })
-      .catch((e: unknown) => {
-        setError(`Impossible de lire la sauvegarde : ${String(e instanceof Error ? e.message : e)}`);
+    (async () => {
+      let id = await activeSlotId();
+      if (!id) id = await migrateLegacySave();
+      if (id) await openSlot(id);
+      else {
+        await reloadLists(null);
         setStatus('new');
-      });
-    void requestPersistence();
-  }, []);
+      }
+    })().catch(async (e: unknown) => {
+      setError(`Impossible de lire la sauvegarde : ${errText(e)}`);
+      await reloadLists(null);
+      setStatus('new');
+    });
+    void requestPersistence().then(setStorage);
+  }, [openSlot, reloadLists]);
 
   useEffect(() => {
     if (!toast) return;
@@ -89,22 +132,47 @@ export function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const persist = async (c: Career) => {
-    try {
-      await saveCareer(c);
-      setSavedAt(new Date().toISOString());
-    } catch (e) {
-      setError(`La sauvegarde a échoué : ${String(e instanceof Error ? e.message : e)}`);
-    }
-  };
+  /** Enregistre la partie ; avec `point`, garde aussi un point de restauration de l'état enregistré. */
+  const persist = (c: Career, point?: string, slot: string | null = slotId) =>
+    serial(async () => {
+      if (!slot) return;
+      try {
+        const meta = await saveCareer(slot, c);
+        setSavedAt(meta.savedAt);
+        if (point) {
+          await createRestorePoint(slot, point);
+          lastPointMonth.current = c.world.currentDate.slice(0, 7);
+          setPoints(await listRestorePoints(slot));
+        }
+      } catch (e) {
+        setError(`La sauvegarde a échoué : ${errText(e)}`);
+      }
+    });
+
+  /** Point de restauration de l'état actuel, avant une opération importante. */
+  const checkpoint = (label: string) =>
+    serial(async () => {
+      if (!slotId) return;
+      try {
+        await createRestorePoint(slotId, `Avant : ${label}`);
+        setPoints(await listRestorePoints(slotId));
+      } catch {
+        /* le point est un filet de sécurité : son échec ne bloque pas l'action */
+      }
+    });
 
   const startCareer = async (c: Career) => {
+    const id = newSlotId();
     setCareer(c);
+    setSlotId(id);
     setTab('home');
     setCreating(false);
     setLastSummary(null);
     setStatus('game');
-    await persist(c);
+    setPoints([]);
+    lastPointMonth.current = null;
+    await persist(c, 'Début de la partie', id);
+    await reloadLists(id);
   };
 
   const onAdvance = async (mode: AdvanceMode) => {
@@ -116,7 +184,12 @@ export function App() {
         setBusy(`Simulation… ${longDate(career.world.currentDate)}`);
       });
       refresh();
-      await persist(career);
+      const month = career.world.currentDate.slice(0, 7);
+      const lastMine = r.myResults.at(-1);
+      const point = lastMine
+        ? `Après ${career.world.clubs[lastMine.homeId]!.shortName} – ${career.world.clubs[lastMine.awayId]!.shortName}`
+        : month !== lastPointMonth.current ? `Début de ${new Date(`${month}-01T12:00:00`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' })}` : undefined;
+      await persist(career, point);
       if (r.stoppedBecause === 'season-end') setTab('bilan');
       else if (r.myResults.length === 1 && mode.kind === 'next-match') setOpenMatch(r.myResults[0]!.id);
       else if (r.myResults.length > 0) setToast(`${r.myResults.length} match(s) joué(s) en ${r.days} jour(s)`);
@@ -135,12 +208,13 @@ export function App() {
   const onCloseSeason = async () => {
     if (!career) return;
     setBusy('Intersaison…');
+    await checkpoint(`fin de la saison ${career.season.year}-${String((career.season.year + 1) % 100).padStart(2, '0')}`);
     await new Promise((r) => setTimeout(r, 20));
     try {
       const summary = closeSeason(career);
       setLastSummary(summary);
       refresh();
-      await persist(career);
+      await persist(career, 'Nouvelle saison');
       setToast('Nouvelle saison prête');
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
@@ -156,47 +230,55 @@ export function App() {
   const [playerSheet, setPlayerSheet] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
 
-  /** Exécute une action du président, puis rafraîchit et sauvegarde. */
-  const act = (fn: (c: Career) => string) => {
+  /**
+   * Exécute une action du président, puis rafraîchit et sauvegarde.
+   * Avec `major`, un point de restauration est pris juste avant.
+   */
+  const act = async (fn: (c: Career) => string, major?: string) => {
     if (!career) return;
+    if (major) await checkpoint(major);
     try {
       setToast(fn(career));
       refresh();
       void persist(career);
     } catch (e) {
-      setError(String(e instanceof Error ? e.message : e));
+      setError(errText(e));
     }
   };
   const onDecide = (id: string, input: DecisionInput) => {
-    act((c) => decide(c, id, input));
+    void act((c) => decide(c, id, input));
     setProposal(null);
   };
   const onDismiss = (role: StaffRole) => {
-    act((c) => dismiss(c, role));
+    void act((c) => dismiss(c, role), 'licenciement');
     setStaffSheet(null);
   };
   const onOffer = (staffId: string, wage: number, years: number) => {
-    act((c) => makeOffer(c, staffId, cents(wage), years).message);
+    void act((c) => makeOffer(c, staffId, cents(wage), years).message, 'offre à un membre du staff');
     setStaffSheet(null);
     setMarketRole(null);
   };
   const onUpdateMandate = (id: string, patch: Partial<Pick<Mandate, 'active' | 'autonomy' | 'expires'>> & { limits?: Partial<Mandate['limits']> }) => {
-    act((c) => {
+    void act((c) => {
       updateMandate(c, id, patch);
       return 'Mandat mis à jour';
     });
   };
 
   const onPlayerOffer = (playerId: string, fee: number, wage: number, years: number) => {
-    act((c) => offerForPlayer(c, playerId, cents(fee), cents(wage), years).message);
+    const pl = career?.world.players[playerId];
+    const name = pl ? `${pl.firstName} ${pl.lastName}` : undefined;
+    void act((c) => offerForPlayer(c, playerId, cents(fee), cents(wage), years).message, `offre pour ${name ?? 'un joueur'}`);
     setTarget(null);
   };
   const onRenewPlayer = (playerId: string, wage: number, years: number) => {
-    act((c) => renewPlayer(c, playerId, cents(wage), years).message);
+    void act((c) => renewPlayer(c, playerId, cents(wage), years).message);
     setPlayerSheet(null);
   };
   const onReleasePlayer = (playerId: string) => {
-    act((c) => releaseOwnPlayer(c, playerId));
+    const pl = career?.world.players[playerId];
+    const name = pl ? `${pl.firstName} ${pl.lastName}` : undefined;
+    void act((c) => releaseOwnPlayer(c, playerId), `fin de contrat de ${name ?? 'un joueur'}`);
     setPlayerSheet(null);
   };
 
@@ -211,18 +293,79 @@ export function App() {
     if (!file) return;
     try {
       const c = await importCareerFile(file);
-      if (career && !confirm('Remplacer la partie en cours par la sauvegarde importée ?')) return;
+      setMenu(false);
       await startCareer(c);
-      setToast('Sauvegarde importée');
+      setToast('Sauvegarde importée : elle s’ajoute à vos parties');
     } catch (e) {
-      setError(String(e instanceof Error ? e.message : e));
+      setError(errText(e));
     } finally {
       if (fileInput.current) fileInput.current.value = '';
     }
   };
 
+  const onResume = async (id: string) => {
+    if (id === slotId) return;
+    setMenu(false);
+    setCreating(false);
+    setBusy('Chargement de la partie…');
+    try {
+      await queue.current;
+      await openSlot(id);
+    } catch (e) {
+      setError(`Impossible d’ouvrir cette partie : ${errText(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onDeleteSlot = async (slot: SlotMeta) => {
+    if (!confirm(`Supprimer définitivement la partie ${slot.clubName} (${longDate(slot.gameDate)}) ? Cette action est irréversible.`)) return;
+    try {
+      await serial(() => deleteSlot(slot.slotId));
+      await reloadLists(slotId);
+      setToast('Partie supprimée');
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+
+  const onRestore = async (pt: RestorePoint) => {
+    if (!slotId) return;
+    if (!confirm(`Revenir au point « ${pt.label} » (${longDate(pt.gameDate)}) ? Tout ce qui s’est passé depuis sera perdu.`)) return;
+    setMenu(false);
+    setBusy('Restauration…');
+    try {
+      const c = await serial(() => restorePoint(slotId, pt.key));
+      setCareer(c);
+      setLastSummary(null);
+      setTab('home');
+      setSavedAt(new Date().toISOString());
+      await reloadLists(slotId);
+      setToast('Partie restaurée');
+    } catch (e) {
+      setError(`Restauration impossible : ${errText(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onExport = async (mode: 'download' | 'share') => {
+    if (!career) return;
+    try {
+      await exportCareer(career, mode);
+    } catch (e) {
+      setError(`Export impossible : ${errText(e)}`);
+    }
+  };
+
+  const openMenu = () => {
+    setMenu(true);
+    void reloadLists(slotId);
+    void requestPersistence().then(setStorage);
+  };
+
   const hiddenInput = (
-    <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => void onImportFile(e.target.files?.[0])} />
+    <input ref={fileInput} type="file" accept=".gz,.json,application/gzip,application/json" hidden onChange={(e) => void onImportFile(e.target.files?.[0])} />
   );
   const errorBox = error && (
     <div className="error" role="alert">
@@ -238,11 +381,14 @@ export function App() {
       <>
         {errorBox}
         <NewGame
+          slots={slots}
+          onResume={(id) => void onResume(id)}
           onStart={(c) => void startCareer(c)}
           onImport={() => fileInput.current?.click()}
           {...(career && creating ? { onCancel: () => setCreating(false) } : {})}
         />
         {hiddenInput}
+        {busy && <div className="busy" role="status"><div className="spinner" /><p>{busy}</p></div>}
       </>
     );
   }
@@ -258,7 +404,7 @@ export function App() {
           <strong>{club.name}</strong>
           <span className="muted small">{longDate(career.world.currentDate)}</span>
         </div>
-        <button className="icon" onClick={() => setMenu(true)} aria-label="Menu">☰</button>
+        <button className="icon" onClick={openMenu} aria-label="Menu">☰</button>
       </header>
 
       <main className="shell content">
@@ -279,9 +425,9 @@ export function App() {
             {clubTab === 'finances' && (
               <FinancesScreen
                 career={career}
-                onPrices={(m, s) => act((c) => { setTicketPrices(c, cents(m), cents(s)); return 'Prix des places mis à jour'; })}
-                onBudget={(t, w) => act((c) => { setBudget(c, cents(t), cents(w)); return 'Budget modifié'; })}
-                onCapital={(a) => act((c) => injectCapital(c, cents(a)))}
+                onPrices={(m, s) => void act((c) => { setTicketPrices(c, cents(m), cents(s)); return 'Prix des places mis à jour'; })}
+                onBudget={(t, w) => void act((c) => { setBudget(c, cents(t), cents(w)); return 'Budget modifié'; })}
+                onCapital={(a) => void act((c) => injectCapital(c, cents(a)), 'apport en capital')}
               />
             )}
             {clubTab === 'staff' && <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />}
@@ -314,28 +460,24 @@ export function App() {
       {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} onOffer={onPlayerOffer} />}
       {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} />}
 
-      {menu && (
-        <div className="sheet-backdrop" onClick={() => setMenu(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <button className="sheet-close" onClick={() => setMenu(false)} aria-label="Fermer">✕</button>
-            <h2>Menu</h2>
-            <p className="muted small">Président : {career.presidentName}. Partie enregistrée automatiquement sur cet appareil{savedAt ? ` (dernière sauvegarde ${new Date(savedAt).toLocaleTimeString('fr-BE')})` : ''}.</p>
-            <button className="secondary block" onClick={() => { setTab('bilan'); setMenu(false); }}>Bilan de saison</button>
-            <button className="secondary block" onClick={() => exportCareer(career)}>Exporter la sauvegarde (fichier)</button>
-            <button className="secondary block" onClick={() => fileInput.current?.click()}>Importer une sauvegarde</button>
-            <button
-              className="danger block"
-              onClick={() => {
-                if (!confirm('Commencer une nouvelle partie ? La partie en cours sera remplacée dès que vous aurez choisi un club. Exportez-la d’abord si vous voulez la garder.')) return;
-                setMenu(false);
-                setCreating(true);
-              }}
-            >
-              Nouvelle partie
-            </button>
-            <p className="muted small">Moteur {ENGINE_VERSION} · univers {career.world.seed}</p>
-          </div>
-        </div>
+      {menu && slotId && (
+        <SavesMenu
+          career={career}
+          savedAt={savedAt}
+          slotId={slotId}
+          slots={slots}
+          points={points}
+          storage={storage}
+          canShare={canShareFiles()}
+          onClose={() => setMenu(false)}
+          onSeasonReview={() => { setTab('bilan'); setMenu(false); }}
+          onExport={(m) => void onExport(m)}
+          onImport={() => fileInput.current?.click()}
+          onNewGame={() => { setMenu(false); setCreating(true); }}
+          onResume={(id) => void onResume(id)}
+          onDelete={(sl) => void onDeleteSlot(sl)}
+          onRestore={(pt) => void onRestore(pt)}
+        />
       )}
 
       {busy && <div className="busy" role="status"><div className="spinner" /><p>{busy}</p></div>}

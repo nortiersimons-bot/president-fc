@@ -17,6 +17,7 @@ export default defineConfig({
         short_name: 'Président FC',
         description: 'Dirigez un club de football depuis le fauteuil du président.',
         lang: 'fr',
+        id: base,
         start_url: base,
         scope: base,
         display: 'standalone',
