@@ -3,8 +3,9 @@
  * tirage intégral sans tête de série, matchs secs avec prolongation et tirs au but,
  * demi-finales en aller-retour (prolongation seulement au retour, pas de règle des buts
  * à l'extérieur), finale sur terrain neutre au stade national.
- * Notre monde ne simule que 34 clubs : un tour préliminaire entre les 4 clubs de D2
- * les moins réputés ramène le tableau à 32.
+ * Les équipes U23 n'y participent pas. Le tableau final compte 32 clubs : les clubs des deux
+ * divisions professionnelles, complétés par les meilleurs clubs amateurs (qualifiés des tours
+ * régionaux, non simulés ici) ; s'il y a plus de 32 clubs, un tour préliminaire oppose les moins réputés.
  */
 import { Rng, deriveSeed } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -26,6 +27,8 @@ export interface CupState {
   entrants: string[][];
   /** Clubs exemptés du tour préliminaire, qui entrent au tour 2. */
   byes: string[];
+  /** Clubs qui disputent le premier tour. */
+  participants?: string[];
   /** Index du dernier tour tiré (-1 : aucun). */
   drawnRound: number;
   winnerId: string | null;
@@ -50,19 +53,27 @@ export function cupRounds(year: number): CupRoundDef[] {
 }
 
 export function createCup(world: World, year: number): CupState {
+  const byRep = (a: string, b: string) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b);
   const simulated = world.divisions.filter((d) => d.simulated);
-  const all = simulated.flatMap((d) => d.clubIds);
-  const lowest = simulated.at(-1)!.clubIds
-    .slice()
-    .sort((a, b) => world.clubs[a]!.reputation - world.clubs[b]!.reputation || a.localeCompare(b));
+  const all = simulated.flatMap((d) => d.clubIds).filter((id) => !world.clubs[id]!.reserveOf);
+  if (all.length < 32) {
+    // Les meilleurs clubs amateurs complètent le tableau.
+    const amateurs = world.divisions.filter((d) => !d.simulated).flatMap((d) => d.clubIds).filter((id) => !world.clubs[id]!.reserveOf).sort(byRep);
+    all.push(...amateurs.slice(0, 32 - all.length));
+  }
   const extra = all.length - 32;
-  const prelim = extra > 0 ? lowest.slice(0, extra * 2) : [];
+  if (extra <= 0) {
+    return { id: `CUP-${year}`, name: 'Coupe de Belgique', rounds: cupRounds(year).slice(1), entrants: [], byes: [], participants: [...all].sort(), drawnRound: -1, winnerId: null };
+  }
+  const lowest = [...all].sort(byRep).reverse();
+  const prelim = lowest.slice(0, extra * 2);
   return {
     id: `CUP-${year}`,
-    name: 'Coupe nationale',
+    name: 'Coupe de Belgique',
     rounds: cupRounds(year),
     entrants: [],
     byes: all.filter((id) => !prelim.includes(id)),
+    participants: [...prelim].sort(),
     drawnRound: -1,
     winnerId: null,
   };
@@ -120,7 +131,9 @@ export function drawNextCupRound(world: World, cup: CupState, fixtures: Fixture[
   const next = cup.drawnRound + 1;
   if (next >= cup.rounds.length || cup.winnerId) return [];
   let entrants: string[];
-  if (next === 0) {
+  if (next === 0 && cup.participants) {
+    entrants = [...cup.participants];
+  } else if (next === 0) {
     entrants = Object.values(world.clubs)
       .filter((c) => world.divisions.find((d) => d.id === c.divisionId)?.simulated && !cup.byes.includes(c.id))
       .map((c) => c.id)

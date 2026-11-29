@@ -1,0 +1,645 @@
+/**
+ * Mercato et finances vus du bureau du président : offres reçues, recrutement préparé par le
+ * directeur sportif, prolongations des joueurs, budget proposé par le directeur financier,
+ * prix des places et apports en capital. Les mandats fixent ce que le staff conclut seul.
+ */
+import { Rng, deriveSeed } from '../rng.ts';
+import { cents, formatEuros, type Cents } from '../money.ts';
+import { postMessage } from '../inbox.ts';
+import type { Career } from '../career.ts';
+import { record } from '../finance/ledger.ts';
+import { defaultBudget, playerWageBill } from '../finance/setup.ts';
+import { addDays, ageAt } from '../world/dates.ts';
+import { targetLevelForReputation } from '../world/generate.ts';
+import { playerAbility } from '../world/positions.ts';
+import type { Club, Player, Position } from '../world/types.ts';
+import { checkPurchase, checkRenewal, checkSale, isMandateInForce, type Proposal, type ProposalOption } from '../staff/delegation.ts';
+import { audit, close, fr, isCooling, mandateFor, newProposal, pendingProposals, rngFor, staffOf, type DecisionInput } from '../staff/president.ts';
+import {
+  askingFee,
+  depthRank,
+  executeTransfer,
+  isWindowOpen,
+  playerAcceptance,
+  releasePlayer,
+  sellerAcceptance,
+  valueOf,
+  wageDemand,
+  weakestNeed,
+  type IncomingOffer,
+} from './market.ts';
+
+const pname = (p: Player) => `${p.firstName} ${p.lastName}`;
+const perMonth = (c: Cents) => `${formatEuros(c)} par mois`;
+export const POSITION_LABEL: Record<Position, string> = {
+  GK: 'gardien', CB: 'défenseur central', FB: 'latéral', DM: 'milieu défensif', CM: 'milieu central', AM: 'meneur de jeu', W: 'ailier', ST: 'attaquant',
+};
+
+function club(c: Career): Club {
+  return c.world.clubs[c.clubId]!;
+}
+
+function finance(c: Career) {
+  return c.world.finance[c.clubId]!;
+}
+
+/** Qui instruit les dossiers joueurs : le directeur sportif, à défaut le conseil. */
+function dsLabel(c: Career): string {
+  const ds = staffOf(c, 'DS');
+  return ds ? `${ds.firstName} ${ds.lastName} (DS)` : 'Le conseil d’administration';
+}
+
+function dafLabel(c: Career): string {
+  const daf = staffOf(c, 'DAF');
+  return daf ? `${daf.firstName} ${daf.lastName} (DAF)` : 'Le conseil d’administration';
+}
+
+/** Capacité d'analyse du recrutement : responsable recrutement, sinon DS, sinon 8. */
+function scoutingSkill(c: Career): number {
+  const s = staffOf(c, 'SCOUT') ?? staffOf(c, 'DS');
+  return s ? s.skills.analysis : 8;
+}
+
+function negotiationSkill(c: Career): number {
+  return staffOf(c, 'DS')?.skills.negotiation ?? 8;
+}
+
+/** Niveau d'un joueur tel que l'estime la cellule de recrutement (stable sur la saison). */
+export function perceivedAbility(c: Career, p: Player): number {
+  const own = p.clubId === c.clubId;
+  const sigma = (21 - scoutingSkill(c)) / (own ? 12 : 6);
+  const scout = staffOf(c, 'SCOUT')?.id ?? 'none';
+  const rng = Rng.fromSeed(deriveSeed(c.world.seed, 'perceive', p.id, scout, c.season.year));
+  const v = playerAbility(p) + rng.normal(0, sigma);
+  return Math.round(Math.min(20, Math.max(1, v)) * 10) / 10;
+}
+
+export function transferBudgetLeft(c: Career): Cents {
+  const f = finance(c);
+  return cents(f.budget.transfers - f.transferSpent);
+}
+
+export function wageRoom(c: Career): Cents {
+  return cents(finance(c).budget.wagesMonthly - playerWageBill(c.world, club(c)));
+}
+
+/** Découvert maximal toléré par la banque : 15 % des droits TV et du sponsoring de la saison. */
+export function overdraftLimit(c: Career): Cents {
+  const f = finance(c);
+  return cents(Math.round((f.tvAnnual + f.sponsorAnnual) * 0.15));
+}
+
+function rollFor(c: Career, ...labels: (string | number)[]): number {
+  return Rng.fromSeed(deriveSeed(c.world.seed, 'transfer', c.world.currentDate, ...labels)).next();
+}
+
+/* ------------------------------------------------------------------ */
+/* Offres reçues                                                       */
+/* ------------------------------------------------------------------ */
+
+function buyerName(c: Career, o: { buyerClubId: string | null; buyerLabel: string }): string {
+  return o.buyerClubId ? c.world.clubs[o.buyerClubId]!.name : o.buyerLabel;
+}
+
+function sell(c: Career, p: Player, buyerClubId: string | null, buyerLabel: string, fee: Cents): void {
+  const buyer = buyerClubId ? c.world.clubs[buyerClubId]! : null;
+  executeTransfer(c.world, {
+    playerId: p.id,
+    toClubId: buyerClubId,
+    fee,
+    wageMonthly: buyer ? wageDemand(c.world, p, buyer) : cents(0),
+    years: 3,
+    ...(buyer ? {} : { abroadBuyer: buyerLabel }),
+  });
+}
+
+function handleOffer(c: Career, o: IncomingOffer): void {
+  const p = c.world.players[o.playerId];
+  if (!p || p.clubId !== c.clubId) return;
+  if (isCooling(c, `offer-${p.id}`)) return;
+  if (pendingProposals(c).some((x) => x.kind === 'player-offer' && x.data.playerId === p.id)) return;
+  const value = valueOf(c.world, p);
+  const starter = depthRank(c.world, p) === 1;
+  const mandate = mandateFor(c, 'DS', 'player-sale');
+  const breaches = checkSale(mandate, c.world.currentDate, o.fee, value, starter);
+  const buyer = buyerName(c, o);
+  const pct = Math.round((o.fee / Math.max(1, value)) * 100);
+  const age = ageAt(p.birthDate, c.world.currentDate);
+  if (breaches.length === 0 && mandate?.autonomy === 'execute') {
+    sell(c, p, o.buyerClubId, o.buyerLabel, o.fee);
+    audit(c, dsLabel(c), 'Vente conclue (mandat)', `${pname(p)} à ${buyer} pour ${formatEuros(o.fee)}`);
+    postMessage(c, { kind: 'transfer', title: `Vente conclue : ${pname(p)}`, body: `${dsLabel(c)} a vendu ${pname(p)} à ${buyer} pour ${formatEuros(o.fee)} (${pct} % de sa valeur estimée), dans le cadre de votre mandat. Paiement : moitié maintenant, moitié dans un an.` });
+    return;
+  }
+  const counter = cents(Math.round(Math.max(o.fee * 1.2, askingFee(c.world, p)) / 1_000_000) * 1_000_000);
+  const options: ProposalOption[] = [
+    { id: 'accept', label: 'Accepter', detail: `${formatEuros(o.fee)}, dont la moitié à la signature et le solde dans un an.` },
+    { id: 'counter', label: `Demander ${formatEuros(counter)}`, detail: 'L’acheteur peut accepter, ou se retirer.' },
+    { id: 'refuse', label: 'Refuser', detail: 'Le joueur reste. Un joueur courtisé peut mal le vivre.' },
+  ];
+  const prop = newProposal(c, {
+    kind: 'player-offer',
+    fromRole: staffOf(c, 'DS') ? 'DS' : null,
+    fromStaffId: staffOf(c, 'DS')?.id ?? null,
+    subjectStaffId: null,
+    subjectRole: 'DS',
+    title: `${buyer} offre ${formatEuros(o.fee)} pour ${pname(p)}`,
+    reasoning:
+      `${pname(p)}, ${age} ans, ${POSITION_LABEL[p.position]}, ${starter ? 'titulaire' : 'remplaçant'}, niveau estimé ${perceivedAbility(c, p).toFixed(1)}/20, ` +
+      `contrat jusqu’au ${fr(p.contract?.end ?? null)}. Valeur estimée : ${formatEuros(value)} ; l’offre représente ${pct} % de cette valeur.`,
+    alternatives: options.map((x) => `${x.label} : ${x.detail}`),
+    costs: `Salaire économisé : ${perMonth(p.contract?.wageMonthly ?? cents(0))}.`,
+    risks: starter ? 'Titulaire : il faudra le remplacer, idéalement avant la fermeture du mercato.' : 'Départ sans conséquence sportive majeure.',
+    options,
+    terms: null,
+    withinMandate: false,
+    breaches: breaches.length ? breaches : ['Mandat de vente en mode « proposer »'],
+    reserved: false,
+    data: { playerId: p.id, buyerClubId: o.buyerClubId ?? '', buyerLabel: o.buyerLabel, fee: o.fee, counter },
+  });
+  postMessage(c, { kind: 'decision', title: `À décider : ${prop.title}`, body: `Hors mandat : ${prop.breaches.join(' ; ')}.`, proposalId: prop.id, blocking: true });
+}
+
+/* ------------------------------------------------------------------ */
+/* Prolongations                                                       */
+/* ------------------------------------------------------------------ */
+
+function renewalTerms(c: Career, p: Player): { wageMonthly: Cents; years: number } {
+  const age = ageAt(p.birthDate, c.world.currentDate);
+  const demand = wageDemand(c.world, p, club(c));
+  const wage = cents(Math.round((demand * (1 - (negotiationSkill(c) - 10) * 0.008)) / 10_000) * 10_000);
+  return { wageMonthly: cents(Math.max(p.contract?.wageMonthly ?? 0, wage)), years: age >= 31 ? 1 : age >= 28 ? 2 : 3 };
+}
+
+function applyPlayerRenewal(c: Career, p: Player, terms: { wageMonthly: Cents; years: number }): void {
+  const endYear = Math.max(Number((p.contract?.end ?? `${c.season.year + 1}`).slice(0, 4)), c.season.year + 1);
+  p.contract = { wageMonthly: terms.wageMonthly, end: `${endYear + terms.years}-06-30` };
+  p.morale = Math.min(100, p.morale + 6);
+}
+
+function proposePlayerRenewals(c: Career): void {
+  const cl = club(c);
+  const end = `${c.season.year + 1}-06-30`;
+  const level = targetLevelForReputation(cl.reputation);
+  const leaving: string[] = [];
+  const mandate = mandateFor(c, 'DS', 'player-renewal');
+  for (const id of cl.playerIds) {
+    const p = c.world.players[id]!;
+    if (!p.contract || p.contract.end !== end) continue;
+    if (pendingProposals(c).some((x) => x.kind === 'player-renewal' && x.data.playerId === p.id)) continue;
+    const age = ageAt(p.birthDate, c.world.currentDate);
+    const worth = age <= 33 && (perceivedAbility(c, p) >= level - 1.5 || (age <= 21 && p.potential >= level));
+    if (!worth) {
+      leaving.push(pname(p));
+      continue;
+    }
+    const terms = renewalTerms(c, p);
+    const breaches = checkRenewal(mandate, c.world.currentDate, p.contract.wageMonthly, terms);
+    const prob = playerAcceptance(c.world, p, cl, terms.wageMonthly, terms.years);
+    if (breaches.length === 0 && mandate?.autonomy === 'execute') {
+      if (rollFor(c, 'renew', p.id) < prob) {
+        applyPlayerRenewal(c, p, terms);
+        audit(c, dsLabel(c), 'Prolongation de joueur (mandat)', `${pname(p)}, ${perMonth(terms.wageMonthly)} jusqu’au ${fr(p.contract.end)}`);
+        postMessage(c, { kind: 'transfer', title: `Prolongation : ${pname(p)}`, body: `${dsLabel(c)} a prolongé ${pname(p)} jusqu’au ${fr(p.contract.end)} à ${perMonth(terms.wageMonthly)}, dans le cadre de votre mandat.` });
+      } else {
+        c.cooldowns[`renew-${p.id}`] = addDays(c.world.currentDate, 14);
+        audit(c, dsLabel(c), 'Prolongation refusée par le joueur', pname(p));
+        postMessage(c, { kind: 'transfer', title: `${pname(p)} refuse de prolonger`, body: `Il a décliné l’offre du DS (${perMonth(terms.wageMonthly)}, ${terms.years} saison(s)). Vous pouvez faire une meilleure offre depuis sa fiche, ou le vendre avant qu’il ne parte libre le 30 juin.` });
+      }
+      continue;
+    }
+    const prop = newProposal(c, {
+      kind: 'player-renewal',
+      fromRole: staffOf(c, 'DS') ? 'DS' : null,
+      fromStaffId: staffOf(c, 'DS')?.id ?? null,
+      subjectStaffId: null,
+      subjectRole: 'DS',
+      title: `Prolonger ${pname(p)} de ${terms.years} saison${terms.years > 1 ? 's' : ''}`,
+      reasoning: `${pname(p)}, ${age} ans, ${POSITION_LABEL[p.position]}, niveau estimé ${perceivedAbility(c, p).toFixed(1)}/20, contrat jusqu’au ${fr(p.contract.end)}. Il demande ${perMonth(terms.wageMonthly)} (actuellement ${perMonth(p.contract.wageMonthly)}).`,
+      alternatives: ['Ne pas prolonger : il partira libre le 30 juin, sans indemnité.', 'Le vendre au mercato d’hiver tant qu’il a une valeur.'],
+      costs: `Engagement total d’environ ${formatEuros(cents(terms.wageMonthly * 12 * terms.years))}.`,
+      risks: age >= 30 ? 'Joueur de plus de 30 ans : le niveau peut baisser pendant le contrat.' : 'Risque limité.',
+      options: [],
+      terms,
+      withinMandate: breaches.length === 0,
+      breaches: breaches.length ? breaches : ['Mandat de prolongation en mode « proposer »'],
+      reserved: false,
+      data: { playerId: p.id },
+    });
+    postMessage(c, { kind: 'decision', title: `À décider : ${prop.title}`, body: `Hors mandat : ${prop.breaches.join(' ; ')}.`, proposalId: prop.id, blocking: true });
+  }
+  if (leaving.length) {
+    postMessage(c, { kind: 'report', title: 'Fins de contrat au 30 juin', body: `${dsLabel(c)} ne recommande pas de prolonger : ${leaving.join(', ')}. Ils partiront libres sauf décision contraire de votre part (fiche du joueur).` });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Recrutement                                                         */
+/* ------------------------------------------------------------------ */
+
+export interface MarketView {
+  player: Player;
+  clubName: string;
+  age: number;
+  perceived: number;
+  value: Cents;
+  ask: Cents;
+  wage: Cents;
+  sellerProbability: number;
+  playerProbability: number;
+}
+
+export interface MarketCriteria {
+  position?: Position;
+  maxAge?: number;
+  maxFee?: Cents;
+  minPerceived?: number;
+  freeOnly?: boolean;
+}
+
+/** Joueurs disponibles selon les critères, tels que les voit la cellule de recrutement. */
+export function searchMarket(c: Career, criteria: MarketCriteria = {}, limit = 40): MarketView[] {
+  const cl = club(c);
+  const today = c.world.currentDate;
+  const out: MarketView[] = [];
+  for (const p of Object.values(c.world.players)) {
+    if (p.left || p.clubId === cl.id) continue;
+    if (p.clubId && c.world.clubs[p.clubId]!.reserveOf === cl.id) continue;
+    if (criteria.position && p.position !== criteria.position) continue;
+    if (criteria.freeOnly && (p.clubId || p.abroadClub)) continue;
+    const age = ageAt(p.birthDate, today);
+    if (criteria.maxAge && age > criteria.maxAge) continue;
+    const perceived = perceivedAbility(c, p);
+    if (criteria.minPerceived && perceived < criteria.minPerceived) continue;
+    const ask = askingFee(c.world, p);
+    if (criteria.maxFee !== undefined && ask > criteria.maxFee) continue;
+    const wage = wageDemand(c.world, p, cl);
+    out.push({
+      player: p,
+      clubName: p.clubId ? c.world.clubs[p.clubId]!.name : p.abroadClub ?? 'Libre',
+      age,
+      perceived,
+      value: valueOf(c.world, p),
+      ask,
+      wage,
+      sellerProbability: sellerAcceptance(c.world, p, ask),
+      playerProbability: playerAcceptance(c.world, p, cl, wage, 3),
+    });
+  }
+  out.sort((a, b) => b.perceived - a.perceived || a.ask - b.ask || a.player.id.localeCompare(b.player.id));
+  return out.slice(0, limit);
+}
+
+export function offerOutlookForPlayer(c: Career, playerId: string, fee: Cents, wage: Cents, years: number): { probability: number; label: string } {
+  const p = c.world.players[playerId]!;
+  const prob = sellerAcceptance(c.world, p, fee) * playerAcceptance(c.world, p, club(c), wage, years);
+  const label = prob >= 0.75 ? 'Accord très probable' : prob >= 0.5 ? 'Accord probable' : prob >= 0.25 ? 'Accord incertain' : 'Accord peu probable';
+  return { probability: prob, label };
+}
+
+/** Offre du président (ou du DS par mandat) pour un joueur d'un autre club, libre ou à l'étranger. */
+export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMonthly: Cents, years: number, actor = 'Président'): { accepted: boolean; message: string } {
+  const p = c.world.players[playerId];
+  const cl = club(c);
+  if (!p || p.left) throw new Error('Joueur introuvable');
+  if (p.clubId === cl.id) throw new Error('Ce joueur est déjà au club');
+  if (!isWindowOpen(c.world.currentDate) && (p.clubId || p.abroadClub)) return { accepted: false, message: 'Le mercato est fermé : seuls les joueurs libres peuvent signer.' };
+  if (years < 1 || years > 5) throw new Error('Durée de contrat invalide (1 à 5 saisons)');
+  if (cl.playerIds.length >= 30) return { accepted: false, message: 'Effectif complet (30 joueurs) : libérez ou vendez d’abord un joueur.' };
+  if (isCooling(c, `buy-${p.id}`)) return { accepted: false, message: `${pname(p)} et son entourage ne souhaitent pas rediscuter tout de suite.` };
+  const f = finance(c);
+  const upfront = Math.round(fee * 0.5);
+  if (f.cash - upfront < -overdraftLimit(c)) return { accepted: false, message: `${dafLabel(c)} bloque l’opération : la trésorerie dépasserait le découvert autorisé par la banque (${formatEuros(overdraftLimit(c))}).` };
+  const prob = sellerAcceptance(c.world, p, fee) * playerAcceptance(c.world, p, cl, wageMonthly, years);
+  if (rollFor(c, 'buy', p.id, fee, wageMonthly, years) >= prob) {
+    c.cooldowns[`buy-${p.id}`] = addDays(c.world.currentDate, 7);
+    audit(c, actor, 'Offre refusée', `${pname(p)} : ${formatEuros(fee)}, ${perMonth(wageMonthly)}, ${years} saison(s)`);
+    return { accepted: false, message: `L’offre pour ${pname(p)} est refusée. Pas de nouvelle discussion avant une semaine.` };
+  }
+  const overBudget = fee > transferBudgetLeft(c) || wageMonthly > wageRoom(c);
+  const from = p.clubId ? c.world.clubs[p.clubId]!.name : p.abroadClub ?? 'libre';
+  executeTransfer(c.world, { playerId: p.id, toClubId: cl.id, fee, wageMonthly, years });
+  audit(c, actor, 'Recrutement', `${pname(p)} (${from}) : ${formatEuros(fee)}, ${perMonth(wageMonthly)}, ${years} saison(s)${overBudget ? ' — hors budget' : ''}`);
+  postMessage(c, {
+    kind: 'transfer',
+    title: `Arrivée : ${pname(p)}`,
+    body: `${pname(p)} (${POSITION_LABEL[p.position]}, en provenance de ${from}) signe jusqu’au ${fr(p.contract!.end)} pour ${formatEuros(fee)} d’indemnité et ${perMonth(wageMonthly)}.` +
+      (overBudget ? ` ${dafLabel(c)} signale un dépassement du budget de la saison.` : ''),
+  });
+  return { accepted: true, message: `${pname(p)} signe au club.` };
+}
+
+function dsRecruitment(c: Career): void {
+  if (!isWindowOpen(c.world.currentDate)) return;
+  if (pendingProposals(c).some((x) => x.kind === 'player-shortlist')) return;
+  const cl = club(c);
+  const need = weakestNeed(c.world, cl);
+  if (!need) return;
+  const budget = transferBudgetLeft(c);
+  const room = wageRoom(c);
+  const pool = searchMarket(c, { position: need.position, minPerceived: need.minAbility - 0.3 }, 200)
+    .filter((x) => x.ask <= Math.max(0, budget) && x.wage <= Math.max(0, room) && x.sellerProbability * x.playerProbability >= 0.2)
+    .sort((a, b) => b.perceived - a.perceived || a.ask - b.ask)
+    .slice(0, 3);
+  if (pool.length === 0) {
+    postMessage(c, { kind: 'report', title: `Recrutement : pas de ${POSITION_LABEL[need.position]} abordable`, body: `${dsLabel(c)} cherche un ${POSITION_LABEL[need.position]}, mais aucun profil intéressant ne rentre dans le budget restant (${formatEuros(cents(Math.max(0, budget)))}, marge salariale ${perMonth(cents(Math.max(0, room)))}). Vous pouvez relever le budget ou chercher vous-même dans l’écran Mercato.` });
+    return;
+  }
+  const mandate = mandateFor(c, 'DS', 'player-purchase');
+  const best = pool[0]!;
+  const years = best.age >= 30 ? 1 : 3;
+  const breaches = checkPurchase(mandate, c.world.currentDate, { fee: best.ask, wageMonthly: best.wage, years }, budget);
+  if (breaches.length === 0 && mandate && mandate.autonomy === 'execute' && isMandateInForce(mandate, c.world.currentDate)) {
+    const res = offerForPlayer(c, best.player.id, best.ask, best.wage, years, dsLabel(c));
+    if (res.accepted) return;
+  }
+  const options: ProposalOption[] = pool.map((x) => ({
+    id: x.player.id,
+    label: `${pname(x.player)} (${x.clubName})`,
+    detail: `${x.age} ans, niveau estimé ${x.perceived.toFixed(1)}/20, indemnité ${formatEuros(x.ask)}, salaire ${perMonth(x.wage)}. Chances d’accord : ${Math.round(x.sellerProbability * x.playerProbability * 100)} %.`,
+  }));
+  options.push({ id: 'none', label: 'Ne recruter personne', detail: 'Le DS refera le point dans deux semaines si le besoin demeure.' });
+  const prop = newProposal(c, {
+    kind: 'player-shortlist',
+    fromRole: staffOf(c, 'DS') ? 'DS' : null,
+    fromStaffId: staffOf(c, 'DS')?.id ?? null,
+    subjectStaffId: null,
+    subjectRole: 'DS',
+    title: `Recruter un ${POSITION_LABEL[need.position]}`,
+    reasoning: `${dsLabel(c)} juge le poste de ${POSITION_LABEL[need.position]} prioritaire et propose ${pool.length} profil(s). Les niveaux sont estimés par la cellule de recrutement (analyse ${scoutingSkill(c)}/20).`,
+    alternatives: options.map((x) => `${x.label} : ${x.detail}`),
+    costs: `Budget transferts restant : ${formatEuros(cents(Math.max(0, budget)))}. Marge salariale : ${perMonth(cents(Math.max(0, room)))}.`,
+    risks: 'Le club vendeur ou le joueur peuvent encore refuser au moment de conclure.',
+    options,
+    terms: null,
+    withinMandate: false,
+    breaches: breaches.length ? breaches : ['Mandat d’achat en mode « proposer »'],
+    reserved: false,
+    data: Object.fromEntries(pool.flatMap((x) => [[`fee-${x.player.id}`, x.ask], [`wage-${x.player.id}`, x.wage]])),
+  });
+  postMessage(c, { kind: 'decision', title: `À décider : ${prop.title}`, body: `${pool.length} profil(s) proposé(s) par ${dsLabel(c)}.`, proposalId: prop.id, blocking: true });
+}
+
+/* ------------------------------------------------------------------ */
+/* Budget, prix des places, apports                                    */
+/* ------------------------------------------------------------------ */
+
+function proposeBudget(c: Career): void {
+  const cl = club(c);
+  const base = defaultBudget(c.world, cl);
+  const round = (v: number, step: number) => cents(Math.round(v / step) * step);
+  const variants = [
+    { id: 'prudent', label: 'Prudent', t: round(base.transfers * 0.5, 10_000_000), w: round(base.wagesMonthly * 0.95, 1_000_000) },
+    { id: 'equilibre', label: 'Équilibré', t: round(base.transfers, 10_000_000), w: round(base.wagesMonthly, 1_000_000) },
+    { id: 'ambitieux', label: 'Ambitieux', t: round(base.transfers * 1.6 + 50_000_000, 10_000_000), w: round(base.wagesMonthly * 1.12, 1_000_000) },
+  ];
+  const f = finance(c);
+  const bill = playerWageBill(c.world, cl);
+  const options: ProposalOption[] = variants.map((v) => ({
+    id: v.id,
+    label: `${v.label} : ${formatEuros(v.t)} de transferts`,
+    detail: `Masse salariale des joueurs plafonnée à ${perMonth(v.w)} (actuellement ${perMonth(bill)}).`,
+  }));
+  const prop = newProposal(c, {
+    kind: 'budget',
+    fromRole: staffOf(c, 'DAF') ? 'DAF' : null,
+    fromStaffId: staffOf(c, 'DAF')?.id ?? null,
+    subjectStaffId: null,
+    subjectRole: 'DAF',
+    title: `Budget de la saison ${c.season.year}-${String(c.season.year + 1).slice(2)}`,
+    reasoning:
+      `${dafLabel(c)} présente le budget. Trésorerie : ${formatEuros(f.cash)}. Recettes attendues : droits TV ${formatEuros(f.tvAnnual)}, sponsoring ${formatEuros(f.sponsorAnnual)}, ` +
+      `abonnements encaissés ${formatEuros(cents(f.seasonTicketHolders * f.prices.seasonTicket))} (${f.seasonTicketHolders} abonnés).`,
+    alternatives: options.map((x) => `${x.label} : ${x.detail}`),
+    costs: 'Le budget encadre le staff : au-delà, le DS doit vous consulter. Vous pouvez le modifier en cours de saison.',
+    risks: 'Un budget ambitieux sans ventes peut creuser le découvert (intérêts de 6 % par an) et inquiéter le conseil.',
+    options,
+    terms: null,
+    withinMandate: false,
+    breaches: ['Budget : décision réservée au président'],
+    reserved: true,
+    data: Object.fromEntries(variants.flatMap((v) => [[`t-${v.id}`, v.t], [`w-${v.id}`, v.w]])),
+  });
+  postMessage(c, { kind: 'decision', title: `À décider : ${prop.title}`, body: `${dafLabel(c)} propose trois scénarios.`, proposalId: prop.id, blocking: true });
+}
+
+export function setBudget(c: Career, transfers: Cents, wagesMonthly: Cents): void {
+  if (transfers < 0 || wagesMonthly < 0) throw new Error('Montants invalides');
+  const f = finance(c);
+  const before = `${formatEuros(f.budget.transfers)} / ${perMonth(f.budget.wagesMonthly)}`;
+  f.budget = { transfers, wagesMonthly };
+  audit(c, 'Président', 'Budget modifié', `${before} → ${formatEuros(transfers)} / ${perMonth(wagesMonthly)}`);
+}
+
+/** Prix des places : le prix au match s'applique dès le prochain match, l'abonnement à la prochaine campagne. */
+export function setTicketPrices(c: Career, matchday: Cents, seasonTicket: Cents): void {
+  if (matchday < 500 || matchday > 15_000) throw new Error('Prix au match entre 5 et 150 €');
+  if (seasonTicket < 5_000 || seasonTicket > 200_000) throw new Error('Abonnement entre 50 et 2 000 €');
+  const f = finance(c);
+  audit(c, 'Président', 'Prix des places', `Match ${formatEuros(f.prices.matchday)} → ${formatEuros(matchday)} ; abonnement ${formatEuros(f.prices.seasonTicket)} → ${formatEuros(seasonTicket)}`);
+  f.prices = { matchday, seasonTicket };
+}
+
+/** Plafond d'apport du président par saison : 1 M€ ou 20 % des recettes de la saison passée. */
+export function capitalCap(c: Career): Cents {
+  const last = finance(c).history.at(-1);
+  let revenue = 0;
+  if (last) for (const [k, v] of Object.entries(last.pnlByCategory)) if (v > 0 && k !== 'capital' && k !== 'transfer-sale') revenue += v;
+  return cents(Math.max(100_000_000, Math.round(revenue * 0.2)));
+}
+
+export function capitalLeft(c: Career): Cents {
+  return cents(Math.max(0, capitalCap(c) - finance(c).capitalThisSeason));
+}
+
+export function injectCapital(c: Career, amount: Cents): string {
+  if (amount <= 0) throw new Error('Montant invalide');
+  const left = capitalLeft(c);
+  if (amount > left) throw new Error(`Plafond de la saison dépassé : ${formatEuros(left)} disponibles`);
+  const f = finance(c);
+  record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: amount, pnl: cents(0), label: 'Apport en capital du président' });
+  f.capitalThisSeason = cents(f.capitalThisSeason + amount);
+  audit(c, 'Président', 'Apport en capital', formatEuros(amount));
+  const covering = f.cash - amount < 0;
+  postMessage(c, {
+    kind: 'info',
+    title: `Apport en capital : ${formatEuros(amount)}`,
+    body: covering
+      ? 'Le conseil d’administration prend acte d’un apport destiné à combler le découvert. Il attend un plan pour revenir à l’équilibre.'
+      : 'Le conseil d’administration salue un apport qui renforce les fonds propres du club.',
+  });
+  return `Apport enregistré. Il reste ${formatEuros(capitalLeft(c))} d’apport possible cette saison.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Actions directes sur l'effectif                                     */
+/* ------------------------------------------------------------------ */
+
+export function renewPlayer(c: Career, playerId: string, wageMonthly: Cents, years: number): { accepted: boolean; message: string } {
+  const p = c.world.players[playerId];
+  if (!p || p.clubId !== c.clubId || !p.contract) throw new Error('Joueur introuvable');
+  if (years < 1 || years > 5) throw new Error('Durée de contrat invalide (1 à 5 saisons)');
+  if (isCooling(c, `renew-${p.id}`)) return { accepted: false, message: `${pname(p)} ne veut pas rediscuter tout de suite.` };
+  const prob = playerAcceptance(c.world, p, club(c), wageMonthly, years);
+  if (rollFor(c, 'renew-direct', p.id, wageMonthly, years) >= prob) {
+    c.cooldowns[`renew-${p.id}`] = addDays(c.world.currentDate, 14);
+    audit(c, 'Président', 'Prolongation refusée par le joueur', `${pname(p)} : ${perMonth(wageMonthly)}, ${years} saison(s)`);
+    return { accepted: false, message: `${pname(p)} refuse. Pas de nouvelle discussion avant deux semaines.` };
+  }
+  applyPlayerRenewal(c, p, { wageMonthly, years });
+  for (const x of pendingProposals(c)) if (x.kind === 'player-renewal' && x.data.playerId === p.id) close(c, x, 'withdrawn', 'Prolongé directement par le président');
+  audit(c, 'Président', 'Prolongation de joueur', `${pname(p)}, ${perMonth(wageMonthly)} jusqu’au ${fr(p.contract!.end)}`);
+  return { accepted: true, message: `${pname(p)} prolonge jusqu’au ${fr(p.contract!.end)}.` };
+}
+
+export function renewalOutlook(c: Career, playerId: string, wageMonthly: Cents, years: number): { probability: number; demand: Cents } {
+  const p = c.world.players[playerId]!;
+  return { probability: playerAcceptance(c.world, p, club(c), wageMonthly, years), demand: renewalTerms(c, p).wageMonthly };
+}
+
+export function releaseOwnPlayer(c: Career, playerId: string): string {
+  const p = c.world.players[playerId];
+  if (!p || p.clubId !== c.clubId) throw new Error('Joueur introuvable');
+  if (club(c).playerIds.length <= 16) throw new Error('Effectif trop court : 16 joueurs minimum');
+  const cost = releasePlayer(c.world, playerId);
+  audit(c, 'Président', 'Fin de contrat anticipée', `${pname(p)}, indemnité ${formatEuros(cost)}`);
+  return `${pname(p)} quitte le club. Indemnité versée : ${formatEuros(cost)}.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Décisions sur les dossiers joueurs et budget                        */
+/* ------------------------------------------------------------------ */
+
+export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput): string {
+  const optionId = input.action === 'option' ? input.optionId : input.action;
+  if (prop.kind === 'player-offer') {
+    const p = c.world.players[String(prop.data.playerId)];
+    if (!p || p.clubId !== c.clubId || !isWindowOpen(c.world.currentDate)) {
+      close(c, prop, 'withdrawn', 'Offre caduque');
+      return 'L’offre n’est plus valable.';
+    }
+    const buyerId = String(prop.data.buyerClubId) || null;
+    const label = String(prop.data.buyerLabel);
+    const buyer = buyerId ? c.world.clubs[buyerId]!.name : label;
+    if (optionId === 'accept') {
+      const fee = cents(Number(prop.data.fee));
+      sell(c, p, buyerId, label, fee);
+      close(c, prop, 'accepted', 'Vente acceptée');
+      audit(c, 'Président', 'Vente acceptée', `${pname(p)} à ${buyer} pour ${formatEuros(fee)}`);
+      return `${pname(p)} rejoint ${buyer} pour ${formatEuros(fee)}.`;
+    }
+    if (optionId === 'counter') {
+      const fee = cents(Number(prop.data.fee));
+      const counter = cents(Number(prop.data.counter));
+      const prob = Math.max(0.05, Math.min(0.9, 1.7 - counter / Math.max(1, fee)));
+      if (rollFor(c, 'counter', prop.id) < prob) {
+        sell(c, p, buyerId, label, counter);
+        close(c, prop, 'accepted', `Contre-offre acceptée : ${formatEuros(counter)}`);
+        audit(c, 'Président', 'Contre-offre acceptée', `${pname(p)} à ${buyer} pour ${formatEuros(counter)}`);
+        return `${buyer} accepte : ${pname(p)} est vendu ${formatEuros(counter)}.`;
+      }
+      close(c, prop, 'refused', 'L’acheteur se retire');
+      c.cooldowns[`offer-${p.id}`] = addDays(c.world.currentDate, 21);
+      audit(c, 'Président', 'Contre-offre rejetée', `${buyer} se retire pour ${pname(p)}`);
+      return `${buyer} juge la demande trop élevée et se retire.`;
+    }
+    if (optionId === 'refuse') {
+      close(c, prop, 'refused', 'Offre refusée');
+      c.cooldowns[`offer-${p.id}`] = addDays(c.world.currentDate, 21);
+      const big = Number(prop.data.fee) >= valueOf(c.world, p);
+      if (big) p.morale = Math.max(0, p.morale - 8);
+      audit(c, 'Président', 'Offre refusée', `${pname(p)} : ${buyer}, ${formatEuros(cents(Number(prop.data.fee)))}`);
+      return big ? `${pname(p)} reste, mais il espérait ce transfert.` : `${pname(p)} reste au club.`;
+    }
+  }
+  if (prop.kind === 'player-renewal') {
+    const p = c.world.players[String(prop.data.playerId)];
+    if (!p || p.clubId !== c.clubId) {
+      close(c, prop, 'withdrawn', 'Le joueur n’est plus au club');
+      return 'Dossier sans objet.';
+    }
+    if (optionId === 'accept') {
+      const terms = prop.terms!;
+      const prob = playerAcceptance(c.world, p, club(c), terms.wageMonthly, terms.years);
+      if (rollFor(c, 'renew-accept', p.id) < prob) {
+        applyPlayerRenewal(c, p, terms);
+        close(c, prop, 'accepted', 'Validé par le président');
+        audit(c, 'Président', 'Prolongation de joueur validée', `${pname(p)}, ${perMonth(terms.wageMonthly)} jusqu’au ${fr(p.contract!.end)}`);
+        return `${pname(p)} prolonge jusqu’au ${fr(p.contract!.end)}.`;
+      }
+      close(c, prop, 'accepted', 'Le joueur a finalement refusé');
+      c.cooldowns[`renew-${p.id}`] = addDays(c.world.currentDate, 14);
+      return `${pname(p)} a finalement refusé l’offre. Vous pourrez la relever depuis sa fiche dans deux semaines.`;
+    }
+    if (optionId === 'refuse' || optionId === 'modify') {
+      close(c, prop, 'refused', 'Refusé par le président');
+      audit(c, 'Président', 'Prolongation de joueur refusée', `${pname(p)} partira libre le ${fr(p.contract?.end ?? null)}`);
+      return `${pname(p)} partira libre en fin de contrat, sauf nouvelle offre de votre part depuis sa fiche.`;
+    }
+  }
+  if (prop.kind === 'player-shortlist' && input.action === 'option') {
+    if (input.optionId === 'none') {
+      c.cooldowns['ds-shortlist'] = addDays(c.world.currentDate, 14);
+      close(c, prop, 'refused', 'Aucun recrutement');
+      return 'Le DS refera le point dans deux semaines.';
+    }
+    const p = c.world.players[input.optionId];
+    if (!p || p.left || p.clubId === c.clubId) {
+      close(c, prop, 'withdrawn', 'Joueur plus disponible');
+      return 'Ce joueur n’est plus disponible.';
+    }
+    const fee = cents(Number(prop.data[`fee-${p.id}`]));
+    const wage = cents(Number(prop.data[`wage-${p.id}`]));
+    const res = offerForPlayer(c, p.id, fee, wage, ageAt(p.birthDate, c.world.currentDate) >= 30 ? 1 : 3);
+    close(c, prop, 'accepted', res.accepted ? `Recrutement de ${pname(p)}` : 'Offre refusée');
+    if (!res.accepted) c.cooldowns['ds-shortlist'] = addDays(c.world.currentDate, 3);
+    return res.message;
+  }
+  if (prop.kind === 'budget' && input.action === 'option') {
+    const t = cents(Number(prop.data[`t-${input.optionId}`]));
+    const w = cents(Number(prop.data[`w-${input.optionId}`]));
+    finance(c).budget = { transfers: t, wagesMonthly: w };
+    close(c, prop, 'accepted', `Budget ${input.optionId}`);
+    audit(c, 'Président', 'Budget adopté', `${formatEuros(t)} de transferts, ${perMonth(w)} de salaires`);
+    return `Budget adopté : ${formatEuros(t)} pour les transferts, masse salariale jusqu’à ${perMonth(w)}.`;
+  }
+  throw new Error('Décision non valide pour ce dossier');
+}
+
+/* ------------------------------------------------------------------ */
+/* Routine quotidienne                                                 */
+/* ------------------------------------------------------------------ */
+
+export function transferDailyForPresident(c: Career): void {
+  const today = c.world.currentDate;
+  const md = today.slice(5);
+  // Budget de la saison, présenté dès juillet.
+  if (c.budgetYear !== c.season.year && md >= '07-01' && md <= '07-31') {
+    c.budgetYear = c.season.year;
+    proposeBudget(c);
+  }
+  // Offres reçues.
+  const offers = c.season.offers.splice(0);
+  for (const o of offers) handleOffer(c, o);
+  // Fin de fenêtre : les offres en attente tombent.
+  if (!isWindowOpen(today)) {
+    for (const x of pendingProposals(c)) if (x.kind === 'player-offer' || x.kind === 'player-shortlist') close(c, x, 'withdrawn', 'Fermeture du mercato');
+  }
+  // Recrutement : le DS fait le point à l'ouverture de chaque fenêtre, puis toutes les deux semaines.
+  if (isWindowOpen(today) && (md === '07-03' || md === '01-08' || md === '08-01') && !isCooling(c, 'ds-shortlist')) dsRecruitment(c);
+  // Contrats de joueurs qui s'achèvent le 30 juin.
+  if (md === '01-15') proposePlayerRenewals(c);
+  // Alerte de trésorerie le 1er du mois.
+  if (today.slice(8) === '01') {
+    const f = finance(c);
+    if (f.cash < -overdraftLimit(c)) {
+      postMessage(c, { kind: 'finance', title: 'La banque s’inquiète du découvert', body: `Trésorerie : ${formatEuros(f.cash)}, au-delà du découvert toléré (${formatEuros(overdraftLimit(c))}). ${dafLabel(c)} recommande de vendre ou de procéder à un apport en capital. Aucun achat avec indemnité n’est possible en attendant.` });
+    } else if (f.cash < 0) {
+      postMessage(c, { kind: 'finance', title: 'Trésorerie négative', body: `${dafLabel(c)} signale une trésorerie de ${formatEuros(f.cash)}. Le découvert coûte 6 % par an d’intérêts.` });
+    }
+  }
+}
+
+export function rngTransfer(c: Career): Rng {
+  return rngFor(c, 'transfer-misc');
+}

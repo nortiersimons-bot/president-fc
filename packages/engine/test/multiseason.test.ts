@@ -14,12 +14,22 @@ describe('Enchaînement de saisons', () => {
       const { summary, next } = endSeasonAndStartNext(world, season);
       champions.push(summary.champions.D1!);
       expect(summary.cupWinnerId).not.toBeNull();
-      expect(summary.promoted).toHaveLength(4);
-      expect(summary.relegated).toHaveLength(4);
+      expect(summary.promoted.length).toBeGreaterThanOrEqual(4);
+      expect(summary.relegated).toHaveLength(summary.promoted.length);
+      // Montée en D1 : le champion éligible et le vainqueur des barrages, jamais une équipe U23.
+      const upToD1 = summary.promoted.filter((m) => m.to === 'D1').map((m) => m.clubId);
+      expect(upToD1).toHaveLength(2);
+      expect(upToD1).toContain(season.playoff!.winnerId);
+      for (const id of upToD1) expect(world.clubs[id]!.reserveOf).toBeUndefined();
+      for (const c of Object.values(world.clubs)) {
+        if (!c.reserveOf) continue;
+        const lvl = (id: string) => world.divisions.find((d) => d.clubIds.includes(id))!.level;
+        expect(lvl(c.id)).toBeGreaterThan(lvl(c.reserveOf));
+      }
       // Les clubs montés jouent bien dans leur nouvelle division.
       for (const m of summary.promoted) expect(world.clubs[m.clubId]!.divisionId).toBe(m.to);
       for (const m of summary.relegated) expect(world.clubs[m.clubId]!.divisionId).toBe(m.to);
-      expect(world.divisions.map((d) => d.clubIds.length)).toEqual([18, 16, 6]);
+      expect(world.divisions.map((d) => d.clubIds.length)).toEqual([18, 15, 12]);
       expect(world.seasonYear).toBe(2027 + s);
       // Effectifs reconstitués, sans joueur fantôme ni doublon.
       const seen = new Set<string>();

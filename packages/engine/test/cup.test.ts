@@ -12,18 +12,17 @@ describe('Coupe nationale', () => {
       simulateWholeSeason(world, season);
       const cup = season.cup;
       const cupFixtures = season.fixtures.filter((f) => f.competitionId === cup.id);
-      // 34 clubs : 2 matchs préliminaires, 16 + 8 + 4 matchs, 2 demi-finales aller-retour, 1 finale.
-      expect(cupFixtures).toHaveLength(2 + 16 + 8 + 4 + 4 + 1);
-      expect(cup.entrants.map((e) => e.length)).toEqual([4, 32, 16, 8, 4, 2]);
+      // 29 clubs professionnels (sans les U23) + 3 amateurs : 16 + 8 + 4 matchs, 2 demi-finales aller-retour, 1 finale.
+      expect(cupFixtures).toHaveLength(16 + 8 + 4 + 4 + 1);
+      expect(cup.entrants.map((e) => e.length)).toEqual([32, 16, 8, 4, 2]);
       for (const f of cupFixtures) expect(weekday(f.date)).toBe(3);
-      // Les 4 préliminaires viennent de D2.
-      for (const id of cup.entrants[0]!) expect(world.clubs[id]!.divisionId).toBe('D2');
+      for (const id of cup.entrants[0]!) expect(world.clubs[id]!.reserveOf).toBeUndefined();
+      expect(cup.entrants[0]!.filter((id) => world.clubs[id]!.divisionId === 'N1')).toHaveLength(3);
 
       // Un club éliminé ne rejoue plus.
       for (let r = 1; r < cup.rounds.length; r++) {
         const qualified = new Set(roundTies(season.fixtures, cup, r - 1).map((legs) => tieWinner(legs)));
         for (const id of cup.entrants[r]!) {
-          if (r === 1 && !cup.entrants[0]!.includes(id)) continue; // exemptés
           expect(qualified.has(id)).toBe(true);
         }
       }
@@ -33,7 +32,7 @@ describe('Coupe nationale', () => {
       expect(cup.winnerId).toBe(tieWinner([final]));
 
       // Demi-finales : la prolongation n'a lieu qu'au retour, et pas de règle des buts à l'extérieur.
-      for (const legs of roundTies(season.fixtures, cup, 4)) {
+      for (const legs of roundTies(season.fixtures, cup, 3)) {
         expect(legs).toHaveLength(2);
         expect(legs[0]!.result!.extraTime).toBe(false);
         expect(legs[0]!.result!.penalties).toBeNull();

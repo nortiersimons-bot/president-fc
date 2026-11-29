@@ -8,10 +8,23 @@ const spec = { seed: 'test-monde', seasonYear: 2026, divisions: BELGIAN_SPEC_DIV
 describe('Génération du monde', () => {
   const world = generateWorld(spec);
 
-  it('crée une D1 de 18 clubs, une D2 de 16 clubs et une réserve N1 non simulée', () => {
-    expect(world.divisions.map((d) => d.clubIds.length)).toEqual([18, 16, 6]);
+  it('reprend les vrais clubs 2026-27 : D1 de 18, D2 de 15 dont 4 U23, réservoir amateur non simulé', () => {
+    expect(world.divisions.map((d) => d.clubIds.length)).toEqual([18, 15, 12]);
     expect(world.divisions.map((d) => d.simulated)).toEqual([true, true, false]);
-    expect(Object.keys(world.clubs)).toHaveLength(40);
+    expect(world.clubs['club-brugge']!.stadiumCapacity).toBe(29_042);
+    expect(world.clubs['union-sg']!.divisionId).toBe('D1');
+    expect(Object.values(world.clubs).filter((c) => c.reserveOf).map((c) => c.id).sort()).toEqual(['club-nxt', 'jong-genk', 'jong-gent', 'rsca-futures']);
+    for (const c of Object.values(world.clubs)) if (c.reserveOf) expect(world.clubs[c.reserveOf]!.divisionId).toBe('D1');
+  });
+
+  it('classe les clubs selon leur force réelle (Brugge au-dessus de Kortrijk, D1 au-dessus de la D2)', () => {
+    const avg = (id: string) => {
+      const ps = world.clubs[id]!.playerIds.map((x) => world.players[x]!);
+      const top = ps.map((p) => abilityAt(p.attributes, p.position)).sort((a, b) => b - a).slice(0, 14);
+      return top.reduce((s, v) => s + v, 0) / top.length;
+    };
+    expect(avg('club-brugge')).toBeGreaterThan(avg('kortrijk') + 1.5);
+    expect(avg('kortrijk')).toBeGreaterThan(avg('lierse'));
   });
 
   it('est identique pour une même graine', () => {
@@ -23,10 +36,10 @@ describe('Génération du monde', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('donne à chaque club 20 à 22 joueurs dont 3 gardiens et au moins 2 attaquants', () => {
+  it('donne à chaque club 20 à 26 joueurs dont 3 gardiens et au moins 2 attaquants', () => {
     for (const club of Object.values(world.clubs)) {
       expect(club.playerIds.length).toBeGreaterThanOrEqual(20);
-      expect(club.playerIds.length).toBeLessThanOrEqual(22);
+      expect(club.playerIds.length).toBeLessThanOrEqual(26);
       const positions = club.playerIds.map((id) => world.players[id]!.position);
       expect(positions.filter((p) => p === 'GK')).toHaveLength(3);
       expect(positions.filter((p) => p === 'ST').length).toBeGreaterThanOrEqual(2);

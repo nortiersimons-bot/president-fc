@@ -6,14 +6,22 @@ import type { Cents } from '../money.ts';
 import type { IsoDate } from '../world/types.ts';
 import type { StaffRole } from './staff.ts';
 
-/** Domaines délégables. Les autres domaines arriveront avec le mercato et les finances. */
-export type MandateDomain = 'staff-renewal';
+/** Domaines délégables. */
+export type MandateDomain = 'staff-renewal' | 'player-renewal' | 'player-purchase' | 'player-sale';
 
 export interface MandateLimits {
   /** Hausse de salaire maximale accordée lors d'une prolongation, en pourcentage. */
   maxWageRisePct: number;
   /** Durée maximale d'un contrat, en saisons. */
   maxContractYears: number;
+  /** Achat : indemnité maximale par joueur (centimes). */
+  maxFee?: Cents;
+  /** Achat : salaire mensuel maximal par joueur (centimes). */
+  maxWageMonthly?: Cents;
+  /** Vente : prix minimal accepté, en pourcentage de la valeur estimée. */
+  minFeePctOfValue?: number;
+  /** Vente : les titulaires restent réservés au président. */
+  protectStarters?: boolean;
 }
 
 export interface Mandate {
@@ -31,9 +39,14 @@ export interface Mandate {
 
 export const DOMAIN_LABEL: Record<MandateDomain, string> = {
   'staff-renewal': 'Prolongation des contrats du staff (hors DG)',
+  'player-renewal': 'Prolongation des contrats des joueurs',
+  'player-purchase': 'Achats de joueurs',
+  'player-sale': 'Ventes de joueurs',
 };
 
-export type ProposalKind = 'staff-renewal' | 'staff-poach' | 'staff-shortlist';
+export type ProposalKind =
+  | 'staff-renewal' | 'staff-poach' | 'staff-shortlist'
+  | 'player-offer' | 'player-renewal' | 'player-shortlist' | 'budget';
 
 export type ProposalStatus = 'pending' | 'accepted' | 'refused' | 'modification-requested' | 'auto-executed' | 'withdrawn';
 
@@ -93,6 +106,43 @@ export function defaultMandates(today: IsoDate): Mandate[] {
       expires: null,
       updatedOn: today,
     },
+    ...playerMandates(today),
+  ];
+}
+
+/** Mandats du directeur sportif (ajoutés au jalon 4). */
+export function playerMandates(today: IsoDate): Mandate[] {
+  return [
+    {
+      id: 'mandate-ds-player-renewal',
+      role: 'DS',
+      domain: 'player-renewal',
+      active: true,
+      autonomy: 'execute',
+      limits: { maxWageRisePct: 15, maxContractYears: 3 },
+      expires: null,
+      updatedOn: today,
+    },
+    {
+      id: 'mandate-ds-player-purchase',
+      role: 'DS',
+      domain: 'player-purchase',
+      active: true,
+      autonomy: 'execute',
+      limits: { maxWageRisePct: 0, maxContractYears: 3, maxFee: 50_000_000 as Cents, maxWageMonthly: 2_500_000 as Cents },
+      expires: null,
+      updatedOn: today,
+    },
+    {
+      id: 'mandate-ds-player-sale',
+      role: 'DS',
+      domain: 'player-sale',
+      active: true,
+      autonomy: 'propose',
+      limits: { maxWageRisePct: 0, maxContractYears: 0, minFeePctOfValue: 110, protectStarters: true },
+      expires: null,
+      updatedOn: today,
+    },
   ];
 }
 
@@ -113,4 +163,30 @@ export function checkRenewal(m: Mandate | undefined, today: IsoDate, currentWage
     breaches.push(`Contrat de ${terms.years} saisons (plafond : ${m.limits.maxContractYears})`);
   }
   return breaches;
+}
+
+const eur = (c: number) => `${Math.round(c / 100).toLocaleString('fr-BE')} €`;
+
+/** Contrôle d'un achat : indemnité, salaire, durée, budget restant. */
+export function checkPurchase(m: Mandate | undefined, today: IsoDate, deal: { fee: Cents; wageMonthly: Cents; years: number }, budgetLeft: Cents): string[] {
+  if (!m) return ['Aucun mandat pour ce domaine'];
+  if (!isMandateInForce(m, today)) return [m.active ? 'Mandat expiré' : 'Mandat suspendu'];
+  const b: string[] = [];
+  if (m.limits.maxFee !== undefined && deal.fee > m.limits.maxFee) b.push(`Indemnité de ${eur(deal.fee)} (plafond : ${eur(m.limits.maxFee)})`);
+  if (m.limits.maxWageMonthly !== undefined && deal.wageMonthly > m.limits.maxWageMonthly) b.push(`Salaire de ${eur(deal.wageMonthly)} par mois (plafond : ${eur(m.limits.maxWageMonthly)})`);
+  if (deal.years > m.limits.maxContractYears) b.push(`Contrat de ${deal.years} saisons (plafond : ${m.limits.maxContractYears})`);
+  if (deal.fee > budgetLeft) b.push(`Budget transferts restant insuffisant (${eur(Math.max(0, budgetLeft))})`);
+  return b;
+}
+
+/** Contrôle d'une vente : prix par rapport à la valeur, protection des titulaires. */
+export function checkSale(m: Mandate | undefined, today: IsoDate, fee: Cents, value: Cents, starter: boolean): string[] {
+  if (!m) return ['Aucun mandat pour ce domaine'];
+  if (!isMandateInForce(m, today)) return [m.active ? 'Mandat expiré' : 'Mandat suspendu'];
+  const b: string[] = [];
+  const min = m.limits.minFeePctOfValue ?? 100;
+  const pct = value > 0 ? (fee / value) * 100 : Infinity;
+  if (pct < min - 1e-9) b.push(`Offre à ${Math.round(pct)} % de la valeur estimée (minimum : ${min} %)`);
+  if (starter && m.limits.protectStarters) b.push('Titulaire : vente réservée au président');
+  return b;
 }

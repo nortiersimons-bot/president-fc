@@ -106,7 +106,10 @@ export function buildLeagueFixtures(
   rng: Rng,
   breaks: CalendarBreaks = DEFAULT_BREAKS,
 ): Fixture[] {
-  const rounds = roundRobinPairs(rng.shuffle(clubIds));
+  // Nombre impair de clubs : un club au repos à chaque journée (adversaire fictif retiré).
+  const BYE = '__repos__';
+  const ids = clubIds.length % 2 === 1 ? [...rng.shuffle(clubIds), BYE] : rng.shuffle(clubIds);
+  const rounds = roundRobinPairs(ids).map((round) => round.filter(([h, a]) => h !== BYE && a !== BYE));
   const dates = matchdayDates(firstDate, rounds.length, breaks);
   const fixtures: Fixture[] = [];
   rounds.forEach((round, r) => {

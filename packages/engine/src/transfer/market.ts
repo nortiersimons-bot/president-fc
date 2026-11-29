@@ -1,0 +1,407 @@
+/**
+ * Marché des transferts : fenêtres, valeurs, exécution comptable d'un transfert,
+ * joueurs libres et joueurs à l'étranger, comportement des clubs gérés par l'IA.
+ */
+import { Rng, deriveSeed } from '../rng.ts';
+import { cents, type Cents } from '../money.ts';
+import { marketValue, roundEuros } from '../finance/economy.ts';
+import { record, recordFlow, type ClubFinance } from '../finance/ledger.ts';
+import { divisionLevel, isSimulatedClub, playerWageBill, wageFor } from '../finance/setup.ts';
+import { addDays, ageAt, daysBetween } from '../world/dates.ts';
+import { generatePlayer, targetLevelForReputation } from '../world/generate.ts';
+import { ALL_POSITIONS, playerAbility } from '../world/positions.ts';
+import { newPlayerId } from '../world/ids.ts';
+import type { Club, IsoDate, Player, Position, World } from '../world/types.ts';
+
+/** Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février (DH, 26/12/2024). */
+export function isWindowOpen(date: IsoDate): boolean {
+  const md = date.slice(5);
+  return (md >= '06-15' && md <= '09-06') || (md >= '01-07' && md <= '02-03');
+}
+
+export function windowLabel(date: IsoDate): string {
+  const md = date.slice(5);
+  if (md >= '06-15' && md <= '09-06') return 'Mercato d’été ouvert jusqu’au 6 septembre';
+  if (md >= '01-07' && md <= '02-03') return 'Mercato d’hiver ouvert jusqu’au 3 février';
+  if (md < '01-07' || md > '09-06') return 'Mercato fermé (réouverture le 7 janvier)';
+  return 'Mercato fermé (réouverture le 15 juin)';
+}
+
+export function monthsLeft(p: Player, today: IsoDate): number {
+  return p.contract ? Math.max(0, Math.round(daysBetween(today, p.contract.end) / 30.4)) : 0;
+}
+
+export function valueOf(world: World, p: Player): Cents {
+  return marketValue(playerAbility(p), p.potential, ageAt(p.birthDate, world.currentDate), monthsLeft(p, world.currentDate));
+}
+
+/** Rang du joueur dans son effectif à son poste (1 = titulaire indiscutable). */
+export function depthRank(world: World, p: Player): number {
+  if (!p.clubId) return 99;
+  const club = world.clubs[p.clubId]!;
+  const same = club.playerIds.map((id) => world.players[id]!).filter((x) => x.position === p.position);
+  same.sort((a, b) => playerAbility(b) - playerAbility(a));
+  return same.indexOf(p) + 1;
+}
+
+/** Prix demandé par le club vendeur. Un titulaire coûte plus cher ; un contrat court, moins. */
+export function askingFee(world: World, p: Player): Cents {
+  const v = valueOf(world, p);
+  if (!p.clubId) return p.abroadClub ? cents(Math.round(v * 1.1)) : cents(0);
+  const key = depthRank(world, p) === 1 ? 0.35 : 0.1;
+  return cents(Math.round((v * (1.1 + key)) / 10_000) * 10_000);
+}
+
+/** Salaire demandé par le joueur pour signer dans ce club. */
+export function wageDemand(world: World, p: Player, club: Club): Cents {
+  const base = wageFor(world, p, club);
+  const current = p.contract?.wageMonthly ?? 0;
+  const from = p.clubId ? world.clubs[p.clubId]! : null;
+  // Descendre d'un cran se paie ; un club plus prestigieux peut offrir un peu moins.
+  const prestige = from ? 1 + Math.max(-0.15, (from.reputation - club.reputation) / 120) : 1;
+  return roundEuros(Math.max(base, current * 1.1) * prestige / 100, 100);
+}
+
+export function playerAcceptance(world: World, p: Player, club: Club, wage: Cents, years: number): number {
+  const demand = wageDemand(world, p, club);
+  const age = ageAt(p.birthDate, world.currentDate);
+  let x = (wage / Math.max(1, demand) - 1) * 8 + 0.8;
+  if (p.clubId) x += (club.reputation - world.clubs[p.clubId]!.reputation) / 25;
+  if (age >= 30) x += (years - 1) * 0.4;
+  else if (age <= 23) x -= Math.max(0, years - 3) * 0.3;
+  return 1 / (1 + Math.exp(-x));
+}
+
+export function sellerAcceptance(world: World, p: Player, fee: Cents): number {
+  if (!p.clubId) return 1;
+  const ask = askingFee(world, p);
+  return 1 / (1 + Math.exp(-((fee / Math.max(1, ask) - 1) * 12 + 0.5)));
+}
+
+export interface TransferDeal {
+  playerId: string;
+  /** Club acheteur (null : départ à l'étranger). */
+  toClubId: string | null;
+  fee: Cents;
+  wageMonthly: Cents;
+  years: number;
+  /** Nom du club étranger acheteur, le cas échéant. */
+  abroadBuyer?: string;
+}
+
+const UPFRONT_SHARE = 0.5;
+const AGENT_FEE_SHARE = 0.08;
+
+function splitPayment(fee: Cents, today: IsoDate): { now: Cents; later: { date: IsoDate; amount: Cents } | null } {
+  const now = cents(Math.round(fee * UPFRONT_SHARE));
+  const rest = cents(fee - now);
+  return { now, later: rest > 0 ? { date: addDays(today, 365), amount: rest } : null };
+}
+
+function writeOffRegistration(world: World, clubId: string, f: ClubFinance, playerId: string, label: string): Cents {
+  const r = f.registrations[playerId];
+  if (!r) return cents(0);
+  delete f.registrations[playerId];
+  const nbv = cents(r.cost - r.amortized);
+  if (nbv > 0) record(world, clubId, { date: world.currentDate, category: 'amortization', cash: cents(0), pnl: cents(-nbv), label });
+  return nbv;
+}
+
+/**
+ * Exécute un transfert avec ses écritures : paiement en deux fois (50 % à la signature, 50 % un an
+ * plus tard), commission d'agent à charge de l'acheteur, plus-value du vendeur au résultat.
+ */
+export function executeTransfer(world: World, deal: TransferDeal): void {
+  const p = world.players[deal.playerId];
+  if (!p) throw new Error('Joueur introuvable');
+  const today = world.currentDate;
+  const name = `${p.firstName} ${p.lastName}`;
+  const from = p.clubId ? world.clubs[p.clubId]! : null;
+  const to = deal.toClubId ? world.clubs[deal.toClubId]! : null;
+  const pay = splitPayment(deal.fee, today);
+
+  // Vendeur
+  if (from) {
+    const f = world.finance[from.id]!;
+    const r = f.registrations[p.id];
+    const nbv = r ? cents(r.cost - r.amortized) : cents(0);
+    if (r) delete f.registrations[p.id];
+    const dest = to ? to.name : deal.abroadBuyer ?? 'l’étranger';
+    record(world, from.id, { date: today, category: 'transfer-sale', cash: pay.now, pnl: cents(deal.fee - nbv), label: `Vente de ${name} à ${dest} (${Math.round(deal.fee / 100).toLocaleString('fr-BE')} €)` });
+    if (pay.later) f.receivables.push({ date: pay.later.date, amount: pay.later.amount, label: `Solde de la vente de ${name}` });
+    from.playerIds = from.playerIds.filter((id) => id !== p.id);
+  }
+
+  // Acheteur
+  if (to) {
+    const f = world.finance[to.id]!;
+    const origin = from ? from.name : p.abroadClub ?? 'libre';
+    if (deal.fee > 0) {
+      record(world, to.id, { date: today, category: 'transfer-purchase', cash: cents(-pay.now), pnl: cents(0), label: `Achat de ${name} (${origin})` });
+      if (pay.later) f.payables.push({ date: pay.later.date, amount: pay.later.amount, label: `Solde de l’achat de ${name}` });
+      f.registrations[p.id] = { playerId: p.id, cost: deal.fee, startDate: today, months: Math.max(12, deal.years * 12), amortized: cents(0) };
+      f.transferSpent = cents(f.transferSpent + deal.fee);
+    }
+    const agent = cents(Math.max(deal.fee * AGENT_FEE_SHARE, deal.wageMonthly * 2));
+    recordFlow(world, to.id, today, 'agent-fees', cents(-Math.round(agent)), `Commission d’agent : ${name}`);
+    to.playerIds.push(p.id);
+    p.clubId = to.id;
+    delete p.abroadClub;
+    p.contract = { wageMonthly: deal.wageMonthly, end: `${sportingYearOf(today) + deal.years}-06-30` };
+    p.morale = Math.min(100, p.morale + 10);
+    p.yellowCards = 0;
+  } else {
+    // Départ à l'étranger : le joueur quitte le monde simulé (purgé à l'intersaison).
+    p.clubId = null;
+    p.contract = null;
+    p.left = deal.abroadBuyer ?? 'l’étranger';
+  }
+}
+
+/** Saison sportive (commence le 1er juillet) d'une date. */
+export function sportingYearOf(date: IsoDate): number {
+  const y = Number(date.slice(0, 4));
+  return date.slice(5) >= '07-01' ? y : y - 1;
+}
+
+/** Indemnité d'une fin de contrat anticipée : salaire restant dû, plafonné à 12 mois. */
+export function releasePlayerCost(world: World, playerId: string): Cents {
+  const p = world.players[playerId]!;
+  return p.contract ? cents(Math.min(12, monthsLeft(p, world.currentDate)) * p.contract.wageMonthly) : cents(0);
+}
+
+/** Fin de contrat anticipée : indemnité = salaire restant dû, plafonné à 12 mois. */
+export function releasePlayer(world: World, playerId: string): Cents {
+  const p = world.players[playerId]!;
+  if (!p.clubId || !p.contract) throw new Error('Ce joueur n’est pas sous contrat');
+  const club = world.clubs[p.clubId]!;
+  const f = world.finance[club.id]!;
+  const cost = cents(Math.min(12, monthsLeft(p, world.currentDate)) * p.contract.wageMonthly);
+  recordFlow(world, club.id, world.currentDate, 'player-compensation', cents(-cost), `Fin de contrat anticipée : ${p.firstName} ${p.lastName}`);
+  writeOffRegistration(world, club.id, f, p.id, `Dépréciation : départ de ${p.firstName} ${p.lastName}`);
+  club.playerIds = club.playerIds.filter((id) => id !== p.id);
+  p.clubId = null;
+  p.contract = null;
+  return cost;
+}
+
+export function freeAgents(world: World): Player[] {
+  return Object.values(world.players).filter((p) => !p.clubId && !p.abroadClub && !p.left);
+}
+
+export function abroadPlayers(world: World): Player[] {
+  return Object.values(world.players).filter((p) => !p.clubId && !!p.abroadClub && !p.left);
+}
+
+const FOREIGN_BUYERS = [
+  'un club anglais (Championship)', 'un club néerlandais', 'un club français', 'un club allemand', 'un club italien',
+  'un club espagnol', 'un club portugais', 'un club anglais (Premier League)', 'un club turc', 'un club suisse',
+];
+const FOREIGN_SELLERS = ['Pays-Bas', 'France', 'Danemark', 'Suède', 'Croatie', 'Serbie', 'Ghana', 'Sénégal', 'Brésil', 'Norvège', 'Autriche', 'Suisse'];
+
+/** À l'ouverture d'une fenêtre, des joueurs évoluant à l'étranger sont proposés sur le marché. */
+export function refreshAbroadPool(world: World): void {
+  for (const p of abroadPlayers(world)) delete world.players[p.id];
+  const rng = Rng.fromSeed(deriveSeed(world.seed, 'abroad', world.currentDate));
+  for (let i = 0; i < 60; i++) {
+    const id = newPlayerId(world);
+    const level = rng.weighted([8, 9.5, 11, 12.5, 14, 15.5], [3, 4, 4, 3, 1.5, 0.6]) + rng.normal(0, 0.6);
+    const pos = rng.pick(ALL_POSITIONS);
+    const p = generatePlayer(rng, id, pos, level, world.currentDate, null);
+    p.abroadClub = `Championnat de ${rng.pick(FOREIGN_SELLERS)}`;
+    const wageRef = 26_000 * Math.exp(0.2 * (playerAbility(p) - 12));
+    p.contract = { wageMonthly: roundEuros(wageRef * 0.6, 100), end: `${sportingYearOf(world.currentDate) + rng.int(1, 3)}-06-30` };
+    world.players[id] = p;
+  }
+}
+
+/** Fin de fenêtre : le marché étranger se vide, les libres trop âgés raccrochent. */
+export function closeWindowCleanup(world: World): void {
+  for (const p of abroadPlayers(world)) delete world.players[p.id];
+  for (const p of freeAgents(world)) if (ageAt(p.birthDate, world.currentDate) >= 33) p.left = 'fin de carrière';
+}
+
+/** Intersaison : les joueurs partis du monde simulé ne sont plus conservés. */
+export function purgeDeparted(world: World): void {
+  for (const p of Object.values(world.players)) if (p.left) delete world.players[p.id];
+}
+
+/** Offre reçue par le club du joueur humain (traitée par le directeur sportif et le président). */
+export interface IncomingOffer {
+  playerId: string;
+  buyerClubId: string | null;
+  buyerLabel: string;
+  fee: Cents;
+}
+
+const SHAPE: Record<Position, number> = { GK: 3, CB: 4, FB: 4, DM: 2, CM: 3, AM: 1, W: 3, ST: 2 };
+
+/** Poste le plus faible d'un club : manque d'effectif, ou titulaire trop juste. */
+export function weakestNeed(world: World, club: Club, ambition = 0): { position: Position; minAbility: number } | null {
+  const level = targetLevelForReputation(club.reputation) + ambition;
+  let best: { position: Position; score: number } | null = null;
+  for (const pos of ALL_POSITIONS) {
+    const ps = club.playerIds.map((id) => world.players[id]!).filter((p) => p.position === pos);
+    const top = ps.map((p) => playerAbility(p)).sort((a, b) => b - a);
+    const missing = SHAPE[pos] - ps.length;
+    const gap = level - (top[0] ?? 0);
+    const score = missing * 2 + gap;
+    if (score > 0.8 && (!best || score > best.score)) best = { position: pos, score };
+  }
+  if (!best) return null;
+  const top = club.playerIds.map((id) => world.players[id]!).filter((p) => p.position === best!.position).map((p) => playerAbility(p)).sort((a, b) => b - a);
+  return { position: best.position, minAbility: Math.max(top[0] ?? 0, level - 1.5) + 0.3 };
+}
+
+/**
+ * Activité quotidienne des clubs gérés par l'IA pendant les fenêtres. Les offres visant le club du
+ * joueur humain ne sont jamais exécutées ici : elles sont renvoyées pour décision.
+ */
+export function aiMarketDaily(world: World, humanClubId: string | null): IncomingOffer[] {
+  const today = world.currentDate;
+  const offers: IncomingOffer[] = [];
+  if (!isWindowOpen(today)) return offers;
+  const rng = Rng.fromSeed(deriveSeed(world.seed, 'market', today));
+  const clubs = Object.values(world.clubs).filter((c) => isSimulatedClub(world, c)).sort((a, b) => a.id.localeCompare(b.id));
+  const monday = new Date(`${today}T00:00:00Z`).getUTCDay() === 1;
+
+  // 1. Les clubs étrangers viennent chercher les meilleurs éléments (le lundi).
+  if (monday) {
+    for (const club of clubs) {
+      for (const id of [...club.playerIds]) {
+        const p = world.players[id]!;
+        const v = valueOf(world, p);
+        if (v < 150_000_000) continue;
+        const age = ageAt(p.birthDate, today);
+        const pr = 0.025 + (age <= 23 && p.potential >= 15 ? 0.03 : 0) + Math.min(0.04, (v - 150_000_000) / 3_000_000_000);
+        if (!rng.chance(pr)) continue;
+        const fee = roundEuros((v / 100) * (1.05 + rng.next() * 0.55), 50_000);
+        const buyer = rng.pick(FOREIGN_BUYERS);
+        if (club.id === humanClubId) offers.push({ playerId: p.id, buyerClubId: null, buyerLabel: buyer, fee });
+        else if (fee >= askingFee(world, p) * 0.95 || age >= 28) executeTransfer(world, { playerId: p.id, toClubId: null, fee, wageMonthly: cents(0), years: 0, abroadBuyer: buyer });
+      }
+    }
+  }
+
+  // 2. Achats des clubs IA selon leurs besoins et leur budget.
+  for (const club of clubs) {
+    if (club.id === humanClubId || club.reserveOf || !rng.chance(0.2)) continue;
+    const f = world.finance[club.id]!;
+    const budgetLeft = f.budget.transfers - f.transferSpent;
+    // Un club qui a les moyens cherche à monter en gamme, pas seulement à boucher les trous.
+    const ambition = budgetLeft > 800_000_000 ? 1.5 : budgetLeft > 300_000_000 ? 1 : budgetLeft > 100_000_000 ? 0.5 : 0;
+    const need = club.playerIds.length >= 26 ? null : weakestNeed(world, club, ambition);
+    if (!need) continue;
+    const wageRoom = f.budget.wagesMonthly * 1.1 - playerWageBill(world, club);
+    const pool = Object.values(world.players).filter((p) => {
+      if (p.left || p.position !== need.position || p.clubId === club.id) return false;
+      if (playerAbility(p) < need.minAbility) return false;
+      if (p.clubId && world.clubs[p.clubId]!.reputation >= club.reputation - 3) return false;
+      return true;
+    });
+    pool.sort((a, b) => valueOf(world, a) - valueOf(world, b) || a.id.localeCompare(b.id));
+    for (const p of pool.slice(0, 6)) {
+      const fee = askingFee(world, p);
+      const wage = wageDemand(world, p, club);
+      if (fee > budgetLeft || wage > wageRoom) continue;
+      if (p.clubId === humanClubId) {
+        offers.push({ playerId: p.id, buyerClubId: club.id, buyerLabel: club.name, fee: roundEuros((valueOf(world, p) / 100) * (0.95 + rng.next() * 0.35), 10_000) });
+        break;
+      }
+      if (!rng.chance(sellerAcceptance(world, p, fee))) continue;
+      const years = ageAt(p.birthDate, today) >= 30 ? 1 : rng.weighted([2, 3, 4], [3, 4, 2]);
+      if (!rng.chance(playerAcceptance(world, p, club, wage, years))) continue;
+      executeTransfer(world, { playerId: p.id, toClubId: club.id, fee, wageMonthly: wage, years });
+      break;
+    }
+  }
+
+  // 3. Effectif trop court : un joueur libre ou un jeune complète le groupe.
+  for (const club of clubs) {
+    if (club.id === humanClubId || club.reserveOf || club.playerIds.length >= 20) continue;
+    const need = weakestNeed(world, club) ?? { position: rng.pick(ALL_POSITIONS), minAbility: 0 };
+    const free = freeAgents(world).filter((p) => p.position === need.position).sort((a, b) => playerAbility(b) - playerAbility(a) || a.id.localeCompare(b.id))[0];
+    if (free) executeTransfer(world, { playerId: free.id, toClubId: club.id, fee: cents(0), wageMonthly: wageDemand(world, free, club), years: 1 });
+  }
+
+  // 4. Effectif pléthorique : le moins utile est libéré.
+  for (const club of clubs) {
+    if (club.id === humanClubId || club.playerIds.length <= 27) continue;
+    const worst = club.playerIds.map((id) => world.players[id]!).sort((a, b) => playerAbility(a) - playerAbility(b))[0]!;
+    releasePlayer(world, worst.id);
+  }
+  return offers;
+}
+
+/**
+ * Fin de saison (1er juillet) : contrats échus. L'IA prolonge les joueurs utiles ; les autres
+ * deviennent libres. Pour le club humain, un contrat échu non prolongé libère le joueur.
+ * Les jeunes sortis du centre de formation reçoivent leur premier contrat.
+ */
+export function contractsRollover(world: World, humanClubId: string | null): { leftHuman: string[] } {
+  const rng = Rng.fromSeed(deriveSeed(world.seed, 'contracts-rollover', world.seasonYear));
+  const today = world.currentDate;
+  const leftHuman: string[] = [];
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    const level = targetLevelForReputation(club.reputation);
+    for (const id of [...club.playerIds]) {
+      const p = world.players[id]!;
+      if (!p.contract) {
+        p.contract = { wageMonthly: wageFor(world, p, club), end: `${world.seasonYear + 3}-06-30` };
+        continue;
+      }
+      if (p.contract.end >= today) continue;
+      const f = world.finance[club.id];
+      const keep = club.id !== humanClubId && playerAbility(p) >= level - 1.8 && ageAt(p.birthDate, today) <= 33 && rng.chance(0.75);
+      if (keep) {
+        p.contract = { wageMonthly: wageFor(world, p, club), end: `${world.seasonYear + rng.weighted([1, 2, 3], [3, 4, 2])}-06-30` };
+        continue;
+      }
+      if (club.id === humanClubId) leftHuman.push(`${p.firstName} ${p.lastName}`);
+      if (f) writeOffRegistration(world, club.id, f, p.id, `Dépréciation : fin de contrat de ${p.firstName} ${p.lastName}`);
+      club.playerIds = club.playerIds.filter((x) => x !== p.id);
+      p.clubId = null;
+      p.contract = null;
+    }
+  }
+  // Les libres de plus d'un an disparaissent du marché.
+  for (const p of freeAgents(world)) if (ageAt(p.birthDate, today) >= 32 || rng.chance(0.3)) p.left = 'fin de carrière';
+  return { leftHuman };
+}
+
+/** Premier contrat (trois ans) des joueurs d'un club encore sans contrat, comme les jeunes promus. */
+export function signUnsignedPlayers(world: World): void {
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const id of club.playerIds) {
+      const p = world.players[id]!;
+      if (!p.contract) p.contract = { wageMonthly: wageFor(world, p, club), end: `${world.seasonYear + 3}-06-30` };
+    }
+  }
+}
+
+/**
+ * Intersaison : les joueurs d'une équipe U23 qui atteignent 23 ans la quittent. Les meilleurs
+ * rejoignent le noyau A du club parent, les autres deviennent libres.
+ */
+export function graduateReserves(world: World): void {
+  const today = world.currentDate;
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    const parent = club.reserveOf ? world.clubs[club.reserveOf] : undefined;
+    if (!club.reserveOf) continue;
+    for (const id of [...club.playerIds]) {
+      const p = world.players[id]!;
+      if (ageAt(p.birthDate, today) < 23) continue;
+      club.playerIds = club.playerIds.filter((x) => x !== id);
+      if (parent && parent.playerIds.length < 26 && playerAbility(p) >= targetLevelForReputation(parent.reputation) - 2) {
+        parent.playerIds.push(id);
+        p.clubId = parent.id;
+        if (p.contract) p.contract = { ...p.contract, wageMonthly: wageFor(world, p, parent) };
+      } else {
+        p.clubId = null;
+        p.contract = null;
+      }
+    }
+  }
+}
+
+export { divisionLevel };

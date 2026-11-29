@@ -1,5 +1,6 @@
 import type { StaffMember, StaffRole } from '../staff/staff.ts';
-import type { Transaction } from '../finance/ledger.ts';
+import type { ClubFinance, Transaction } from '../finance/ledger.ts';
+import type { Cents } from '../money.ts';
 /**
  * Modèle de données du monde de jeu.
  * Tout est sérialisable en JSON (pas de classes, pas de Date) pour la sauvegarde.
@@ -55,6 +56,22 @@ export interface Player {
   /** Cartons jaunes de championnat accumulés dans la saison. */
   yellowCards: number;
   clubId: string | null;
+  /** Contrat en cours (null : joueur libre). */
+  contract: PlayerContract | null;
+  /** Club étranger (non simulé) qui détient le joueur, s'il joue à l'étranger. */
+  abroadClub?: string;
+  /**
+   * Le joueur a quitté le monde simulé (vente à l'étranger, fin de carrière en libre). Il reste
+   * consultable dans les feuilles de match de la saison, puis disparaît à l'intersaison.
+   */
+  left?: string;
+}
+
+export interface PlayerContract {
+  /** Salaire mensuel brut, en centimes. */
+  wageMonthly: Cents;
+  /** Fin du contrat, un 30 juin. */
+  end: IsoDate;
 }
 
 export interface Club {
@@ -65,10 +82,17 @@ export interface Club {
   /** Région linguistique de la ville, pour la cohérence des noms. */
   region: 'flandre' | 'wallonie' | 'bruxelles' | 'germanophone';
   colors: [string, string];
-  founded: number;
+  /** Année de fondation (null : non renseignée). */
+  founded: number | null;
   /** Réputation de 1 à 100. */
   reputation: number;
   stadiumCapacity: number;
+  /** Nom du stade. */
+  stadiumName?: string;
+  /** Équipe U23 : club parent. Une équipe U23 ne peut pas monter en première division. */
+  reserveOf?: string;
+  /** Données estimées faute de source publique (affichées comme telles). */
+  estimated?: string[];
   divisionId: string;
   playerIds: string[];
   /** Profil utilisé par le moteur de match, dérivé de l'entraîneur en poste. */
@@ -106,6 +130,10 @@ export interface World {
   players: Record<string, Player>;
   /** Tous les responsables, en poste ou libres. */
   staff: Record<string, StaffMember>;
-  /** Écritures comptables par club. */
+  /** Prochain numéro d'identifiant de joueur (jamais réutilisé). */
+  nextPlayerNumber: number;
+  /** Écritures comptables de la saison en cours, par club. */
   ledger: Record<string, Transaction[]>;
+  /** Comptes de chaque club. */
+  finance: Record<string, ClubFinance>;
 }

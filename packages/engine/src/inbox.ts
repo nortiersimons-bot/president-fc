@@ -3,7 +3,7 @@ import type { IsoDate, World } from './world/types.ts';
 
 export type InboxKind =
   | 'welcome' | 'result' | 'cup-draw' | 'cup-out' | 'injury' | 'suspension' | 'season-end' | 'info'
-  | 'staff' | 'decision' | 'report' | 'news';
+  | 'staff' | 'decision' | 'report' | 'news' | 'transfer' | 'finance';
 
 export interface InboxMessage {
   id: string;

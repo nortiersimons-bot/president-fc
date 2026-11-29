@@ -4,7 +4,8 @@
  */
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
-import { record } from '../finance/ledger.ts';
+import { recordFlow } from '../finance/ledger.ts';
+import { decideTransfer } from '../transfer/president.ts';
 import { postMessage } from '../inbox.ts';
 import type { Career } from '../career.ts';
 import { addDays, ageAt } from '../world/dates.ts';
@@ -34,7 +35,7 @@ import {
 const name = (s: StaffMember) => `${s.firstName} ${s.lastName}`;
 const perMonth = (c: Cents) => `${formatEuros(c)} par mois`;
 /** Date lisible : 2027-06-30 → 30/06/2027. */
-const fr = (d: IsoDate | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '–');
+export const fr = (d: IsoDate | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '–');
 
 /** Profil qui instruit les dossiers quand le poste de DG est vacant. */
 const BOARD = { analysis: 8, negotiation: 8, organisation: 8 };
@@ -43,13 +44,13 @@ function club(c: Career): Club {
   return c.world.clubs[c.clubId]!;
 }
 
-function staffOf(c: Career, role: StaffRole): StaffMember | null {
+export function staffOf(c: Career, role: StaffRole): StaffMember | null {
   const id = club(c).staffIds[role];
   return id ? c.world.staff[id]! : null;
 }
 
 /** Qui instruit un dossier : le DG, sauf s'il est lui-même concerné ou absent. */
-function instructor(c: Career, subjectRole: StaffRole): { member: StaffMember | null; skills: { analysis: number; negotiation: number; organisation: number }; label: string } {
+export function instructor(c: Career, subjectRole: StaffRole): { member: StaffMember | null; skills: { analysis: number; negotiation: number; organisation: number }; label: string } {
   const dg = subjectRole === 'DG' ? null : staffOf(c, 'DG');
   if (dg) return { member: dg, skills: dg.skills, label: `${name(dg)} (DG)` };
   return { member: null, skills: BOARD, label: 'Le conseil d’administration' };
@@ -61,7 +62,7 @@ export function audit(c: Career, actor: string, action: string, detail: string):
   if (c.audit.length > 500) c.audit.length = 500;
 }
 
-function newProposal(c: Career, p: Omit<Proposal, 'id' | 'createdOn' | 'status' | 'decidedOn' | 'decision'>): Proposal {
+export function newProposal(c: Career, p: Omit<Proposal, 'id' | 'createdOn' | 'status' | 'decidedOn' | 'decision'>): Proposal {
   const full: Proposal = { ...p, id: `prop-${c.nextProposalId++}`, createdOn: c.world.currentDate, status: 'pending', decidedOn: null, decision: null };
   c.proposals.unshift(full);
   if (c.proposals.length > 300) {
@@ -70,7 +71,7 @@ function newProposal(c: Career, p: Omit<Proposal, 'id' | 'createdOn' | 'status' 
   return full;
 }
 
-function close(c: Career, p: Proposal, status: Proposal['status'], decision: string): void {
+export function close(c: Career, p: Proposal, status: Proposal['status'], decision: string): void {
   p.status = status;
   p.decidedOn = c.world.currentDate;
   p.decision = decision;
@@ -81,11 +82,11 @@ export function pendingProposals(c: Career): Proposal[] {
   return c.proposals.filter((p) => p.status === 'pending');
 }
 
-function mandateFor(c: Career, role: StaffRole, domain: Mandate['domain']): Mandate | undefined {
+export function mandateFor(c: Career, role: StaffRole, domain: Mandate['domain']): Mandate | undefined {
   return c.mandates.find((m) => m.role === role && m.domain === domain);
 }
 
-function rngFor(c: Career, ...labels: (string | number)[]): Rng {
+export function rngFor(c: Career, ...labels: (string | number)[]): Rng {
   return Rng.fromSeed(deriveSeed(c.world.seed, 'president', c.world.currentDate, ...labels));
 }
 
@@ -284,7 +285,7 @@ function proposeShortlist(c: Career, role: StaffRole): Proposal | null {
   return p;
 }
 
-function isCooling(c: Career, key: string): boolean {
+export function isCooling(c: Career, key: string): boolean {
   const until = c.cooldowns[key];
   return !!until && c.world.currentDate < until;
 }
@@ -298,6 +299,7 @@ export type DecisionInput = { action: 'accept' } | { action: 'refuse' } | { acti
 export function decide(c: Career, proposalId: string, input: DecisionInput): string {
   const p = c.proposals.find((x) => x.id === proposalId);
   if (!p || p.status !== 'pending') throw new Error('Dossier introuvable ou déjà traité');
+  if (p.kind === 'player-offer' || p.kind === 'player-renewal' || p.kind === 'player-shortlist' || p.kind === 'budget') return decideTransfer(c, p, input);
   const cl = club(c);
   const s = p.subjectStaffId ? c.world.staff[p.subjectStaffId] : undefined;
 
@@ -344,7 +346,7 @@ export function decide(c: Career, proposalId: string, input: DecisionInput): str
     if (input.optionId === 'let-go') {
       const comp = cents(Number(p.data.compensation));
       transferStaff(c, s, suitor);
-      if (comp > 0) record(c.world, cl.id, { date: c.world.currentDate, category: 'staff-compensation-received', amount: comp, label: `Indemnité de départ : ${name(s)} vers ${suitor.name}` });
+      if (comp > 0) recordFlow(c.world, cl.id, c.world.currentDate, 'staff-compensation-received', comp, `Indemnité de départ : ${name(s)} vers ${suitor.name}`);
       close(c, p, 'accepted', 'Départ accepté');
       audit(c, 'Président', 'Départ accepté', `${name(s)} rejoint ${suitor.name} ; indemnité reçue ${formatEuros(comp)}`);
       return `${name(s)} rejoint ${suitor.name}. Le poste est vacant.`;
@@ -601,7 +603,7 @@ function squadReport(c: Career): void {
     title: `Rapport d’effectif de ${name(ds)}`,
     body:
       lines.map((l) => `${l.label} : ${l.gap >= 0.8 ? 'point fort' : l.gap >= -0.5 ? 'au niveau' : 'à renforcer'}`).join(' · ') +
-      `. Priorité suggérée : ${weakest.label.toLowerCase()}. Les recrutements seront possibles avec l’ouverture du mercato (jalon 4). ` +
+      `. Priorité suggérée : ${weakest.label.toLowerCase()}. ` +
       `Fiabilité de l’analyse : ${ds.skills.analysis}/20.`,
   });
 }

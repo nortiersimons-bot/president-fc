@@ -10,6 +10,8 @@ export interface Fixture {
   homeId: string;
   awayId: string;
   result?: MatchResult;
+  /** Spectateurs présents. */
+  attendance?: number;
 }
 
 export type TieBreaker = 'wins' | 'goalDifference' | 'goalsFor' | 'awayGoals' | 'awayWins' | 'headToHead';

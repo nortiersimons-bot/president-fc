@@ -2,14 +2,17 @@
  * Génération de l'univers fictif : divisions, clubs et effectifs.
  * Entièrement déterministe à partir de la graine de la carrière.
  */
+import { refreshAbroadPool } from '../transfer/market.ts';
 import { generateWorldStaff } from '../staff/staff.ts';
+import { initFinances } from '../finance/setup.ts';
 import { Rng, deriveSeed } from '../rng.ts';
+import { BELGIAN_AMATEUR, BELGIAN_D1, BELGIAN_D2, levelFromSkill, type RealClub } from './belgium.ts';
 import { CLUB_COLORS, CLUB_PATTERNS, NAME_POOLS, TOWNS } from './names.ts';
 import { abilityAt, POSITION_WEIGHTS } from './positions.ts';
 import { addDays } from './dates.ts';
 import type { AttributeKey, Attributes, Club, Division, Player, Position, World } from './types.ts';
 
-export const WORLD_SCHEMA_VERSION = 2;
+export const WORLD_SCHEMA_VERSION = 3;
 
 export interface DivisionSpec {
   id: string;
@@ -19,6 +22,8 @@ export interface DivisionSpec {
   /** Fourchette de réputation des clubs de la division. */
   reputation: [number, number];
   simulated: boolean;
+  /** Clubs réels de la division ; sinon des clubs fictifs sont générés. */
+  clubs?: RealClub[];
 }
 
 export interface WorldSpec {
@@ -28,11 +33,18 @@ export interface WorldSpec {
   divisions: DivisionSpec[];
 }
 
-/** Format belge à partir de 2026-27 : D1 de 18 clubs, D2 de 16. */
+/** Saison belge 2026-27 réelle : Jupiler Pro League (18), Challenger Pro League (15 dont 4 U23). */
 export const BELGIAN_SPEC_DIVISIONS: DivisionSpec[] = [
+  { id: 'D1', name: 'Jupiler Pro League', level: 1, clubCount: BELGIAN_D1.length, reputation: [50, 92], simulated: true, clubs: BELGIAN_D1 },
+  { id: 'D2', name: 'Challenger Pro League', level: 2, clubCount: BELGIAN_D2.length, reputation: [24, 56], simulated: true, clubs: BELGIAN_D2 },
+  // Réservoir non simulé : les relégués de D2 y descendent, deux de ses clubs montent chaque saison.
+  { id: 'N1', name: 'Division 1 amateur', level: 3, clubCount: BELGIAN_AMATEUR.length, reputation: [20, 34], simulated: false, clubs: BELGIAN_AMATEUR },
+];
+
+/** Univers entièrement fictif (tests, variantes). */
+export const FICTIONAL_SPEC_DIVISIONS: DivisionSpec[] = [
   { id: 'D1', name: 'Première division', level: 1, clubCount: 18, reputation: [42, 88], simulated: true },
   { id: 'D2', name: 'Deuxième division', level: 2, clubCount: 16, reputation: [20, 48], simulated: true },
-  // Réservoir non simulé : les relégués de D2 y descendent, ses meilleurs clubs montent.
   { id: 'N1', name: 'Nationale 1', level: 3, clubCount: 6, reputation: [12, 24], simulated: false },
 ];
 
@@ -111,9 +123,10 @@ export function generatePlayer(
   level: number,
   seasonStart: string,
   clubId: string | null,
+  ageRange?: [number, number],
 ): Player {
   const { pool } = rng.weighted(NAME_POOLS, NAME_POOLS.map((p) => p.weight));
-  const age = generateAge(rng);
+  const age = ageRange ? rng.int(ageRange[0], ageRange[1]) : generateAge(rng);
   // Les jeunes sont un peu en dessous de leur futur niveau, les plus âgés déclinent.
   const ageEffect = age < 21 ? -(21 - age) * 0.6 : age > 31 ? -(age - 31) * 0.35 : 0;
   const ability = Math.min(19.5, Math.max(3, level + rng.normal(0, 1.4) + ageEffect));
@@ -141,14 +154,15 @@ export function generatePlayer(
     cupSuspensionMatches: 0,
     yellowCards: 0,
     clubId,
+    contract: null,
   };
 }
 
 export function generateWorld(spec: WorldSpec): World {
   const rng = Rng.fromSeed(deriveSeed(spec.seed, 'world'));
   const seasonStart = `${spec.seasonYear}-07-01`;
-  const totalClubs = spec.divisions.reduce((s, d) => s + d.clubCount, 0);
-  if (totalClubs > TOWNS.length) throw new RangeError(`Pas assez de villes pour ${totalClubs} clubs`);
+  const fictionalCount = spec.divisions.filter((d) => !d.clubs).reduce((s, d) => s + d.clubCount, 0);
+  if (fictionalCount > TOWNS.length) throw new RangeError(`Pas assez de villes pour ${fictionalCount} clubs`);
 
   const towns = rng.shuffle(TOWNS);
   const clubs: Record<string, Club> = {};
@@ -161,40 +175,66 @@ export function generateWorld(spec: WorldSpec): World {
   for (const div of spec.divisions) {
     const division: Division = { id: div.id, name: div.name, level: div.level, simulated: div.simulated, clubIds: [] };
     const [repMin, repMax] = div.reputation;
-    for (let i = 0; i < div.clubCount; i++) {
-      const town = towns[townIndex++]!;
-      const clubId = `club-${townIndex}`;
-      // Réputations étalées sur la fourchette, avec un léger bruit.
-      const spread = div.clubCount === 1 ? 0.5 : i / (div.clubCount - 1);
-      const reputation = Math.round(
-        Math.min(100, Math.max(1, repMax - spread * (repMax - repMin) + rng.normal(0, 2.5))),
-      );
-      let name = '';
-      for (let attempt = 0; attempt < 10; attempt++) {
-        name = rng.pick(CLUB_PATTERNS[town.region]).replace('{t}', town.name);
-        if (!usedNames.has(name)) break;
+    const count = div.clubs ? div.clubs.length : div.clubCount;
+    for (let i = 0; i < count; i++) {
+      const real = div.clubs?.[i];
+      let club: Club;
+      let level: number;
+      if (real) {
+        level = levelFromSkill(real.skill);
+        club = {
+          id: real.id,
+          name: real.name,
+          shortName: real.shortName,
+          city: real.city,
+          region: real.region,
+          colors: real.colors,
+          founded: null,
+          reputation: real.reputation,
+          stadiumCapacity: real.capacity,
+          stadiumName: real.stadium,
+          ...(real.reserveOf ? { reserveOf: real.reserveOf } : {}),
+          ...(real.estimated ? { estimated: [...real.estimated] } : {}),
+          divisionId: div.id,
+          playerIds: [],
+          staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },
+          coach: { tactics: 10, attackingBias: 0, manManagement: 10 },
+        };
+      } else {
+        const town = towns[townIndex++]!;
+        // Réputations étalées sur la fourchette, avec un léger bruit.
+        const spread = div.clubCount === 1 ? 0.5 : i / (div.clubCount - 1);
+        const reputation = Math.round(Math.min(100, Math.max(1, repMax - spread * (repMax - repMin) + rng.normal(0, 2.5))));
+        let name = '';
+        for (let attempt = 0; attempt < 10; attempt++) {
+          name = rng.pick(CLUB_PATTERNS[town.region]).replace('{t}', town.name);
+          if (!usedNames.has(name)) break;
+        }
+        usedNames.add(name);
+        level = targetLevelForReputation(reputation);
+        const capacityBase = div.level === 1 ? 9_000 + reputation * 280 : div.level === 2 ? 2_500 + reputation * 110 : 1_200 + reputation * 60;
+        club = {
+          id: `club-${townIndex}`,
+          name,
+          shortName: town.name,
+          city: town.name,
+          region: town.region,
+          colors: rng.pick(CLUB_COLORS),
+          founded: rng.int(1895, 1965),
+          reputation,
+          stadiumCapacity: Math.round((capacityBase * (0.85 + rng.next() * 0.3)) / 100) * 100,
+          divisionId: div.id,
+          playerIds: [],
+          staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },
+          coach: { tactics: 10, attackingBias: 0, manManagement: 10 },
+        };
       }
-      usedNames.add(name);
-      const level = targetLevelForReputation(reputation);
-      const capacityBase = div.level === 1 ? 9_000 + reputation * 280 : div.level === 2 ? 2_500 + reputation * 110 : 1_200 + reputation * 60;
-      const club: Club = {
-        id: clubId,
-        name,
-        shortName: town.name,
-        city: town.name,
-        region: town.region,
-        colors: rng.pick(CLUB_COLORS),
-        founded: rng.int(1895, 1965),
-        reputation,
-        stadiumCapacity: Math.round((capacityBase * (0.85 + rng.next() * 0.3)) / 100) * 100,
-        divisionId: div.id,
-        playerIds: [],
-        staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },
-        coach: {
-          tactics: clampAttr(8 + reputation * 0.08 + rng.normal(0, 2.5)),
-          attackingBias: Math.round((rng.next() * 1.4 - 0.7) * 100) / 100,
-          manManagement: clampAttr(8 + reputation * 0.07 + rng.normal(0, 2.5)),
-        },
+      const clubId = club.id;
+      const reputation = club.reputation;
+      club.coach = {
+        tactics: clampAttr(8 + reputation * 0.08 + rng.normal(0, 2.5)),
+        attackingBias: Math.round((rng.next() * 1.4 - 0.7) * 100) / 100,
+        manManagement: clampAttr(8 + reputation * 0.07 + rng.normal(0, 2.5)),
       };
       const prng = Rng.fromSeed(deriveSeed(spec.seed, 'squad', clubId));
       const squadSize = prng.weighted([20, 21, 22], [1, 2, 4]);
@@ -203,11 +243,22 @@ export function generateWorld(spec: WorldSpec): World {
       for (const drop of prng.shuffle(['W', 'CB', 'FB'] as Position[]).slice(0, 22 - squadSize)) {
         positions.splice(positions.lastIndexOf(drop), 1);
       }
+      // Équipe U23 : uniquement des joueurs de 17 à 22 ans.
+      const ages: [number, number] | undefined = club.reserveOf ? [17, 22] : undefined;
       for (const position of positions) {
         playerCounter++;
         const id = `p-${playerCounter}`;
-        players[id] = generatePlayer(prng, id, position, level, seasonStart, clubId);
+        players[id] = generatePlayer(prng, id, position, level + (ages ? 1.2 : 0), seasonStart, clubId, ages);
         club.playerIds.push(id);
+      }
+      // Les clubs professionnels comptent aussi quelques jeunes du centre de formation dans le noyau A.
+      if (!club.reserveOf && div.simulated) {
+        for (let k = prng.int(2, 4); k > 0; k--) {
+          playerCounter++;
+          const id = `p-${playerCounter}`;
+          players[id] = generatePlayer(prng, id, prng.pick(['CB', 'CM', 'W', 'ST', 'FB'] as Position[]), level - 1.5, seasonStart, clubId, [17, 20]);
+          club.playerIds.push(id);
+        }
       }
       clubs[clubId] = club;
       division.clubIds.push(clubId);
@@ -224,8 +275,12 @@ export function generateWorld(spec: WorldSpec): World {
     clubs,
     players,
     staff: {},
+    nextPlayerNumber: playerCounter + 1,
     ledger: {},
+    finance: {},
   };
   generateWorldStaff(world);
+  initFinances(world);
+  refreshAbroadPool(world);
   return world;
 }

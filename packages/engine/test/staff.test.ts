@@ -16,7 +16,8 @@ function resolveAll(c: Career): void {
   for (const p of pendingProposals(c)) {
     if (p.kind === 'staff-renewal') decide(c, p.id, { action: 'accept' });
     else if (p.kind === 'staff-poach') decide(c, p.id, { action: 'option', optionId: 'refuse' });
-    else decide(c, p.id, { action: 'option', optionId: p.options[0]!.id });
+    else if (p.options.length) decide(c, p.id, { action: 'option', optionId: p.options[0]!.id });
+    else decide(c, p.id, { action: 'accept' });
   }
 }
 
@@ -125,7 +126,7 @@ describe('Staff', () => {
     delete old.season.news;
     for (const club of Object.values(old.world.clubs) as { staffIds?: unknown }[]) delete club.staffIds;
     const m = validateCareer(old);
-    expect(m.schemaVersion).toBe(2);
+    expect(m.schemaVersion).toBe(3);
     expect(Object.keys(m.world.staff).length).toBeGreaterThan(100);
     advance(m, { kind: 'next-match' });
   });

@@ -4,7 +4,7 @@
  */
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
-import { record } from '../finance/ledger.ts';
+import { recordFlow } from '../finance/ledger.ts';
 import { addDays, ageAt, daysBetween } from '../world/dates.ts';
 import type { Club, IsoDate, World } from '../world/types.ts';
 import {
@@ -29,7 +29,7 @@ export function payStaffWages(world: World, d: IsoDate = world.currentDate): voi
   if (addDays(d, 1).slice(8) !== '01') return;
   for (const club of Object.values(world.clubs)) {
     const bill = staffWageBill(world, club);
-    if (bill > 0) record(world, club.id, { date: d, category: 'staff-wages', amount: cents(-bill), label: 'Salaires du staff' });
+    if (bill > 0) recordFlow(world, club.id, d, 'staff-wages', cents(-bill), 'Salaires du staff');
   }
 }
 
@@ -53,7 +53,7 @@ export function dismissStaff(world: World, club: Club, role: StaffRole): { staff
   const s = world.staff[id]!;
   const cost = dismissalCost(s, world.currentDate);
   if (cost > 0) {
-    record(world, club.id, { date: world.currentDate, category: 'staff-compensation', amount: cents(-cost), label: `Indemnité de licenciement : ${fullName(s)} (${ROLE_LABEL[role]})` });
+    recordFlow(world, club.id, world.currentDate, 'staff-compensation', cents(-cost), `Indemnité de licenciement : ${fullName(s)} (${ROLE_LABEL[role]})`);
   }
   releaseStaff(world, club, role);
   s.morale = 40;

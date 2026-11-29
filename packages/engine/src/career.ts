@@ -6,6 +6,11 @@ import { ENGINE_VERSION_INTERNAL } from './version.ts';
 import { postMessage, type InboxMessage } from './inbox.ts';
 import { defaultMandates, type AuditEntry, type Mandate, type Proposal } from './staff/delegation.ts';
 import { pendingProposals, staffDailyForPresident } from './staff/president.ts';
+import { transferDailyForPresident } from './transfer/president.ts';
+import { playerMandates } from './staff/delegation.ts';
+import { initFinances } from './finance/setup.ts';
+import { refreshAbroadPool } from './transfer/market.ts';
+import { inferNextPlayerNumber } from './world/ids.ts';
 import { generateWorldStaff, type StaffRole } from './staff/staff.ts';
 import { roundTies, tieWinner } from './competition/cup.ts';
 import {
@@ -23,7 +28,7 @@ import { daysBetween } from './world/dates.ts';
 import { BELGIAN_SPEC_DIVISIONS, generateWorld } from './world/generate.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
 
-export const CAREER_SCHEMA_VERSION = 2;
+export const CAREER_SCHEMA_VERSION = 3;
 
 export interface Career {
   schemaVersion: number;
@@ -47,6 +52,8 @@ export interface Career {
   cooldowns: Record<string, IsoDate>;
   /** Dernier salaire connu par poste, pour calibrer les recrutements. */
   lastWages: Partial<Record<StaffRole, number>>;
+  /** Saison dont le budget a déjà été présenté par le directeur financier. */
+  budgetYear: number | null;
 }
 
 export interface SelectableClub {
@@ -74,7 +81,7 @@ export function selectableClubs(world: World): SelectableClub[] {
   return world.divisions
     .filter((d) => d.simulated)
     .flatMap((d) =>
-      d.clubIds.map((id) => ({ club: world.clubs[id]!, divisionId: d.id, divisionName: d.name, expectedPosition: expectedPosition(world, id) })),
+      d.clubIds.filter((id) => !world.clubs[id]!.reserveOf).map((id) => ({ club: world.clubs[id]!, divisionId: d.id, divisionName: d.name, expectedPosition: expectedPosition(world, id) })),
     )
     .sort((a, b) => a.divisionId.localeCompare(b.divisionId) || a.expectedPosition - b.expectedPosition);
 }
@@ -93,6 +100,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
   if (!club) throw new RangeError(`Club inconnu : ${clubId}`);
   const div = world.divisions.find((d) => d.id === club.divisionId)!;
   if (!div.simulated) throw new RangeError('Ce club ne joue pas dans une division simulée');
+  if (club.reserveOf) throw new RangeError('Une équipe U23 ne peut pas être présidée séparément de son club');
   const career: Career = {
     schemaVersion: CAREER_SCHEMA_VERSION,
     engineVersion: ENGINE_VERSION_INTERNAL,
@@ -112,6 +120,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     audit: [],
     cooldowns: {},
     lastWages: {},
+    budgetYear: null,
   };
   const pos = expectedPosition(world, clubId);
   postMessage(career, {
@@ -155,6 +164,10 @@ export function competitionName(career: Career, competitionId: string): string {
 
 export function fixtureLabel(career: Career, f: Fixture): string {
   const comp = career.season.competitions.find((c) => c.id === f.competitionId)!;
+  if (comp.kind === 'playoff') {
+    const po = career.season.playoff!;
+    return `${comp.name} · ${po.rounds[f.round - 1]!.name}${f.id.endsWith('-L1') ? ' (aller)' : ' (retour)'}`;
+  }
   if (comp.kind === 'cup') return `${comp.name} · ${career.season.cup.rounds[f.round - 1]!.name}${f.id.endsWith('-L1') ? ' (aller)' : f.id.endsWith('-L2') ? ' (retour)' : ''}`;
   return `${comp.name} · journée ${f.round}`;
 }
@@ -250,6 +263,7 @@ function stepDay(career: Career): Fixture[] {
     if (concerned) postMessage(career, { kind: 'news', title: n.text, body: 'Brève du championnat.' });
   }
   staffDailyForPresident(career, leagueSituation(world, season).get(clubId));
+  transferDailyForPresident(career);
   return mine;
 }
 
@@ -329,6 +343,7 @@ export function validateCareer(data: unknown): Career {
   const c = data as Partial<Career> | null;
   if (!c || typeof c !== 'object') throw new Error('Fichier illisible');
   if (c.schemaVersion === 1) migrateV1toV2(c as Career);
+  if (c.schemaVersion === 2) migrateV2toV3(c as Career);
   if (c.schemaVersion !== CAREER_SCHEMA_VERSION) throw new Error(`Version de sauvegarde non prise en charge (${String(c.schemaVersion)})`);
   if (!c.world || !c.season || !c.clubId || !c.world.clubs?.[c.clubId]) throw new Error('Sauvegarde incomplète ou corrompue');
   if (!Array.isArray(c.inbox) || !Array.isArray(c.history)) throw new Error('Sauvegarde incomplète ou corrompue');
@@ -351,4 +366,27 @@ function migrateV1toV2(c: Career): void {
   c.cooldowns ??= {};
   c.lastWages ??= {};
   c.schemaVersion = 2;
+}
+
+/**
+ * Sauvegardes du jalon 3 : contrats des joueurs, comptabilité complète et marché des transferts.
+ * Le monde (fictif) de ces parties est conservé tel quel ; les nouvelles parties utilisent les vrais clubs.
+ */
+function migrateV2toV3(c: Career): void {
+  const w = c.world;
+  if (!w || !w.clubs) return;
+  w.nextPlayerNumber ??= inferNextPlayerNumber(w);
+  for (const p of Object.values(w.players)) p.contract ??= null;
+  if (!w.finance || Object.keys(w.finance).length === 0) {
+    w.finance = {};
+    w.ledger = {};
+    initFinances(w);
+    refreshAbroadPool(w);
+  }
+  w.schemaVersion = 3;
+  c.season.offers ??= [];
+  c.season.playoff ??= null;
+  if (!c.mandates.some((m) => m.domain !== 'staff-renewal')) c.mandates.push(...playerMandates(w.currentDate));
+  c.budgetYear ??= null;
+  c.schemaVersion = 3;
 }

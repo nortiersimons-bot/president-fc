@@ -2,6 +2,7 @@
  * Évolution annuelle des joueurs : progression des jeunes, plateau, déclin,
  * retraites et arrivée de jeunes issus de la formation.
  */
+import { newPlayerId } from './ids.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { ageAt } from './dates.ts';
 import { generatePlayer, targetLevelForReputation } from './generate.ts';
@@ -79,19 +80,29 @@ export function rollPlayersOver(world: World, minutesById: Map<string, number>, 
       p.yellowCards = 0;
       p.morale = Math.round(p.morale * 0.5 + 32);
     }
-    // Les jeunes du centre de formation comblent les postes manquants.
+  }
+  return { retired, youth: [] };
+}
+
+/**
+ * Les jeunes du centre de formation comblent les postes manquants, après les fins de contrat
+ * (1er juillet). Renvoie les identifiants des jeunes promus, encore sans contrat.
+ */
+export function promoteYouth(world: World, newSeasonStart: string): string[] {
+  const rng = Rng.fromSeed(deriveSeed(world.seed, 'youth', world.seasonYear));
+  const youth: string[] = [];
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    const level = targetLevelForReputation(club.reputation);
     const counts = new Map<Position, number>();
     for (const id of club.playerIds) {
       const pos = world.players[id]!.position;
       counts.set(pos, (counts.get(pos) ?? 0) + 1);
     }
-    let counter = Object.keys(world.players).length + retired.length;
     // La qualité du responsable formation se voit dans les jeunes qui sortent du centre.
     const bonus = youthBonus(world, club);
     for (const [pos, wanted] of Object.entries(SQUAD_SHAPE) as [Position, number][]) {
       while ((counts.get(pos) ?? 0) < wanted) {
-        let id = '';
-        do id = `p-${++counter}`; while (world.players[id]);
+        const id = newPlayerId(world);
         const p = generatePlayer(rng, id, pos, level - 2.2 + bonus.level + rng.normal(0, 0.8), newSeasonStart, club.id);
         // Un jeune de 17 à 19 ans, avec une marge de progression.
         const age = rng.int(17, 19);
@@ -104,5 +115,5 @@ export function rollPlayersOver(world: World, minutesById: Map<string, number>, 
       }
     }
   }
-  return { retired, youth };
+  return youth;
 }

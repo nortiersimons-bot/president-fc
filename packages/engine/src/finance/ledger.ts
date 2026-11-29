@@ -1,27 +1,172 @@
 /**
- * Grand livre minimal : chaque mouvement d'argent est une écriture datée, en centimes.
- * Au jalon 3, seules les dépenses de staff (salaires, indemnités) y sont inscrites ;
- * les recettes, la trésorerie et les transferts arrivent au jalon 4.
+ * Comptabilité d'un club, vérifiable : chaque écriture a un effet sur la trésorerie (cash)
+ * et un effet sur le résultat (pnl), qui peuvent différer. Un achat de joueur sort de la caisse
+ * (échéancier) mais n'est porté en charge que par l'amortissement sur la durée du contrat.
+ *
+ * Identité vérifiée par les tests :
+ *   trésorerie + valeur nette des contrats + créances − dettes = capitaux propres
+ *   capitaux propres = capitaux d'ouverture + apports + résultats cumulés
  */
 import { cents, type Cents } from '../money.ts';
 import type { IsoDate, World } from '../world/types.ts';
 
-export type TransactionCategory = 'staff-wages' | 'staff-compensation' | 'staff-compensation-received';
+export type TransactionCategory =
+  | 'tv' | 'sponsorship' | 'season-tickets' | 'ticketing' | 'matchday-extras' | 'cup-prize'
+  | 'player-wages' | 'staff-wages' | 'operations' | 'interest'
+  | 'staff-compensation' | 'staff-compensation-received' | 'player-compensation'
+  | 'transfer-purchase' | 'transfer-sale' | 'transfer-installment-paid' | 'transfer-installment-received'
+  | 'amortization' | 'agent-fees' | 'investment' | 'capital';
+
+export const CATEGORY_LABEL: Record<TransactionCategory, string> = {
+  tv: 'Droits TV',
+  sponsorship: 'Sponsoring',
+  'season-tickets': 'Abonnements',
+  ticketing: 'Billetterie',
+  'matchday-extras': 'Buvettes et boutique',
+  'cup-prize': 'Primes de coupe',
+  'player-wages': 'Salaires des joueurs',
+  'staff-wages': 'Salaires du staff',
+  operations: 'Fonctionnement',
+  interest: 'Intérêts',
+  'staff-compensation': 'Indemnités versées (staff)',
+  'staff-compensation-received': 'Indemnités reçues (staff)',
+  'player-compensation': 'Indemnités versées (joueurs)',
+  'transfer-purchase': 'Achats de joueurs',
+  'transfer-sale': 'Ventes de joueurs',
+  'transfer-installment-paid': 'Échéances de transferts payées',
+  'transfer-installment-received': 'Échéances de transferts reçues',
+  amortization: 'Amortissement des transferts',
+  'agent-fees': 'Commissions d’agents',
+  investment: 'Investissements (infrastructures)',
+  capital: 'Apports en capital',
+};
 
 export interface Transaction {
   date: IsoDate;
   category: TransactionCategory;
-  /** Positif : recette ; négatif : dépense. */
+  /** Mouvement de trésorerie (positif : entrée). */
+  cash: Cents;
+  /** Effet sur le résultat (positif : produit). */
+  pnl: Cents;
+  label: string;
+}
+
+export interface Installment {
+  date: IsoDate;
   amount: Cents;
   label: string;
 }
 
-export function record(world: World, clubId: string, t: Transaction): void {
-  (world.ledger[clubId] ??= []).push(t);
+/** Droits d'un joueur acheté, amortis linéairement sur la durée de son contrat. */
+export interface Registration {
+  playerId: string;
+  cost: Cents;
+  startDate: IsoDate;
+  months: number;
+  amortized: Cents;
 }
 
-export function totalBy(world: World, clubId: string, filter: (t: Transaction) => boolean = () => true): Cents {
+export interface SeasonAccounts {
+  year: number;
+  pnlByCategory: Partial<Record<TransactionCategory, number>>;
+  cashByCategory: Partial<Record<TransactionCategory, number>>;
+  result: Cents;
+  closingCash: Cents;
+}
+
+export interface ClubFinance {
+  cash: Cents;
+  openingEquity: Cents;
+  capital: Cents;
+  retained: Cents;
+  receivables: Installment[];
+  payables: Installment[];
+  registrations: Record<string, Registration>;
+  prices: { matchday: Cents; seasonTicket: Cents };
+  seasonTicketHolders: number;
+  /** Droits TV de la saison, versés en dix mensualités. */
+  tvAnnual: Cents;
+  sponsorAnnual: Cents;
+  /** Budget de la saison fixé avec le directeur financier. */
+  budget: { transfers: Cents; wagesMonthly: Cents };
+  /** Dépenses de transferts engagées depuis le début de la saison. */
+  transferSpent: Cents;
+  capitalThisSeason: Cents;
+  /** Classement de la saison passée ramené entre 0 (dernier) et 1 (premier), pour les droits TV. */
+  lastRankShare: number;
+  history: SeasonAccounts[];
+}
+
+export function financeOf(world: World, clubId: string): ClubFinance {
+  const f = world.finance[clubId];
+  if (!f) throw new Error(`Pas de comptabilité pour ${clubId}`);
+  return f;
+}
+
+/** Inscrit une écriture et met à jour trésorerie, résultat et capital. */
+export function record(world: World, clubId: string, t: Transaction): void {
+  const f = world.finance[clubId];
+  if (!f) return;
+  (world.ledger[clubId] ??= []).push(t);
+  f.cash = cents(f.cash + t.cash);
+  if (t.category === 'capital') f.capital = cents(f.capital + t.cash);
+  else f.retained = cents(f.retained + t.pnl);
+}
+
+/** Écriture où trésorerie et résultat bougent du même montant (salaires, recettes…). */
+export function recordFlow(world: World, clubId: string, date: IsoDate, category: TransactionCategory, amount: Cents, label: string): void {
+  if (amount === 0) return;
+  record(world, clubId, { date, category, cash: amount, pnl: amount, label });
+}
+
+export function totalBy(world: World, clubId: string, filter: (t: Transaction) => boolean = () => true, field: 'cash' | 'pnl' = 'cash'): Cents {
   let s = 0;
-  for (const t of world.ledger[clubId] ?? []) if (filter(t)) s += t.amount;
+  for (const t of world.ledger[clubId] ?? []) if (filter(t)) s += t[field];
   return cents(s);
+}
+
+export function netBookValue(f: ClubFinance): Cents {
+  let s = 0;
+  for (const r of Object.values(f.registrations)) s += r.cost - r.amortized;
+  return cents(s);
+}
+
+export function sumInstallments(list: Installment[]): Cents {
+  return cents(list.reduce((s, i) => s + i.amount, 0));
+}
+
+export interface BalanceSheet {
+  cash: Cents;
+  playerRegistrations: Cents;
+  receivables: Cents;
+  payables: Cents;
+  equity: Cents;
+  /** Écart de l'identité comptable : doit toujours valoir 0. */
+  check: Cents;
+}
+
+export function balanceSheet(f: ClubFinance): BalanceSheet {
+  const nbv = netBookValue(f);
+  const rec = sumInstallments(f.receivables);
+  const pay = sumInstallments(f.payables);
+  const equity = cents(f.openingEquity + f.capital + f.retained);
+  return { cash: f.cash, playerRegistrations: nbv, receivables: rec, payables: pay, equity, check: cents(f.cash + nbv + rec - pay - equity) };
+}
+
+/** Récapitulatif d'une saison par catégorie, avant remise à zéro du journal. */
+export function closeAccounts(world: World, clubId: string, year: number): SeasonAccounts {
+  const f = financeOf(world, clubId);
+  const pnl: Partial<Record<TransactionCategory, number>> = {};
+  const cash: Partial<Record<TransactionCategory, number>> = {};
+  let result = 0;
+  for (const t of world.ledger[clubId] ?? []) {
+    pnl[t.category] = (pnl[t.category] ?? 0) + t.pnl;
+    cash[t.category] = (cash[t.category] ?? 0) + t.cash;
+    if (t.category !== 'capital') result += t.pnl;
+  }
+  const acc: SeasonAccounts = { year, pnlByCategory: pnl, cashByCategory: cash, result: cents(result), closingCash: f.cash };
+  f.history.push(acc);
+  if (f.history.length > 30) f.history.shift();
+  world.ledger[clubId] = [];
+  return acc;
 }

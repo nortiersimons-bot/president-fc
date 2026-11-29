@@ -1,0 +1,301 @@
+import { useMemo, useState } from 'react';
+import {
+  CATEGORY_LABEL,
+  ageAt,
+  balanceSheet,
+  capitalLeft,
+  cents,
+  formatEuros,
+  isWindowOpen,
+  offerOutlookForPlayer,
+  perceivedAbility,
+  playerWageBill,
+  releasePlayerCost,
+  renewalOutlook,
+  searchMarket,
+  transferBudgetLeft,
+  valueOf,
+  wageRoom,
+  windowLabel,
+  type Career,
+  type MarketCriteria,
+  type Position,
+  type TransactionCategory,
+} from '@president-fc/engine';
+import { POSITION_LABEL, shortDate, thousands } from './format.ts';
+
+const eur = (c: number) => formatEuros(cents(Math.round(c)));
+const POSITIONS: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
+
+/* ---------- Finances ---------- */
+
+export function FinancesScreen({ career, onPrices, onBudget, onCapital }: {
+  career: Career;
+  onPrices: (matchday: number, seasonTicket: number) => void;
+  onBudget: (transfers: number, wagesMonthly: number) => void;
+  onCapital: (amount: number) => void;
+}) {
+  const f = career.world.finance[career.clubId]!;
+  const club = career.world.clubs[career.clubId]!;
+  const bs = balanceSheet(f);
+  const ledger = career.world.ledger[career.clubId] ?? [];
+  const byCat = useMemo(() => {
+    const m = new Map<TransactionCategory, { pnl: number; cash: number }>();
+    for (const t of ledger) {
+      const v = m.get(t.category) ?? { pnl: 0, cash: 0 };
+      v.pnl += t.pnl;
+      v.cash += t.cash;
+      m.set(t.category, v);
+    }
+    return [...m.entries()].sort((a, b) => b[1].pnl - a[1].pnl);
+  }, [ledger.length, career.world.currentDate]);
+  const result = byCat.filter(([k]) => k !== 'capital').reduce((s, [, v]) => s + v.pnl, 0);
+  const [match, setMatch] = useState(Math.round(f.prices.matchday / 100));
+  const [season, setSeason] = useState(Math.round(f.prices.seasonTicket / 100));
+  const [bt, setBt] = useState(Math.round(f.budget.transfers / 100));
+  const [bw, setBw] = useState(Math.round(f.budget.wagesMonthly / 100));
+  const [capital, setCapital] = useState(0);
+  const last = f.history.at(-1);
+  const recent = [...ledger].reverse().slice(0, 25);
+  return (
+    <>
+      <section className="card">
+        <h2>Trésorerie</h2>
+        <div className="kpis">
+          <div><strong className={f.cash < 0 ? 'neg' : ''}>{eur(f.cash)}</strong><span>en caisse</span></div>
+          <div><strong className={result < 0 ? 'neg' : ''}>{eur(result)}</strong><span>résultat de la saison</span></div>
+        </div>
+        <p className="muted small">Exercice du 1er juillet au 30 juin. La trésorerie et le résultat diffèrent : un achat de joueur sort de la caisse (en deux fois) mais pèse sur le résultat par l’amortissement, mois après mois, sur la durée du contrat.</p>
+      </section>
+
+      <section className="card">
+        <h2>Compte de résultat {career.season.year}-{String(career.season.year + 1).slice(2)}</h2>
+        <table className="money">
+          <thead><tr><th>Poste</th><th>Résultat</th><th>Caisse</th></tr></thead>
+          <tbody>
+            {byCat.map(([k, v]) => (
+              <tr key={k}><td>{CATEGORY_LABEL[k]}</td><td className={v.pnl < 0 ? 'neg' : ''}>{eur(v.pnl)}</td><td className={v.cash < 0 ? 'neg' : ''}>{eur(v.cash)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        {last && <p className="muted small">Saison {last.year}-{String(last.year + 1).slice(2)} : résultat {eur(last.result)}, trésorerie de clôture {eur(last.closingCash)}.</p>}
+      </section>
+
+      <section className="card">
+        <h2>Bilan</h2>
+        <table className="money">
+          <tbody>
+            <tr><td>Trésorerie</td><td>{eur(bs.cash)}</td></tr>
+            <tr><td>Contrats de joueurs (valeur nette)</td><td>{eur(bs.playerRegistrations)}</td></tr>
+            <tr><td>Créances (ventes à encaisser)</td><td>{eur(bs.receivables)}</td></tr>
+            <tr><td>Dettes (achats à payer)</td><td className="neg">{eur(-bs.payables)}</td></tr>
+            <tr><th>Capitaux propres</th><th>{eur(bs.equity)}</th></tr>
+          </tbody>
+        </table>
+        <p className="muted small">Contrôle : actif − dettes − capitaux propres = {eur(bs.check)} (toujours 0).</p>
+        {f.payables.length + f.receivables.length > 0 && (
+          <ul className="small">
+            {f.receivables.map((i) => <li key={`r${i.label}${i.date}`}>À recevoir le {shortDate(i.date)} : {eur(i.amount)} ({i.label})</li>)}
+            {f.payables.map((i) => <li key={`p${i.label}${i.date}`}>À payer le {shortDate(i.date)} : {eur(i.amount)} ({i.label})</li>)}
+          </ul>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Budget de la saison</h2>
+        <div className="kpis">
+          <div><strong>{eur(transferBudgetLeft(career))}</strong><span>transferts restants</span></div>
+          <div><strong>{eur(playerWageBill(career.world, club))}</strong><span>salaires joueurs / mois</span></div>
+        </div>
+        <label className="field"><span>Enveloppe transferts (€)</span>
+          <input type="number" inputMode="numeric" min={0} step={50_000} value={bt} onChange={(e) => setBt(Number(e.target.value))} />
+        </label>
+        <label className="field"><span>Masse salariale maximale des joueurs, par mois (€)</span>
+          <input type="number" inputMode="numeric" min={0} step={10_000} value={bw} onChange={(e) => setBw(Number(e.target.value))} />
+        </label>
+        <button className="secondary block" onClick={() => onBudget(bt * 100, bw * 100)}>Modifier le budget</button>
+        <p className="muted small">Le budget encadre le staff : au-delà, le directeur sportif doit vous consulter.</p>
+      </section>
+
+      <section className="card">
+        <h2>Billetterie</h2>
+        <p className="small">{thousands(f.seasonTicketHolders)} abonnés · {club.stadiumName ?? 'stade'} : {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}.</p>
+        <label className="field"><span>Prix moyen d’une place au match (€)</span>
+          <input type="number" inputMode="numeric" min={5} max={150} value={match} onChange={(e) => setMatch(Number(e.target.value))} />
+        </label>
+        <label className="field"><span>Prix moyen de l’abonnement (€), appliqué à la prochaine campagne (1er juillet)</span>
+          <input type="number" inputMode="numeric" min={50} max={2000} value={season} onChange={(e) => setSeason(Number(e.target.value))} />
+        </label>
+        <button className="secondary block" onClick={() => onPrices(match * 100, season * 100)}>Appliquer les prix</button>
+        <p className="muted small">Plus cher, le public vient moins nombreux : l’affluence dépend aussi de l’adversaire et de la forme de l’équipe.</p>
+      </section>
+
+      <section className="card">
+        <h2>Apport en capital du président</h2>
+        <p className="small">Disponible cette saison : <strong>{eur(capitalLeft(career))}</strong> (plafond : 1 M€ ou 20 % des recettes de la saison passée). Chaque apport est inscrit en comptabilité et examiné par le conseil.</p>
+        <label className="field"><span>Montant (€)</span>
+          <input type="number" inputMode="numeric" min={0} step={50_000} value={capital} onChange={(e) => setCapital(Number(e.target.value))} />
+        </label>
+        <button className="secondary block" disabled={capital <= 0} onClick={() => { onCapital(capital * 100); setCapital(0); }}>Faire l’apport</button>
+      </section>
+
+      <section className="card">
+        <h2>Dernières écritures</h2>
+        <ul className="ledger small">
+          {recent.map((t, i) => (
+            <li key={i}><span>{shortDate(t.date)} · {t.label}</span><strong className={t.cash < 0 ? 'neg' : ''}>{eur(t.cash)}</strong></li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+/* ---------- Mercato ---------- */
+
+export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpenTarget: (playerId: string) => void }) {
+  const [position, setPosition] = useState<Position | ''>('');
+  const [maxAge, setMaxAge] = useState(0);
+  const [freeOnly, setFreeOnly] = useState(false);
+  const [maxFee, setMaxFee] = useState(0);
+  const criteria: MarketCriteria = {
+    ...(position ? { position } : {}),
+    ...(maxAge ? { maxAge } : {}),
+    ...(freeOnly ? { freeOnly } : {}),
+    ...(maxFee ? { maxFee: cents(maxFee * 100) } : {}),
+  };
+  const list = useMemo(() => searchMarket(career, criteria, 40), [career, career.world.currentDate, position, maxAge, freeOnly, maxFee]);
+  const open = isWindowOpen(career.world.currentDate);
+  return (
+    <>
+      <section className="card">
+        <h2>Mercato</h2>
+        <p className={`pill ${open ? 'ok' : 'warn'}`}>{windowLabel(career.world.currentDate)}</p>
+        <div className="kpis">
+          <div><strong>{eur(transferBudgetLeft(career))}</strong><span>budget transferts</span></div>
+          <div><strong>{eur(wageRoom(career))}</strong><span>marge salariale / mois</span></div>
+        </div>
+        <p className="muted small">Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février. Hors fenêtre, seuls les joueurs libres peuvent signer. Les niveaux affichés sont des estimations de votre cellule de recrutement.</p>
+      </section>
+      <section className="card">
+        <div className="filters">
+          <label className="field"><span>Poste</span>
+            <select value={position} onChange={(e) => setPosition(e.target.value as Position | '')}>
+              <option value="">Tous</option>
+              {POSITIONS.map((p) => <option key={p} value={p}>{POSITION_LABEL[p]}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>Âge maximal</span>
+            <select value={maxAge} onChange={(e) => setMaxAge(Number(e.target.value))}>
+              <option value={0}>Indifférent</option>
+              {[21, 23, 25, 28, 31].map((a) => <option key={a} value={a}>{a} ans</option>)}
+            </select>
+          </label>
+          <label className="field"><span>Indemnité maximale</span>
+            <select value={maxFee} onChange={(e) => setMaxFee(Number(e.target.value))}>
+              <option value={0}>Indifférente</option>
+              {[0.25, 0.5, 1, 2, 5, 10].map((m) => <option key={m} value={m * 1_000_000}>{m < 1 ? `${m * 1000} k€` : `${m} M€`}</option>)}
+            </select>
+          </label>
+          <label className="toggle"><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /><span>Joueurs libres seulement</span></label>
+        </div>
+        <ul className="market">
+          {list.map((x) => (
+            <li key={x.player.id}>
+              <button onClick={() => onOpenTarget(x.player.id)}>
+                <span><strong>{x.player.firstName.charAt(0)}. {x.player.lastName}</strong> · {POSITION_LABEL[x.player.position].toLowerCase()}, {x.age} ans<br /><span className="muted small">{x.clubName}</span></span>
+                <span className="right"><strong>{x.perceived.toFixed(1)}</strong><br /><span className="small">{x.ask > 0 ? eur(x.ask) : 'libre'}</span></span>
+              </button>
+            </li>
+          ))}
+          {list.length === 0 && <li className="muted">Aucun joueur ne correspond.</li>}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export function TargetSheet({ career, playerId, onClose, onOffer }: {
+  career: Career;
+  playerId: string;
+  onClose: () => void;
+  onOffer: (playerId: string, fee: number, wage: number, years: number) => void;
+}) {
+  const view = searchMarket(career, {}, 100_000).find((x) => x.player.id === playerId);
+  const [fee, setFee] = useState(view ? Math.round(view.ask / 100) : 0);
+  const [wage, setWage] = useState(view ? Math.round(view.wage / 100) : 0);
+  const [years, setYears] = useState(3);
+  if (!view) return null;
+  const p = view.player;
+  const outlook = offerOutlookForPlayer(career, p.id, cents(fee * 100), cents(wage * 100), years);
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <p className="muted small">{view.clubName}</p>
+        <h2>{p.firstName} {p.lastName}</h2>
+        <p className="small">{POSITION_LABEL[p.position]}, {view.age} ans, {p.nationality}. Niveau estimé : <strong>{view.perceived.toFixed(1)}/20</strong>. Valeur estimée : {eur(view.value)}.</p>
+        <p className="small">Contrat actuel : {p.contract ? `jusqu’au ${shortDate(p.contract.end)}, ${eur(p.contract.wageMonthly)}/mois` : 'aucun (joueur libre)'}. Prix demandé : {view.ask > 0 ? eur(view.ask) : 'aucune indemnité'}. Salaire demandé : {eur(view.wage)}/mois.</p>
+        <div className="offer">
+          <label className="field"><span>Indemnité de transfert (€)</span>
+            <input type="number" inputMode="numeric" min={0} step={25_000} value={fee} onChange={(e) => setFee(Number(e.target.value))} />
+          </label>
+          <label className="field"><span>Salaire mensuel brut (€)</span>
+            <input type="number" inputMode="numeric" min={0} step={1_000} value={wage} onChange={(e) => setWage(Number(e.target.value))} />
+          </label>
+          <label className="field"><span>Durée</span>
+            <select value={years} onChange={(e) => setYears(Number(e.target.value))}>
+              {[1, 2, 3, 4, 5].map((y) => <option key={y} value={y}>{y} saison{y > 1 ? 's' : ''}</option>)}
+            </select>
+          </label>
+          <p className="small"><strong>{outlook.label}</strong> ({Math.round(outlook.probability * 100)} %). Paiement : moitié à la signature, moitié dans un an, plus la commission d’agent.</p>
+          <button className="primary block" onClick={() => onOffer(p.id, fee * 100, wage * 100, years)}>Faire l’offre</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Fiche d'un joueur du club ---------- */
+
+export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease }: {
+  career: Career;
+  playerId: string;
+  onClose: () => void;
+  onRenew: (playerId: string, wage: number, years: number) => void;
+  onRelease: (playerId: string) => void;
+}) {
+  const p = career.world.players[playerId];
+  const initial = p && p.clubId === career.clubId ? renewalOutlook(career, p.id, p.contract?.wageMonthly ?? cents(0), 2).demand : cents(0);
+  const [wage, setWage] = useState(Math.round(initial / 100));
+  const [years, setYears] = useState(2);
+  if (!p || p.clubId !== career.clubId) return null;
+  const outlook = renewalOutlook(career, p.id, cents(wage * 100), years);
+  const age = ageAt(p.birthDate, career.world.currentDate);
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <h2>{p.firstName} {p.lastName}</h2>
+        <p className="small">{POSITION_LABEL[p.position]}, {age} ans, {p.nationality}. Niveau estimé par le staff : <strong>{perceivedAbility(career, p).toFixed(1)}/20</strong>.</p>
+        <p className="small">Contrat : {p.contract ? `jusqu’au ${shortDate(p.contract.end)}, ${eur(p.contract.wageMonthly)}/mois` : 'aucun'}. Valeur marchande estimée : {eur(valueOf(career.world, p))}.</p>
+        <div className="offer">
+          <h3>Prolonger</h3>
+          <label className="field"><span>Salaire mensuel brut (€)</span>
+            <input type="number" inputMode="numeric" min={0} step={1_000} value={wage} onChange={(e) => setWage(Number(e.target.value))} />
+          </label>
+          <label className="field"><span>Saisons ajoutées</span>
+            <select value={years} onChange={(e) => setYears(Number(e.target.value))}>
+              {[1, 2, 3, 4, 5].map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </label>
+          <p className="small">Demande estimée : {eur(outlook.demand)}/mois. Chances d’accord : {Math.round(outlook.probability * 100)} %.</p>
+          <button className="primary block" onClick={() => onRenew(p.id, wage * 100, years)}>Proposer la prolongation</button>
+        </div>
+        <button className="danger block" onClick={() => { if (confirm(`Mettre fin au contrat de ${p.firstName} ${p.lastName} ? Indemnité : ${eur(releasePlayerCost(career.world, p.id))}.`)) onRelease(p.id); }}>
+          Mettre fin au contrat ({eur(releasePlayerCost(career.world, p.id))})
+        </button>
+      </div>
+    </div>
+  );
+}

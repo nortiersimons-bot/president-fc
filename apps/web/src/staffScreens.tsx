@@ -218,14 +218,43 @@ export function MandatesScreen({ career, onUpdate }: { career: Career; onUpdate:
               <option value="propose">Prépare, je valide toujours</option>
             </select>
           </label>
-          <label className="field"><span>Hausse de salaire maximale : {m.limits.maxWageRisePct} %</span>
-            <input type="range" min={0} max={50} step={1} value={m.limits.maxWageRisePct} onChange={(e) => onUpdate(m.id, { limits: { maxWageRisePct: Number(e.target.value) } })} />
-          </label>
-          <label className="field"><span>Durée maximale</span>
-            <select value={m.limits.maxContractYears} onChange={(e) => onUpdate(m.id, { limits: { maxContractYears: Number(e.target.value) } })}>
-              {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{y} saison{y > 1 ? 's' : ''}</option>)}
-            </select>
-          </label>
+          {(m.domain === 'staff-renewal' || m.domain === 'player-renewal') && (
+            <label className="field"><span>Hausse de salaire maximale : {m.limits.maxWageRisePct} %</span>
+              <input type="range" min={0} max={50} step={1} value={m.limits.maxWageRisePct} onChange={(e) => onUpdate(m.id, { limits: { maxWageRisePct: Number(e.target.value) } })} />
+            </label>
+          )}
+          {m.domain === 'player-purchase' && (
+            <>
+              <label className="field"><span>Indemnité maximale par joueur</span>
+                <select value={m.limits.maxFee ?? 0} onChange={(e) => onUpdate(m.id, { limits: { maxFee: cents(Number(e.target.value)) } })}>
+                  {[0, 10_000_000, 25_000_000, 50_000_000, 100_000_000, 200_000_000, 500_000_000].map((v) => <option key={v} value={v}>{v === 0 ? 'Joueurs libres seulement' : formatEuros(cents(v))}</option>)}
+                </select>
+              </label>
+              <label className="field"><span>Salaire mensuel maximal par joueur</span>
+                <select value={m.limits.maxWageMonthly ?? 0} onChange={(e) => onUpdate(m.id, { limits: { maxWageMonthly: cents(Number(e.target.value)) } })}>
+                  {[500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000].map((v) => <option key={v} value={v}>{formatEuros(cents(v))}</option>)}
+                </select>
+              </label>
+            </>
+          )}
+          {m.domain === 'player-sale' && (
+            <>
+              <label className="field"><span>Prix minimal : {m.limits.minFeePctOfValue ?? 100} % de la valeur estimée</span>
+                <input type="range" min={80} max={200} step={5} value={m.limits.minFeePctOfValue ?? 100} onChange={(e) => onUpdate(m.id, { limits: { minFeePctOfValue: Number(e.target.value) } })} />
+              </label>
+              <label className="toggle">
+                <input type="checkbox" checked={!!m.limits.protectStarters} onChange={(e) => onUpdate(m.id, { limits: { protectStarters: e.target.checked } })} />
+                <span>Les titulaires restent réservés au président</span>
+              </label>
+            </>
+          )}
+          {m.domain !== 'player-sale' && (
+            <label className="field"><span>Durée maximale</span>
+              <select value={m.limits.maxContractYears} onChange={(e) => onUpdate(m.id, { limits: { maxContractYears: Number(e.target.value) } })}>
+                {[1, 2, 3, 4, 5].map((y) => <option key={y} value={y}>{y} saison{y > 1 ? 's' : ''}</option>)}
+              </select>
+            </label>
+          )}
           <label className="field"><span>Fin du mandat (vide : sans limite)</span>
             <input type="date" value={m.expires ?? ''} onChange={(e) => onUpdate(m.id, { expires: e.target.value || null })} />
           </label>
@@ -233,7 +262,7 @@ export function MandatesScreen({ career, onUpdate }: { career: Career; onUpdate:
         </section>
       ))}
       <section className="card">
-        <p className="muted small">Les mandats de recrutement et de vente de joueurs (directeur sportif) et de dépenses (directeur financier) arriveront avec le mercato et les finances.</p>
+        <p className="muted small">Le budget de la saison (écran Finances) s’ajoute aux mandats : un achat qui le dépasse vous est toujours soumis.</p>
       </section>
     </>
   );

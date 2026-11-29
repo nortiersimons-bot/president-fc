@@ -9,6 +9,12 @@ import {
   pendingProposals,
   updateMandate,
   cents,
+  injectCapital,
+  offerForPlayer,
+  releaseOwnPlayer,
+  renewPlayer,
+  setBudget,
+  setTicketPrices,
   type DecisionInput,
   type Mandate,
   type StaffRole,
@@ -22,9 +28,10 @@ import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
 import { exportCareer, importCareerFile, loadCareer, requestPersistence, saveCareer } from './storage.ts';
 import { longDate } from './format.ts';
+import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -146,6 +153,8 @@ export function App() {
   const [staffSheet, setStaffSheet] = useState<string | null>(null);
   const [marketRole, setMarketRole] = useState<StaffRole | null>(null);
   const [proposal, setProposal] = useState<string | null>(null);
+  const [playerSheet, setPlayerSheet] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
 
   /** Exécute une action du président, puis rafraîchit et sauvegarde. */
   const act = (fn: (c: Career) => string) => {
@@ -176,6 +185,19 @@ export function App() {
       updateMandate(c, id, patch);
       return 'Mandat mis à jour';
     });
+  };
+
+  const onPlayerOffer = (playerId: string, fee: number, wage: number, years: number) => {
+    act((c) => offerForPlayer(c, playerId, cents(fee), cents(wage), years).message);
+    setTarget(null);
+  };
+  const onRenewPlayer = (playerId: string, wage: number, years: number) => {
+    act((c) => renewPlayer(c, playerId, cents(wage), years).message);
+    setPlayerSheet(null);
+  };
+  const onReleasePlayer = (playerId: string) => {
+    act((c) => releaseOwnPlayer(c, playerId));
+    setPlayerSheet(null);
   };
 
   const onRead = (id: string | 'all') => {
@@ -248,11 +270,20 @@ export function App() {
         {tab === 'club' && (
           <>
             <div className="segmented">
-              {([['squad', 'Effectif'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
+              {([['squad', 'Effectif'], ['mercato', 'Mercato'], ['finances', 'Finances'], ['staff', 'Staff'], ['mandates', 'Mandats'], ['audit', 'Historique']] as const).map(([id, label]) => (
                 <button key={id} className={clubTab === id ? 'on' : ''} onClick={() => setClubTab(id)}>{label}</button>
               ))}
             </div>
-            {clubTab === 'squad' && <ClubScreen career={career} />}
+            {clubTab === 'squad' && <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />}
+            {clubTab === 'mercato' && <MercatoScreen career={career} onOpenTarget={setTarget} />}
+            {clubTab === 'finances' && (
+              <FinancesScreen
+                career={career}
+                onPrices={(m, s) => act((c) => { setTicketPrices(c, cents(m), cents(s)); return 'Prix des places mis à jour'; })}
+                onBudget={(t, w) => act((c) => { setBudget(c, cents(t), cents(w)); return 'Budget modifié'; })}
+                onCapital={(a) => act((c) => injectCapital(c, cents(a)))}
+              />
+            )}
             {clubTab === 'staff' && <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />}
             {clubTab === 'mandates' && <MandatesScreen career={career} onUpdate={onUpdateMandate} />}
             {clubTab === 'audit' && <AuditScreen career={career} onOpenProposal={setProposal} />}
@@ -279,6 +310,8 @@ export function App() {
       {fixture && <MatchReport career={career} fixture={fixture} onClose={() => setOpenMatch(null)} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
+      {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} />}
+      {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} onOffer={onPlayerOffer} />}
       {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} />}
 
       {menu && (

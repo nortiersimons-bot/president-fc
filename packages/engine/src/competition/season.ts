@@ -7,17 +7,22 @@ import { simulateMatch } from '../match/engine.ts';
 import type { MatchResult } from '../match/types.ts';
 import { addDays, parseDate, weekday } from '../world/dates.ts';
 import { aiStaffWeekly, payStaffWages, staffSeasonRollover } from '../staff/life.ts';
-import { rollPlayersOver } from '../world/progression.ts';
+import { promoteYouth, rollPlayersOver } from '../world/progression.ts';
+import { cupPrizes, financeDaily, matchdayRevenue } from '../finance/daily.ts';
+import { closeAccounts } from '../finance/ledger.ts';
+import { openFinancialSeason } from '../finance/setup.ts';
+import { aiMarketDaily, closeWindowCleanup, contractsRollover, isWindowOpen, graduateReserves, purgeDeparted, refreshAbroadPool, signUnsignedPlayers, type IncomingOffer } from '../transfer/market.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type CupState } from './cup.ts';
 import { buildLeagueFixtures } from './schedule.ts';
+import { createPlayoff, drawPlayoff, promotableOrder } from './playoff.ts';
 import { computeStandings } from './standings.ts';
 import { DEFAULT_LEAGUE_RULES, type Fixture, type LeagueRules, type StandingRow } from './types.ts';
 
 export interface Competition {
   id: string;
   name: string;
-  kind: 'league' | 'cup';
+  kind: 'league' | 'cup' | 'playoff';
   divisionId: string | null;
   clubIds: string[];
   rules: LeagueRules;
@@ -28,8 +33,12 @@ export interface SeasonState {
   competitions: Competition[];
   fixtures: Fixture[];
   cup: CupState;
+  /** Barrages de montée de la deuxième division (null : pas de barrages). */
+  playoff: CupState | null;
   /** Brèves du monde (changements d'entraîneur…), les plus récentes à la fin. */
   news: { date: IsoDate; text: string }[];
+  /** Offres reçues par le club du joueur humain, en attente de traitement. */
+  offers: IncomingOffer[];
 }
 
 export interface SeasonSummary {
@@ -41,6 +50,8 @@ export interface SeasonSummary {
   relegated: { clubId: string; from: string; to: string }[];
   retiredCount: number;
   youthCount: number;
+  /** Joueurs du club humain partis libres en fin de contrat. */
+  contractsExpired: string[];
 }
 
 /** Dates de reprise : la D1 commence fin juillet, la D2 une semaine plus tard. */
@@ -69,8 +80,15 @@ export function createSeason(world: World): SeasonState {
     clubIds: world.divisions.filter((d) => d.simulated).flatMap((d) => d.clubIds), rules: DEFAULT_LEAGUE_RULES,
   });
   fixtures.push(...drawNextCupRound(world, cup, fixtures));
+  // Barrages de montée en deuxième division, si elle est simulée sous une première division simulée.
+  const second = world.divisions.find((d) => d.simulated && d.level === 2);
+  let playoff: CupState | null = null;
+  if (second && world.divisions.some((d) => d.simulated && d.level === 1)) {
+    playoff = createPlayoff(world.seasonYear, second.id);
+    competitions.push({ id: playoff.id, name: `${second.name} : barrages de montée`, kind: 'playoff', divisionId: second.id, clubIds: [...second.clubIds], rules: DEFAULT_LEAGUE_RULES });
+  }
   sortFixtures(fixtures);
-  return { year: world.seasonYear, competitions, fixtures, cup, news: [] };
+  return { year: world.seasonYear, competitions, fixtures, cup, playoff, news: [], offers: [] };
 }
 
 function sortFixtures(fixtures: Fixture[]): void {
@@ -147,8 +165,8 @@ export function applyMatchConsequences(
 export function playFixture(world: World, season: SeasonState, fixture: Fixture): MatchResult {
   if (fixture.result) return fixture.result; // un match joué n'est jamais rejoué
   const comp = season.competitions.find((c) => c.id === fixture.competitionId)!;
-  const isCup = comp.kind === 'cup';
-  const isFinal = isCup && fixture.round === season.cup.rounds.length;
+  const isCup = comp.kind !== 'league';
+  const isFinal = comp.kind === 'cup' && fixture.round === season.cup.rounds.length;
   const isFirstLeg = fixture.id.endsWith('-L1');
   const knockout = isCup && !isFirstLeg ? { ...(aggregateBefore(fixture, season.fixtures) ? { aggregateBefore: aggregateBefore(fixture, season.fixtures)! } : {}) } : undefined;
   const result = simulateMatch({
@@ -157,11 +175,12 @@ export function playFixture(world: World, season: SeasonState, fixture: Fixture)
     away: world.clubs[fixture.awayId]!,
     players: world.players,
     neutralVenue: isFinal,
-    competitionKind: comp.kind,
+    competitionKind: isCup ? 'cup' : 'league',
     ...(knockout ? { knockout } : {}),
   });
   fixture.result = result;
-  applyMatchConsequences(world, fixture, result, comp.rules, comp.kind);
+  if (world.finance[fixture.homeId]) fixture.attendance = matchdayRevenue(world, fixture, isCup, isFinal);
+  applyMatchConsequences(world, fixture, result, comp.rules, isCup ? 'cup' : 'league');
   return result;
 }
 
@@ -177,6 +196,16 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
   const today = season.fixtures.filter((f) => f.date === world.currentDate && !f.result);
   for (const f of today) playFixture(world, season, f);
   updateCupWinner(season.cup, season.fixtures);
+  if (season.playoff) {
+    const comp = season.competitions.find((c) => c.id === season.playoff!.id)!;
+    const league = season.competitions.find((c) => c.kind === 'league' && c.divisionId === comp.divisionId)!;
+    const done = season.fixtures.every((f) => f.competitionId !== league.id || !!f.result);
+    const created = drawPlayoff(world, season.playoff, season.fixtures, done, done ? standingsFor(season, league.id) : null, world.currentDate);
+    if (created.length) {
+      season.fixtures.push(...created);
+      sortFixtures(season.fixtures);
+    }
+  }
   // Un tour fini juste aujourd'hui peut déjà être tiré pour que ses dates soient connues.
   const next = drawNextCupRound(world, season.cup, season.fixtures);
   if (next.length) {
@@ -188,11 +217,23 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
     for (const text of aiStaffWeekly(world, humanClubId, leagueSituation(world, season))) season.news.push({ date: world.currentDate, text });
   }
   payStaffWages(world);
+  cupPrizes(world, season.cup, season.fixtures, today);
+  dailyEconomy(world, season, humanClubId);
   return today;
 }
 
+/** Finances et marché d'une journée (y compris pendant l'intersaison). */
+function dailyEconomy(world: World, season: SeasonState, humanClubId: string | null): void {
+  financeDaily(world, humanClubId);
+  const d = world.currentDate;
+  const yesterday = addDays(d, -1);
+  if (isWindowOpen(d) && !isWindowOpen(yesterday)) refreshAbroadPool(world);
+  if (!isWindowOpen(d) && isWindowOpen(yesterday)) closeWindowCleanup(world);
+  for (const o of aiMarketDaily(world, humanClubId)) season.offers.push(o);
+}
+
 export function isSeasonFinished(season: SeasonState): boolean {
-  return season.fixtures.every((f) => !!f.result) && !!season.cup.winnerId;
+  return season.fixtures.every((f) => !!f.result) && !!season.cup.winnerId && (!season.playoff || !!season.playoff.winnerId);
 }
 
 export function lastFixtureDate(season: SeasonState): IsoDate {
@@ -242,7 +283,12 @@ export function standingsFor(season: SeasonState, competitionId: string): Standi
 export function endSeasonAndStartNext(world: World, season: SeasonState, humanClubId: string | null = null): { summary: SeasonSummary; next: SeasonState } {
   if (!isSeasonFinished(season)) throw new Error('La saison n’est pas terminée');
   // Les salaires de mai et juin sont dus même sans match.
-  for (let d = addDays(world.currentDate, 1); d <= seasonEndDate(season.year); d = addDays(d, 1)) payStaffWages(world, d);
+  // L'intersaison se joue jour par jour : salaires, échéances, ouverture du mercato.
+  while (world.currentDate < seasonEndDate(season.year)) {
+    world.currentDate = addDays(world.currentDate, 1);
+    payStaffWages(world);
+    dailyEconomy(world, season, humanClubId);
+  }
   // Bilan sportif par club pour la réputation du staff : rang attendu moins rang obtenu.
   const situation = leagueSituation(world, season);
   const staffResults = new Map<string, number>();
@@ -260,12 +306,22 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     champions[comp.divisionId!] = rows[0]!.clubId;
   }
 
+  // Clôture des comptes de l'exercice (1er juillet – 30 juin) et part de classement pour les droits TV.
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (world.finance[club.id]) closeAccounts(world, club.id, season.year);
+  }
+  for (const rows of finalTables.values()) {
+    rows.forEach((r, i) => { world.finance[r.clubId]!.lastRankShare = rows.length > 1 ? 1 - i / (rows.length - 1) : 1; });
+  }
+  purgeDeparted(world);
+
   // Réputation : la performance par rapport au rang attendu fait évoluer l'image du club, avec inertie.
   for (const [divId, rows] of finalTables) {
     const expected = [...rows].sort((a, b) => world.clubs[b.clubId]!.reputation - world.clubs[a.clubId]!.reputation).map((r) => r.clubId);
     rows.forEach((row, i) => {
       const club = world.clubs[row.clubId]!;
-      const delta = (expected.indexOf(row.clubId) - i) * 0.35 + (i === 0 ? 2 : 0);
+      // Au-delà de 75, l'image se maintient plus difficilement (départs, attentes du public).
+      const delta = (expected.indexOf(row.clubId) - i) * 0.35 + (i === 0 ? 1.5 : 0) - Math.max(0, club.reputation - 75) * 0.08;
       club.reputation = Math.round(clamp(club.reputation + delta, 1, 100));
     });
     void divId;
@@ -275,6 +331,12 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
   const promoted: SeasonSummary['promoted'] = [];
   const relegated: SeasonSummary['relegated'] = [];
   const ordered = [...world.divisions].sort((a, b) => a.level - b.level);
+  const levelOf = (clubId: string) => world.divisions.find((d) => d.clubIds.includes(clubId))!.level;
+  // Une équipe U23 doit jouer au moins une division sous son club parent.
+  const reserveAllowed = (clubId: string, level: number) => {
+    const parent = world.clubs[clubId]!.reserveOf;
+    return !parent || !world.clubs[parent] || levelOf(parent) < level;
+  };
   for (let i = 0; i + 1 < ordered.length; i++) {
     const upper = ordered[i]!;
     const lower = ordered[i + 1]!;
@@ -284,10 +346,18 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     const down = upperRows.slice(-rules.relegatedCount).map((r) => r.clubId);
     let up: string[];
     const lowerRows = finalTables.get(lower.id);
-    if (lowerRows) up = lowerRows.slice(0, rules.promotedCount).map((r) => r.clubId);
-    else {
+    if (lowerRows) {
+      // Le champion éligible monte directement ; le vainqueur des barrages l'accompagne.
+      const order = promotableOrder(world, lowerRows).filter((id) => upper.level > 1 || !world.clubs[id]!.reserveOf);
+      up = order.slice(0, 1);
+      const po = season.playoff && season.competitions.find((c) => c.id === season.playoff!.id)?.divisionId === lower.id ? season.playoff : null;
+      const poWinner = po?.winnerId && world.clubs[po.winnerId] ? po.winnerId : null;
+      if (poWinner && !up.includes(poWinner)) up.push(poWinner);
+      else if (order[1]) up.push(order[1]);
+    } else {
       // Division non simulée : les clubs les plus réputés montent, avec une part de hasard.
       up = rng.shuffle(lower.clubIds)
+        .filter((id) => reserveAllowed(id, upper.level))
         .sort((a, b) => world.clubs[b]!.reputation + rng.normal(0, 4) - world.clubs[a]!.reputation)
         .slice(0, rules.relegatedCount);
     }
@@ -303,6 +373,25 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     club.divisionId = to.id;
     club.reputation = Math.round(clamp(club.reputation + (to.level < from.level ? 4 : -4), 1, 100));
   }
+  // Équipe U23 dans la même division que son club parent (parent relégué) : elle descend d'un cran
+  // et un club amateur prend sa place.
+  for (const div of ordered.filter((d) => d.simulated)) {
+    for (const id of [...div.clubIds]) {
+      if (reserveAllowed(id, div.level)) continue;
+      const below = ordered.find((d) => d.level === div.level + 1);
+      if (!below) continue;
+      const replacement = below.simulated ? null : [...below.clubIds].filter((x) => reserveAllowed(x, div.level) && !relegated.some((m) => m.clubId === x)).sort((a, b) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b))[0];
+      if (!replacement) continue;
+      div.clubIds = div.clubIds.filter((x) => x !== id);
+      below.clubIds = below.clubIds.filter((x) => x !== replacement);
+      div.clubIds.push(replacement);
+      below.clubIds.push(id);
+      world.clubs[id]!.divisionId = below.id;
+      world.clubs[replacement]!.divisionId = div.id;
+      relegated.push({ clubId: id, from: div.id, to: below.id });
+      promoted.push({ clubId: replacement, from: below.id, to: div.id });
+    }
+  }
   for (const d of world.divisions) d.clubIds.sort();
 
   // Minutes jouées par joueur sur la saison, pour leur progression.
@@ -311,11 +400,16 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     for (const line of f.result?.players ?? []) minutes.set(line.playerId, (minutes.get(line.playerId) ?? 0) + line.minutes);
   }
   const nextYear = season.year + 1;
-  const { retired, youth } = rollPlayersOver(world, minutes, `${nextYear}-07-01`, 34 * 90);
+  const { retired } = rollPlayersOver(world, minutes, `${nextYear}-07-01`, 34 * 90);
 
   world.seasonYear = nextYear;
   world.currentDate = `${nextYear}-07-01`;
   staffSeasonRollover(world, humanClubId, staffResults);
+  graduateReserves(world);
+  const { leftHuman } = contractsRollover(world, humanClubId);
+  const youth = promoteYouth(world, world.currentDate);
+  signUnsignedPlayers(world);
+  openFinancialSeason(world, humanClubId);
   const summary: SeasonSummary = {
     year: season.year,
     tables,
@@ -325,6 +419,9 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     relegated,
     retiredCount: retired.length,
     youthCount: youth.length,
+    contractsExpired: leftHuman,
   };
-  return { summary, next: createSeason(world) };
+  const next = createSeason(world);
+  next.offers = season.offers.filter((o) => world.players[o.playerId]?.clubId === humanClubId);
+  return { summary, next };
 }

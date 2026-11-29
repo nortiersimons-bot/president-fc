@@ -13,6 +13,7 @@ import {
   standingsFor,
   tieWinner,
   type Career,
+  type CupState,
   type Fixture,
   type Position,
   type SeasonSummary,
@@ -147,8 +148,8 @@ function NextMatch({ career, fixture }: { career: Career; fixture: Fixture }) {
   const home = fixture.homeId === clubId;
   const opp = world.clubs[home ? fixture.awayId : fixture.homeId]!;
   const comp = career.season.competitions.find((c) => c.id === fixture.competitionId)!;
-  const isCup = comp.kind === 'cup';
-  const round = isCup ? career.season.cup.rounds[fixture.round - 1]! : null;
+  const isCup = comp.kind !== 'league';
+  const round = comp.kind === 'cup' ? career.season.cup.rounds[fixture.round - 1]! : comp.kind === 'playoff' ? career.season.playoff!.rounds[fixture.round - 1]! : null;
   const days = Math.round((Date.parse(fixture.date) - Date.parse(world.currentDate)) / 86_400_000);
   let oppInfo = '';
   if (!isCup) {
@@ -257,8 +258,11 @@ export function StandingsScreen({ career, onOpenMatch }: { career: Career; onOpe
           <button key={c.id} className={tab === c.id ? 'on' : ''} onClick={() => setTab(c.id)}>{c.divisionId}</button>
         ))}
         <button className={tab === 'cup' ? 'on' : ''} onClick={() => setTab('cup')}>Coupe</button>
+        {career.season.playoff && <button className={tab === 'po' ? 'on' : ''} onClick={() => setTab('po')}>Barrages</button>}
       </div>
-      {tab === 'cup' ? <CupView career={career} onOpenMatch={onOpenMatch} /> : <LeagueTable career={career} competitionId={tab} />}
+      {tab === 'cup' && <CupView career={career} cup={career.season.cup} onOpenMatch={onOpenMatch} note="Matchs secs avec prolongation et tirs au but. Demi-finales en aller-retour, sans règle des buts à l’extérieur. Finale sur terrain neutre. Les équipes U23 ne participent pas." />}
+      {tab === 'po' && career.season.playoff && <CupView career={career} cup={career.season.playoff} onOpenMatch={onOpenMatch} note="Les quatre meilleurs clubs éligibles derrière le champion (2e à 5e hors U23) : demi-finales et finale en aller-retour, le mieux classé reçoit au retour. Le vainqueur monte en Jupiler Pro League." />}
+      {tab !== 'cup' && tab !== 'po' && <LeagueTable career={career} competitionId={tab} />}
     </>
   );
 }
@@ -269,6 +273,12 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
   const div = career.world.divisions.find((d) => d.id === comp.divisionId)!;
   const hasUpper = career.world.divisions.some((d) => d.level === div.level - 1);
   const hasLower = career.world.divisions.some((d) => d.level === div.level + 1);
+  const eligible = rows.map((r) => r.clubId).filter((id) => !career.world.clubs[id]!.reserveOf);
+  const mark = (id: string) => {
+    if (!hasUpper) return '';
+    const k = eligible.indexOf(id);
+    return k === 0 ? 'up' : k >= 1 && k <= 4 ? 'po' : '';
+  };
   return (
     <section className="card">
       <h2>{comp.name} {seasonLabel(career.season.year)}</h2>
@@ -278,7 +288,7 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.clubId} className={`${hasLower && i >= rows.length - comp.rules.relegatedCount ? 'down' : ''} ${hasUpper && i < comp.rules.promotedCount ? 'up' : ''} ${r.clubId === career.clubId ? 'mine' : ''}`}>
+            <tr key={r.clubId} className={`${hasLower && i >= rows.length - comp.rules.relegatedCount ? 'down' : ''} ${mark(r.clubId)} ${r.clubId === career.clubId ? 'mine' : ''}`}>
               <td>{i + 1}</td>
               <td className="club">{career.world.clubs[r.clubId]!.name}</td>
               <td>{r.played}</td><td>{r.wins}</td><td>{r.draws}</td><td>{r.losses}</td>
@@ -289,7 +299,7 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
         </tbody>
       </table>
       <p className="muted small">
-        {hasUpper && `Les ${comp.rules.promotedCount} premiers montent. `}
+        {hasUpper && 'Le premier club éligible monte, les quatre suivants jouent les barrages ; les équipes U23 ne peuvent pas monter. '}
         {hasLower && `Les ${comp.rules.relegatedCount} derniers descendent. `}
         Départage : victoires, différence de buts, buts marqués, buts à l’extérieur.
       </p>
@@ -297,8 +307,7 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
   );
 }
 
-function CupView({ career, onOpenMatch }: { career: Career; onOpenMatch: Open }) {
-  const cup = career.season.cup;
+function CupView({ career, cup, onOpenMatch, note }: { career: Career; cup: CupState; onOpenMatch: Open; note: string }) {
   const { world } = career;
   const rounds = cup.rounds.map((def, i) => ({ def, ties: i <= cup.drawnRound ? roundTies(career.season.fixtures, cup, i) : [] }));
   return (
@@ -308,7 +317,7 @@ function CupView({ career, onOpenMatch }: { career: Career; onOpenMatch: Open })
       {[...rounds].reverse().map(({ def, ties }) => (
         <div key={def.name}>
           <h3>{def.name} <span className="muted small">{def.dates.map((d) => shortDate(d)).join(' et ')}</span></h3>
-          {ties.length === 0 && <p className="muted small">Tirage au sort à venir.</p>}
+          {ties.length === 0 && <p className="muted small">{cup.id.startsWith('PO-') ? 'Après la dernière journée du championnat.' : 'Tirage au sort à venir.'}</p>}
           {ties.map((legs) => {
             const first = legs[0]!;
             const winner = tieWinner(legs);
@@ -327,7 +336,7 @@ function CupView({ career, onOpenMatch }: { career: Career; onOpenMatch: Open })
           })}
         </div>
       ))}
-      <p className="muted small">Matchs secs avec prolongation et tirs au but. Demi-finales en aller-retour, sans règle des buts à l’extérieur. Finale sur terrain neutre.</p>
+      <p className="muted small">{note}</p>
     </section>
   );
 }
@@ -336,7 +345,7 @@ function CupView({ career, onOpenMatch }: { career: Career; onOpenMatch: Open })
 
 const POSITION_ORDER: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
-export function ClubScreen({ career }: { career: Career }) {
+export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPlayer: (id: string) => void }) {
   const { world, clubId } = career;
   const club = world.clubs[clubId]!;
   const div = world.divisions.find((d) => d.id === club.divisionId)!;
@@ -360,13 +369,13 @@ export function ClubScreen({ career }: { career: Career }) {
     <>
       <section className="card">
         <h2>{club.name}</h2>
-        <p className="muted small">{club.city} · fondé en {club.founded} · {div.name}</p>
+        <p className="muted small">{club.city} · {club.stadiumName ? `${club.stadiumName} · ` : ''}{div.name}</p>
         <div className="kpis">
           <div><strong>{club.reputation}</strong><span>réputation /100</span></div>
-          <div><strong>{thousands(club.stadiumCapacity)}</strong><span>places</span></div>
+          <div><strong>{thousands(club.stadiumCapacity)}</strong><span>places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}</span></div>
           <div><strong>{players.length}</strong><span>joueurs</span></div>
         </div>
-        <p className="muted small">La composition et les matchs relèvent de l’entraîneur. Le président agira sur l’effectif via le staff et le mercato (jalons suivants).</p>
+        <p className="muted small">La composition et les matchs relèvent de l’entraîneur. Le président agit sur l’effectif par le mercato, les contrats et le staff. Touchez un joueur pour voir son contrat.</p>
       </section>
       <section className="card">
         <h2>Effectif</h2>
@@ -376,7 +385,7 @@ export function ClubScreen({ career }: { career: Career }) {
             {players.map((p) => {
               const s = stats.get(p.id);
               return (
-                <tr key={p.id}>
+                <tr key={p.id} className="tap" onClick={() => onOpenPlayer(p.id)}>
                   <td title={POSITION_LABEL[p.position]}>{POSITION_SHORT[p.position]}</td>
                   <td className="club">{p.firstName.charAt(0)}. {p.lastName}</td>
                   <td>{ageAt(p.birthDate, world.currentDate)}</td>

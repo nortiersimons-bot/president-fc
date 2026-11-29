@@ -29,9 +29,9 @@ export function NewGame({ onStart, onImport, onCancel }: { onStart: (c: Career) 
           <span>Votre nom de président</span>
           <input value={name} maxLength={40} placeholder="Président" onChange={(e) => setName(e.target.value)} />
         </label>
-        <p className="muted small">Univers fictif d’inspiration belge : D1 de 18 clubs, D2 de 16. Les clubs et les joueurs sont inventés.</p>
+        <p className="muted small">Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs) et Challenger Pro League (15, dont 4 équipes U23 qu’on ne peut pas présider). Stades, capacités et force des équipes sont tirés de sources publiques ; les joueurs sont inventés.</p>
         <div className="row-between">
-          <button className="link" onClick={() => { setSeed(randomSeed()); setChosen(null); }}>Générer un autre univers</button>
+          <button className="link" onClick={() => { setSeed(randomSeed()); setChosen(null); }}>Générer d’autres effectifs</button>
           <button className="link" onClick={onImport}>Importer une sauvegarde</button>
         </div>
         {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
@@ -39,7 +39,7 @@ export function NewGame({ onStart, onImport, onCancel }: { onStart: (c: Career) 
 
       <div className="segmented">
         {(['D1', 'D2'] as const).map((d) => (
-          <button key={d} className={division === d ? 'on' : ''} onClick={() => setDivision(d)}>{d === 'D1' ? 'Première division' : 'Deuxième division'}</button>
+          <button key={d} className={division === d ? 'on' : ''} onClick={() => setDivision(d)}>{d === 'D1' ? 'Jupiler Pro League' : 'Challenger Pro League'}</button>
         ))}
       </div>
 
@@ -52,7 +52,7 @@ export function NewGame({ onStart, onImport, onCancel }: { onStart: (c: Career) 
                 <span className="swatch" style={{ background: `linear-gradient(135deg, ${club.colors[0]} 50%, ${club.colors[1]} 50%)` }} />
                 <span className="club-info">
                   <strong>{club.name}</strong>
-                  <span className="muted small">{club.city} · {thousands(club.stadiumCapacity)} places · réputation {club.reputation}</span>
+                  <span className="muted small">{club.city} · {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estim.)' : ''} · réputation {club.reputation}</span>
                   <span className="small">{expectationLabel(expectedPosition, clubs.length, division === 'D1' ? 1 : 2)}</span>
                 </span>
               </button>
