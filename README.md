@@ -24,7 +24,7 @@ efface aussi les parties : pensez à exporter votre carrière (bientôt disponib
 | J1 | Monde et moteur de match, calibré sur la D1 belge | Terminé |
 | J2 | Saison jouable : choix du club, calendrier, coupe nationale, bilan, saison suivante, sauvegarde sur l’appareil | Terminé |
 | J3 | Staff et délégation : 5 responsables, mandats et seuils, dossiers à valider, licenciements, marché, historique | Terminé |
-| J4 | Finances et transferts | À venir |
+| J4 | Finances et transferts, vrais clubs belges 2026-27 (joueurs générés), barrages de montée | Terminé |
 | J5 | Interface mobile complète et sauvegarde | À venir |
 | J6 | Recette de la V1 | À venir |
 
