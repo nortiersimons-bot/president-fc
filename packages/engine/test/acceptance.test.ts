@@ -40,13 +40,17 @@ describe('Recette V1 (cahier § 15.2)', () => {
     expect(new Set(clubs.map((c) => c.scenario.id))).toEqual(new Set(['top', 'first-division', 'historic', 'developing', 'indebted']));
     expect(clubs.find((c) => c.club.id === 'club-brugge')!.scenario.id).toBe('top');
     expect(clubs.find((c) => c.club.id === 'lierse')!.scenario.id).toBe('historic');
-    // Seul club dont la dette publiée dépasse la moitié des recettes : le Standard (28,7 M€ au 30/06/2025).
-    expect(clubs.filter((c) => c.scenario.id === 'indebted').map((c) => c.club.id)).toEqual(['standard']);
+    // Clubs aux capitaux propres négatifs dans leurs derniers comptes publiés (BNB).
+    const negative = clubs.filter((c) => (c.club.accounts?.equity ?? 0) < 0).map((c) => c.club.id).sort();
+    expect(negative).toContain('standard');
+    expect(clubs.filter((c) => c.scenario.id === 'indebted').map((c) => c.club.id).sort()).toEqual(negative);
     for (const c of clubs.filter((x) => x.scenario.id === 'indebted' || x.scenario.id === 'historic')) expect(c.scenario.source).toBeTruthy();
     const career = start('recette-1', 'standard');
     const f = career.world.finance.standard!;
     expect(career.scenario?.id).toBe('indebted');
-    expect(balanceSheet(f).loans).toBe(2_870_000_000);
+    // Bilan d'ouverture : comptes de la SA Standard de Liège au 30/06/2026.
+    expect(balanceSheet(f).loans).toBe(1_623_326_300);
+    expect(f.history.length === 0 && f.openingEquity).toBe(-839_938_100);
     expect(balanceSheet(f).check).toBe(0);
     expect(start('recette-1', 'beveren').scenario?.id).toBe('first-division');
   });

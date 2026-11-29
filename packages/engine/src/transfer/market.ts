@@ -4,7 +4,7 @@
  */
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
-import { marketValue, roundEuros } from '../finance/economy.ts';
+import { MARKET_VALUE_SCALE, marketValue, roundEuros } from '../finance/economy.ts';
 import { record, recordFlow, type ClubFinance } from '../finance/ledger.ts';
 import { divisionLevel, isSimulatedClub, playerWageBill, wageFor } from '../finance/setup.ts';
 import { addDays, ageAt, daysBetween } from '../world/dates.ts';
@@ -14,6 +14,9 @@ import { newPlayerId } from '../world/ids.ts';
 import type { Club, IsoDate, Player, Position, World } from '../world/types.ts';
 
 /** Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février (DH, 26/12/2024). */
+/** Intensité de la demande étrangère, réglée pour retrouver le volume des ventes publiées (code 74). */
+export const FOREIGN_INTEREST = 1;
+
 export function isWindowOpen(date: IsoDate): boolean {
   const md = date.slice(5);
   return (md >= '06-15' && md <= '09-06') || (md >= '01-07' && md <= '02-03');
@@ -254,6 +257,16 @@ export function weakestNeed(world: World, club: Club, ambition = 0): { position:
 }
 
 /**
+ * Un club géré par l'IA réinvestit une partie de ses ventes dans le recrutement, comme le font les
+ * clubs belges formateurs (modèle d'achat-revente). Part retenue : estimation du jeu.
+ */
+export const SALE_REINVESTMENT = 0.5;
+function reinvest(world: World, clubId: string, fee: Cents): void {
+  const f = world.finance[clubId];
+  if (f) f.budget = { ...f.budget, transfers: cents(f.budget.transfers + Math.round((fee * SALE_REINVESTMENT) / 100_000) * 100_000) };
+}
+
+/**
  * Activité quotidienne des clubs gérés par l'IA pendant les fenêtres. Les offres visant le club du
  * joueur humain ne sont jamais exécutées ici : elles sont renvoyées pour décision.
  */
@@ -271,14 +284,19 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
       for (const id of [...club.playerIds]) {
         const p = world.players[id]!;
         const v = valueOf(world, p);
-        if (v < 150_000_000) continue;
+        // Les acheteurs étrangers visent les joueurs les plus cotés (seuil et intérêt exprimés à l'échelle du jeu).
+        const vRef = v / MARKET_VALUE_SCALE;
+        if (vRef < 150_000_000) continue;
         const age = ageAt(p.birthDate, today);
-        const pr = 0.025 + (age <= 23 && p.potential >= 15 ? 0.03 : 0) + Math.min(0.04, (v - 150_000_000) / 3_000_000_000);
+        const pr = FOREIGN_INTEREST * (0.025 + (age <= 23 && p.potential >= 15 ? 0.03 : 0) + Math.min(0.04, (vRef - 150_000_000) / 3_000_000_000));
         if (!rng.chance(pr)) continue;
         const fee = roundEuros((v / 100) * (1.05 + rng.next() * 0.55), 50_000);
         const buyer = rng.pick(FOREIGN_BUYERS);
         if (club.id === humanClubId) offers.push({ playerId: p.id, buyerClubId: null, buyerLabel: buyer, fee });
-        else if (fee >= askingFee(world, p) * 0.95 || age >= 28) executeTransfer(world, { playerId: p.id, toClubId: null, fee, wageMonthly: cents(0), years: 0, abroadBuyer: buyer });
+        else if (fee >= askingFee(world, p) * 0.95 || age >= 28) {
+          executeTransfer(world, { playerId: p.id, toClubId: null, fee, wageMonthly: cents(0), years: 0, abroadBuyer: buyer });
+          reinvest(world, club.id, fee);
+        }
       }
     }
   }
@@ -311,7 +329,9 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
       if (!rng.chance(sellerAcceptance(world, p, fee))) continue;
       const years = ageAt(p.birthDate, today) >= 30 ? 1 : rng.weighted([2, 3, 4], [3, 4, 2]);
       if (!rng.chance(playerAcceptance(world, p, club, wage, years))) continue;
+      const sellerId = p.clubId;
       executeTransfer(world, { playerId: p.id, toClubId: club.id, fee, wageMonthly: wage, years });
+      if (sellerId) reinvest(world, sellerId, fee);
       break;
     }
   }

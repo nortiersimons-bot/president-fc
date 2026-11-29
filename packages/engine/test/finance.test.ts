@@ -109,7 +109,8 @@ describe('Finances et transferts', () => {
     const brugge = values('club-brugge');
     const lierse = values('lierse');
     // Meilleur joueur de Brugge : plusieurs millions ; meilleur joueur de Lierse : bien moins d'un million.
-    expect(brugge[0]!).toBeGreaterThan(3_000_000);
-    expect(lierse[0]!).toBeLessThan(1_500_000);
+    // Échelle Transfermarkt (été 2026) : les meilleurs Brugeois valent 15 à 35 M€.
+    expect(brugge[0]!).toBeGreaterThan(8_000_000);
+    expect(lierse[0]!).toBeLessThan(4_000_000);
   });
 });

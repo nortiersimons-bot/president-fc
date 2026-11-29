@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   CATEGORY_LABEL,
+  accountsSource,
   ageAt,
   balanceSheet,
   capitalLeft,
@@ -88,8 +89,9 @@ export function FinancesScreen({ career, onPrices, onBudget, onCapital }: {
             <tr><td>Trésorerie</td><td>{eur(bs.cash)}</td></tr>
             <tr><td>Contrats de joueurs (valeur nette)</td><td>{eur(bs.playerRegistrations)}</td></tr>
             <tr><td>Créances (ventes à encaisser)</td><td>{eur(bs.receivables)}</td></tr>
-            <tr><td>Dettes (achats à payer)</td><td className="neg">{eur(-bs.payables)}</td></tr>
-            {bs.loans > 0 && <tr><td>Emprunts bancaires</td><td className="neg">{eur(-bs.loans)}</td></tr>}
+            <tr><td>Dettes (achats à payer)</td><td className={bs.payables ? 'neg' : ''}>{eur(bs.payables ? -bs.payables : 0)}</td></tr>
+            {bs.loans > 0 && <tr><td>{f.calibration ? 'Dettes à plus d’un an' : 'Emprunts bancaires'}</td><td className="neg">{eur(-bs.loans)}</td></tr>}
+            {bs.other !== 0 && <tr><td>Autres actifs nets (installations, créances et dettes courantes)</td><td className={bs.other < 0 ? 'neg' : ''}>{eur(bs.other)}</td></tr>}
             <tr><th>Capitaux propres</th><th>{eur(bs.equity)}</th></tr>
           </tbody>
         </table>
@@ -106,6 +108,8 @@ export function FinancesScreen({ career, onPrices, onBudget, onCapital }: {
           </ul>
         )}
       </section>
+
+      {club.accounts && <PublishedAccountsCard club={club} />}
 
       <section className="card">
         <h2>Budget de la saison</h2>
@@ -303,5 +307,40 @@ export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease }: {
         </button>
       </div>
     </div>
+  );
+}
+
+const dmy = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Derniers comptes annuels déposés par la société du club, tels que publiés. */
+function PublishedAccountsCard({ club }: { club: Career['world']['clubs'][string] }) {
+  const a = club.accounts!;
+  const m = (euros: number) => formatEuros(cents(Math.round(euros) * 100));
+  const rows: [string, number | undefined][] = [
+    ['Chiffre d’affaires', a.turnover],
+    ['Marge brute (le modèle abrégé ne publie pas le chiffre d’affaires)', a.turnover === undefined ? a.grossMargin : undefined],
+    ['Autres produits (surtout ventes de joueurs)', a.otherOperatingIncome],
+    ['Achats et services', a.goodsAndServices === undefined ? undefined : -a.goodsAndServices],
+    ['Rémunérations', -a.personnel],
+    ['Amortissements', -a.depreciation],
+    ['Résultat de l’exercice', a.netResult],
+    ['Capitaux propres', a.equity],
+    ['Dettes à plus d’un an', a.longTermDebt],
+    ['Dettes à un an au plus', a.shortTermDebt],
+  ];
+  return (
+    <section className="card">
+      <h2>Comptes publiés</h2>
+      <p className="small">Exercice du {dmy(a.periodStart)} au {dmy(a.periodEnd)}. Le jeu démarre sur ce bilan et sur ce niveau de recettes et de charges.</p>
+      <table className="money">
+        <tbody>
+          {rows.filter(([, v]) => v !== undefined).map(([k, v]) => (
+            <tr key={k}><td>{k}</td><td className={v! < 0 ? 'neg' : ''}>{m(v!)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      {a.previous && <p className="muted small">Exercice précédent (clos le {dmy(a.previous.periodEnd)}) : résultat {m(a.previous.netResult)}.</p>}
+      <p className="muted small">Source : {accountsSource(a)}. La répartition des recettes entre droits TV, billetterie et partenaires, la part des joueurs dans les rémunérations et l’échéancier des dettes ne sont pas publiés : ce sont des estimations du jeu.</p>
+    </section>
   );
 }

@@ -5,6 +5,7 @@
 import { refreshAbroadPool } from '../transfer/market.ts';
 import { generateWorldStaff } from '../staff/staff.ts';
 import { initFinances } from '../finance/setup.ts';
+import { PUBLISHED_ACCOUNTS } from './accounts.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { BELGIAN_AMATEUR, BELGIAN_D1, BELGIAN_D2, levelFromSkill, type RealClub } from './belgium.ts';
 import { CLUB_COLORS, CLUB_PATTERNS, NAME_POOLS, TOWNS } from './names.ts';
@@ -197,6 +198,7 @@ export function generateWorld(spec: WorldSpec): World {
           ...(real.estimated ? { estimated: [...real.estimated] } : {}),
           ...(real.heritage ? { heritage: real.heritage } : {}),
           ...(real.debt ? { realDebt: { ...real.debt } } : {}),
+          ...(PUBLISHED_ACCOUNTS[real.id] ? { accounts: { ...PUBLISHED_ACCOUNTS[real.id]! } } : {}),
           divisionId: div.id,
           playerIds: [],
           staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null },

@@ -43,18 +43,25 @@ export function playerWage(ability: number, age: number, clubReputation: number,
 }
 
 /**
+ * Échelle des valeurs marchandes, calée sur les valeurs Transfermarkt des effectifs belges citées par
+ * Voetbalkrant le 18/08/2026 : Club Brugge 193,1 M€, Union 118,2 M€, Genk 109,5 M€, Anderlecht 83,4 M€.
+ * Le facteur est l'ajustement des moindres carrés entre ces totaux et ceux des effectifs générés.
+ */
+export const MARKET_VALUE_SCALE = 2.7;
+
+/**
  * Valeur marchande d'un joueur. Ordres de grandeur : un titulaire d'un grand club belge vaut
- * 3 à 10 M€, un titulaire moyen de D1 de 0,5 à 2 M€, un joueur de D2 de 50 000 à 400 000 €.
+ * 8 à 30 M€, un titulaire moyen de D1 de 1,5 à 5 M€, un joueur de D2 de 150 000 € à 1 M€.
  */
 export function marketValueEuros(ability: number, potential: number, age: number, monthsLeft: number): number {
-  let v = 1_000_000 * Math.exp(0.45 * (ability - 12));
+  let v = MARKET_VALUE_SCALE * 1_000_000 * Math.exp(0.45 * (ability - 12));
   // Les jeunes valent pour leur potentiel ; après 29 ans, la valeur fond.
   if (age <= 23) v *= 1 + Math.min(4, Math.max(0, potential - ability)) * (0.22 - (age - 17) * 0.025);
   if (age >= 30) v *= Math.max(0.15, 1 - (age - 29) * 0.17);
   // Un contrat qui s'achève fait chuter le prix (le joueur peut partir libre).
   if (monthsLeft <= 6) v *= 0.35;
   else if (monthsLeft <= 12) v *= 0.65;
-  return Math.max(10_000, v);
+  return Math.max(25_000, v);
 }
 
 export function marketValue(ability: number, potential: number, age: number, monthsLeft: number): Cents {

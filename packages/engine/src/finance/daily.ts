@@ -22,7 +22,7 @@ export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, ne
   const priceRatio = f.prices.matchday / 100 / referenceMatchPrice(level, home.reputation);
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'gate', fixture.id));
   const form = recentForm(world, home.id);
-  let demand = capacity * demandRate(home.reputation, priceRatio, away.reputation, form) * (0.93 + rng.next() * 0.14);
+  let demand = capacity * demandRate(home.reputation, priceRatio, away.reputation, form) * (f.calibration?.attendanceMultiplier ?? 1) * (0.93 + rng.next() * 0.14);
   if (neutral) demand = 20_000 + (home.reputation + away.reputation) * 180;
   // Les abonnés viennent pour le championnat ; en coupe, tout le monde paie sa place.
   const holders = cup ? 0 : Math.min(f.seasonTicketHolders, capacity);
@@ -108,7 +108,15 @@ export function financeDaily(world: World, humanClubId: string | null): void {
     if (day === 1) payLoans(world, club.id, f, today);
     if (!monthEnd) continue;
     recordFlow(world, club.id, today, 'player-wages', cents(-playerWageBill(world, club)), 'Salaires des joueurs');
-    recordFlow(world, club.id, today, 'operations', cents(-roundEuros(operatingCostsEuros(divisionLevel(world, club), club.reputation, club.stadiumCapacity), 100)), 'Frais de fonctionnement (stade, formation, déplacements, administration)');
+    const cal = f.calibration;
+    const ops = operatingCostsEuros(divisionLevel(world, club), club.reputation, club.stadiumCapacity) * (cal?.operationsMultiplier ?? 1);
+    recordFlow(world, club.id, today, 'operations', cents(-roundEuros(ops, 100)), 'Frais de fonctionnement (stade, formation, déplacements, administration)');
+    if (cal?.otherStaffMonthly) recordFlow(world, club.id, today, 'other-staff-wages', cents(-cal.otherStaffMonthly), 'Salaires des autres employés (administration, formation, commercial)');
+    if (cal?.depreciationMonthly) {
+      // Charge sans sortie de caisse : la valeur des installations diminue d'autant.
+      f.otherNetAssets = cents((f.otherNetAssets ?? 0) - cal.depreciationMonthly);
+      record(world, club.id, { date: today, category: 'depreciation', cash: cents(0), pnl: cents(-cal.depreciationMonthly), label: 'Amortissement des installations (stade, centre d’entraînement)' });
+    }
     amortize(world, club.id, f, today);
     if (f.cash < 0) recordFlow(world, club.id, today, 'interest', cents(-Math.round((-f.cash * OVERDRAFT_RATE) / 12)), 'Intérêts sur découvert');
     if (club.id !== humanClubId && f.cash < 0) {

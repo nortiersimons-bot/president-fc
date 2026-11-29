@@ -88,6 +88,9 @@ export function rollPlayersOver(world: World, minutesById: Map<string, number>, 
  * Les jeunes du centre de formation comblent les postes manquants, après les fins de contrat
  * (1er juillet). Renvoie les identifiants des jeunes promus, encore sans contrat.
  */
+/** Taille maximale d'un effectif. */
+const MAX_SQUAD = 26;
+
 export function promoteYouth(world: World, newSeasonStart: string): string[] {
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'youth', world.seasonYear));
   const youth: string[] = [];
@@ -102,6 +105,17 @@ export function promoteYouth(world: World, newSeasonStart: string): string[] {
     const bonus = youthBonus(world, club);
     for (const [pos, wanted] of Object.entries(SQUAD_SHAPE) as [Position, number][]) {
       while ((counts.get(pos) ?? 0) < wanted) {
+        // Effectif plein (26) : seul un deuxième gardien manquant justifie de libérer une place.
+        if (club.playerIds.length >= MAX_SQUAD) {
+          if (pos !== 'GK' || (counts.get('GK') ?? 0) >= 2) break;
+          const surplus = club.playerIds.map((x) => world.players[x]!).filter((x) => x.position !== 'GK' && (counts.get(x.position) ?? 0) > (SQUAD_SHAPE[x.position] ?? 0))
+            .sort((x, y) => abilityAt(x.attributes, x.position) - abilityAt(y.attributes, y.position) || x.id.localeCompare(y.id))[0];
+          if (!surplus) break;
+          club.playerIds = club.playerIds.filter((x) => x !== surplus.id);
+          counts.set(surplus.position, (counts.get(surplus.position) ?? 1) - 1);
+          surplus.clubId = null;
+          surplus.contract = null;
+        }
         const id = newPlayerId(world);
         const p = generatePlayer(rng, id, pos, level - 2.2 + bonus.level + rng.normal(0, 0.8), newSeasonStart, club.id);
         // Un jeune de 17 à 19 ans, avec une marge de progression.

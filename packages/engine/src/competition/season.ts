@@ -388,7 +388,12 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
       below.clubIds.push(id);
       world.clubs[id]!.divisionId = below.id;
       world.clubs[replacement]!.divisionId = div.id;
-      relegated.push({ clubId: id, from: div.id, to: below.id });
+      // Une équipe U23 qui venait de monter reste en fait dans sa division : on annule sa montée.
+      const justUp = promoted.findIndex((m) => m.clubId === id && m.to === div.id);
+      if (justUp >= 0) {
+        promoted.splice(justUp, 1);
+        world.clubs[id]!.reputation = Math.round(clamp(world.clubs[id]!.reputation - 4, 1, 100));
+      } else relegated.push({ clubId: id, from: div.id, to: below.id });
       promoted.push({ clubId: replacement, from: below.id, to: div.id });
     }
   }

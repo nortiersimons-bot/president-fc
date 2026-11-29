@@ -4,7 +4,8 @@
  * (échéancier) mais n'est porté en charge que par l'amortissement sur la durée du contrat.
  *
  * Identité vérifiée par les tests :
- *   trésorerie + valeur nette des contrats + créances − dettes − emprunts = capitaux propres
+ *   trésorerie + valeur nette des contrats + créances − dettes − emprunts + autres actifs nets
+ *     = capitaux propres
  *   capitaux propres = capitaux d'ouverture + apports + résultats cumulés
  */
 import { cents, type Cents } from '../money.ts';
@@ -12,7 +13,7 @@ import type { IsoDate, World } from '../world/types.ts';
 
 export type TransactionCategory =
   | 'tv' | 'sponsorship' | 'season-tickets' | 'ticketing' | 'matchday-extras' | 'cup-prize'
-  | 'player-wages' | 'staff-wages' | 'operations' | 'interest'
+  | 'player-wages' | 'staff-wages' | 'other-staff-wages' | 'operations' | 'depreciation' | 'interest'
   | 'staff-compensation' | 'staff-compensation-received' | 'player-compensation'
   | 'transfer-purchase' | 'transfer-sale' | 'transfer-installment-paid' | 'transfer-installment-received'
   | 'amortization' | 'agent-fees' | 'investment' | 'capital' | 'loan' | 'loan-repayment';
@@ -26,7 +27,9 @@ export const CATEGORY_LABEL: Record<TransactionCategory, string> = {
   'cup-prize': 'Primes de coupe',
   'player-wages': 'Salaires des joueurs',
   'staff-wages': 'Salaires du staff',
+  'other-staff-wages': 'Salaires des autres employés',
   operations: 'Fonctionnement',
+  depreciation: 'Amortissement des installations',
   interest: 'Intérêts',
   'staff-compensation': 'Indemnités versées (staff)',
   'staff-compensation-received': 'Indemnités reçues (staff)',
@@ -117,6 +120,34 @@ export interface ClubFinance {
   history: SeasonAccounts[];
   /** Emprunts en cours (absent dans les sauvegardes antérieures : aucun emprunt). */
   loans?: Loan[];
+  /**
+   * Autres actifs nets du bilan publié : installations, créances et dettes courantes (actifs moins
+   * dettes à un an au plus). Ils ne bougent qu'avec l'amortissement des installations.
+   */
+  otherNetAssets?: Cents;
+  /** Calage de l'économie du club sur ses comptes publiés (absent : économie estimée du jeu). */
+  calibration?: Calibration;
+}
+
+/** Paramètres qui ajustent le modèle du jeu aux comptes réels d'un club. */
+export interface Calibration {
+  /** Mention de la source (comptes annuels déposés). */
+  source: string;
+  periodEnd: string;
+  /** Recettes commerciales (sponsoring, partenariats, autres ventes) par rapport au modèle. */
+  sponsorMultiplier: number;
+  /** Affluence par rapport au modèle (un public moins nombreux que ne le suggère la réputation). */
+  attendanceMultiplier?: number;
+  /** Achats et services par rapport au modèle. */
+  operationsMultiplier: number;
+  /** Salaires des joueurs par rapport au barème du jeu. */
+  wageScale: number;
+  /** Masse salariale mensuelle des joueurs au niveau publié : le budget de l'IA s'y tient. */
+  playerWagesMonthly: Cents;
+  /** Salaires mensuels des autres employés (administration, formation, commercial). */
+  otherStaffMonthly: Cents;
+  /** Amortissement mensuel des installations (stade, centre d'entraînement). */
+  depreciationMonthly: Cents;
 }
 
 export function totalDebt(f: ClubFinance): Cents {
@@ -167,6 +198,8 @@ export interface BalanceSheet {
   receivables: Cents;
   payables: Cents;
   loans: Cents;
+  /** Autres actifs nets (installations, créances et dettes courantes des comptes publiés). */
+  other: Cents;
   equity: Cents;
   /** Écart de l'identité comptable : doit toujours valoir 0. */
   check: Cents;
@@ -177,8 +210,9 @@ export function balanceSheet(f: ClubFinance): BalanceSheet {
   const rec = sumInstallments(f.receivables);
   const pay = sumInstallments(f.payables);
   const debt = totalDebt(f);
+  const other = f.otherNetAssets ?? 0;
   const equity = cents(f.openingEquity + f.capital + f.retained);
-  return { cash: f.cash, playerRegistrations: nbv, receivables: rec, payables: pay, loans: debt, equity, check: cents(f.cash + nbv + rec - pay - debt - equity) };
+  return { cash: f.cash, playerRegistrations: nbv, receivables: rec, payables: pay, loans: debt, other: cents(other), equity, check: cents(f.cash + nbv + rec - pay - debt + other - equity) };
 }
 
 /** Récapitulatif d'une saison par catégorie, avant remise à zéro du journal. */

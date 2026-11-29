@@ -2,6 +2,8 @@
  * Mise en place des contrats et des comptes, et ouverture de chaque saison financière.
  */
 import { applyRealDebt } from '../scenario.ts';
+import { staffWageBill } from '../staff/staff.ts';
+import { calibrateFromAccounts } from './calibrate.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { ageAt } from '../world/dates.ts';
@@ -29,7 +31,10 @@ export function isSimulatedClub(world: World, club: Club): boolean {
 
 /** Salaire qu'un club proposerait à ce joueur aujourd'hui. */
 export function wageFor(world: World, p: Player, club: Club): Cents {
-  return playerWage(playerAbility(p), ageAt(p.birthDate, world.currentDate), club.reputation, divisionLevel(world, club));
+  const base = playerWage(playerAbility(p), ageAt(p.birthDate, world.currentDate), club.reputation, divisionLevel(world, club));
+  // Barème remis à l'échelle des rémunérations publiées du club, s'il y a lieu.
+  const scale = world.finance[club.id]?.calibration?.wageScale ?? 1;
+  return scale === 1 ? base : cents(Math.max(100_000, Math.round((base * scale) / 10_000) * 10_000));
 }
 
 export function newFinance(world: World, club: Club): ClubFinance {
@@ -66,8 +71,9 @@ export function initFinances(world: World): void {
       const wage = wageFor(world, p, club);
       p.contract = { wageMonthly: roundEuros((wage / 100) * (0.85 + rng.next() * 0.3), 100), end: `${world.seasonYear + years}-06-30` };
     }
-    world.finance[club.id] = newFinance(world, club);
-    applyRealDebt(world, club, world.finance[club.id]!);
+    const f = (world.finance[club.id] = newFinance(world, club));
+    if (club.accounts && isSimulatedClub(world, club)) calibrateFromAccounts(world, club, f, club.accounts, divisionLevel(world, club), staffWageBill(world, club));
+    else applyRealDebt(world, club, f);
   }
   openFinancialSeason(world);
 }
@@ -82,11 +88,11 @@ export function openFinancialSeason(world: World, humanClubId: string | null = n
     if (!isSimulatedClub(world, club)) continue;
     const level = divisionLevel(world, club);
     f.tvAnnual = roundEuros(tvRightsEuros(level, club.reputation, f.lastRankShare), 1_000);
-    f.sponsorAnnual = roundEuros(sponsorshipEuros(level, club.reputation), 1_000);
+    f.sponsorAnnual = roundEuros(sponsorshipEuros(level, club.reputation) * (f.calibration?.sponsorMultiplier ?? 1), 1_000);
     if (club.id !== humanClubId) f.prices = defaultTicketPrices(level, club.reputation);
     const ratio = f.prices.seasonTicket / 100 / (referenceMatchPrice(level, club.reputation) * (level === 1 ? 17 : 15) * 0.72);
     // Une partie du public s'abonne ; le reste achète au match.
-    f.seasonTicketHolders = Math.round(club.stadiumCapacity * demandRate(club.reputation, ratio, 50, 0) * 0.55);
+    f.seasonTicketHolders = Math.round(club.stadiumCapacity * demandRate(club.reputation, ratio, 50, 0) * (f.calibration?.attendanceMultiplier ?? 1) * 0.55);
     recordFlow(world, club.id, world.currentDate, 'season-tickets', cents(f.seasonTicketHolders * f.prices.seasonTicket), `Campagne d’abonnements (${f.seasonTicketHolders} abonnés)`);
     f.transferSpent = cents(0);
     f.capitalThisSeason = cents(0);
@@ -122,7 +128,10 @@ export function defaultBudget(world: World, club: Club): { transfers: Cents; wag
   const surplus = Math.max(0, f.cash - revenue * 0.4);
   // Les mensualités d'emprunt passent avant les salaires.
   const debtService = 12 * (f.loans ?? []).reduce((x, l) => x + l.monthlyPayment, 0);
-  const wages = Math.max(0, Math.round((revenue * 0.68 + surplus * 0.25 - debtService) / 12));
+  let wages = Math.max(0, Math.round((revenue * 0.68 + surplus * 0.25 - debtService) / 12));
+  // Club calé sur ses comptes : la masse salariale publiée est maintenue, les actionnaires comblant
+  // les pertes comme ils le font dans la réalité (voir les apports en capital des comptes).
+  if (f.calibration) wages = Math.max(wages, f.calibration.playerWagesMonthly * (divisionLevel(world, club) === 1 ? 1 : 0.6));
   const transfers = Math.max(0, Math.round(surplus * 0.5));
   return { transfers: cents(Math.round(transfers / 100_000) * 100_000), wagesMonthly: cents(Math.round(wages / 10_000) * 10_000) };
 }

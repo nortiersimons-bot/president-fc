@@ -6,8 +6,10 @@ décisions. Vous ne jouez jamais les matchs : ils sont simulés automatiquement.
 
 Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs),
 Challenger Pro League (15 dont 4 équipes U23), barrages de montée, Coupe de
-Belgique. Stades, capacités, force des équipes, palmarès et dette publiée
-viennent de sources publiques datées ; les joueurs sont générés.
+Belgique. Stades, capacités, force des équipes et palmarès viennent de sources
+publiques datées ; les joueurs sont générés. L'économie de 25 clubs part de leurs
+derniers comptes annuels déposés à la Banque nationale (bilan, chiffre d'affaires,
+salaires, frais, dettes), et les valeurs des joueurs suivent l'échelle Transfermarkt.
 
 ## Jouer sur votre téléphone Android
 
@@ -25,6 +27,8 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 - `npm run build && npm run e2e -w @president-fc/web` : recette dans Chromium à 360 et 412 px
   (reprise après fermeture, restauration, export/import, sauvegarde endommagée, hors ligne).
 - `node --experimental-strip-types packages/engine/scripts/equilibrage.ts 3 10` : mesures d'équilibrage.
+- `node --experimental-strip-types packages/engine/scripts/comptes-reels.ts 4` : première saison simulée
+  comparée, club par club, aux comptes publiés.
 
 ## État d'avancement
 
@@ -37,6 +41,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | J4 | Finances et transferts, vrais clubs belges 2026-27 (joueurs générés), barrages de montée | Terminé |
 | J5 | Interface mobile et sauvegarde : plusieurs parties, points de restauration, export compressé, installation Android | Terminé |
 | J6 | Recette de la V1 : 14 critères vérifiés (tests moteur + recette navigateur), mesures d’équilibrage, scénarios réels | Terminé |
+| V1.1 | Économie réelle : 25 clubs calés sur leurs comptes publiés (BNB), valeurs Transfermarkt, écran « Comptes publiés » | Terminé |
 
 ## Pour les développeurs
 

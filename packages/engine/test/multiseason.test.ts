@@ -24,6 +24,8 @@ describe('Enchaînement de saisons', () => {
       for (const c of Object.values(world.clubs)) {
         if (!c.reserveOf) continue;
         const lvl = (id: string) => world.divisions.find((d) => d.clubIds.includes(id))!.level;
+        // Exception : un club parent tombé dans la dernière division (il n'y a rien en dessous).
+        if (lvl(c.reserveOf) === Math.max(...world.divisions.map((d) => d.level))) continue;
         expect(lvl(c.id)).toBeGreaterThan(lvl(c.reserveOf));
       }
       // Les clubs montés jouent bien dans leur nouvelle division.

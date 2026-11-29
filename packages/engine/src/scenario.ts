@@ -1,11 +1,12 @@
 /**
  * Scénarios de départ (cahier, § 3.2), déduits uniquement de la situation réelle des clubs :
- * division, rang attendu, palmarès vérifié et dette publiée. Aucun club ne reçoit une situation inventée.
+ * division, rang attendu, palmarès vérifié et comptes annuels publiés. Aucun club ne reçoit une situation inventée.
  */
 import { cents, type Cents } from './money.ts';
 import { annuity, type ClubFinance } from './finance/ledger.ts';
 import { divisionLevel } from './finance/setup.ts';
 import type { Club, World } from './world/types.ts';
+import { accountsSource } from './world/accounts.ts';
 
 export type ScenarioId = 'top' | 'first-division' | 'historic' | 'developing' | 'indebted';
 
@@ -39,9 +40,23 @@ export function estimatedAnnualRevenue(world: World, club: Club, f: ClubFinance)
   return f.tvAnnual + f.sponsorAnnual + tickets;
 }
 
+const millions = (euros: number) => `${(Math.round(euros / 100_000) / 10).toLocaleString('fr-BE')} M€`;
+
 /** Scénario d'un club d'après sa situation réelle. */
 export function clubScenario(world: World, level: number, expectedPosition: number, club: Club): Scenario {
   const f = world.finance[club.id];
+  // Comptes publiés : des capitaux propres négatifs signalent un club fortement endetté
+  // (procédure de la « sonnette d'alarme », art. 7:228 du Code des sociétés et des associations).
+  const a = club.accounts;
+  if (a && a.equity < 0) {
+    const asOf = a.periodEnd.split('-').reverse().join('/');
+    return {
+      id: 'indebted',
+      ...SCENARIOS.indebted,
+      challenge: `Capitaux propres de ${millions(a.equity)} et dettes de ${millions(a.longTermDebt + a.shortTermDebt)} au ${asOf}, ${SCENARIOS.indebted.challenge.charAt(0).toLowerCase()}${SCENARIOS.indebted.challenge.slice(1)}`,
+      source: accountsSource(a),
+    };
+  }
   if (club.realDebt && f) {
     const revenue = estimatedAnnualRevenue(world, club, f) / 100;
     if (club.realDebt.euros >= revenue * HEAVY_DEBT_SHARE) {

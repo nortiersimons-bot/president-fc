@@ -1,3 +1,4 @@
+import type { PublishedAccounts } from './accounts.ts';
 import type { StaffMember, StaffRole } from '../staff/staff.ts';
 import type { ClubFinance, Transaction } from '../finance/ledger.ts';
 import type { Cents } from '../money.ts';
@@ -95,6 +96,8 @@ export interface Club {
   heritage?: string;
   /** Dette financière réelle publiée (euros), avec sa source. */
   realDebt?: { euros: number; asOf: string; source: string };
+  /** Derniers comptes annuels publiés (Centrale des bilans de la BNB). */
+  accounts?: PublishedAccounts;
   /** Données estimées faute de source publique (affichées comme telles). */
   estimated?: string[];
   divisionId: string;
