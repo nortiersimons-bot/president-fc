@@ -1,5 +1,16 @@
-export const ENGINE_VERSION = '0.0.0';
+export const ENGINE_VERSION = '0.1.0';
 export { Rng, hashSeed, deriveSeed } from './rng.ts';
 export type { RngState } from './rng.ts';
 export { cents, euros, addCents, subCents, splitCents, formatEuros } from './money.ts';
 export type { Cents } from './money.ts';
+export * from './world/types.ts';
+export * from './world/dates.ts';
+export * from './world/positions.ts';
+export * from './world/generate.ts';
+export * from './match/types.ts';
+export * from './match/lineup.ts';
+export * from './match/engine.ts';
+export * from './competition/types.ts';
+export * from './competition/schedule.ts';
+export * from './competition/standings.ts';
+export * from './competition/season.ts';

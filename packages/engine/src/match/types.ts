@@ -1,0 +1,54 @@
+import type { Position } from '../world/types.ts';
+
+export type Side = 'home' | 'away';
+
+export type Formation = '4-4-2' | '4-3-3' | '4-5-1';
+
+export interface LineupSlot {
+  playerId: string;
+  position: Position;
+}
+
+export interface Lineup {
+  formation: Formation;
+  starters: LineupSlot[];
+  bench: string[];
+}
+
+export type MatchEvent =
+  | { minute: number; type: 'goal'; side: Side; playerId: string; assistId: string | null; xg: number }
+  | { minute: number; type: 'yellow'; side: Side; playerId: string }
+  | { minute: number; type: 'red'; side: Side; playerId: string; secondYellow: boolean }
+  | { minute: number; type: 'injury'; side: Side; playerId: string; days: number }
+  | { minute: number; type: 'sub'; side: Side; offId: string; onId: string; reason: 'tactical' | 'injury' };
+
+export interface TeamStats {
+  goals: number;
+  shots: number;
+  shotsOnTarget: number;
+  xg: number;
+  possession: number;
+  yellowCards: number;
+  redCards: number;
+}
+
+export interface PlayerMatchLine {
+  playerId: string;
+  side: Side;
+  position: Position;
+  minutes: number;
+  rating: number;
+  goals: number;
+  assists: number;
+  shots: number;
+}
+
+export interface MatchResult {
+  seed: string;
+  homeGoals: number;
+  awayGoals: number;
+  events: MatchEvent[];
+  stats: { home: TeamStats; away: TeamStats };
+  players: PlayerMatchLine[];
+  lineups: { home: Lineup; away: Lineup };
+}

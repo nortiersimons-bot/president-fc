@@ -24,3 +24,31 @@ h2 { margin: 0 0 8px; font-size: 1.1rem; }
 .card { background: var(--surface); border-radius: 12px; padding: 16px; line-height: 1.5; }
 .card p { margin: 0 0 8px; }
 footer { margin-top: auto; color: var(--muted); font-size: 0.85rem; }
+button { font: inherit; }
+.primary {
+  width: 100%; min-height: 48px; border: 0; border-radius: 10px;
+  background: var(--accent); color: #1a1a1a; font-weight: 700; margin-top: 4px;
+}
+.primary:disabled { opacity: 0.6; }
+.muted { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+.standings { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.standings th, .standings td { padding: 6px 4px; text-align: right; border-bottom: 1px solid #253141; }
+.standings .club { text-align: left; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
+.standings tr.down td:first-child { color: #f87171; }
+.standings tr.up td:first-child { color: #4ade80; }
+.match {
+  width: 100%; min-height: 44px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
+  background: transparent; color: var(--text); border: 0; border-bottom: 1px solid #253141; padding: 8px 0;
+}
+.match span:first-child { text-align: right; }
+.match span:last-child { text-align: left; }
+.report { padding: 8px 0 12px; font-size: 0.9rem; }
+.report ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.report li { padding: 2px 0; }
+.report li.away { text-align: right; }
+.report .min { color: var(--muted); }
+.stats { width: 100%; font-variant-numeric: tabular-nums; }
+.stats td { width: 30%; }
+.stats td:first-child { text-align: left; }
+.stats td:last-child { text-align: right; }
+.stats th { color: var(--muted); font-weight: 400; }

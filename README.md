@@ -21,7 +21,7 @@ efface aussi les parties : pensez à exporter votre carrière (bientôt disponib
 | Jalon | Contenu | État |
 | --- | --- | --- |
 | J0 | Fondations : projet, tests, hasard reproductible, publication | Terminé |
-| J1 | Monde et moteur de match | À venir |
+| J1 | Monde et moteur de match, calibré sur la D1 belge | Terminé |
 | J2 | Première saison jouable | À venir |
 | J3 | Staff et délégation | À venir |
 | J4 | Finances et transferts | À venir |
