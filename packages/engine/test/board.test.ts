@@ -110,3 +110,16 @@ describe('Liste des transferts', () => {
     expect(sellingWeight('club-inconnu')).toBe(1);
   });
 });
+
+describe('Actionnaires des clubs de l’ordinateur', () => {
+  it('apportent au plus leur enveloppe de la saison, comme celui du joueur', async () => {
+    const { aiOwnerFunds, aiEnvelopeLeft, envelopeFor } = await import('../src/finance/ownerFunding.ts');
+    const world = createCareerWorld('enveloppe-ia');
+    const env = envelopeFor(world.clubs['antwerp']!).euros;
+    // Antwerp : perte publiée de 12,2 M€ au 30/06/2024, majorée de 10 %.
+    expect(env).toBe(13_400_000);
+    expect(aiOwnerFunds(world, 'antwerp', 50_000_000, 'test')).toBe(env);
+    expect(aiEnvelopeLeft(world, 'antwerp')).toBe(0);
+    expect(aiOwnerFunds(world, 'antwerp', 1_000_000, 'test')).toBe(0);
+  });
+});

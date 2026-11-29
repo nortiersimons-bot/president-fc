@@ -13,6 +13,7 @@ import { postMessage } from './inbox.ts';
 import { record, balanceSheet, overdueDebts, overdraftTolerance, totalBy } from './finance/ledger.ts';
 import { leagueSituation } from './competition/season.ts';
 import { ownerOf, type Owner } from './world/owners.ts';
+import { envelopeFor } from './finance/ownerFunding.ts';
 import { playerAbility } from './world/positions.ts';
 import { requiredEquity } from './licence.ts';
 import type { Career } from './career.ts';
@@ -57,33 +58,9 @@ export const BOARD_RULES = {
 
 const clamp = (x: number) => Math.max(0, Math.min(100, Math.round(x)));
 
-/**
- * Enveloppe annuelle : la perte publiée du dernier exercice (que l'actionnaire a dû couvrir), majorée
- * de 10 %, ou 10 % du chiffre d'affaires si le club gagnait de l'argent ; au moins 1 M€. Un apport
- * publié plus élevé sert de référence.
- */
+/** Enveloppe annuelle de l'actionnaire du club du joueur (même règle que pour les clubs de l'ordinateur). */
 export function fundingEnvelope(c: Career): { euros: number; basis: string } {
-  const club = c.world.clubs[c.clubId]!;
-  const a = club.accounts;
-  const owner = ownerOf(c.clubId, club.reserveOf);
-  let euros = 1_000_000;
-  let basis = 'Montant minimal retenu par le jeu (1 M€) : pas de comptes publiés exploitables.';
-  if (a) {
-    if (a.netResult < 0) {
-      euros = Math.max(euros, Math.round((-a.netResult * 1.1) / 100_000) * 100_000);
-      basis = `Perte publiée de ${formatEuros(cents(-a.netResult * 100))} au ${a.periodEnd.split('-').reverse().join('/')}, majorée de 10 % (estimation du jeu).`;
-    } else {
-      const turnover = a.turnover ?? a.grossMargin ?? 0;
-      euros = Math.max(euros, Math.round((turnover * 0.1) / 100_000) * 100_000);
-      basis = `Club bénéficiaire au ${a.periodEnd.split('-').reverse().join('/')} : 10 % du chiffre d’affaires publié (estimation du jeu).`;
-    }
-  }
-  const published = Math.max(0, ...(owner?.injections ?? []).map((i) => i.euros));
-  if (published > euros) {
-    euros = published;
-    basis = `Apport publié le plus élevé de l’actionnaire : ${formatEuros(cents(published * 100))} (${owner!.injections!.find((i) => i.euros === published)!.source}).`;
-  }
-  return { euros, basis };
+  return envelopeFor(c.world.clubs[c.clubId]!);
 }
 
 export function boardOf(c: Career): BoardState {

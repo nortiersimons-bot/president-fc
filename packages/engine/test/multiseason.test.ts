@@ -11,11 +11,13 @@ describe('Enchaînement de saisons', () => {
     const champions: string[] = [];
     for (let s = 0; s < SEASONS; s++) {
       simulateWholeSeason(world, season);
+      const sizes = world.divisions.map((d) => d.clubIds.length);
       const { summary, next } = endSeasonAndStartNext(world, season);
       champions.push(summary.champions.D1!);
       expect(summary.cupWinnerId).not.toBeNull();
       expect(summary.promoted.length).toBeGreaterThanOrEqual(4);
-      expect(summary.relegated).toHaveLength(summary.promoted.length);
+      // Un club privé de licence descend directement en D1 amateur : les divisions gardent leur taille.
+      expect(world.divisions.map((d) => d.clubIds.length)).toEqual(sizes);
       // Montée en D1 : le champion éligible et le vainqueur des barrages, jamais une équipe U23.
       const upToD1 = summary.promoted.filter((m) => m.to === 'D1').map((m) => m.clubId);
       expect(upToD1).toHaveLength(2);

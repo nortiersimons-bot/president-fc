@@ -147,4 +147,6 @@ export interface World {
   finance: Record<string, ClubFinance>;
   /** Ventes à l'étranger conclues pendant la fenêtre de transferts en cours (plafond FOREIGN_DEMAND_EUROS). */
   foreignSales?: { window: string; total: Cents };
+  /** Apports des actionnaires des clubs de l'ordinateur pendant la saison en cours (en euros). */
+  ownerFunding?: Record<string, { season: number; euros: number }>;
 }

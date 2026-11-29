@@ -20,7 +20,9 @@ describe('Saison complète', () => {
       expect(goalsFor).toBe(goalsAgainst);
       const points = table.reduce((s, r) => s + r.points, 0);
       const draws = season.fixtures.filter((f) => f.competitionId === comp.id && f.result!.homeGoals === f.result!.awayGoals).length;
-      expect(points).toBe(3 * n * (n - 1) - draws);
+      // Points retirés par la Commission des licences (dettes échues au contrôle de mars).
+      const penalties = (season.penalties ?? []).filter((x) => x.competitionId === comp.id).reduce((s, x) => s + x.points, 0);
+      expect(points).toBe(3 * n * (n - 1) - draws - penalties);
     }
   });
 

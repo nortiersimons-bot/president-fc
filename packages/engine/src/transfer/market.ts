@@ -5,7 +5,7 @@
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { MARKET_VALUE_SCALE, marketValue, roundEuros } from '../finance/economy.ts';
-import { record, recordFlow, type ClubFinance } from '../finance/ledger.ts';
+import { overdraftTolerance, record, recordFlow, type ClubFinance } from '../finance/ledger.ts';
 import { divisionLevel, isSimulatedClub, playerWageBill, wageFor } from '../finance/setup.ts';
 import { addDays, ageAt, daysBetween } from '../world/dates.ts';
 import { generatePlayer, targetLevelForReputation } from '../world/generate.ts';
@@ -13,6 +13,7 @@ import { ALL_POSITIONS, playerAbility } from '../world/positions.ts';
 import { newPlayerId } from '../world/ids.ts';
 import type { Club, IsoDate, Player, Position, World } from '../world/types.ts';
 import { PUBLISHED_ACCOUNTS } from '../world/accounts.ts';
+import { aiCashForecast } from '../finance/ownerFunding.ts';
 
 /** Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février (DH, 26/12/2024). */
 /** Intensité de la demande étrangère, réglée pour retrouver le volume des ventes publiées (code 74). */
@@ -320,6 +321,21 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
   const clubs = Object.values(world.clubs).filter((c) => isSimulatedClub(world, c)).sort((a, b) => a.id.localeCompare(b.id));
   const monday = new Date(`${today}T00:00:00Z`).getUTCDay() === 1;
 
+  // 0. Un club de l'ordinateur à court d'argent (trésorerie et enveloppe de l'actionnaire réunies) met en
+  //    vente ses joueurs les plus cotés, comme le font les clubs belges qui vivent de leurs ventes.
+  if (monday) {
+    for (const club of clubs) {
+      if (club.id === humanClubId || club.reserveOf) continue;
+      const f = world.finance[club.id]!;
+      // D'ici au 30 juin, la trésorerie et l'apport possible de l'actionnaire ne couvriront pas les charges : il faut vendre.
+      const short = aiCashForecast(world, club.id) < -overdraftTolerance(f);
+      const listed = club.playerIds.filter((id) => world.players[id]!.transferListed).length;
+      if (!short || listed >= 3) continue;
+      const best = club.playerIds.map((id) => world.players[id]!).filter((p) => !p.transferListed).sort((a, b) => valueOf(world, b) - valueOf(world, a) || a.id.localeCompare(b.id));
+      for (const p of best.slice(0, 3 - listed)) p.transferListed = true;
+    }
+  }
+
   // 1. Les clubs étrangers viennent chercher les meilleurs éléments (le lundi).
   if (monday) {
     const win = windowKey(today);
@@ -341,7 +357,7 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
         if (world.foreignSales!.total + fee > win.cap) continue;
         const buyer = rng.pick(FOREIGN_BUYERS);
         if (club.id === humanClubId) offers.push({ playerId: p.id, buyerClubId: null, buyerLabel: buyer, fee });
-        else if (fee >= askingFee(world, p) * 0.95 || age >= 28) {
+        else if (p.transferListed || fee >= askingFee(world, p) * 0.95 || age >= 28) {
           executeTransfer(world, { playerId: p.id, toClubId: null, fee, wageMonthly: cents(0), years: 0, abroadBuyer: buyer });
           reinvest(world, club.id, fee);
         }

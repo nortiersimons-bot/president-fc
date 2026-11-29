@@ -19,6 +19,7 @@
  * - la référence des fonds propres est le dernier bilan publié, faute du bilan 2023 ;
  * - la trajectoire suit 20 % d'amélioration par an depuis 2023 (60 % en 2026, comme pour le RFC Liège).
  */
+import { aiOwnerFunds } from './finance/ownerFunding.ts';
 import { balanceSheet, overdueDebts, record } from './finance/ledger.ts';
 import { isSimulatedClub } from './finance/setup.ts';
 import { ownerOf } from './world/owners.ts';
@@ -125,13 +126,11 @@ export function licenceDaily(world: World, season: SeasonState, humanClubId: str
     for (const club of clubs) {
       if (club.id === humanClubId) continue;
       const owner = ownerOf(club.id, club.reserveOf);
-      if (!owner) continue;
       const f = world.finance[club.id]!;
       const equity = balanceSheet(f).equity;
       const needed = requiredEquity(club, Number(today.slice(0, 4)));
       if (equity >= 0 || equity >= needed) continue;
-      const euros = Math.ceil((needed - equity) / 100 / 100_000) * 100_000;
-      record(world, club.id, { date: today, category: 'capital', cash: cents(euros * 100), pnl: cents(0), label: `Augmentation de capital de ${owner.name} (fonds propres exigés pour la licence)` });
+      aiOwnerFunds(world, club.id, (needed - equity) / 100, `Augmentation de capital de ${owner?.name ?? 'des actionnaires'} (fonds propres exigés pour la licence)`);
     }
   }
 
@@ -154,12 +153,13 @@ export function licenceDaily(world: World, season: SeasonState, humanClubId: str
       if (outcome === 'D2') reasons.push(`Stade de ${club.stadiumCapacity.toLocaleString('fr-BE')} places : le règlement exige ${D1_STADIUM_RULE_CAPACITY.toLocaleString('fr-BE')} places en D1`);
       if (overdueDebts(f) > 0) {
         const owner = ownerOf(club.id, club.reserveOf);
-        if (club.id !== humanClubId && owner) {
-          // L'actionnaire comble le découvert pour garder la licence, comme le relève la presse (200 M€ d'apports en 2025).
-          const euros = Math.ceil(overdueDebts(f) / 100 / 100_000) * 100_000;
-          record(world, club.id, { date: today, category: 'capital', cash: cents(euros * 100), pnl: cents(0), label: `Apport de ${owner.name} pour la licence` });
-          guarantee = { euros, by: owner.name };
-        } else {
+        if (club.id !== humanClubId) {
+          // L'actionnaire comble le découvert pour garder la licence, dans la limite de son enveloppe.
+          const by = owner?.name ?? 'les actionnaires';
+          const euros = aiOwnerFunds(world, club.id, overdueDebts(f) / 100, `Apport de ${by} pour la licence`);
+          if (euros > 0) guarantee = { euros, by };
+        }
+        if (overdueDebts(f) > 0) {
           outcome = 'refused';
           reasons.push(`Dettes échues non réglées : ${Math.round(overdueDebts(f) / 1e6) / 100} M€ au-delà du découvert toléré par la banque`);
         }

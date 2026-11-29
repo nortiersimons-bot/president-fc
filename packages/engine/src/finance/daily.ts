@@ -10,6 +10,7 @@ import type { IsoDate, World } from '../world/types.ts';
 import { CUP_PRIZE_EUROS, OVERDRAFT_RATE, operatingCostsEuros, demandRate, referenceMatchPrice, roundEuros, spendPerFan } from './economy.ts';
 import { record, recordFlow, type ClubFinance } from './ledger.ts';
 import { divisionLevel, isSimulatedClub, playerWageBill } from './setup.ts';
+import { aiOwnerFunds } from './ownerFunding.ts';
 
 /** Recette d'un match à domicile. Renvoie l'affluence. */
 export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, neutral: boolean): number {
@@ -119,10 +120,8 @@ export function financeDaily(world: World, humanClubId: string | null): void {
     }
     amortize(world, club.id, f, today);
     if (f.cash < 0) recordFlow(world, club.id, today, 'interest', cents(-Math.round((-f.cash * OVERDRAFT_RATE) / 12)), 'Intérêts sur découvert');
-    if (club.id !== humanClubId && f.cash < 0) {
-      const top = roundEuros(-f.cash / 100 + 500_000 + club.reputation * 20_000, 100_000);
-      record(world, club.id, { date: today, category: 'capital', cash: top, pnl: cents(0), label: 'Apport des actionnaires' });
-    }
+    // L'actionnaire d'un club de l'ordinateur comble le découvert, dans la limite de son enveloppe de la saison.
+    if (club.id !== humanClubId && f.cash < 0) aiOwnerFunds(world, club.id, -f.cash / 100 + 500_000, 'Apport des actionnaires');
   }
 }
 
