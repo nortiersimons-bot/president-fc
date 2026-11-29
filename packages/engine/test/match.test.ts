@@ -12,7 +12,7 @@ const away = world.clubs[awayId!]!;
 describe('Moteur de match', () => {
   it('donne exactement le même match pour la même graine', () => {
     const a = simulateMatch({ seed: 'm1', home, away, players: world.players });
-    const b = simulateMatch({ seed: 'm1', home, away, players: structuredClone(world.players) });
+    const b = simulateMatch({ seed: 'm1', home, away, players: JSON.parse(JSON.stringify(world.players)) as typeof world.players });
     expect(JSON.stringify(b)).toBe(JSON.stringify(a));
   });
 
@@ -39,7 +39,7 @@ describe('Moteur de match', () => {
   });
 
   it('aligne onze titulaires dont un gardien, sans blessé ni suspendu', () => {
-    const players = structuredClone(world.players);
+    const players = JSON.parse(JSON.stringify(world.players)) as typeof world.players;
     const injured = home.playerIds.slice(0, 3);
     for (const id of injured) players[id]!.injuryDays = 10;
     players[home.playerIds[5]!]!.suspensionMatches = 1;

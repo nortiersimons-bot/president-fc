@@ -49,7 +49,7 @@ describe('Saison complète', () => {
     let checked = 0;
     while (world.currentDate < end) {
       const nextDate = world.currentDate;
-      const before = structuredClone(world.players);
+      const before = JSON.parse(JSON.stringify(world.players)) as typeof world.players;
       const played = advanceOneDay(world, season);
       for (const f of played) {
         for (const line of f.result!.lineups.home.starters.concat(f.result!.lineups.away.starters)) {
