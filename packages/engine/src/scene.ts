@@ -144,17 +144,21 @@ export function conversationOf(c: Career, role: StaffRole): Conversation | null 
   else if (person.mood >= 70) lines.push(last && last.delta > 0 ? `Je n’oublie pas : ${lc(last.text)}. On avance bien ensemble.` : 'On avance bien ensemble, président.');
   // Ce qu'il attend.
   const d = person.dossierId ? simOf(c).dossiers.find((x) => x.id === person.dossierId) : undefined;
+  // Le bâtiment de la personne (sert aussi à dire le dossier à la première personne).
+  const b = view.buildings.find((x) => x.id === person.at)!;
+  const raw = campusOf(c).buildings.find((x) => x.id === person.at)!;
+  const aboutMyPlace = d?.data.building === person.at;
   if (d) {
     const mine = d.actors.find((a) => a.who === person.name);
-    lines.push(mine ? `${d.situation} ${mine.argument}` : d.situation);
+    const opening = aboutMyPlace ? `${b.label} s’use (${b.state}/100), il faut trancher. ${b.effect}` : d.situation;
+    lines.push(mine ? `${opening} ${mine.argument}` : opening);
     choices.push({ label: 'Voir le dossier', detail: `${d.options.length} options, échéance le ${d.deadline.split('-').reverse().join('/')}`, openDossier: d.id });
   } else if (person.waiting) {
     lines.push(`Je voulais vous parler de ceci : ${person.waiting.charAt(0).toLowerCase()}${person.waiting.slice(1)}.`);
   }
-  // Son bâtiment.
-  const b = view.buildings.find((x) => x.id === person.at)!;
-  const raw = campusOf(c).buildings.find((x) => x.id === person.at)!;
-  if (b.works) {
+  // Son bâtiment (sauf quand le dossier en parle déjà).
+  if (aboutMyPlace) { /* le dossier porte déjà la situation du bâtiment et ses choix */ }
+  else if (b.works) {
     lines.push(`Le chantier (${b.label.toLowerCase()}) avance : ${Math.round(b.works.progress * 100)} %, fin prévue le ${b.works.end.split('-').reverse().join('/')}${b.works.delayed ? ', avec du retard' : ''}.`);
     choices.push({ label: 'Visiter le chantier', detail: 'Un rendez-vous ; le risque de retard du mois baisse.', command: { kind: 'visit', building: b.id } });
   } else if (raw.studies.renovation && raw.studies.renovation.until >= c.world.currentDate) {

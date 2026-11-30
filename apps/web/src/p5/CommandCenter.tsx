@@ -3,7 +3,7 @@
  * A « Soir de match » (codes de la diffusion TV) et B « Salle du conseil » (jeu de stratégie, plan du club).
  * Tout ce qui est affiché vient de l'état réel de la partie ; rien n'est inventé pour la mise en scène.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
 import {
   DAY_PART_LABEL,
   boardOf,
@@ -30,6 +30,12 @@ import {
   type AgentKind,
   presidentDossiers, ambitionOfPerson, ambitionView } from '@president-fc/engine';
 import { SimDossierSheet } from './SimDossier.tsx';
+import { CampusScene } from '../scene/CampusScene.tsx';
+/** Prototype de mesure (ADR scène) : chargé seulement avec ?scene=phaser. */
+const PhaserCampus = lazy(() => import('../scene/PhaserCampus.tsx'));
+const usePhaser = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scene') === 'phaser';
+import { BuildingSceneSheet, ConversationSheet } from '../scene/SceneSheets.tsx';
+import type { BuildingId, StaffRole } from '@president-fc/engine';
 import { JournalPanel } from './Journal.tsx';
 import { Badge, Count, Form, Icon, Sparkline, cashSeries, compactEuros, lastResults } from '../ui.tsx';
 import { longDate, ordinal, shortDate } from '../format.ts';
@@ -134,45 +140,6 @@ function Fixture2({ career, fx, big }: { career: Career; fx: Fixture; big?: bool
   );
 }
 
-/** B · Plan du club : chaque bâtiment est un lieu, avec l'état de son signal. Sert de navigation. */
-function ClubMap({ signals, onGo, colors }: { signals: Signal[]; onGo: (p: PlaceId, s?: SectionId) => void; colors: [string, string] }) {
-  const lv = (ids: string[]): Level => {
-    const ls = signals.filter((s) => ids.includes(s.id)).map((s) => s.level);
-    return ls.includes('alert') ? 'alert' : ls.includes('watch') ? 'watch' : 'ok';
-  };
-  const B = ({ x, y, w, d, h, label, place, ids, roof }: { x: number; y: number; w: number; d: number; h: number; label: string; place: PlaceId; ids: string[]; roof?: string }) => {
-    // Bloc isométrique : face gauche, face droite, toit.
-    const cx = 0.866;
-    const p = (px: number, py: number) => `${px},${py}`;
-    const top = [p(x, y - h), p(x + w * cx, y - h - w / 2), p(x + w * cx + d * cx, y - h - w / 2 + d / 2), p(x + d * cx, y - h + d / 2)].join(' ');
-    const left = [p(x, y - h), p(x + d * cx, y - h + d / 2), p(x + d * cx, y + d / 2), p(x, y)].join(' ');
-    const right = [p(x + d * cx, y - h + d / 2), p(x + w * cx + d * cx, y - h - w / 2 + d / 2), p(x + w * cx + d * cx, y - w / 2 + d / 2), p(x + d * cx, y + d / 2)].join(' ');
-    const l = lv(ids);
-    const tx = x + (w * cx + d * cx) / 2, ty = y - h - w / 4 + d / 4;
-    return (
-      <g className={`p5-bld lv-${l}`} role="button" tabIndex={0} aria-label={`${label} : ${l === 'ok' ? 'rien à signaler' : l === 'watch' ? 'à surveiller' : 'alerte'}`}
-        onClick={() => onGo(place)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGo(place); } }}>
-        <polygon points={left} className="f-l" />
-        <polygon points={right} className="f-r" />
-        <polygon points={top} className="f-t" style={roof ? { fill: roof } : undefined} />
-        <circle cx={tx} cy={ty - 14} r="5" className="p5-bld-dot" />
-        <text x={tx} y={ty - 24} textAnchor="middle" className="p5-bld-label">{label}</text>
-      </g>
-    );
-  };
-  return (
-    <svg className="p5-map" viewBox="34 46 296 150" role="group" aria-label="Plan du club : touchez un bâtiment pour y entrer">
-      <polygon points="20,120 180,28 340,120 180,212" className="p5-ground" />
-      {/* Terrain d'entraînement : pelouse rayée */}
-      <polygon points="40,128 92,98 132,121 80,151" className="p5-turf" />
-      <B x={150} y={128} w={70} d={56} h={26} label="Stade" place="vie" ids={['fans', 'partners']} roof={colors[0]} />
-      <B x={56} y={104} w={40} d={30} h={16} label="Sport" place="sport" ids={['room']} />
-      <B x={244} y={150} w={34} d={30} h={34} label="Direction" place="propriete" ids={['gov']} />
-      <B x={196} y={176} w={30} d={24} h={18} label="Finances" place="finances" ids={['cash']} />
-      <B x={102} y={160} w={30} d={22} h={14} label="Recrutement" place="mercato" ids={[]} />
-    </svg>
-  );
-}
 
 export function StadiumScene({ colors }: { colors: [string, string] }) {
   // A · Silhouette de tribunes et de pylônes d'éclairage, aux couleurs du club (illustration originale).
@@ -219,6 +186,7 @@ export function CommandCenter(props: {
   const [picker, setPicker] = useState(false);
   const [date, setDate] = useState('');
   const [simOpen, setSimOpen] = useState<number | null>(null);
+  const [scene, setScene] = useState<{ kind: 'person'; role: StaffRole } | { kind: 'building'; id: BuildingId } | null>(null);
 
   // Dossiers : ce qui attend réellement une décision du président.
   const proposals = career.proposals.filter((p) => p.status === 'pending');
@@ -262,13 +230,17 @@ export function CommandCenter(props: {
           <span className="p5-kicker">{longDate(today)} · {div.name}{played ? ` · ${ordinal(position)}` : ''}</span>
         </div>
       </div>
-      <ClubMap signals={signals} onGo={onGo} colors={club.colors} />
     </section>
   );
 
   return (
     <div className={`p5-cc da-${mode}`} data-testid="home">
       {hero}
+      {usePhaser ? (
+        <Suspense fallback={<section className="cs" data-testid="campus-loading">Chargement du campus…</section>}>
+          <PhaserCampus career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} />
+        </Suspense>
+      ) : <CampusScene career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} />}
 
       <section className="p5-now" aria-label="Maintenant">
         <div className="p5-now-k">
@@ -370,6 +342,8 @@ export function CommandCenter(props: {
         <button className="link small" onClick={() => onGo('monde', 'calendar')}>Tout le calendrier</button>
       </section>
       </div>
+      {scene?.kind === 'person' && simOpen === null && <ConversationSheet career={career} role={scene.role} onClose={() => setScene(null)} onAct={props.onAct} onOpenDossier={setSimOpen} />}
+      {scene?.kind === 'building' && simOpen === null && <BuildingSceneSheet career={career} id={scene.id} onClose={() => setScene(null)} onPerson={(role) => setScene({ kind: 'person', role })} onOpenDossier={setSimOpen} onMore={() => { setScene(null); onGo('vie', 'campus'); }} />}
       {simOpen !== null && <SimDossierSheet career={career} id={simOpen} onClose={() => setSimOpen(null)} onAct={(fn) => { props.onAct(fn); }} />}
     </div>
   );

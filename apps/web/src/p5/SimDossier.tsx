@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import {
-  ROLE_LABEL, causalChain, decideDossier, delegateDossier, dossierById, formatEuros, cents, agentViews,
+  ROLE_LABEL, causalChain, runCommand, delegateDossier, dossierById, formatEuros, cents, agentViews,
   type Career, type Dossier, type JournalEntry,
 } from '@president-fc/engine';
 import { shortDate } from '../format.ts';
@@ -40,8 +40,9 @@ export function SimDossierSheet({ career, id, onClose, onAct }: {
   const people = agentViews(career);
   const days = Math.round((Date.parse(d.deadline) - Date.parse(career.world.currentDate)) / 86_400_000);
   const choose = (optionId: string) => {
-    const e = decideDossier(career, d.id, optionId);
-    if (e) { setErr(e); return; }
+    // Transformation : la décision passe par la commande typée du moteur (événements datés et reliés).
+    const r = runCommand(career, { kind: 'decide', dossierId: d.id, optionId });
+    if (!r.ok) { setErr(r.message); return; }
     onAct(() => `Décision prise : ${d.options.find((o) => o.id === optionId)!.label}`);
   };
   const delegate = () => {

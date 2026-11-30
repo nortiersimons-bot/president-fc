@@ -1,0 +1,2 @@
+{"mode":"svg","throttle":4,"runs":3,"loadMs":334,"loads":[347,321,334],"jsKB":0,"idleFps":60.2,"panFps":60.2,"longFrames":0,"heapMB":16.7,"domNodes":4327,"tapMs":141}
+{"mode":"phaser","throttle":4,"runs":3,"loadMs":1850,"loads":[1871,1850,1535],"jsKB":2688,"idleFps":60.5,"panFps":60.4,"longFrames":0,"heapMB":22.5,"domNodes":1527,"tapMs":353}

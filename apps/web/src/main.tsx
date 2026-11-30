@@ -6,6 +6,7 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800.css';
 import './styles.css';
 import './p5/p5.css';
+import './scene/scene.css';
 import { initTheme } from './theme.ts';
 import { initA11y } from './a11y.ts';
 import { registerSW } from 'virtual:pwa-register';
