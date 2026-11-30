@@ -19,6 +19,7 @@ import {
   shareholdingOf,
   type Career,
   type FundingPurpose,
+  solarOf,
 } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { InfoTip } from './ui.tsx';
@@ -125,6 +126,11 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
       <ValuationCard career={career} />
       <OffersCard career={career} onAdvise={onAdvise} />
       <AgCard career={career} />
+      <section className="card" data-testid="supporter-coop">
+        <h2>Parts des supporters</h2>
+        <p className="small">{solarOf(career).supporterShares ? 'La coopérative des panneaux solaires du stade est ouverte aux supporters.' : 'Aucune coopérative ouverte aux supporters pour l’instant.'} Modèle réel du Lierse : parts dès 250 €, rendement jusqu’à 6 % brut par an (VRT NWS, 16/04/2026). Les supporters investissent dans la coopérative, pas dans les actions du club : ils n’ont pas de voix à l’assemblée générale.</p>
+        <p className="muted small">À ouvrir depuis Club &gt; Stade, carte Panneaux solaires.</p>
+      </section>
       <LicenceCard career={career} />
     </>
   );

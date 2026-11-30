@@ -126,6 +126,7 @@ async function run(width) {
     if (t === 'Actionnaire') {
       check(await p.locator('[data-testid=valuation] >> text=Valeur du club').count() > 0, 'actionnariat : valeur du club par transactions réelles');
       check(await p.locator('[data-testid=ag] >> text=Assemblée générale').count() > 0, 'actionnariat : assemblée générale annuelle');
+      check(await p.locator('[data-testid=supporter-coop] >> text=250').count() > 0, 'actionnariat : parts des supporters (modèle du Lierse)');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `actionnaire-${width}.png`), fullPage: true });
     }
     if (t === 'Mandats') {

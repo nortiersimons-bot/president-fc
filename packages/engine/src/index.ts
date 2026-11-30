@@ -58,3 +58,4 @@ export * from './agenda.ts';
 export * from './admin.ts';
 export * from './solar.ts';
 export * from './world/squadImport.ts';
+export * from './world/friendlies.ts';

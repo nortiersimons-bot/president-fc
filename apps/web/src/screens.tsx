@@ -12,6 +12,7 @@ import {
   myNextFixture,
   playerAbility,
   perceivedAbility,
+  realFriendliesOf,
   roundTies,
   standingsFor,
   tieWinner,
@@ -358,6 +359,7 @@ export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpen
       </button>
     );
   };
+  const friendlies = realFriendliesOf(clubId, career.season.year);
   const played = fixtures.filter((f) => f.result);
   const tally = { win: 0, draw: 0, loss: 0 } as Record<string, number>;
   for (const f of played) tally[outcomeClass(career, f)] = (tally[outcomeClass(career, f)] ?? 0) + 1;
@@ -388,6 +390,15 @@ export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpen
             {list.map(row)}
           </div>
         ))
+      )}
+      {friendlies.length > 0 && (
+        <div data-testid="friendlies">
+          <h3>Amicaux de préparation (réels)</h3>
+          <ul className="ledger small">
+            {friendlies.map((f) => <li key={f.date}><span>{shortDate(f.date)} · {f.home ? 'contre' : 'chez'} {f.opponent} ({f.venue})</span><strong>non simulé</strong></li>)}
+          </ul>
+          <p className="muted small">Programme publié par le club ({friendlies[0]!.source}). Pas de résultat ni de recette inventés.</p>
+        </div>
       )}
       {cupDrawPending && <p className="muted small">Le prochain tour de coupe sera tiré au sort dès que le tour en cours sera terminé.</p>}
       <p className="muted small">Pastille : adversaire. Vert : victoire, gris : nul, rouge : défaite. D : à domicile, E : à l’extérieur. Touchez un match joué pour voir son rapport.</p>
