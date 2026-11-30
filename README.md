@@ -75,6 +75,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.30 | Tribune : terrain dessiné avec le ballon, occasions tirées des statistiques du match, « BUT ! » animé ; réaction du président après le match (féliciter, soutenir, recadrer, se taire, critiquer l’arbitrage avec amende du Comité disciplinaire deux semaines plus tard, plus lourde en récidive) | Terminé |
 | V1.31 | Audit : la confiance de l’actionnaire dépend d’abord des résultats et des finances (gestes de bureau plafonnés à ±2 par mois et sans effet au-delà de 70), « se maintenir » = hors des places de relégation, finir relégable coûte 10 points ; ventes : avis argumenté du DS et du coach, effectif minimum de 18 joueurs, vendre un titulaire touche le vestiaire et relance le recrutement ; l’actionnaire n’est plus affiché sous son nom réel ; recette à 320, 390, 430 px, tablette et paysage | Terminé |
 | V1.32 | Jauges d’image et moral avec rendement décroissant (fin des jauges bloquées à 95-100), moral qui revient vers la normale après chaque match ; sauvegarde témoin 0.31 testée à chaque version ; agenda compact (une demande détaillée, les autres sur une ligne) ; titres de dilemmes lisibles ; animations du terrain coupées si le téléphone demande moins de mouvement | Terminé |
+| V1.33 | Recommandations argumentées du staff : liste du directeur sportif avec premier choix ★, risque et certitude du scouting ; avis du directeur financier (prudent, équilibré, ambitieux) en tête du budget. |
 
 ## Pour les développeurs
 

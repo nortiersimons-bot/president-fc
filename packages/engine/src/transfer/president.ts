@@ -8,7 +8,7 @@ import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { postMessage } from '../inbox.ts';
 import type { Career } from '../career.ts';
-import { overdraftTolerance, record } from '../finance/ledger.ts';
+import { overdraftTolerance, overdueDebts, record } from '../finance/ledger.ts';
 import { defaultBudget, playerWageBill } from '../finance/setup.ts';
 import { addDays, ageAt } from '../world/dates.ts';
 import { targetLevelForReputation } from '../world/generate.ts';
@@ -368,6 +368,30 @@ export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMont
   return { accepted: true, message: `${pname(p)} signe au club.` };
 }
 
+/** Points de vigilance d'un profil, tels que le DS les présenterait. */
+function profileRisk(age: number, wage: Cents, room: Cents): string {
+  const share = room > 0 ? wage / room : 1;
+  const parts: string[] = [];
+  if (age >= 30) parts.push('peu de valeur à la revente');
+  else if (age <= 22) parts.push('progression possible, revente intéressante');
+  if (share > 0.6) parts.push(`prend ${Math.round(share * 100)} % de la marge salariale`);
+  return parts.length ? `À noter : ${parts.join(', ')}.` : '';
+}
+
+/** Raisonnement du DS : le besoin chiffré, son choix, le degré de certitude de la cellule. */
+function dsShortlistReasoning(c: Career, need: { position: Position; minAbility: number }, pool: MarketView[]): string {
+  const cl = club(c);
+  const same = cl.playerIds.map((id) => c.world.players[id]!).filter((p) => p.position === need.position);
+  const best = same.map((p) => perceivedAbility(c, p)).sort((a, b) => b - a)[0];
+  const scout = scoutingSkill(c);
+  const sure = scout >= 15 ? 'élevée' : scout >= 10 ? 'moyenne' : 'faible';
+  const top = pool[0]!;
+  return `${dsLabel(c)} : le club compte ${same.length} ${POSITION_LABEL[need.position]}(s)` +
+    `${best !== undefined ? `, le meilleur est estimé à ${best.toFixed(1)}/20` : ''}. Il vise au moins ${need.minAbility.toFixed(1)}/20. ` +
+    `Son premier choix (★) : ${pname(top.player)}, parce qu’il offre le meilleur compromis entre niveau (${top.perceived.toFixed(1)}/20) et chances d’aboutir (${Math.round(top.sellerProbability * top.playerProbability * 100)} %). ` +
+    `Certitude de la cellule de recrutement : ${sure} (analyse ${scout}/20) ; les niveaux réels peuvent différer.`;
+}
+
 function dsRecruitment(c: Career): void {
   if (!isWindowOpen(c.world.currentDate)) return;
   if (pendingProposals(c).some((x) => x.kind === 'player-shortlist')) return;
@@ -395,10 +419,10 @@ function dsRecruitment(c: Career): void {
     const res = offerForPlayer(c, best.player.id, best.ask, best.wage, years, dsLabel(c));
     if (res.accepted) return;
   }
-  const options: ProposalOption[] = pool.map((x) => ({
+  const options: ProposalOption[] = pool.map((x, i) => ({
     id: x.player.id,
-    label: `${pname(x.player)} (${x.clubName})`,
-    detail: `${x.age} ans, niveau estimé ${x.perceived.toFixed(1)}/20, indemnité ${formatEuros(x.ask)}, salaire ${perMonth(x.wage)}. Chances d’accord : ${Math.round(x.sellerProbability * x.playerProbability * 100)} %.`,
+    label: `${i === 0 ? '★ ' : ''}${pname(x.player)} (${x.clubName})`,
+    detail: `${x.age} ans, niveau estimé ${x.perceived.toFixed(1)}/20, indemnité ${formatEuros(x.ask)}, salaire ${perMonth(x.wage)}. Chances d’accord : ${Math.round(x.sellerProbability * x.playerProbability * 100)} %. ${profileRisk(x.age, x.wage, room)}`,
   }));
   options.push({ id: 'none', label: 'Ne recruter personne', detail: 'Le DS refera le point dans deux semaines si le besoin demeure.' });
   const prop = newProposal(c, {
@@ -408,7 +432,7 @@ function dsRecruitment(c: Career): void {
     subjectStaffId: null,
     subjectRole: 'DS',
     title: `Recruter un ${POSITION_LABEL[need.position]}`,
-    reasoning: `${dsLabel(c)} juge le poste de ${POSITION_LABEL[need.position]} prioritaire et propose ${pool.length} profil(s). Les niveaux sont estimés par la cellule de recrutement (analyse ${scoutingSkill(c)}/20).`,
+    reasoning: dsShortlistReasoning(c, need, pool),
     alternatives: options.map((x) => `${x.label} : ${x.detail}`),
     costs: `Budget transferts restant : ${formatEuros(cents(Math.max(0, budget)))}. Marge salariale : ${perMonth(cents(Math.max(0, room)))}.`,
     risks: 'Le club vendeur ou le joueur peuvent encore refuser au moment de conclure.',
@@ -425,6 +449,16 @@ function dsRecruitment(c: Career): void {
 /* ------------------------------------------------------------------ */
 /* Budget, prix des places, apports                                    */
 /* ------------------------------------------------------------------ */
+
+/** Le DAF ne se contente pas d'exposer trois scénarios : il en recommande un, avec sa raison. */
+function dafRecommendation(c: Career, cash: Cents): string {
+  const f = finance(c);
+  const debts = (f.loans ?? []).reduce((x, l) => x + l.outstanding, 0);
+  const overdue = overdueDebts(f) > 0;
+  if (overdue || cash < 0) return `${dafLabel(c)} recommande le scénario prudent : ${overdue ? 'des dettes sont échues' : 'la trésorerie est négative'}, et la licence se joue sur la capacité à payer.`;
+  if (cash > debts + f.tvAnnual) return `${dafLabel(c)} juge le scénario ambitieux soutenable : la trésorerie couvre plus d’une saison de droits TV, dettes comprises.`;
+  return `${dafLabel(c)} recommande le scénario équilibré : il garde une marge pour les imprévus sans freiner l’équipe.`;
+}
 
 function proposeBudget(c: Career): void {
   const cl = club(c);
@@ -450,7 +484,7 @@ function proposeBudget(c: Career): void {
     subjectRole: 'DAF',
     title: `Budget de la saison ${c.season.year}-${String(c.season.year + 1).slice(2)}`,
     reasoning:
-      `${dafLabel(c)} présente le budget. Trésorerie : ${formatEuros(f.cash)}. Recettes attendues : droits TV ${formatEuros(f.tvAnnual)}, sponsoring ${formatEuros(f.sponsorAnnual)}, ` +
+      `${dafRecommendation(c, f.cash)} Trésorerie : ${formatEuros(f.cash)}. Recettes attendues : droits TV ${formatEuros(f.tvAnnual)}, sponsoring ${formatEuros(f.sponsorAnnual)}, ` +
       `abonnements encaissés ${formatEuros(cents(f.seasonTicketHolders * f.prices.seasonTicket))} (${f.seasonTicketHolders} abonnés).` +
       ((f.loans ?? []).length
         ? ` Emprunts : ${formatEuros(cents((f.loans ?? []).reduce((x, l) => x + l.outstanding, 0)))} restant dus, ${formatEuros(cents((f.loans ?? []).reduce((x, l) => x + l.monthlyPayment, 0)))} à rembourser chaque mois, déjà déduits de la masse salariale proposée.`
