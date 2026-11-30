@@ -3,6 +3,8 @@
  * Usage : npm run build -w @president-fc/web && OUT=dossier UI=a,b SIZES=360x760,1280x800 THEMES=dark,light \
  *         SCREENS=accueil node apps/web/e2e/p5-captures.cjs
  * Vérifie aussi l'absence de défilement horizontal et d'erreurs dans la console.
+ * UI=classic capture les mêmes écrans dans l'interface actuelle (comparaison avant / après).
+ * À la fin, la liste des captures (écran, sauvegarde, interface, taille, thème) est écrite dans OUT/captures.csv.
  */
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
@@ -10,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const PORT = 4183;
-const BASE = `http://localhost:${PORT}/president-fc/`;
+const BASE = `http://127.0.0.1:${PORT}/president-fc/`;
 const OUT = process.env.OUT || path.join(__dirname, 'captures-p5');
 const DEMO = path.join(__dirname, 'demo');
 const UIS = (process.env.UI || 'a,b').split(',');
@@ -19,6 +21,7 @@ const THEMES = (process.env.THEMES || 'dark').split(',');
 const SIZES = (process.env.SIZES || '360x760,1280x800').split(',').map((s) => s.split('x').map(Number));
 const ONLY = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 let problems = 0;
+const serverLog = [];
 
 /** Écrans : lieu, puis section éventuelle. */
 const SCREENS = {
@@ -35,12 +38,42 @@ const SCREENS = {
   gouvernance: ['propriete', 'owner'],
 };
 
+/** Mêmes écrans dans l'interface actuelle (« avant ») : onglet de la barre, puis famille du Club. */
+const CLASSIC = {
+  accueil: ['Accueil'],
+  messages: ['Messages'],
+  agenda: ['Calendrier', null, 'Mon agenda'],
+  effectif: ['Club', 'squad'],
+  staff: ['Club', 'staff'],
+  mercato: ['Club', 'mercato'],
+  classements: ['Classements'],
+  calendrier: ['Calendrier'],
+  finances: ['Club', 'finances'],
+  stade: ['Club', 'stadium'],
+  gouvernance: ['Club', 'owner'],
+};
+
+async function goClassic(p, [tab, fam, sub]) {
+  for (let i = 0; i < 4 && (await p.locator('.sheet-close').count()); i++) { await p.locator('.sheet-close').first().click(); await p.waitForTimeout(100); }
+  await p.click(`.tabbar >> text=${tab}`);
+  if (fam) {
+    const f = p.locator(`.club-families [data-fam-ids~="${fam}"]`);
+    if (!(await f.count())) return false;
+    await f.first().click();
+    const st = p.locator(`.subtabs [data-tab="${fam}"]`);
+    if (await st.count()) await st.click();
+  }
+  if (sub) await p.click(`[role=tab]:has-text("${sub}")`);
+  await p.waitForTimeout(250);
+  return true;
+}
+
 async function waitForServer() {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     try { if ((await fetch(BASE)).ok) return; } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error('Serveur injoignable');
+  throw new Error(`Serveur injoignable. Journal du serveur :\n${serverLog.join('')}`);
 }
 
 async function go(p, [place, section]) {
@@ -54,7 +87,9 @@ async function go(p, [place, section]) {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+  const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  server.stdout.on('data', (d) => serverLog.push(String(d)));
+  server.stderr.on('data', (d) => serverLog.push(String(d)));
   const browser = await chromium.launch();
   try {
     await waitForServer();
@@ -74,8 +109,8 @@ async function go(p, [place, section]) {
       for (let i = 0; i < 4 && (await p.locator('.sheet-close').count()); i++) { await p.locator('.sheet-close').first().click(); await p.waitForTimeout(150); }
       for (const [name, route] of Object.entries(SCREENS)) {
         if (ONLY && !ONLY.includes(name)) continue;
-        if (ui === 'classic' && name !== 'accueil') continue; // « avant » : accueil de l'interface actuelle
-        await go(p, route);
+        if (ui === 'classic') { if (!CLASSIC[name] || !(await goClassic(p, CLASSIC[name]))) continue; } // « avant » : mêmes écrans dans l'interface actuelle
+        else await go(p, route);
         const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
         if (over) { problems++; console.log(`✗ débordement : ${name} ${ui} ${w}x${h}`); }
         await p.screenshot({ path: path.join(OUT, `${name}__${save}__${ui}__${w}x${h}__${theme}.png`), fullPage: true });
@@ -174,9 +209,11 @@ async function go(p, [place, section]) {
       if (errors.length) { problems++; console.log(`✗ erreurs console (${save} ${ui} ${w}x${h}) : ${errors.slice(0, 3).join(' | ')}`); }
       await ctx.close();
     }
+    const files = fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).sort();
+    fs.writeFileSync(path.join(OUT, 'captures.csv'), ['ecran;sauvegarde;interface;taille;theme', ...files.map((f) => f.replace(/\.png$/, '').split('__').join(';'))].join('\n') + '\n');
   } finally {
     await browser.close();
-    server.kill();
+    try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill(); }
   }
   console.log(`${problems === 0 ? '✓' : '✗'} captures dans ${OUT} (${problems} problème(s))`);
   process.exit(problems ? 1 : 0);

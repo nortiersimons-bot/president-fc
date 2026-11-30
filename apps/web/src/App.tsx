@@ -8,6 +8,7 @@ import {
   dismiss,
   makeOffer,
   pendingProposals,
+  liveOffered,
   updateMandate,
   cents,
   requestFunding,
@@ -266,7 +267,8 @@ export function App() {
         : month !== lastPointMonth.current ? `Début de ${monthLabel(`${month}-01`).toLowerCase()}` : undefined;
       await persist(career, point);
       if (r.stoppedBecause === 'season-end') setTab('bilan');
-      else if (r.myResults.length === 1 && mode.kind === 'next-match') { setLiveMatch(true); setOpenMatch(r.myResults[0]!.id); }
+      // Au réglage « stratège », le direct n'est proposé que pour un match à enjeu ; sinon, le rapport directement.
+      else if (r.myResults.length === 1 && mode.kind === 'next-match') { setLiveMatch(liveOffered(career, r.myResults[0]!)); setOpenMatch(r.myResults[0]!.id); }
       else if (r.myResults.length > 0) setToast(`${r.myResults.length} match(s) joué(s) en ${r.days} jour(s)`);
       else if (r.stoppedBecause === 'surprise') { /* la fenêtre de l'imprévu s'ouvre d'elle-même */ }
       else if (r.stoppedBecause === 'dilemma') { setTab('home'); setToast('Avant le prochain match, une décision vous attend dans le bureau.'); window.scrollTo?.({ top: 0, behavior: 'smooth' }); }

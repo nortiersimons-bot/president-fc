@@ -90,3 +90,4 @@ export * from './dafDesk.ts';
 export * from './stadiumLife.ts';
 export * from './race.ts';
 export * from './ownerView.ts';
+export * from './matchEve.ts';

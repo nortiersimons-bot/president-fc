@@ -11,6 +11,7 @@ import {
   competitionName,
   fixtureLabel,
   isDerby,
+  matchEve,
   myLeagueCompetitionId,
   standingsFor,
   type Career,
@@ -75,6 +76,7 @@ function Poster({ career, fx, onKick, onSkip }: { career: Career; fx: Fixture; o
   const { isLeague, pre } = useMemo(() => before(career, fx), [career, fx]);
   const rank = (id: string) => pre.findIndex((r) => r.clubId === id) + 1;
   const row = (id: string) => pre.find((r) => r.clubId === id);
+  const eve = useMemo(() => matchEve(career, fx), [career, fx]);
   const stakes: string[] = [];
   if (isDerby(clubId, opp.id)) stakes.push('Derby');
   if (!isLeague) stakes.push(competitionName(career, fx.competitionId));
@@ -103,6 +105,12 @@ function Poster({ career, fx, onKick, onSkip }: { career: Career; fx: Fixture; o
         </div>
         <p className="md-venue">{venue}{fx.attendance ? ` · ${fx.attendance.toLocaleString('fr-BE')} spectateurs${cap ? ` pour ${cap.toLocaleString('fr-BE')} places` : ''}` : ''}</p>
         {stakes.length > 0 && <ul className="md-stakes">{stakes.map((s) => <li key={s}>{s}</li>)}</ul>}
+        {(eve.absent.length > 0 || eve.bonus) && (
+          <div className="md-eve" data-testid="md-eve">
+            {eve.absent.length > 0 && <p><b>Absents</b> {eve.absent.map((x) => `${x.name} (${x.detail})`).join(' · ')}</p>}
+            {eve.bonus && <p><b>Prime de victoire</b> {eve.bonus.promised ? `promise : ${compactEuros(eve.bonus.euros)} au total (${compactEuros(eve.bonus.perPlayer)} par joueur), payée seulement en cas de victoire` : 'demandée par le capitaine, refusée'}</p>}
+          </div>
+        )}
         <div className="md-actions">
           <button className="primary" onClick={onKick} data-testid="md-kickoff">Coup d’envoi</button>
           <button onClick={onSkip}>Résultat directement</button>

@@ -614,7 +614,7 @@ async function runSaves(width, height = 760) {
 }
 
 (async () => {
-  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' });
   try {
     await waitForServer();
     const sizes = (process.env.E2E_SIZES || '360,412').split(',').map((x) => x.split('x').map(Number));
@@ -627,7 +627,7 @@ async function runSaves(width, height = 760) {
       if (want('saves')) await runSaves(w, h || 760);
     }
   } finally {
-    server.kill();
+    try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill(); }
   }
   console.log(failures ? `\n${failures} vérification(s) en échec` : '\nToutes les vérifications sont passées');
   process.exit(failures ? 1 : 0);

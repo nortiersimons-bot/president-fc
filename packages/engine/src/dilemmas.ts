@@ -92,7 +92,7 @@ export interface DilemmaState {
 }
 
 const COOLDOWN_DAYS = 35;
-const PRIME_PER_PLAYER = 3_000;
+export const PRIME_PER_PLAYER = 3_000;
 
 function addDays(d: IsoDate, n: number): IsoDate {
   const t = new Date(`${d}T00:00:00Z`);

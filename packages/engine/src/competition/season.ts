@@ -6,7 +6,7 @@ import { indexMoneyUnit } from '../currency.ts';
 import { bumpMorale } from '../morale.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
-import type { MatchResult } from '../match/types.ts';
+import type { Absence, MatchResult } from '../match/types.ts';
 import { addDays, daysBetween, parseDate, weekday } from '../world/dates.ts';
 import { aiStaffWeekly, payStaffWages, staffSeasonRollover } from '../staff/life.ts';
 import { promoteYouth, rollPlayersOver } from '../world/progression.ts';
@@ -261,6 +261,20 @@ export function applyMatchConsequences(
   }
 }
 
+/** Joueurs indisponibles d'un club avant un match : blessés, et suspendus dans cette compétition. */
+function absencesOf(world: World, clubId: string, cup: boolean): Absence[] {
+  const club = world.clubs[clubId];
+  if (!club) return [];
+  const out: Absence[] = [];
+  for (const id of club.playerIds) {
+    const p = world.players[id];
+    if (!p) continue;
+    if (p.injuryDays > 0) out.push({ playerId: id, reason: 'blessure', days: p.injuryDays });
+    else if ((cup ? p.cupSuspensionMatches : p.suspensionMatches) > 0) out.push({ playerId: id, reason: 'suspension', matches: cup ? p.cupSuspensionMatches : p.suspensionMatches });
+  }
+  return out;
+}
+
 /** `detail` (phase 5) : enregistre les tirs et la pression, pour les matchs du club du joueur. */
 export function playFixture(world: World, season: SeasonState, fixture: Fixture, detail = false): MatchResult {
   if (fixture.result) return fixture.result; // un match joué n'est jamais rejoué
@@ -283,6 +297,7 @@ export function playFixture(world: World, season: SeasonState, fixture: Fixture,
     ...(knockout ? { knockout } : {}),
     ...(detail ? { detail: true } : {}),
   });
+  if (detail) result.absent = { home: absencesOf(world, fixture.homeId, isCup), away: absencesOf(world, fixture.awayId, isCup) };
   fixture.result = result;
   if (world.finance[fixture.homeId]) fixture.attendance = matchdayRevenue(world, fixture, isCup, isFinal || !!fixture.neutral);
   applyMatchConsequences(world, fixture, result, comp.rules, isCup ? 'cup' : 'league');

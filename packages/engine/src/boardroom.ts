@@ -13,6 +13,21 @@
  * avec le DG (sauf au réglage « stratège », où la délégation est un choix). La confiance de l'actionnaire, elle,
  * reste portée par les résultats et les décisions prises (objectif relevé ou abaissé).
  * Chaque décision est inscrite au journal des décisions ; celles qui sont vérifiables entrent au registre des engagements.
+ *
+ * Stabilisation (lot C) :
+ * - « Demander une étude » : pour les sujets chiffrables, un cabinet (ou le service concerné) rend une note à la
+ *   réunion suivante. Coût en euros (estimations du jeu, à l'échelle du pays), délai d'un mois, et une incertitude
+ *   levée : la note donne le chiffre qui manquait et une recommandation. Trancher dans son sens limite la
+ *   vexation des opposants (la décision est étayée).
+ * - Sujets venus de l'extérieur : un partenaire en fin de contrat, la commune quand la relation se dégrade, un
+ *   investisseur dont l'offre attend l'avis du président.
+ * - Suivi : chaque réunion rappelle les décisions de la précédente, avec le chiffre d'alors et celui d'aujourd'hui.
+ * - Relations croisées : un responsable sans position propre se range derrière son allié (entente 70 ou plus) ou
+ *   prend le contre-pied d'un rival (25 ou moins). Sa position compte ensuite comme les autres.
+ * - Départ d'un cadre : trois désaveux en six mois, avec une relation tombée sous 45, et le DS, l'entraîneur ou le
+ *   DAF donne sa démission. Préavis du travailleur selon le statut unique belge (loi du 3/7/1978, art. 37/2) :
+ *   de 1 semaine (moins de 3 mois d'ancienneté) à 13 semaines (8 ans et plus). Simplification assumée : départ
+ *   négocié sans indemnité, même pour un contrat à durée déterminée.
  */
 import type { Career } from './career.ts';
 import { react, tieOf, shiftTie, type AgentKind, type Topic, agentsOf } from './agents.ts';
@@ -28,13 +43,19 @@ import { audit, pendingProposals, proposeRenewal, staffOf } from './staff/presid
 import { POSITION_LABEL, setTicketPrices, ticketBounds } from './transfer/president.ts';
 import { isWindowOpen, weakestNeed } from './transfer/market.ts';
 import { addDays } from './world/dates.ts';
+import { cashForecast } from './dafDesk.ts';
+import { record } from './finance/ledger.ts';
+import { marketWage, releaseStaff, staffRating } from './staff/staff.ts';
+import { changeActor, territoryOf } from './territory.ts';
+import { adviseOffer, clubValuation, pendingOffer } from './shareholding.ts';
+import { roundTo, u } from './world/context.ts';
 import type { IsoDate } from './world/types.ts';
 
 export interface BoardOption { id: string; label: string; effect: string }
 export interface BoardPosition { agent: AgentKind; name: string; optionId: string; reason: string }
 export interface BoardItem {
   id: string;
-  kind: 'budget' | 'tension' | 'contract' | 'objective' | 'need' | 'supporters' | 'cash' | 'prospect';
+  kind: 'budget' | 'tension' | 'contract' | 'objective' | 'need' | 'supporters' | 'cash' | 'prospect' | 'sponsor' | 'commune' | 'investor';
   topic: Topic;
   title: string;
   context: string;
@@ -45,7 +66,16 @@ export interface BoardItem {
   fallback: string;
   postponed: number;
   decision?: string;
+  /** Contrat de partenaire ou offre d'investisseur concerné. */
+  refId?: string;
+  /** Étude demandée : coût payé, puis note rendue à la réunion suivante. */
+  study?: { requested: IsoDate; cost: number; text?: string; recommend?: string };
+  /** Chiffre de suivi relevé au moment de la décision. */
+  track?: { label: string; before: number; unit: TrackUnit };
 }
+export type TrackUnit = 'eur' | 'n' | 'pos';
+export interface FollowUp { title: string; decision: string; label: string; before: number; now: number; unit: TrackUnit }
+export interface StaffNotice { role: 'DS' | 'COACH' | 'DAF'; staffId: string; name: string; announced: IsoDate; leavesOn: IsoDate; weeks: number }
 export interface Meeting {
   id: string;
   date: IsoDate;
@@ -54,8 +84,16 @@ export interface Meeting {
   /** Tenue par le DG seul, faute de président. */
   auto?: boolean;
   items: BoardItem[];
+  /** Décisions de la réunion précédente, mesurées à l'ouverture de celle-ci. */
+  followUps?: FollowUp[];
 }
-export interface BoardroomState { meetings: Meeting[]; carry: BoardItem[] }
+export interface BoardroomState {
+  meetings: Meeting[];
+  carry: BoardItem[];
+  /** Désaveux en réunion des responsables (dates). */
+  strikes?: Partial<Record<'DS' | 'COACH' | 'DAF', IsoDate[]>>;
+  notices?: StaffNotice[];
+}
 
 export function boardroomOf(c: Career): BoardroomState {
   c.boardroom ??= { meetings: [], carry: [] };
@@ -276,11 +314,252 @@ function prospectItem(c: Career): BoardItem | null {
   };
 }
 
+function sponsorItem(c: Career): BoardItem | null {
+  const f = c.world.finance[c.clubId]!;
+  const today = c.world.currentDate;
+  // Les partenaires de paris sont exclus : la prolongation anticipée buterait sur l'interdiction de 2028.
+  const p = (f.partners ?? []).filter((x) => !x.gamblingLinked && x.end > today && x.end <= addDays(today, 150)).sort((a, b) => b.annual - a.annual)[0];
+  if (!p) return null;
+  const who = p.partner ?? `Le partenaire ${p.sector.toLowerCase()}`;
+  const end = p.end.split('-').reverse().join('/');
+  return {
+    id: `sponsor-${p.id}`, kind: 'sponsor', topic: 'prudence', owner: 'DAF', fallback: 'market', postponed: 0, refId: p.id,
+    title: `Fin de contrat : ${who}`,
+    context: `${who} (${p.sector.toLowerCase()}) verse ${formatEuros(p.annual)} par an jusqu’au ${end}. Il demande s’il faut déjà parler de la suite.`,
+    options: [
+      { id: 'early', label: 'Prolonger d’un an aux mêmes conditions', effect: `Contrat porté au 30/06/${Number(p.end.slice(0, 4)) + 1}, même montant.` },
+      { id: 'market', label: 'Laisser courir et retourner sur le marché', effect: 'Le contrat va à son terme ; le montant suivant dépendra des résultats.' },
+    ],
+    positions: [
+      { agent: 'DAF', name: nameOfStaff(c, 'DAF'), optionId: 'early', reason: 'un revenu garanti vaut mieux qu’un pari' },
+      ...(agentsOf(c).agents.shareholder ? [{ agent: 'shareholder' as const, name: 'L’actionnaire de référence', optionId: 'market', reason: 'le club vaut plus que ce contrat' }] : []),
+    ],
+  };
+}
+
+function communeItem(c: Career): BoardItem | null {
+  const t = territoryOf(c);
+  const rel = Math.round(t.relations.commune);
+  if (rel >= 45) return null;
+  const mayor = t.contacts?.commune?.name ?? 'Le bourgmestre';
+  const gift = roundTo(u(15_000), 1_000);
+  return {
+    id: 'commune', kind: 'commune', topic: 'invest', owner: 'DAF', fallback: 'wait', postponed: 0,
+    title: 'Relation avec la commune',
+    context: `Relation avec la commune : ${rel}/100. ${mayor} se plaint de ne pas être consulté sur la vie du club.`,
+    options: [
+      { id: 'meet', label: 'Recevoir le bourgmestre', effect: 'Un créneau d’agenda ; la relation remonte.' },
+      { id: 'gesture', label: 'Financer une action locale', effect: `${formatEuros(cents(gift * 100))} pour une action de la ville ; la relation remonte nettement.` },
+      { id: 'wait', label: 'Ne pas répondre', effect: 'La relation se tend encore un peu.' },
+    ],
+    positions: [
+      { agent: 'DAF', name: nameOfStaff(c, 'DAF'), optionId: 'meet', reason: 'un rendez-vous ne coûte rien' },
+    ],
+  };
+}
+
+function investorItem(c: Career): BoardItem | null {
+  const o = pendingOffer(c);
+  if (!o || o.advice !== 'none') return null;
+  const f = c.world.finance[c.clubId]!;
+  const bill = playerWageBill(c.world, c.world.clubs[c.clubId]!);
+  const fresh = o.kind === 'minoritaire';
+  const amount = formatEuros(cents(Math.round(o.euros) * 100));
+  return {
+    id: `investor-${o.id}`, kind: 'investor', topic: 'invest', owner: 'DAF', fallback: 'none', postponed: 0, refId: o.id,
+    title: fresh ? 'Entrée d’un investisseur au capital' : 'Offre de rachat du club',
+    context: `${fresh ? `${amount} d’argent frais pour ${o.stake} % du capital` : `${amount} pour ${o.stake} % des actions`}. L’actionnaire décidera le ${o.decisionDate.split('-').reverse().join('/')} et attend votre avis.`,
+    options: [
+      { id: 'for', label: 'Recommander l’offre', effect: 'Votre avis favorable pèse dans la décision de l’actionnaire.' },
+      { id: 'against', label: 'Recommander de refuser', effect: 'Votre avis défavorable pèse dans la décision de l’actionnaire.' },
+      { id: 'none', label: 'Ne pas donner d’avis', effect: 'L’actionnaire décide seul.' },
+    ],
+    positions: [
+      { agent: 'DAF', name: nameOfStaff(c, 'DAF'), optionId: fresh && f.cash < bill * 3 ? 'for' : 'none', reason: fresh && f.cash < bill * 3 ? 'la trésorerie a besoin d’argent frais' : 'c’est à l’actionnaire de juger' },
+      { agent: 'DS', name: nameOfStaff(c, 'DS'), optionId: fresh ? 'for' : 'none', reason: fresh ? 'de l’argent frais, c’est de quoi renforcer l’effectif' : 'il attend de savoir qui décidera' },
+    ],
+  };
+}
+
+const GENERATORS = [budgetItem, objectiveItem, tensionItem, contractItem, needItem, supportersItem, prospectItem, cashItem, sponsorItem, communeItem, investorItem];
+
+/* ------------------------------------------------------------------ */
+/* Relations croisées                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Un responsable sans position propre se range derrière un allié, ou prend le contre-pied d'un rival. */
+function weighTies(c: Career, it: BoardItem): BoardItem {
+  for (const x of ['DS', 'COACH', 'DAF'] as const) {
+    if (!staffOf(c, x) || it.positions.some((p) => p.agent === x)) continue;
+    const others = it.positions.filter((p) => ['DS', 'COACH', 'DAF'].includes(p.agent));
+    if (!others.length) continue;
+    const ranked = others.map((p) => ({ p, tie: tieOf(c, x, p.agent) })).sort((a, b) => b.tie - a.tie);
+    const ally = ranked[0]!, rival = ranked.at(-1)!;
+    if (ally.tie >= 70) it.positions.push({ agent: x, name: nameOfStaff(c, x), optionId: ally.p.optionId, reason: `il se range derrière ${ally.p.name} (entente ${ally.tie}/100)` });
+    else if (rival.tie <= 25) {
+      const other = it.options.find((o) => o.id !== rival.p.optionId);
+      if (other) it.positions.push({ agent: x, name: nameOfStaff(c, x), optionId: other.id, reason: `par défiance envers ${rival.p.name} (entente ${rival.tie}/100)` });
+    }
+  }
+  return it;
+}
+
+/* ------------------------------------------------------------------ */
+/* Études                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Coût d'une étude, en euros du modèle (estimations du jeu : cabinet externe ou service du club). */
+const STUDY_COST: Partial<Record<BoardItem['kind'], number>> = { budget: 6_000, cash: 6_000, objective: 3_000, contract: 5_000, sponsor: 4_000, investor: 12_000 };
+const STUDY_BY: Partial<Record<BoardItem['kind'], string>> = {
+  budget: 'Le cabinet de conseil financier', cash: 'Le cabinet de conseil financier', objective: 'La cellule d’analyse de la performance',
+  contract: 'Le chasseur de têtes consulté', sponsor: 'L’étude de marché du service commercial', investor: 'L’évaluation indépendante',
+};
+
+/** Coût d'une étude pour ce sujet (euros), ou null si le sujet ne s'y prête pas (ou plus). */
+export function studyCost(c: Career, it: BoardItem): number | null {
+  const base = STUDY_COST[it.kind];
+  if (!base || it.study) return null;
+  if (it.kind === 'investor') {
+    const o = pendingOffer(c);
+    // La note arrive dans un mois : trop tard si l'actionnaire décide avant.
+    if (!o || o.decisionDate <= addDays(c.world.currentDate, 31)) return null;
+  }
+  return roundTo(u(base), 500);
+}
+
+function leagueRows(c: Career) {
+  const comp = c.season.competitions.find((x) => x.kind === 'league' && x.clubIds.includes(c.clubId));
+  return comp ? { comp, rows: standingsFor(c.season, comp.id) } : null;
+}
+
+/** Note rendue par l'étude : le chiffre qui manquait et une recommandation, calculés à la date de la note. */
+export function studyFindings(c: Career, it: BoardItem): { text: string; recommend: string } {
+  const by = STUDY_BY[it.kind] ?? 'L’étude';
+  const f = c.world.finance[c.clubId]!;
+  const bill = playerWageBill(c.world, c.world.clubs[c.clubId]!);
+  switch (it.kind) {
+    case 'budget': case 'cash': {
+      const fc = cashForecast(c, 6);
+      const low = fc.low;
+      const text = `${by} prévoit un point bas de trésorerie de ${formatEuros(low.end)} en ${low.label}, selon le calendrier des recettes et des charges.`;
+      if (it.kind === 'budget') return { text, recommend: low.end < 0 ? 'tighten' : 'keep' };
+      return { text: `${text} Coussin jugé prudent : ${formatEuros(cents(bill * 3))} (trois mois de salaires).`, recommend: low.end > bill * 3 ? 'invest' : 'reserve' };
+    }
+    case 'objective': {
+      const lr = leagueRows(c);
+      if (!lr) return { text: `${by} n’a pas assez de matchs pour conclure.`, recommend: it.fallback };
+      const n = lr.rows.length;
+      const games = (n - 1) * Math.max(1, Math.round(c.season.fixtures.filter((x) => x.competitionId === lr.comp.id).length / ((n * (n - 1)) / 2)));
+      const proj = lr.rows.map((r) => ({ id: r.clubId, pts: r.played ? Math.round((r.points / r.played) * games) : 0 })).sort((a, b) => b.pts - a.pts);
+      const mine = proj.findIndex((r) => r.id === c.clubId) + 1;
+      const myPts = proj[mine - 1]!.pts;
+      const obj = boardOf(c).objective.position;
+      const text = `${by} projette ${myPts} points en fin de saison au rythme actuel, soit la ${mine}e place ; la ${obj}e place en demanderait environ ${proj[obj - 1]?.pts ?? myPts}.`;
+      if (it.options.some((o) => o.id === 'raise')) return { text, recommend: mine <= Math.max(1, obj - 2) ? 'raise' : 'keep' };
+      return { text, recommend: mine <= obj + 1 ? 'support' : mine <= obj + 4 ? 'ultimatum' : 'lower' };
+    }
+    case 'contract': {
+      const s = staffOf(c, it.id === 'contract-COACH' ? 'COACH' : 'DS');
+      if (!s) return { text: `${by} : le poste est déjà vacant.`, recommend: 'wait' };
+      const market = marketWage(s.role, c.world.clubs[c.clubId]!.reputation, staffRating(s));
+      const text = `${by} estime qu’un remplaçant du même niveau coûterait environ ${formatEuros(market)} par mois (salaire actuel : ${formatEuros(s.wageMonthly)}).`;
+      return { text, recommend: s.wageMonthly <= market * 1.1 && s.relation >= 40 ? 'renew' : 'wait' };
+    }
+    case 'sponsor': {
+      const p = (f.partners ?? []).find((x) => x.id === it.refId);
+      const lr = leagueRows(c);
+      const pos = lr ? lr.rows.findIndex((r) => r.clubId === c.clubId) + 1 : boardOf(c).objective.position;
+      const img = imageOf(c);
+      const factor = Math.max(0.85, Math.min(1.15, 1 + (boardOf(c).objective.position - pos) * 0.02 + (img.sponsors - 60) * 0.002));
+      const now = p?.annual ?? 0;
+      return { text: `${by} : au vu des résultats et de l’image, le marché paierait environ ${formatEuros(cents(Math.round(now * factor)))} par an pour cet emplacement (contrat actuel : ${formatEuros(now)}).`, recommend: factor < 1 ? 'early' : 'market' };
+    }
+    case 'investor': {
+      const o = pendingOffer(c);
+      const v = clubValuation(c);
+      const eur = (x: number) => formatEuros(cents(Math.round(x) * 100));
+      if (!o) return { text: `${by} : l’offre n’est plus sur la table.`, recommend: 'none' };
+      return { text: `${by} situe la valeur des actions entre ${eur(v.equity.low)} et ${eur(v.equity.high)} (milieu ${eur(v.equity.mid)}) ; l’offre suppose ${eur(o.impliedEquity)}.`, recommend: o.impliedEquity >= v.equity.mid ? 'for' : 'against' };
+    }
+    default:
+      return { text: `${by} n’apporte rien de neuf.`, recommend: it.fallback };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Suivi                                                                */
+/* ------------------------------------------------------------------ */
+
+/** Chiffre que l'on suivra pour juger la décision à la réunion suivante. */
+export function trackOf(c: Career, it: BoardItem): { label: string; value: number; unit: TrackUnit } | null {
+  const f = c.world.finance[c.clubId]!;
+  switch (it.kind) {
+    case 'budget': case 'cash': return { label: 'Trésorerie', value: f.cash, unit: 'eur' };
+    case 'tension': return { label: 'Entente DS et entraîneur', value: tieOf(c, 'DS', 'COACH'), unit: 'n' };
+    case 'objective': { const lr = leagueRows(c); return lr ? { label: 'Classement', value: lr.rows.findIndex((r) => r.clubId === c.clubId) + 1, unit: 'pos' } : null; }
+    case 'contract': { const s = staffOf(c, it.id === 'contract-COACH' ? 'COACH' : 'DS'); return s ? { label: `Relation avec ${s.firstName} ${s.lastName}`, value: s.relation, unit: 'n' } : null; }
+    case 'supporters': { const g = imageOf(c).groups; return { label: 'Image auprès des supporters', value: Math.round((g.ultras + g.official + g.subscribers) / 3), unit: 'n' }; }
+    case 'prospect': { const a = agentsOf(c).agents.prospect; return a ? { label: 'Confiance du jeune dans le projet', value: Math.round(a.trust ?? 50), unit: 'n' } : null; }
+    case 'commune': return { label: 'Relation avec la commune', value: Math.round(territoryOf(c).relations.commune), unit: 'n' };
+    case 'sponsor': { const p = (f.partners ?? []).find((x) => x.id === it.refId); return p ? { label: 'Contrat du partenaire', value: p.annual, unit: 'eur' } : null; }
+    default: return null;
+  }
+}
+
+function followUpsFor(c: Career, prev: Meeting | undefined): FollowUp[] {
+  if (!prev) return [];
+  return prev.items.filter((it) => it.decision && it.track).map((it) => {
+    const now = trackOf(c, it);
+    return { title: it.title, decision: it.decision!, label: it.track!.label, before: it.track!.before, now: now?.value ?? it.track!.before, unit: it.track!.unit };
+  });
+}
+
 export function agendaFor(c: Career): BoardItem[] {
   const carry = boardroomOf(c).carry.splice(0);
-  const fresh = [budgetItem, objectiveItem, tensionItem, contractItem, needItem, supportersItem, prospectItem, cashItem]
-    .map((g) => g(c)).filter((x): x is BoardItem => !!x && !carry.some((k) => k.id === x.id));
-  return [...carry, ...fresh].slice(0, 4);
+  const built = GENERATORS.map((g) => g(c)).filter((x): x is BoardItem => !!x);
+  // Un sujet reporté revient avec ses chiffres du jour ; son historique (reports, étude) est conservé.
+  const again = carry.map((k) => {
+    const now = built.find((x) => x.id === k.id);
+    const it: BoardItem = now ? { ...now, postponed: k.postponed, ...(k.study ? { study: { ...k.study } } : {}) } : k;
+    if (it.study && !it.study.text) Object.assign(it.study, studyFindings(c, it));
+    return it;
+  });
+  const fresh = built.filter((x) => !again.some((k) => k.id === x.id));
+  return [...again, ...fresh].slice(0, 4).map((it) => weighTies(c, it));
+}
+
+/** Préavis du travailleur qui démissionne (statut unique, en semaines) selon l'ancienneté en mois. */
+export function resignationNoticeWeeks(months: number): number {
+  const table: [number, number][] = [[3, 1], [6, 2], [12, 3], [18, 4], [24, 5], [48, 6], [60, 7], [72, 9], [84, 10], [96, 12]];
+  for (const [upTo, w] of table) if (months < upTo) return w;
+  return 13;
+}
+
+function monthsBetween(a: IsoDate, b: IsoDate): number {
+  return Math.max(0, (Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / (30.44 * 86_400_000));
+}
+
+/** Désaveu d'un responsable en réunion : au troisième en six mois, s'il ne vous fait plus confiance, il démissionne. */
+function strike(c: Career, role: 'DS' | 'COACH' | 'DAF'): void {
+  const st = boardroomOf(c);
+  const today = c.world.currentDate;
+  st.strikes ??= {};
+  const list = (st.strikes[role] ?? []).filter((d) => d > addDays(today, -183));
+  list.push(today);
+  st.strikes[role] = list;
+  const s = staffOf(c, role);
+  st.notices ??= [];
+  if (!s || list.length < 3 || s.relation >= 45 || st.notices.some((n) => n.staffId === s.id)) return;
+  const weeks = resignationNoticeWeeks(monthsBetween(s.joinedOn ?? today, today));
+  const n: StaffNotice = { role, staffId: s.id, name: `${s.firstName} ${s.lastName}`, announced: today, leavesOn: addDays(today, weeks * 7), weeks };
+  st.notices.push(n);
+  st.strikes[role] = [];
+  audit(c, n.name, 'Démission', `Préavis de ${weeks} semaine${weeks > 1 ? 's' : ''}, départ le ${n.leavesOn.split('-').reverse().join('/')}`);
+  postMessage(c, {
+    kind: 'staff',
+    title: `${n.name} donne sa démission`,
+    body: `Désavoué trois fois en réunion de direction en six mois (relation avec vous : ${s.relation}/100), ${n.name} quitte le club. Préavis légal de ${weeks} semaine${weeks > 1 ? 's' : ''} selon son ancienneté : départ le ${n.leavesOn.split('-').reverse().join('/')}. Le directeur général préparera une liste de candidats dès que le poste sera vacant.`,
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -298,7 +577,7 @@ export function holdMeeting(c: Career): string {
   return `Réunion de direction ouverte : ${m.items.length} sujet${m.items.length > 1 ? 's' : ''} à l’ordre du jour.`;
 }
 
-export type BoardAction = { kind: 'option'; optionId: string } | { kind: 'postpone' } | { kind: 'delegate' };
+export type BoardAction = { kind: 'option'; optionId: string } | { kind: 'postpone' } | { kind: 'delegate' } | { kind: 'study' };
 
 export function decideItem(c: Career, itemId: string, action: BoardAction): string {
   const m = currentMeeting(c);
@@ -306,7 +585,15 @@ export function decideItem(c: Career, itemId: string, action: BoardAction): stri
   const it = m.items.find((x) => x.id === itemId);
   if (!it || it.decision) throw new Error('Sujet inconnu ou déjà tranché');
   let msg: string;
-  if (action.kind === 'postpone') {
+  if (action.kind === 'study') {
+    const cost = studyCost(c, it);
+    if (cost === null) throw new Error('Pas d’étude possible sur ce sujet');
+    record(c.world, c.clubId, { date: c.world.currentDate, category: 'operations', cash: cents(-cost * 100), pnl: cents(-cost * 100), label: `Étude demandée en réunion de direction : ${it.title}` });
+    it.decision = `Étude demandée (${formatEuros(cents(cost * 100))})`;
+    const { decision: _done, ...again } = it;
+    boardroomOf(c).carry.push({ ...again, study: { requested: c.world.currentDate, cost } });
+    msg = `${STUDY_BY[it.kind] ?? 'L’étude'} rendra sa note à la prochaine réunion (${formatEuros(cents(cost * 100))}).`;
+  } else if (action.kind === 'postpone') {
     it.decision = 'Reporté au mois prochain';
     it.postponed++;
     const { decision: _done, ...again } = it;
@@ -319,13 +606,19 @@ export function decideItem(c: Career, itemId: string, action: BoardAction): stri
     const optionId = delegated ? ownerPos : action.optionId;
     const opt = it.options.find((o) => o.id === optionId);
     if (!opt) throw new Error('Option inconnue');
+    const t = trackOf(c, it);
+    if (t) it.track = { label: t.label, before: t.value, unit: t.unit };
     const out = apply(c, it, optionId);
-    // Ceux qui défendaient l'option gagnent en confiance ; les opposants en perdent.
+    // Ceux qui défendaient l'option gagnent en confiance ; les opposants en perdent, moins si la décision suit l'étude.
+    const backed = it.study?.recommend === optionId;
     for (const p of it.positions) {
       if (p.optionId === optionId) react(c, p.agent, delegated && p.agent === it.owner ? 3 : 2, `Réunion de direction : « ${opt.label} », comme il le demandait.`);
-      else react(c, p.agent, -3, `Réunion de direction : « ${opt.label} » plutôt que sa position.`, it.topic);
+      else {
+        react(c, p.agent, backed ? -1 : -3, `Réunion de direction : « ${opt.label} » plutôt que sa position${backed ? ' (décision appuyée par l’étude)' : ''}.`, it.topic);
+        if (!backed && !delegated && (p.agent === 'DS' || p.agent === 'COACH' || p.agent === 'DAF')) strike(c, p.agent);
+      }
     }
-    it.decision = `${opt.label}${delegated ? ' (délégué)' : ''}`;
+    it.decision = `${opt.label}${delegated ? ' (délégué)' : ''}${backed ? ' (selon l’étude)' : ''}`;
     msg = `${it.title} : ${opt.label}. ${out}`.trim();
   }
   audit(c, 'Réunion de direction', it.title, it.decision);
@@ -388,6 +681,30 @@ function apply(c: Career, it: BoardItem, optionId: string): string {
     }
     case 'supporters:meet':
       return activityAvailable(c, 'supporters') ?? doActivity(c, 'supporters');
+    case 'sponsor:early': {
+      const p = (f.partners ?? []).find((x) => x.id === it.refId);
+      if (!p) return 'Le contrat n’existe plus.';
+      p.end = `${Number(p.end.slice(0, 4)) + 1}${p.end.slice(4)}`;
+      return `Contrat prolongé jusqu’au ${p.end.split('-').reverse().join('/')}.`;
+    }
+    case 'commune:meet': {
+      const err = takeSlot(c, 'Rendez-vous avec le bourgmestre');
+      changeActor(c, 'commune', err ? 2 : 6, err ? 'Rendez-vous promis, mais reporté faute de temps' : 'Reçu par le président du club');
+      return err ? 'Faute de créneau, le DG a appelé le bourgmestre : l’effet est moindre.' : 'Rendez-vous pris cette semaine.';
+    }
+    case 'commune:gesture': {
+      const gift = roundTo(u(15_000), 1_000);
+      record(c.world, c.clubId, { date: c.world.currentDate, category: 'operations', cash: cents(-gift * 100), pnl: cents(-gift * 100), label: 'Action locale financée avec la commune' });
+      changeActor(c, 'commune', 9, 'Le club finance une action de la ville');
+      return `${formatEuros(cents(gift * 100))} versés pour une action de la ville.`;
+    }
+    case 'commune:wait':
+      changeActor(c, 'commune', -2, 'Pas de réponse du club');
+      return '';
+    case 'investor:for': case 'investor:against': {
+      const o = pendingOffer(c);
+      return o && o.id === it.refId ? adviseOffer(c, o.id, optionId as 'for' | 'against') : 'L’offre n’est plus sur la table.';
+    }
     default:
       return '';
   }
@@ -403,8 +720,12 @@ export function boardroomDaily(c: Career): void {
     const absent = m.status === 'open';
     m.status = 'held';
     for (const it of m.items.filter((x) => !x.decision)) {
-      const opt = it.options.find((o) => o.id === it.fallback)!;
-      apply(c, it, it.fallback);
+      // Le DG suit la note de l'étude quand il y en a une, sinon la position par défaut.
+      const pick = it.study?.recommend && it.options.some((o) => o.id === it.study!.recommend) ? it.study.recommend : it.fallback;
+      const opt = it.options.find((o) => o.id === pick)!;
+      const t = trackOf(c, it);
+      if (t) it.track = { label: t.label, before: t.value, unit: t.unit };
+      apply(c, it, pick);
       it.decision = `${opt.label} (tranché par le DG)`;
       audit(c, 'Directeur général', it.title, it.decision);
     }
@@ -418,11 +739,23 @@ export function boardroomDaily(c: Career): void {
       postMessage(c, { kind: 'staff', title: 'Réunion de direction tenue sans vous', body: `${nameOfStaff(c, 'DG')} a tranché seul : ${m.items.map((x) => `${x.title} (${x.decision})`).join(' ; ')}.${repeat ? ` Deuxième absence de suite : ${nameOfStaff(c, 'DG')} se sent seul à la barre.` : ''}` });
     }
   }
+  // Démissions : le responsable part à la fin de son préavis (s'il est toujours en poste).
+  for (const n of st.notices ?? []) {
+    if (today < n.leavesOn) continue;
+    const s = staffOf(c, n.role);
+    if (s?.id === n.staffId) {
+      releaseStaff(c.world, c.world.clubs[c.clubId]!, n.role);
+      audit(c, n.name, 'Départ', 'Fin du préavis de démission');
+      postMessage(c, { kind: 'staff', title: `${n.name} a quitté le club`, body: `Son préavis est terminé. Le poste est vacant ; une liste de candidats arrive.` });
+    }
+  }
+  if (st.notices) st.notices = st.notices.filter((n) => today < n.leavesOn);
   if (weekdayOf(today) !== 1 || Number(today.slice(8)) > 7 || !MONTHS.includes(today.slice(5, 7))) return;
   if (st.meetings[0]?.date === today) return;
   const items = agendaFor(c);
   if (!items.length) return;
-  const meeting: Meeting = { id: `R${today}`, date: today, deadline: addDays(today, 3), status: 'open', items };
+  const followUps = followUpsFor(c, st.meetings[0]);
+  const meeting: Meeting = { id: `R${today}`, date: today, deadline: addDays(today, 3), status: 'open', items, ...(followUps.length ? { followUps } : {}) };
   st.meetings.unshift(meeting);
   st.meetings.length = Math.min(st.meetings.length, 12);
   postMessage(c, { kind: 'staff', title: 'Réunion de direction convoquée', body: `${nameOfStaff(c, 'DG')} a fixé l’ordre du jour : ${items.map((x) => x.title).join(' ; ')}. Tenez-la avant jeudi (1 créneau), sinon il tranchera seul.` });

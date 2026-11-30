@@ -62,4 +62,7 @@ export interface MatchResult {
    * de 5 minutes (de 0 à 1), d'après les taux de tir du moteur. Sert à la courbe de pression du direct.
    */
   pressure?: number[];
+  /** Phase 5 (matchs du club du joueur) : joueurs indisponibles au coup d'envoi, connus avant le match. */
+  absent?: { home: Absence[]; away: Absence[] };
 }
+export interface Absence { playerId: string; reason: 'blessure' | 'suspension'; days?: number; matches?: number }

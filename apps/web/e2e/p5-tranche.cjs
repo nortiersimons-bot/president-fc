@@ -22,7 +22,7 @@ async function waitForServer() {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' });
   const browser = await chromium.launch();
   try {
     await waitForServer();
@@ -197,7 +197,7 @@ async function waitForServer() {
     await ctx.close();
   } finally {
     await browser.close();
-    server.kill();
+    try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill(); }
   }
   console.log(failed ? `✗ ${failed} vérification(s) en échec` : '✓ tranche verticale parcourue');
   process.exit(failed ? 1 : 0);
