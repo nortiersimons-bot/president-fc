@@ -69,3 +69,51 @@ describe('dossier de vente (phase 5)', () => {
     expect(prop.status).toBe('refused');
   });
 });
+
+describe('dossier de vente : toutes les issues', () => {
+  it('vente acceptée : un seul transfert, même si on retranche ensuite', () => {
+    const { c, prop } = withOffer();
+    const id = String(prop.data.playerId);
+    const buyer = String(prop.data.buyerClubId);
+    decideSale(c, prop, 'accept');
+    const msg2 = decideSale(c, prop, 'accept');
+    expect(msg2.length).toBeGreaterThan(0);
+    expect(c.world.clubs[c.clubId]!.playerIds).not.toContain(id);
+    expect(c.world.clubs[buyer]!.playerIds.filter((x) => x === id)).toHaveLength(1);
+    const sales = (c.world.ledger[c.clubId] ?? []).filter((t) => t.category === 'transfer-sale' && t.label.includes(c.world.players[id]!.lastName));
+    expect(sales.length).toBeLessThanOrEqual(1);
+  });
+
+  it('contre-offre : soit vendu au prix demandé, soit l’acheteur se retire', () => {
+    const { c, prop } = withOffer();
+    const id = String(prop.data.playerId);
+    const msg = decideSale(c, prop, 'counter');
+    const gone = c.world.players[id]!.clubId !== c.clubId;
+    if (gone) expect(msg).toMatch(/accepte/);
+    else { expect(msg).toMatch(/retire/); expect(prop.status).toBe('refused'); }
+  });
+
+  it('retenir un joueur qui veut partir pèse sur son moral, moins s’il a été reçu', () => {
+    const run = (meet: boolean) => {
+      const { c, prop } = withOffer(0.7);
+      const p = c.world.players[String(prop.data.playerId)]!;
+      p.transferListed = true; p.morale = 35;
+      if (meet) meetSalePlayer(c, prop);
+      const before = p.morale;
+      decideSale(c, prop, 'refuse');
+      return before - p.morale;
+    };
+    const unheard = run(false), heard = run(true);
+    expect(unheard).toBeGreaterThan(0);
+    expect(heard).toBeLessThan(unheard);
+  });
+
+  it('entretien impossible sans créneau libre', () => {
+    const { c, prop } = withOffer();
+    const a = agendaOf(c);
+    a.used = 99;
+    const err = meetSalePlayer(c, prop);
+    expect(err).not.toBeNull();
+    expect(saleOf(c).met[prop.id]).toBeUndefined();
+  });
+});

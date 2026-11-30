@@ -19,6 +19,7 @@ import { annuity, overdraftTolerance, record, totalBy } from './finance/ledger.t
 import { playerWageBill } from './finance/setup.ts';
 import { loanRate } from './finance/stadium.ts';
 import { audit, staffOf } from './staff/president.ts';
+import { staffWageBill } from './staff/staff.ts';
 import { perceivedAbility } from './transfer/president.ts';
 import { depthRank, valueOf } from './transfer/market.ts';
 import type { IsoDate } from './world/types.ts';
@@ -26,10 +27,12 @@ import type { IsoDate } from './world/types.ts';
 const NON_RECURRING = new Set(['capital', 'uefa-prize', 'continental-prize', 'cup-prize', 'loan', 'loan-repayment', 'interest', 'transfer-purchase', 'transfer-sale', 'transfer-installment-paid', 'transfer-installment-received', 'investment', 'depreciation', 'amortization', 'season-tickets', 'staff-compensation', 'staff-compensation-received', 'player-compensation', 'agent-fees', 'dividend']);
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-export interface ForecastMonth { key: string; label: string; inflow: Cents; outflow: Cents; scheduled: Cents; end: Cents }
+export interface ForecastLine { label: string; amount: Cents }
+export interface ForecastMonth { key: string; label: string; inflow: Cents; outflow: Cents; scheduled: Cents; end: Cents; homeMatches: number; lines: ForecastLine[] }
 export interface Forecast {
   start: Cents;
   tolerance: Cents;
+  /** Rythme constaté sur les 90 derniers jours (fait de la partie, hors transferts et apports). */
   recurringIn: Cents;
   recurringOut: Cents;
   months: ForecastMonth[];
@@ -37,34 +40,94 @@ export interface Forecast {
   /** Mois de salaires des joueurs couverts par la trésorerie actuelle. */
   runway: number;
   bill: Cents;
+  /** Recette moyenne d'un match à domicile (billetterie et buvettes), et sa source. */
+  gate: { amount: Cents; from: 'saison' | 'estimation' };
+  /** Hypothèses affichées avec la prévision. */
+  assumptions: string[];
 }
 
 const shift = (d: IsoDate, days: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + days); return x.toISOString().slice(0, 10); };
 const monthKey = (d: IsoDate, plus: number) => { const x = new Date(`${d.slice(0, 7)}-01T12:00:00Z`); x.setUTCMonth(x.getUTCMonth() + plus); return x.toISOString().slice(0, 7); };
+const lastDay = (key: string) => { const x = new Date(`${key}-01T12:00:00Z`); x.setUTCMonth(x.getUTCMonth() + 1); x.setUTCDate(0); return x.toISOString().slice(0, 10); };
 
+/**
+ * Prévision du DAF sur le calendrier de la partie : elle reprend les règles du moteur (droits TV le 15 d'août à
+ * mai, sponsoring par trimestre, campagne d'abonnements en juillet, salaires et frais en fin de mois, mensualités
+ * le 1er, échéances de transferts à leur date) et les matchs à domicile déjà programmés, valorisés à la recette
+ * moyenne des matchs à domicile de la saison. Le premier mois ne compte que ce qui reste après aujourd'hui.
+ * Ce qui n'est pas connu n'est pas inventé : primes de coupe ou d'Europe, transferts non signés, nouveaux contrats.
+ */
 export function cashForecast(c: Career, n = 6): Forecast {
-  const f = c.world.finance[c.clubId]!;
-  const today = c.world.currentDate;
+  const w = c.world;
+  const f = w.finance[c.clubId]!;
+  const club = w.clubs[c.clubId]!;
+  const today = w.currentDate;
+  const ledger = w.ledger[c.clubId] ?? [];
   const from = shift(today, -90);
   const recent = (t: { date: IsoDate; category: string }) => t.date > from && !NON_RECURRING.has(t.category);
-  const inc = totalBy(c.world, c.clubId, (t) => recent(t) && t.cash > 0);
-  const out = totalBy(c.world, c.clubId, (t) => recent(t) && t.cash < 0);
+  const inc = totalBy(w, c.clubId, (t) => recent(t) && t.cash > 0);
+  const out = totalBy(w, c.clubId, (t) => recent(t) && t.cash < 0);
   const recurringIn = cents(Math.round(inc / 3)), recurringOut = cents(Math.round(-out / 3));
-  const loansMonthly = (f.loans ?? []).reduce((s, l) => s + l.monthlyPayment, 0);
+
+  // Recette moyenne d'un match à domicile cette saison (grand livre), sinon estimation prudente.
+  const mine = myFixtures(c);
+  const playedHome = mine.filter((x) => x.result && x.homeId === c.clubId && !x.neutral);
+  const gates = playedHome.map((x) => ledger.filter((t) => t.date === x.date && (t.category === 'ticketing' || t.category === 'matchday-extras')).reduce((s, t) => s + t.cash, 0)).filter((v) => v > 0).slice(-6);
+  const gate = gates.length
+    ? { amount: cents(Math.round(gates.reduce((a, b) => a + b, 0) / gates.length)), from: 'saison' as const }
+    : { amount: cents(Math.round(Math.max(0, club.stadiumCapacity * 0.5 - f.seasonTicketHolders * 0.85) * f.prices.matchday)), from: 'estimation' as const };
+  const lastOf = (cat: string) => { for (let i = ledger.length - 1; i >= 0; i--) if (ledger[i]!.category === cat && ledger[i]!.cash < 0) return -ledger[i]!.cash; return 0; };
+  const ops = lastOf('operations'), others = lastOf('other-staff-wages');
+  const staff = staffWageBill(w, club);
+  const players = club.playerIds.map((id) => w.players[id]!).filter((p) => p?.contract);
+  const loans = (f.loans ?? []).map((l) => ({ out: l.outstanding as number, pay: l.monthlyPayment as number, rate: l.rate }));
+
   const months: ForecastMonth[] = [];
   let cash: number = f.cash;
-  for (let i = 1; i <= n; i++) {
+  for (let i = 0; i < n; i++) {
     const key = monthKey(today, i);
-    const scheduled = f.receivables.filter((x) => x.date.startsWith(key)).reduce((s, x) => s + x.amount, 0)
-      - f.payables.filter((x) => x.date.startsWith(key)).reduce((s, x) => s + x.amount, 0) - loansMonthly;
-    cash += recurringIn - recurringOut + scheduled;
-    months.push({ key, label: `${MONTHS[Number(key.slice(5)) - 1]}`, inflow: recurringIn, outflow: recurringOut, scheduled: cents(Math.round(scheduled)), end: cents(Math.round(cash)) });
+    const m = Number(key.slice(5));
+    const end = lastDay(key);
+    const after = (d: IsoDate) => d > today && d.startsWith(key);
+    const lines: ForecastLine[] = [];
+    const add = (label: string, amount: number) => { if (Math.round(amount) !== 0) lines.push({ label, amount: cents(Math.round(amount)) }); };
+    if ((m >= 8 || m <= 5) && after(`${key}-15`)) add('Droits TV', f.tvAnnual / 10);
+    if ([7, 10, 1, 4].includes(m) && after(`${key}-15`)) add('Sponsoring (trimestre)', f.sponsorAnnual / 4);
+    if (m === 7 && (i > 0 || after(`${key}-01`))) add('Campagne d’abonnements', f.seasonTicketHolders * f.prices.seasonTicket);
+    const home = mine.filter((x) => !x.result && x.homeId === c.clubId && !x.neutral && after(x.date)).length;
+    add(`Recettes de ${home} match${home > 1 ? 's' : ''} à domicile`, home * gate.amount);
+    add('Échéances de transferts à recevoir', f.receivables.filter((x) => after(x.date)).reduce((s, x) => s + x.amount, 0));
+    add('Échéances de transferts à payer', -f.payables.filter((x) => after(x.date)).reduce((s, x) => s + x.amount, 0));
+    if (i > 0 || after(`${key}-01`)) {
+      let pay = 0;
+      for (const l of loans) { if (l.out <= 0) continue; const interest = (l.out * l.rate) / 12; const p = Math.min(l.out + interest, l.pay); l.out -= Math.max(0, p - interest); pay += p; }
+      add('Mensualités d’emprunts', -pay);
+    }
+    if (end > today) {
+      add('Salaires des joueurs', -players.filter((p) => p.contract!.end >= end).reduce((s, p) => s + p.contract!.wageMonthly, 0));
+      add('Salaires du staff', -staff);
+      if (others) add('Autres salariés', -others);
+      add('Frais de fonctionnement', -ops);
+    }
+    let net = lines.reduce((s, l) => s + l.amount, 0);
+    if (cash + net < 0 && end > today) { const it = ((-(cash + net)) * 0.06) / 12; add('Intérêts du découvert', -it); net -= it; }
+    const inflow = lines.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
+    const outflow = -lines.filter((l) => l.amount < 0).reduce((s, l) => s + l.amount, 0);
+    const scheduled = lines.filter((l) => l.label.startsWith('Échéances') || l.label.startsWith('Mensualités')).reduce((s, l) => s + l.amount, 0);
+    cash += net;
+    months.push({ key, label: `${MONTHS[m - 1]}`, inflow: cents(Math.round(inflow)), outflow: cents(Math.round(outflow)), scheduled: cents(Math.round(scheduled)), end: cents(Math.round(cash)), homeMatches: home, lines });
   }
-  const bill = playerWageBill(c.world, c.world.clubs[c.clubId]!);
+  const bill = playerWageBill(w, club);
+  const assumptions = [
+    gate.from === 'saison' ? `Chaque match à domicile programmé rapporte la recette moyenne de la saison (${formatEuros(gate.amount)}).` : `Pas encore de match à domicile cette saison : recette estimée à ${formatEuros(gate.amount)} par match.`,
+    'Les contrats qui finissent le 30 juin ne sont plus payés ensuite ; aucune recrue ni vente non signée n’est comptée.',
+    'Primes de coupe et d’Europe, ventes de joueurs et apports ne sont pas prévus tant qu’ils ne sont pas acquis.',
+  ];
+  if (months.some((x) => x.key.endsWith('-07'))) assumptions.push('Campagne d’abonnements de juillet au nombre d’abonnés et au prix actuels.');
   return {
     start: f.cash, tolerance: overdraftTolerance(f), recurringIn, recurringOut, months,
     low: months.reduce((a, b) => (b.end < a.end ? b : a), months[0]!),
-    runway: bill > 0 ? Math.max(0, f.cash) / bill : 99, bill,
+    runway: bill > 0 ? Math.max(0, f.cash) / bill : 99, bill, gate, assumptions,
   };
 }
 

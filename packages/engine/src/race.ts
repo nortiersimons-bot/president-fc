@@ -11,7 +11,13 @@ import { standingsFor } from './competition/season.ts';
 import type { IsoDate } from './world/types.ts';
 
 export type RaceRole = 'moi' | 'leader' | 'objectif' | 'devant' | 'derriere' | 'relegation';
-export interface RaceSeries { clubId: string; name: string; short: string; role: RaceRole; position: number; points: number[] }
+export interface RaceSeries {
+  clubId: string; name: string; short: string; role: RaceRole; position: number;
+  /** Points après chaque match joué (index = nombre de matchs joués). */
+  points: number[];
+  /** Les mêmes points à la date réelle de chaque match : un match reporté reste à sa date. */
+  dated: { date: IsoDate; points: number }[];
+}
 export interface RaceFixture { date: IsoDate; home: string; away: string; mine: boolean }
 export interface Race {
   position: number;
@@ -58,22 +64,24 @@ export function raceOf(c: Career): Race {
   const cumul = (id: string) => {
     let pts = 0;
     const out = [0];
+    const dated: { date: IsoDate; points: number }[] = [];
     for (const f of fixtures.filter((x) => x.result && (x.homeId === id || x.awayId === id)).sort((a, b2) => a.date.localeCompare(b2.date))) {
       const r = f.result!;
       const us = f.homeId === id ? r.homeGoals : r.awayGoals, them = f.homeId === id ? r.awayGoals : r.homeGoals;
       pts += us > them ? win : us === them ? comp.rules.pointsForDraw : 0;
       out.push(pts);
+      dated.push({ date: f.date, points: pts });
     }
-    return out;
+    return { out, dated };
   };
   const series: RaceSeries[] = [...pick.entries()].map(([id, role]) => {
     const club = c.world.clubs[id]!;
     const position = rows.findIndex((r) => r.clubId === id) + 1;
     // La courbe finit sur les points du classement (pénalités comprises).
-    const pts = cumul(id);
+    const { out: pts, dated } = cumul(id);
     const pen = rows[position - 1]!.points - pts.at(-1)!;
-    if (pen) pts[pts.length - 1] = pts.at(-1)! + pen;
-    return { clubId: id, name: club.name, short: club.shortName, role, position, points: pts };
+    if (pen) { pts[pts.length - 1] = pts.at(-1)! + pen; if (dated.length) dated[dated.length - 1]!.points += pen; }
+    return { clubId: id, name: club.name, short: club.shortName, role, position, points: pts, dated };
   }).sort((a, b2) => a.position - b2.position);
 
   const ids = new Set(series.map((s) => s.clubId));

@@ -89,3 +89,4 @@ export * from './saleDossier.ts';
 export * from './dafDesk.ts';
 export * from './stadiumLife.ts';
 export * from './race.ts';
+export * from './ownerView.ts';

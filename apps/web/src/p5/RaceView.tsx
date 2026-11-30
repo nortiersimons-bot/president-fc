@@ -15,13 +15,24 @@ export function RaceView({ career }: { career: Career }) {
   const r = raceOf(career);
   const [hover, setHover] = useState<number | null>(null);
   const series = [...r.series].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
-  const n = Math.max(1, ...series.map((s) => s.points.length - 1));
+  // Axe des dates réelles : du premier match joué à aujourd'hui. Chaque club garde ses points jusqu'à son match suivant.
+  const DAY = 86_400_000;
+  const t = (d: string) => Date.parse(`${d}T12:00:00Z`);
+  const allDates = series.flatMap((s) => s.dated.map((p) => t(p.date)));
+  const t0 = allDates.length ? Math.min(...allDates) - DAY : t(career.world.currentDate) - DAY, t1 = Math.max(t(career.world.currentDate), t0 + DAY);
   const max = Math.max(3, ...series.map((s) => Math.max(...s.points)));
   const W = 340, H = 230, L = 24, R = 80, T = 10, B = 22;
-  const x = (i: number) => L + (i / n) * (W - L - R);
+  const x = (ms: number) => L + ((ms - t0) / (t1 - t0)) * (W - L - R);
   const y = (v: number) => T + (1 - v / max) * (H - T - B);
   const ticks = [0, Math.round(max / 2), max];
-  const hi = hover ?? n;
+  const at = (s: (typeof series)[number], ms: number) => { let v = 0; for (const p of s.dated) if (t(p.date) <= ms) v = p.points; return v; };
+  const path = (s: (typeof series)[number]) => {
+    let d = `M${x(t0)},${y(0)}`, prev = 0;
+    for (const p of s.dated) { d += ` H${x(t(p.date))} V${y(p.points)}`; prev = p.points; }
+    return `${d} H${x(t1)} V${y(prev)}`;
+  };
+  const hi = hover ?? t1;
+  const fmt = (ms: number) => new Date(ms).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   // Étiquettes directes en bout de courbe, écartées pour ne pas se chevaucher.
   const ends = series.map((s) => ({ s, y: y(s.points.at(-1)!) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < 11) ends[i]!.y = ends[i - 1]!.y + 11;
@@ -38,19 +49,20 @@ export function RaceView({ career }: { career: Career }) {
       <figure className="rv-chart">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Points cumulés : ${series.map((s) => `${s.name} ${s.points.at(-1)}`).join(', ')}`}
           onMouseLeave={() => setHover(null)}
-          onMouseMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); const px = ((e.clientX - b.left) / b.width) * W; setHover(Math.max(0, Math.min(n, Math.round(((px - L) / (W - L - R)) * n)))); }}>
+          onMouseMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); const px = ((e.clientX - b.left) / b.width) * W; setHover(Math.max(t0, Math.min(t1, t0 + ((px - L) / (W - L - R)) * (t1 - t0)))); }}>
           {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="rv-grid" /><text x={L - 4} y={y(t) + 3} textAnchor="end" className="rv-axis">{t}</text></g>)}
-          <text x={L} y={H - 6} className="rv-axis">J0</text>
-          <text x={W - R} y={H - 6} textAnchor="end" className="rv-axis">J{n}</text>
+          <text x={L} y={H - 6} className="rv-axis">{fmt(t0 + DAY)}</text>
+          <text x={W - R} y={H - 6} textAnchor="end" className="rv-axis">{fmt(t1)}</text>
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="rv-cross" />}
           {series.map((s) => (
-            <polyline key={s.clubId} points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} className={`rv-line ${s.role}`} />
+            <path key={s.clubId} d={path(s)} className={`rv-line ${s.role}`} />
           ))}
-          {series.map((s) => s.points[hi] !== undefined && <circle key={s.clubId} cx={x(hi)} cy={y(s.points[hi]!)} r={s.role === 'moi' ? 4 : 3} className={`rv-dot ${s.role}`} />)}
+          {series.map((s) => <circle key={s.clubId} cx={x(hi)} cy={y(at(s, hi))} r={s.role === 'moi' ? 4 : 3} className={`rv-dot ${s.role}`} />)}
           {ends.map(({ s, y: ly }) => <text key={s.clubId} x={W - R + 6} y={ly + 3} className={`rv-end ${s.role === 'moi' ? 'me' : ''}`}>{s.short} {s.points.at(-1)}</text>)}
         </svg>
+        <p className="rv-cap">Points de chaque club à la date réelle de ses matchs : un match reporté apparaît à sa vraie date.</p>
         <ul className="rv-legend">
-          {series.map((s) => <li key={s.clubId}><i className={`rv-key ${s.role}`} />{s.position}. {s.name}<small>{ROLE_LABEL[s.role]}{hover !== null && s.points[hover] !== undefined ? ` · J${hover} : ${s.points[hover]} pts` : ''}</small></li>)}
+          {series.map((s) => <li key={s.clubId}><i className={`rv-key ${s.role}`} />{s.position}. {s.name}<small>{ROLE_LABEL[s.role]}{hover !== null ? ` · ${fmt(hover)} : ${at(s, hover)} pts` : ` · ${s.points.length - 1} matchs joués`}</small></li>)}
         </ul>
       </figure>
 

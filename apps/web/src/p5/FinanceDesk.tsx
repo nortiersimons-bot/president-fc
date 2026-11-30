@@ -9,7 +9,7 @@ import { Avatar } from './Avatar.tsx';
 
 const DAF_LABEL = { pour: 'Le DAF est pour', contre: 'Le DAF est contre', neutre: 'Le DAF n’a pas d’objection' } as const;
 
-function ForecastChart({ start, months, tolerance }: { start: number; months: ForecastMonth[]; tolerance: number }) {
+function ForecastChart({ start, months, tolerance, assumptions }: { start: number; months: ForecastMonth[]; tolerance: number; assumptions: string[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const pts = [{ label: 'Auj.', end: start, key: 'now' }, ...months];
   const vals = pts.map((p) => p.end);
@@ -28,7 +28,7 @@ function ForecastChart({ start, months, tolerance }: { start: number; months: Fo
           const y0 = y(0), y1 = y(p.end);
           const cls = p.end < -tolerance ? 'crit' : p.end < 0 ? 'neg' : i === 0 ? 'now' : '';
           return (
-            <g key={p.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+            <g key={p.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onClick={() => setHover(i)}>
               <rect x={i * bw} y={0} width={bw} height={H} fill="transparent" />
               <rect x={x} y={Math.min(y0, y1)} width={w} height={Math.max(1, Math.abs(y1 - y0))} rx={3} className={`fd-bar ${cls}`} opacity={hover === null || hover === i ? 1 : 0.55} />
               <text x={i * bw + bw / 2} y={H - 5} textAnchor="middle" className="fd-axis">{p.label}</text>
@@ -37,7 +37,18 @@ function ForecastChart({ start, months, tolerance }: { start: number; months: Fo
           );
         })}
       </svg>
-      <figcaption>Trésorerie prévue en fin de mois.{tolerance > 0 ? <> Pointillés : découvert toléré par la banque ({formatEuros(cents(-tolerance))}).</> : null}</figcaption>
+      <figcaption>Estimation de la trésorerie en fin de mois, selon le calendrier de la partie.{tolerance > 0 ? <> Pointillés : découvert toléré par la banque ({formatEuros(cents(-tolerance))}).</> : null}</figcaption>
+      {(() => {
+        const m = months[hover !== null && hover > 0 ? hover - 1 : months.indexOf(months.reduce((a, b) => (b.end < a.end ? b : a)))];
+        if (!m) return null;
+        return (
+          <div className="fd-detail" data-testid="fd-detail">
+            <b>{m.label}{months[0] === m ? ' (reste du mois)' : ''} · fin de mois {formatEuros(m.end)}</b>
+            <ul>{m.lines.map((l) => <li key={l.label}><span>{l.label}</span><em className={l.amount < 0 ? 'neg' : ''}>{l.amount > 0 ? '+' : ''}{formatEuros(l.amount)}</em></li>)}</ul>
+          </div>
+        );
+      })()}
+      <details className="fd-hyp"><summary>Hypothèses du DAF</summary><ul>{assumptions.map((a) => <li key={a}>{a}</li>)}</ul></details>
     </figure>
   );
 }
@@ -52,11 +63,11 @@ export function FinanceDesk({ career, run }: { career: Career; run: (fn: (c: Car
     <section className="fd" data-testid="finance-desk">
       <div className="fd-top">
         <div className="fd-kpi"><small>En caisse</small><strong className={fc.start < 0 ? 'neg' : ''}>{compactEuros(fc.start / 100)}</strong><span>{fc.runway >= 24 ? 'plus de 2 ans' : `${Math.floor(fc.runway)} mois`} de salaires</span></div>
-        <div className="fd-kpi"><small>Rythme mensuel</small><strong className={fc.recurringIn - fc.recurringOut < 0 ? 'neg' : ''}>{fc.recurringIn - fc.recurringOut >= 0 ? '+' : ''}{compactEuros((fc.recurringIn - fc.recurringOut) / 100)}</strong><span>hors transferts</span></div>
+        <div className="fd-kpi"><small>Rythme constaté</small><strong className={fc.recurringIn - fc.recurringOut < 0 ? 'neg' : ''}>{fc.recurringIn - fc.recurringOut >= 0 ? '+' : ''}{compactEuros((fc.recurringIn - fc.recurringOut) / 100)}</strong><span>par mois, 3 derniers mois</span></div>
         <div className="fd-kpi"><small>Point bas</small><strong className={fc.low.end < 0 ? 'neg' : ''}>{compactEuros(fc.low.end / 100)}</strong><span>en {fc.low.label}</span></div>
       </div>
       <div className="fd-body">
-        <ForecastChart start={fc.start} months={fc.months} tolerance={fc.tolerance} />
+        <ForecastChart start={fc.start} months={fc.months} tolerance={fc.tolerance} assumptions={fc.assumptions} />
         <div className={`fd-note ${note.tone}`}>
           <Avatar kind="staff" colors={colors} label={note.name} size={44} {...(daf ? { mood: daf.trust } : {})} />
           <div><small>Note du mois · {note.name}, directeur financier</small><p>« {note.text} »</p></div>

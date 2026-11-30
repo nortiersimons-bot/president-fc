@@ -4,7 +4,7 @@
  * La composition reste l'affaire de l'entraîneur : le président agit par les contrats, le mercato et le staff.
  */
 import { useMemo, useState } from 'react';
-import { agentViews, myFixtures, perceivedAbility, staffOf, type Career, type Player, type Position, type AgentKind } from '@president-fc/engine';
+import { agentViews, perceivedAbility, recentRole, staffOf, type Career, type Player, type Position, type AgentKind } from '@president-fc/engine';
 import { POSITION_LABEL, POSITION_SHORT, shortDate } from '../format.ts';
 import { compactEuros } from '../ui.tsx';
 import { Avatar } from './Avatar.tsx';
@@ -31,20 +31,12 @@ export function SportSquad({ career, onOpenPlayer }: { career: Career; onOpenPla
   const colors = club.colors;
   const [filter, setFilter] = useState<'all' | 'watch'>('all');
   const rows = useMemo<Row[]>(() => {
-    const last = myFixtures(career).filter((f) => f.result).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-    const possible = last.reduce((s, f) => s + (f.result!.extraTime ? 120 : 90), 0);
     const tags = new Map(agentViews(career).filter((a) => a.kind === 'player' && a.refId).map((a) => [a.refId!, AGENT_TAG[a.id]!]));
+    // Rôle : règle du moteur (minutes des cinq derniers matchs ; avant la première journée, rang au poste).
     const list = club.playerIds.map((id) => world.players[id]!).filter(Boolean).map((p) => {
-      const minutes = last.reduce((s, f) => s + (f.result!.players.find((l) => l.playerId === p.id)?.minutes ?? 0), 0);
-      return { p, level: perceivedAbility(career, p), minutes, possible, age: age(p, today), role: 'remplaçant' as Role, ...(tags.get(p.id) ? { tag: tags.get(p.id)! } : {}) };
+      const r = recentRole(career, p);
+      return { p, level: perceivedAbility(career, p), minutes: r.minutes, possible: r.possible, age: age(p, today), role: r.role, ...(tags.get(p.id) ? { tag: tags.get(p.id)! } : {}) };
     });
-    // Rôle : minutes réelles des cinq derniers matchs ; avant la première journée, rang au poste selon le staff.
-    for (const r of list) {
-      if (r.p.injuryDays > 0 || r.p.suspensionMatches > 0) { r.role = 'absent'; continue; }
-      if (possible > 0) { const share = r.minutes / possible; r.role = share >= 0.6 ? 'titulaire' : share >= 0.2 ? 'rotation' : 'remplaçant'; continue; }
-      const rank = list.filter((x) => x.p.position === r.p.position && x.level > r.level).length;
-      r.role = rank === 0 ? 'titulaire' : rank === 1 ? 'rotation' : 'remplaçant';
-    }
     return list.sort((a, b) => ORDER.indexOf(a.p.position) - ORDER.indexOf(b.p.position) || b.level - a.level);
   }, [career, today]);
 
@@ -79,11 +71,11 @@ export function SportSquad({ career, onOpenPlayer }: { career: Career; onOpenPla
         {coach && <p className="sq-coach">Composition : {coach.firstName} {coach.lastName}, entraîneur. Le président agit par les contrats, le mercato et le staff.</p>}
       </div>
 
-      <div className="sq-lines" aria-label="Niveau des lignes selon le staff">
+      <div className="sq-lines" aria-label="Niveau des lignes estimé par le staff (sur 100, arrondi à 5)">
         {lines.map((x) => (
           <div key={x.l} className={`sq-line ${x === weakest ? 'weak' : ''}`}>
             <span>{LINE_LABEL[x.l]}</span>
-            <strong>{x.avg ? (x.avg * 5).toFixed(0) : '–'}</strong>
+            <strong>{x.avg ? `≈${Math.round(x.avg) * 5}` : '–'}</strong>
             <i><b style={{ width: `${best ? (x.avg / best) * 100 : 0}%` }} /></i>
             <small>{x.rs.length} joueur{x.rs.length > 1 ? 's' : ''}{x === weakest ? ' · ligne la plus faible' : ''}</small>
           </div>
@@ -109,7 +101,7 @@ export function SportSquad({ career, onOpenPlayer }: { career: Career; onOpenPla
                     <b>{r.p.firstName.charAt(0)}. {r.p.lastName}</b>
                     <small><span className={`pos-chip pos-${r.p.position}`}>{POSITION_SHORT[r.p.position]}</span> {r.age} ans{r.tag ? <em className="sq-tag">{r.tag}</em> : null}</small>
                   </span>
-                  <span className="sq-level"><strong>{Math.round(r.level * 5)}</strong><small>niveau</small></span>
+                  <span className="sq-level" title="Estimation du staff, arrondie à 5 points"><strong>≈{Math.round(r.level)*5}</strong><small>niveau estimé</small></span>
                   <span className="sq-meta">
                     <span className={`sq-role ${r.role}`}>{ROLE_LABEL[r.role]}</span>
                     {r.possible > 0 && <span>{r.minutes}′ sur {r.possible}′</span>}

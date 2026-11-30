@@ -3,7 +3,7 @@
  * fortune engagée dans le club (actions, prêts, garanties), table des actionnaires et niveau de contrôle, argent
  * versé au club et reçu de lui. Lecture de owner.ts (moteur) ; les décisions restent dans l'écran Propriété.
  */
-import { CONTROL_TEXT, controlLevel, ownerState, stakePct, wealth, type Career } from '@president-fc/engine';
+import { CONTROL_TEXT, controlLevel, ownerBalance, ownerState, stakePct, wealth, type Career } from '@president-fc/engine';
 import { compactEuros } from '../ui.tsx';
 
 const CONTROL_LABEL = { statuts: 'Contrôle total', majorite: 'Majorité', minorite: 'Minorité' } as const;
@@ -17,23 +17,23 @@ const PARTS = [
 export function OwnerDesk({ career }: { career: Career }) {
   const o = ownerState(career);
   const w = wealth(career);
-  const parts: Record<(typeof PARTS)[number]['key'], number> = { liquid: Math.max(0, w.cash) + w.liquid + w.holding, illiquid: w.illiquid, stake: w.clubStake, loans: w.clubLoans };
-  const gross = Object.values(parts).reduce((s, v) => s + v, 0);
-  const inClub = w.clubStake + w.clubLoans + w.guarantees;
-  const exposure = gross > 0 ? inClub / gross : 0;
+  const ob = ownerBalance(career);
+  const parts = ob.parts;
+  const gross = ob.gross;
+  const share = ob.share;
+  const riskShare = ob.riskShare;
   const level = controlLevel(o);
   const total = o.holders.reduce((s, h) => s + h.shares, 0) || 1;
   const holders = [...o.holders].sort((a, b) => (a.kind === 'proprietaire' ? -1 : b.kind === 'proprietaire' ? 1 : b.shares - a.shares));
-  const club = o.tx.filter((t) => t.counterparty === 'club');
-  const putIn = -club.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
-  const gotBack = club.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+  const putIn = ob.putIn, gotBack = ob.gotBack;
   const runway = Number.isFinite(w.runwayMonths) ? Math.floor(w.runwayMonths) : null;
   const e = (v: number) => compactEuros(v / 100);
   return (
     <section className="od" data-testid="owner-desk">
       <div className="od-top">
         <div><small>Patrimoine net</small><strong className={w.net < 0 ? 'neg' : ''}>{e(w.net)}</strong><span>{w.debts > 0 ? `après ${e(w.debts)} de dettes` : 'aucune dette personnelle'}</span></div>
-        <div><small>Engagé dans le club</small><strong className={exposure > 0.6 ? 'warn' : ''}>{Math.round(exposure * 100)} %</strong><span>de votre fortune{w.guarantees > 0 ? `, dont ${e(w.guarantees)} de garanties` : ''}</span></div>
+        <div><small>Placé dans le club</small><strong className={share > 0.6 ? 'warn' : ''}>{Math.round(share * 100)} %</strong><span>de vos actifs bruts (actions {e(w.clubStake)}, prêts {e(w.clubLoans)})</span></div>
+        <div><small>Garanties données</small><strong className={w.guarantees > 0 ? 'warn' : ''}>{e(w.guarantees)}</strong><span>{w.guarantees > 0 ? `risque si le club ne paie plus${riskShare !== null ? `, ${Math.round(riskShare * 100)} % de votre patrimoine net` : ''}` : 'aucune : pas de risque sur vos biens'}</span></div>
         <div><small>Liquidités</small><strong className={runway !== null && runway < 6 ? 'neg' : ''}>{runway === null ? '∞' : runway > 120 ? '10 ans +' : `${runway} mois`}</strong><span>de train de vie couverts</span></div>
         <div><small>Votre participation</small><strong>{Math.round(stakePct(o) * 100)} %</strong><span>{CONTROL_LABEL[level]}</span></div>
       </div>
@@ -48,6 +48,7 @@ export function OwnerDesk({ career }: { career: Career }) {
           <ul className="od-legend">
             {PARTS.map((p) => <li key={p.key}><i className={p.cls} />{p.label}<b>{e(parts[p.key])}</b></li>)}
             {w.debts > 0 && <li><i className="debt" />Dettes personnelles<b>−{e(w.debts)}</b></li>}
+            {w.guarantees > 0 && <li><i className="risk" />Garanties (risque, pas un actif)<b>{e(w.guarantees)}</b></li>}
           </ul>
         </figure>
 

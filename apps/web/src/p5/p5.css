@@ -662,3 +662,13 @@
 .rv-next li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-next li b:nth-of-type(1) { text-align: right; }
 .rv-next li em { font-style: normal; color: var(--text-2); }
+.fd-detail { margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.fd-detail ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.fd-detail li { display: flex; justify-content: space-between; gap: var(--sp-2); color: var(--text-2); }
+.fd-detail em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--text); }
+.fd-detail em.neg { color: var(--danger-text, var(--danger)); }
+.fd-hyp { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--text-2); }
+.fd-hyp summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.fd-hyp ul { margin: 4px 0 0; padding-left: 1.2em; }
+.rv-cap { margin: 0; font-size: var(--fs-xs); color: var(--text-2); grid-column: 1 / -1; }
+.od-legend .risk { background: transparent; border: 2px dashed var(--warn); width: 10px; height: 10px; box-sizing: border-box; }

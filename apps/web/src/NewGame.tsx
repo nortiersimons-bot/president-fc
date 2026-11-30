@@ -122,7 +122,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
               <div className="country-list" role="radiogroup" aria-label="Pays jouables">
                 {playable.map((x) => (
                   <button key={x.code} role="radio" aria-checked={countryCode === x.code} className={countryCode === x.code ? 'on' : ''} onClick={() => pickCountry(x.code)}>
-                    {x.name}<small>{leagueOf(x.code) || 'jouable'}</small>
+                    {x.name}<small>{leagueOf(x.code) || 'jouable'}</small>{isPackCountry(x.code) && <em className="tag-test">En test</em>}
                   </button>
                 ))}
               </div>
@@ -136,6 +136,12 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
             <p className="muted small">{pack
               ? `Les vrais clubs de ${pack.league} (${divisions[0]!.clubIds.length} clubs), avec leurs stades et leur rang réel. Les joueurs sont inventés ; ${pack.simplified[0]!.charAt(0).toLowerCase()}${pack.simplified[0]!.slice(1)}.`
               : 'Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs) et Challenger Pro League (15, dont 4 équipes U23 qu’on ne peut pas présider). Les joueurs sont inventés.'}</p>
+            {pack && (
+              <div className="test-note" data-testid="country-test">
+                <b>Pays en test.</b> La Belgique est le pays de référence, simulé en entier. Ici, il manque encore :
+                <ul>{pack.simplified.map((x) => <li key={x}>{x}</li>)}</ul>
+              </div>
+            )}
           </section>
           <section className="card" data-testid="squad-import">
             <h2>Vrais effectifs (facultatif)</h2>
