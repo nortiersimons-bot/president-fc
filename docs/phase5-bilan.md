@@ -55,22 +55,35 @@ Deux désaveux sur le même sujet en 60 jours créent un front commun.
   - les tirs et la pression ne sont enregistrés que pour les matchs joués après la mise à jour ;
   - les anciens matchs gardent le rapport simple ;
   - la tribune de l'interface actuelle n'utilise les vrais tirs que lorsqu'ils existent.
-- **Autres lieux** (Sport, Mercato, Finances, Stade, Propriété, Monde) : ce sont encore les écrans existants, avec un
-  habillage commun. Ils n'ont pas été repensés un par un.
+- **Autres lieux** : repensés le 30/11 au soir (voir plus bas). Chaque lieu garde en dessous l'écran détaillé
+  existant, pour ne rien perdre.
 - **Avatars** : silhouettes sans visage, conformément au choix du 29/11. Aucun portrait.
 - **Seuil de difficulté** : l'absence répétée aux réunions touche la relation avec le DG. Elle ne touche pas la
   confiance de l'actionnaire, pour ne pas rendre la partie trop dure à qui avance vite. Ce réglage est à valider en jeu.
 
+## Lieux repensés (30/11, soir)
+
+| Lieu | Ce qui change | Moteur | Interface |
+|---|---|---|---|
+| Sport | effectif en cartes par ligne : rôle réel (minutes des 5 derniers matchs), niveau perçu, moral, contrat, alertes du vestiaire, niveau de chaque ligne ; bascule « Cartes / Tableau » | lecture | `p5/SportSquad.tsx` |
+| Mercato | dossier de vente sur le modèle du recrutement : offre décomposée (paiement en deux fois, part reversée au recrutement, salaire économisé), effectif après la vente, quatre voix (DS, entraîneur, DAF, joueur), entretien avec le joueur (1 créneau : son envie devient certaine), « confier au DS » ; retenir un joueur qui veut partir pèse sur son moral | `saleDossier.ts` | `p5/SaleDossier.tsx` |
+| Finances | bureau du DAF : prévision de trésorerie sur six mois (rythme des 90 derniers jours + échéances connues), seuil de la banque, note du mois, leviers mensuels (ligne de crédit, gel du recrutement, mise en vente, rallonge, remboursement anticipé, prix des places) | `dafDesk.ts` | `p5/FinanceDesk.tsx` |
+| Stade et vie du club | tribunes du dernier match (abonnés, billets, places vides), affluences et recettes des matchs à domicile, supporters refoulés, humeur des groupes, deux rendez-vous du président (1 créneau) | `stadiumLife.ts` (lecture) | `p5/StadiumLife.tsx` |
+| Propriété | bilan du propriétaire : patrimoine net et composition, part de la fortune engagée dans le club (actions, prêts, garanties), actionnaires et niveau de contrôle, argent versé au club et reçu | lecture | `p5/OwnerDesk.tsx` |
+| Monde | course au classement : points cumulés du club, du leader, de la place de l'objectif, des voisins ; écarts avec l'objectif et la relégation ; prochaine journée des rivaux | `race.ts` (lecture) | `p5/RaceView.tsx` |
+
+Vérifications : 264 tests du moteur, recette de l'interface actuelle, parcours `p5-tranche.cjs`, captures sans
+débordement de 320 à 1440 px en clair et en sombre (`SCREENS=effectif,vente,finances,stade,gouvernance,classements`).
+Démo du dossier de vente : `e2e/demo/bel-vente.json` (généré par `e2e/demo-vente.ts`).
+
+Limites : la prévision du DAF ne connaît pas la saisonnalité (été sans match, abonnements) ; l'envie du joueur est une
+règle de jeu (club acheteur, temps de jeu, moral, salaire), pas un modèle psychologique ; la course au classement ne
+trace pas les formats à phases (play-offs, Apertura/Clausura) au-delà du classement annuel.
+
 ## Feuille de route proposée
 
 1. **Simon joue la tranche** (téléphone, mode propriétaire en Belgique) et note ce qui ne fait pas « président ».
-2. **Lieux repensés un par un**, dans cet ordre :
-   - Sport : effectif en cartes, rôle de chaque joueur, minutes ;
-   - Mercato : dossiers de vente sur le même modèle que le recrutement ;
-   - Finances : décisions mensuelles du DAF ;
-   - Stade et vie du club ;
-   - Propriété ;
-   - Monde.
+2. ~~Lieux repensés un par un~~ : fait le 30/11 au soir (voir plus haut). Reste à les jouer.
 3. **Réunion de direction plus riche** :
    - « demander une étude » (14 jours, moins d'incertitude) ;
    - sujets venus des sponsors, de la commune et des investisseurs ;
