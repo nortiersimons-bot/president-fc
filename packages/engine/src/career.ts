@@ -44,6 +44,7 @@ import { agendaDaily, type AgendaState } from './agenda.ts';
 import { adminDaily, type AdminState } from './admin.ts';
 import { solarDaily, type SolarState } from './solar.ts';
 import { dilemmasDaily, type DilemmaState } from './dilemmas.ts';
+import { monthlyDaily, type MonthlyState } from './monthly.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
 
@@ -91,6 +92,8 @@ export interface Career {
   solar?: SolarState;
   /** Dilemmes de la semaine et leurs suites. */
   dilemmas?: DilemmaState;
+  /** Bilan de fin de mois. */
+  monthly?: MonthlyState;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
   autoFunding?: boolean;
   /** Niveau d'implication du président (absent : « avec seuils »). */
@@ -181,7 +184,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
   };
   career.world.finance[clubId]!.image ??= newImage();
   const sc = career.scenario!;
-  const debtNote = sc.id === 'indebted' ? ` Situation financière : ${sc.challenge} Source : ${sc.source}.` : '';
+  const debtNote = sc.id === 'indebted' ? ` Situation financière : ${sc.challenge}` : '';
   const pos = pos0;
   postMessage(career, {
     kind: 'welcome',
@@ -377,6 +380,7 @@ function stepDay(career: Career): Fixture[] {
   adminDaily(career);
   solarDaily(career);
   dilemmasDaily(career);
+  monthlyDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);
   stadiumDailyForPresident(career);

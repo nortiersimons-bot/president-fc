@@ -50,15 +50,12 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
     <>
       <section className="card" data-testid="stadium">
         <h2>{club.stadiumName ?? 'Stade'}</h2>
-        <p className="small">{thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}{info?.opened ? ` · ouvert en ${info.opened}` : ''}{info?.lastWorks ? ` · travaux : ${info.lastWorks}` : ''}.</p>
-        <p className="small">Propriétaire : {info?.owner ?? 'non trouvé dans les sources'}{info?.use ? ` · ${info.use}` : ''}.</p>
-        <p className="small">Pelouse : {info?.pitch ? `${info.pitch} (${info.pitchSource})` : 'type non trouvé dans les sources'}.</p>
+        <p className="small">{thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}{info?.opened ? ` · ouvert en ${info.opened}` : ''}.</p>
         <Fine>{SYNTHETIC_RULE}</Fine>
         {info?.projects.map((p) => (
           <div key={p.label} className="small" style={{ marginTop: 8 }}>
-            <strong>Projet réel : {p.label}</strong>
+            <strong>Projet en cours : {p.label}</strong>
             <div>{p.status}</div>
-            <div className="muted">Source : {p.source}</div>
           </div>
         ))}
         {info && info.sources.filter((x) => !info.projects.some((p) => p.source === x)).length ? <Fine>Sources : {info.sources.filter((x) => !info.projects.some((p) => p.source === x)).join(' ; ')}.</Fine> : null}
@@ -77,7 +74,6 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
                 <div className="small">Coût {eur(p.costEuros)}{p.communeEuros ? ` (dont ${eur(p.communeEuros)} pour la commune)` : ''}{p.loanEuros ? ` · emprunt ${eur(p.loanEuros)}` : ''} · payé {eur(p.paidEuros)}</div>
                 {p.opening && <div className="small">Ouverture {p.phase === 'done' ? 'le' : 'prévue le'} {dmy(p.opening)} : {thousands(p.newCapacity)} places.</div>}
                 {(p.phase === 'permit' || p.phase === 'appeal') && <div className="small">Prochaine décision vers le {dmy(p.nextDate)}.</div>}
-                {p.source && <div className="muted small">Source : {p.source}</div>}
                 <ul className="small">{p.log.slice(-4).map((e, i) => <li key={i}>{dmy(e.date)} : {e.text}</li>)}</ul>
                 {(p.phase === 'permit' || p.phase === 'appeal') && !p.real && <button className="secondary" onClick={() => onAbandon(p.id)}>Abandonner le projet</button>}
               </li>
@@ -190,15 +186,14 @@ function AttendanceRankingCard({ career }: { career: Career }) {
     <section className="card" data-testid="attendance-ranking">
       <h2>Affluences de la division</h2>
       <table className="standings">
-        <thead><tr><th>#</th><th className="club">Club</th><th className="num">Moy.</th><th className="num">Réel</th><th className="num">%</th></tr></thead>
+        <thead><tr><th>#</th><th className="club">Club</th><th className="num">Moyenne</th><th className="num">Rempli</th></tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.clubId} className={r.clubId === career.clubId ? 'mine' : ''}>
               <td>{i + 1}</td>
               <td className="club">{career.world.clubs[r.clubId]!.name}</td>
               <td className="num">{r.matches ? thousands(r.average) : '–'}</td>
-              <td className="num muted">{r.real ? thousands(r.real) : '–'}</td>
-              <td className="num">{r.matches ? Math.round(r.fillPct) : '–'}</td>
+              <td className="num">{r.matches ? `${Math.round(r.fillPct)} %` : '–'}</td>
             </tr>
           ))}
         </tbody>

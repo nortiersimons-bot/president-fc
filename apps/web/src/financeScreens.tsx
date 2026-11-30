@@ -182,10 +182,9 @@ function PartnersCard({ career }: { career: Career }) {
           return (
             <li key={c.id}>
               <div><strong>{PARTNER_KIND_LABEL[c.kind]}</strong>{future ? ' (à partir du ' + dmy(c.start) + ')' : ''}</div>
-              <div>{c.partner ?? (c.kind === 'local' ? c.sector : 'Partenaire non identifié par les sources')}{c.partner && c.kind !== 'local' ? ` · ${c.sector}` : ''}{c.stadiumName ? ` · ${c.stadiumName}` : ''}</div>
-              <div className="small">{eur(amount)} par saison{c.estimated ? ' (estimation)' : ' (montant publié)'}{amount < c.annual ? ` · clause de descente : −${c.relegationCutPct} %` : ''} · jusqu’au {dmy(c.end)}{c.endEstimated ? ' (durée estimée)' : ''}</div>
+              <div>{c.partner ?? (c.kind === 'local' ? c.sector : 'Partenaire')}{c.partner && c.kind !== 'local' ? ` · ${c.sector}` : ''}{c.stadiumName ? ` · ${c.stadiumName}` : ''}</div>
+              <div className="small">{eur(amount)} par saison{amount < c.annual ? ` · clause de descente : −${c.relegationCutPct} %` : ''} · jusqu’au {dmy(c.end)}{c.endEstimated ? ' (durée estimée)' : ''}</div>
               {c.kind !== 'local' && <div className="muted small">Primes : {eur(c.titleBonus)} pour un titre, {eur(c.europeBonus)} pour une phase de ligue européenne.{c.gamblingLinked ? ' Partenaire lié aux jeux de hasard : contrat arrêté au plus tard le 31/12/2027 (loi).' : ''}</div>}
-              {c.source && <div className="muted small">Source : {c.source}</div>}
             </li>
           );
         })}
@@ -423,7 +422,7 @@ function PublishedAccountsCard({ club }: { club: Career['world']['clubs'][string
   ];
   return (
     <section className="card">
-      <h2>Comptes publiés</h2>
+      <h2>Derniers comptes du club</h2>
       <p className="small">Exercice du {dmy(a.periodStart)} au {dmy(a.periodEnd)}. Le jeu démarre sur ce bilan et sur ce niveau de recettes et de charges.</p>
       <table className="money">
         <tbody>

@@ -45,7 +45,6 @@ export function PressCard({ career, onAnswer, onFree }: { career: Career; onAnsw
         </ul>
       )}
       <Fine>
-        Médias génériques : aucun vrai titre de presse, aucune déclaration prêtée à une personne réelle. Les rumeurs viennent seulement des vraies offres reçues.
         <InfoTip>{INTERVIEW_METHOD}</InfoTip>
       </Fine>
     </section>

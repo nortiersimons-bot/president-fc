@@ -34,7 +34,13 @@ async function overflowFree(p) {
   return p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
 
+let sawMonthly = false;
 async function closeSheets(p) {
+  if (!sawMonthly && (await p.locator('[data-testid=monthly]').count())) {
+    sawMonthly = true;
+    await p.waitForTimeout(1300);
+    if (process.env.SHOTS) await p.locator('[data-testid=monthly]').screenshot({ path: path.join(process.env.SHOTS, `bilan-mois-${p.viewportSize().width}.png`) });
+  }
   for (let i = 0; i < 6; i++) {
     const opt = p.locator('.sheet .option').first();
     if (await opt.count()) { await opt.click(); await p.waitForTimeout(250); continue; }
@@ -118,6 +124,13 @@ async function run(width) {
     check(await p.locator('.impact').count() > 0, 'bureau : un dilemme tranché montre son effet immédiat');
     if (process.env.SHOTS) await p.locator('[data-testid=today]').screenshot({ path: path.join(process.env.SHOTS, `bureau-apres-${width}.png`) });
   } else check(await p.locator('[data-testid=today]').count() > 0, 'bureau : décisions du jour en haut de l’accueil');
+  for (let k = 0; k < 6 && !sawMonthly; k++) {
+    await p.click('text=Une semaine');
+    await p.waitForSelector('.busy', { state: 'detached', timeout: 60000 });
+    await closeSheets(p);
+  }
+  check(sawMonthly, 'bilan animé de fin de mois affiché');
+  sawMonthly = false;
   before = await p.locator('.topbar .small').textContent();
   await p.click('.tabbar >> text=Classements');
   await p.click('.segmented >> text=Europe');
@@ -135,8 +148,7 @@ async function run(width) {
       await p.locator('tr.tap').first().click();
       await p.waitForTimeout(250);
       check(await p.locator('[data-testid=player-radar] svg.radar').count() > 0, 'fiche joueur : radar du staff affiché');
-      await p.click('.sheet .info-btn');
-      check(await p.locator('.info-pop').count() > 0, 'bouton ⓘ : méthode et sources dépliées');
+      check(await p.locator('.info-btn').count() === 0, 'sources et méthodes masquées (le réel calibre, il ne s’affiche pas)');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `joueur-${width}.png`) });
       await p.click('.sheet-close');
     }
@@ -156,7 +168,7 @@ async function run(width) {
       if (process.env.SHOTS) await p.locator('[data-testid=partners]').screenshot({ path: path.join(process.env.SHOTS, `partenaires-${width}.png`) });
     }
     if (t === 'Stade') {
-      check(await p.locator('[data-testid=stadium] >> text=Projet réel').count() > 0, 'stade : projet réel affiché (Sclessin 2.0)');
+      check(await p.locator('[data-testid=stadium] >> text=Projet en cours').count() > 0, 'stade : projet en cours affiché');
       check(await p.locator('[data-testid=occupancy] >> text=Remplissage').count() > 0, 'stade : carte de remplissage affichée');
       check(await p.locator('[data-testid=waitlist]').count() > 0, 'stade : liste d’attente d’abonnés affichée');
       check(await p.locator('[data-testid=attendance-ranking] >> text=Club Brugge').count() > 0, 'stade : classement des affluences avec repère réel');
@@ -167,7 +179,7 @@ async function run(width) {
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `stade-${width}.png`), fullPage: true });
     }
     if (t === 'Staff') {
-      check(await p.locator('[data-testid=admin-staff] >> text=ETP au bilan social').count() > 0, 'personnel du club : effectif réel du bilan social');
+      check(await p.locator('[data-testid=admin-staff] >> text=employés hors joueurs').count() > 0, 'personnel du club : effectif par service');
     }
     if (t === 'Image') {
       check(await p.locator('[data-testid=image] >> text=Public et supporters').count() > 0, 'image du club : trois jauges');

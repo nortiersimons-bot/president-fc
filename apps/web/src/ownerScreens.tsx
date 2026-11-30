@@ -74,7 +74,7 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
             <Fine>Sources : {o.sources.join(' ; ')}.</Fine>
           </>
         ) : (
-          <p className="small">L’actionnariat de ce club n’est pas publié. Le jeu n’invente pas d’actionnaire : le conseil d’administration joue ce rôle.</p>
+          <p className="small">Le conseil d’administration représente les actionnaires.</p>
         )}
       </section>
 
@@ -151,8 +151,7 @@ function ValuationCard({ career }: { career: Career }) {
         <div><span className="muted small">haute</span><strong>{mEur(v.equity.high)}</strong></div>
       </div>
       <p className="small">
-        Produits de référence : {mEur(v.revenueEuros)} ({v.revenueBasis}). Dette nette : {mEur(v.netDebtEuros)}.
-        Multiples des transactions belges : {x2(v.multiples.low)} à {x2(v.multiples.high)} les produits.
+        Produits de référence : {mEur(v.revenueEuros)}. Dette nette : {mEur(v.netDebtEuros)}.
         <InfoTip>
           Valeur des actions = produits d’exploitation × multiple − dette nette. Les multiples viennent de vraies opérations belges, rapportées aux comptes déposés à la BNB à ce moment :
           {COMPARABLES.map((x) => (
@@ -181,7 +180,6 @@ function OffersCard({ career, onAdvise }: { career: Career; onAdvise: (offerId: 
             {o.kind === 'rachat'
               ? <>Rachat de 100 % des actions pour <strong>{o.euros > 0 ? mEur(o.euros) : '0 €, avec reprise des dettes'}</strong>.</>
               : <>Apport de <strong>{mEur(o.euros)}</strong> d’argent frais contre <strong>{String(o.stake).replace('.', ',')} %</strong> du capital (valeur supposée : {mEur(o.impliedEquity)}).</>}
-            {' '}Modèle réel : {INVESTOR_PROFILES[o.profile].model}.
           </p>
           <p className="small">L’actionnaire tranche le {shortDate(o.decisionDate)}. Chances d’accord avec votre avis actuel : <strong>{Math.round(acceptanceChance(career, o) * 100)} %</strong>.</p>
           {o.kind === 'rachat' && <p className="muted small">Un nouveau propriétaire examine votre bilan (confiance, classement, trésorerie) et vous remplace sous {SHAREHOLDING_RULES.keepPresident}. S’opposer à une vente qui se fait vous coûte sa confiance.</p>}

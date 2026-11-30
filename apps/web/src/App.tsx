@@ -18,6 +18,7 @@ import {
   lunchWith,
   doActivity,
   chooseDilemma,
+  dismissMonthly,
   setDepartment,
   signSolar,
   answerApproach,
@@ -56,6 +57,7 @@ import { AcademyCard } from './academyScreens.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaCard } from './agendaScreens.tsx';
 import { TodayPanel } from './dilemmaScreens.tsx';
+import { MonthlyRecapSheet } from './monthlyScreens.tsx';
 import { AdminCard } from './adminScreens.tsx';
 import { SolarCard } from './solarScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
@@ -514,6 +516,7 @@ export function App() {
       </nav>
 
       {fixture && <MatchReport career={career} fixture={fixture} live={liveMatch} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />}
+      {!fixture && career.monthly?.pending && <MonthlyRecapSheet career={career} recap={career.monthly.pending} onClose={() => void act((c) => dismissMonthly(c))} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
       {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}

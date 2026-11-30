@@ -11,7 +11,7 @@ export function AdminCard({ career, onSet }: { career: Career; onSet: (d: Depart
   return (
     <section className="card" data-testid="admin-staff">
       <h2>Personnel du club</h2>
-      <p className="small">{t.current} employés hors joueurs et responsables ({a.basis}). Coût moyen : {eur(a.costPerFte)} par mois et par personne, soit <strong>{eur(t.monthlyEuros)}</strong> par mois.</p>
+      <p className="small">{t.current} employés hors joueurs et responsables. Coût moyen : {eur(a.costPerFte)} par mois et par personne, soit <strong>{eur(t.monthlyEuros)}</strong> par mois.</p>
       <ul className="ledger small">
         {(Object.keys(DEPARTMENTS) as Department[]).map((d) => {
           const r = deptRatio(career, d);

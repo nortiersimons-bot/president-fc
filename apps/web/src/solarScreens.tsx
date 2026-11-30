@@ -14,13 +14,13 @@ export function SolarCard({ career, onSign }: { career: Career; onSign: (support
   return (
     <section className="card" data-testid="solar">
       <h2>Panneaux solaires</h2>
-      {s.real && <p className="small">Installation réelle : <strong>{s.panels} panneaux</strong>, {s.real}.</p>}
+      {s.real && <p className="small"><strong>{s.panels} panneaux</strong> déjà en service sur le stade.</p>}
       {!s.real && s.status === 'running' && <p className="small"><strong>{s.panels} panneaux</strong> en service, environ {mwh} MWh par an. Économies depuis la mise en service : <strong>{eur(s.savedEuros)}</strong>.</p>}
       {s.status === 'works' && <p className="small">Chantier en cours : {s.panels} panneaux, mise en service vers le {shortDate(s.readyOn!)}.</p>}
       {s.status === 'none' && (
         <>
-          <p className="small">Comme Antwerp ou le Lierse, une coopérative d’énergie peut couvrir vos toitures : <strong>{panels} panneaux</strong>, environ {mwh} MWh par an, sans investissement du club. Vous achetez l’électricité {Math.round(DISCOUNT * 100)} % sous le prix du réseau : environ <strong>{eur(yearlySavingEuros(panels))}</strong> d’économie par an.</p>
-          <label className="toggle"><input type="checkbox" checked={supporters} onChange={(e) => setSupporters(e.target.checked)} /> Ouvrir la coopérative aux supporters (parts dès 250 €, comme au Lierse)</label>
+          <p className="small">Une coopérative d’énergie peut couvrir vos toitures : <strong>{panels} panneaux</strong>, environ {mwh} MWh par an, sans investissement du club. Vous achetez l’électricité {Math.round(DISCOUNT * 100)} % sous le prix du réseau : environ <strong>{eur(yearlySavingEuros(panels))}</strong> d’économie par an.</p>
+          <label className="toggle"><input type="checkbox" checked={supporters} onChange={(e) => setSupporters(e.target.checked)} /> Ouvrir la coopérative aux supporters (parts dès 250 €)</label>
           <button className="primary block" disabled={career.phase === 'ended'} onClick={() => onSign(supporters)}>Signer avec une coopérative</button>
         </>
       )}

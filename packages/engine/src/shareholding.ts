@@ -304,7 +304,7 @@ export function holdAg(c: Career): AgRecord {
     fiscalYear = `${last.year}-${String((last.year + 1) % 100).padStart(2, '0')}`; origin = 'comptes de la saison jouée';
   } else if (pub && pub.periodEnd === closing) {
     resultEuros = pub.netResult; equityEuros = pub.equity;
-    fiscalYear = `${Number(closing.slice(0, 4)) - 1}-${closing.slice(2, 4)}`; origin = 'comptes réels déposés à la BNB, avant votre arrivée';
+    fiscalYear = `${Number(closing.slice(0, 4)) - 1}-${closing.slice(2, 4)}`; origin = 'exercice avant votre arrivée';
   } else {
     resultEuros = 0; equityEuros = balanceSheet(f).equity / 100;
     fiscalYear = `${Number(closing.slice(0, 4)) - 1}-${closing.slice(2, 4)}`; origin = 'comptes non encore publiés : bilan d’ouverture du jeu';

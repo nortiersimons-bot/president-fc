@@ -257,7 +257,11 @@ export function Radar({ axes, max = 20, size = 220 }: { axes: { label: string; v
 }
 
 /** Bouton ⓘ qui déplie la méthode et les sources d'un chiffre. */
-export function InfoTip({ children, label = 'Méthode et sources' }: { children: ReactNode; label?: string }) {
+export function InfoTip(_: { children: ReactNode; label?: string }) {
+  // Choix de Simon (30/11) : les sources et méthodes ne s'affichent plus dans le jeu.
+  return null;
+}
+export function InfoTipLegacy({ children, label = 'Méthode et sources' }: { children: ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="infotip">
@@ -268,7 +272,10 @@ export function InfoTip({ children, label = 'Méthode et sources' }: { children:
 }
 
 /** Méthode, règles et sources : repliées derrière ⓘ pour garder l'écran lisible. */
-export function Fine({ children, label = 'Détails et sources' }: { children: ReactNode; label?: string }) {
+export function Fine(_: { children: ReactNode; label?: string }) {
+  return null;
+}
+export function FineLegacy({ children, label = 'Détails et sources' }: { children: ReactNode; label?: string }) {
   return (
     <details className="fine">
       <summary><span className="fine-i">ⓘ</span> {label}</summary>

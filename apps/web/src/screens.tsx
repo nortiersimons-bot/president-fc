@@ -381,7 +381,7 @@ export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpen
       )}
       {friendlies.length > 0 && (
         <div data-testid="friendlies">
-          <h3>Amicaux de préparation (réels)</h3>
+          <h3>Amicaux de préparation</h3>
           <ul className="ledger small">
             {friendlies.map((f) => <li key={f.date}><span>{shortDate(f.date)} · {f.home ? 'contre' : 'chez'} {f.opponent} ({f.venue})</span><strong>non simulé</strong></li>)}
           </ul>
@@ -523,7 +523,6 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
         <h2>{club.name}</h2>
         <p className="muted small">{club.city} · {club.stadiumName ? `${club.stadiumName} · ` : ''}{div.name}</p>
         {career.scenario && <p className="small"><span className="scenario">{career.scenario.label}</span> : {career.scenario.challenge}</p>}
-        {career.scenario?.source && <p className="muted small">Source : {career.scenario.source}.</p>}
         <div className="kpis">
           <div><strong>{club.reputation}</strong><span>réputation /100</span></div>
           <div><strong>{thousands(club.stadiumCapacity)}</strong><span>places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}</span></div>
