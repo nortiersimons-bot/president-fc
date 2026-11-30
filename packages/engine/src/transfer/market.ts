@@ -2,6 +2,7 @@
  * Marché des transferts : fenêtres, valeurs, exécution comptable d'un transfert,
  * joueurs libres et joueurs à l'étranger, comportement des clubs gérés par l'IA.
  */
+import { econ } from '../world/context.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { MARKET_VALUE_SCALE, marketValue, roundEuros } from '../finance/economy.ts';
@@ -250,7 +251,7 @@ export function refreshAbroadPool(world: World): void {
     const pos = rng.pick(ALL_POSITIONS);
     const p = generatePlayer(rng, id, pos, level, world.currentDate, null);
     p.abroadClub = `Championnat de ${rng.pick(FOREIGN_SELLERS)}`;
-    const wageRef = 26_000 * Math.exp(0.2 * (playerAbility(p) - 12));
+    const wageRef = 26_000 * Math.exp(0.2 * (playerAbility(p) - 12)) * econ().wage;
     p.contract = { wageMonthly: roundEuros(wageRef * 0.6, 100), end: `${sportingYearOf(world.currentDate) + rng.int(1, 3)}-06-30` };
     world.players[id] = p;
   }

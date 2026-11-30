@@ -84,12 +84,12 @@ SAM|Samoa|WST SOL|Îles Salomon|SBD TAH|Tahiti|XPF TGA|Tonga|TOP VAN|Vanuatu|VUV
  */
 const PRIORITY: Record<string, { calendar: SeasonCalendar; status: CountryStatus }> = {
   BEL: { calendar: 'aug-may', status: 'jouable' },
-  FRA: { calendar: 'aug-may', status: 'prevu' },
-  ARG: { calendar: 'feb-dec', status: 'prevu' },
-  MEX: { calendar: 'jul-may', status: 'prevu' },
-  MAR: { calendar: 'sep-jun', status: 'prevu' },
-  JPN: { calendar: 'aug-may', status: 'prevu' },
-  NZL: { calendar: 'apr-nov', status: 'prevu' },
+  FRA: { calendar: 'aug-may', status: 'jouable' },
+  ARG: { calendar: 'feb-dec', status: 'jouable' },
+  MEX: { calendar: 'jul-may', status: 'jouable' },
+  MAR: { calendar: 'sep-jun', status: 'jouable' },
+  JPN: { calendar: 'aug-may', status: 'jouable' },
+  NZL: { calendar: 'apr-nov', status: 'jouable' },
 };
 
 export const COUNTRIES: Record<string, Country> = (() => {

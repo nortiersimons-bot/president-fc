@@ -407,7 +407,7 @@ export function StandingsScreen({ career, onOpenMatch }: { career: Career; onOpe
         {leagues.map((c) => (
           <button key={c.id} className={tab === c.id ? 'on' : ''} onClick={() => setTab(c.id)}>{c.divisionId}</button>
         ))}
-        <button className={tab === 'cup' ? 'on' : ''} onClick={() => setTab('cup')}>Coupe</button>
+        {career.season.cup.rounds.length > 0 && <button className={tab === 'cup' ? 'on' : ''} onClick={() => setTab('cup')}>Coupe</button>}
         {career.season.playoff && <button className={tab === 'po' ? 'on' : ''} onClick={() => setTab('po')}>Barrages</button>}
         {career.season.europe && <button className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Europe</button>}
       </div>

@@ -8,6 +8,7 @@
  * Chaque choix a un effet immédiat, puis un rappel plus tard (« votre décision du … a donné ceci »).
  * Sans réponse sous 7 jours, la dernière option (ne rien faire) s'applique.
  */
+import { frDate } from './world/context.ts';
 import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
@@ -97,7 +98,7 @@ function addDays(d: IsoDate, n: number): IsoDate {
   t.setUTCDate(t.getUTCDate() + n);
   return t.toISOString().slice(0, 10);
 }
-const fr = (d: IsoDate) => d.split('-').reverse().join('/');
+const fr = (d: IsoDate) => frDate(d);
 const eur = (e: number) => formatEuros(cents(Math.round(e) * 100));
 const pname = (p: Player) => `${p.firstName} ${p.lastName}`.trim();
 

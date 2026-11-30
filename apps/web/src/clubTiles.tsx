@@ -30,7 +30,8 @@ export function ClubTiles({ career, current, onPick }: { career: Career; current
           { id: 'owner' as const, label: 'Propriété', icon: 'desk', value: `${Math.round(stakePct(ownerState(career)) * 100)} % des actions` },
         ]
       : [{ id: 'owner' as const, label: 'Actionnaire', icon: 'desk', value: `confiance ${board.confidence}`, alert: board.confidence < 30 }]),
-    { id: 'territory', label: 'Territoire', icon: 'shield', value: low ? `${low} relation${low > 1 ? 's' : ''} tendue${low > 1 ? 's' : ''}` : running ? `${running} projet${running > 1 ? 's' : ''} en cours` : 'réseau local', alert: low > 0 },
+    // Territoire : partenaires locaux et subsides belges ; ailleurs, reporté (ADR 0008).
+    ...((career.world.country ?? 'BEL') !== 'BEL' ? [] : [{ id: 'territory' as const, label: 'Territoire', icon: 'shield', value: low ? `${low} relation${low > 1 ? 's' : ''} tendue${low > 1 ? 's' : ''}` : running ? `${running} projet${running > 1 ? 's' : ''} en cours` : 'réseau local', alert: low > 0 }]),
     { id: 'staff', label: 'Staff', icon: 'users', value: vacant ? `${vacant} poste${vacant > 1 ? 's' : ''} vacant${vacant > 1 ? 's' : ''}` : 'au complet', alert: vacant > 0 },
     { id: 'mandates', label: 'Mandats', icon: 'week', value: 'délégation' },
     { id: 'audit', label: 'Historique', icon: 'clock', value: `${career.history.length} saison${career.history.length > 1 ? 's' : ''}` },

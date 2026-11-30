@@ -14,6 +14,9 @@
  * officielle par club. Les valeurs exactes de chaque club restent fictives.
  */
 import { cents, type Cents } from '../money.ts';
+import { econ } from '../world/context.ts';
+
+// Hors Belgique (phase 3C), chaque barème est multiplié par l'échelle de la ligue (world/context.ts).
 
 /** Arrondit un montant en euros au multiple de `step` euros, en centimes. */
 export function roundEuros(eurosValue: number, step = 100): Cents {
@@ -35,7 +38,8 @@ export function playerWageEuros(ability: number, age: number, clubReputation: nu
   const youth = age <= 19 ? 0.35 : age <= 21 ? 0.6 : 1;
   // Hors D1, sans les droits TV de la première division, les salaires sont bien plus bas.
   const division = level === 1 ? 1.55 : level === 2 ? 0.5 : 0.22;
-  return Math.max(1_800, base * youth * wealthFactor(clubReputation) * division);
+  const w = econ().wage;
+  return Math.max(1_800 * Math.min(1, w), base * youth * wealthFactor(clubReputation) * division * w);
 }
 
 export function playerWage(ability: number, age: number, clubReputation: number, level: number): Cents {
@@ -75,27 +79,28 @@ export function marketValue(ability: number, potential: number, age: number, mon
  * surtout le classement sur cinq ans (ici la réputation) et le dernier classement.
  */
 export function tvRightsEuros(level: number, reputation: number, lastRankShare: number): number {
-  if (level === 1) return 1_800_000 + Math.pow(reputation / 100, 2.2) * 11_000_000 + lastRankShare * 1_000_000;
-  if (level === 2) return 200_000 + (reputation / 50) * 300_000 + lastRankShare * 250_000;
-  return 30_000;
+  const k = econ().revenue;
+  if (level === 1) return k * (1_800_000 + Math.pow(reputation / 100, 2.2) * 11_000_000 + lastRankShare * 1_000_000);
+  if (level === 2) return k * (200_000 + (reputation / 50) * 300_000 + lastRankShare * 250_000);
+  return k * 30_000;
 }
 
 /** Sponsoring annuel (maillot, stade, partenaires). */
 export function sponsorshipEuros(level: number, reputation: number): number {
   const base = level === 1 ? 900_000 : level === 2 ? 250_000 : 60_000;
-  return base * Math.exp(reputation * 0.032);
+  return econ().revenue * base * Math.exp(reputation * 0.032);
 }
 
 /** Prix par défaut d'une place au match et d'un abonnement (17 matchs à domicile en D1). */
 export function defaultTicketPrices(level: number, reputation: number): { matchday: Cents; seasonTicket: Cents } {
-  const match = level === 1 ? 14 + reputation * 0.17 : level === 2 ? 9 + reputation * 0.08 : 7;
+  const match = referenceMatchPrice(level, reputation);
   const homeGames = level === 1 ? 17 : 15;
   return { matchday: roundEuros(match, 1), seasonTicket: roundEuros(match * homeGames * 0.72, 5) };
 }
 
 /** Prix de référence que le public juge « normal » pour ce club. */
 export function referenceMatchPrice(level: number, reputation: number): number {
-  return level === 1 ? 14 + reputation * 0.17 : level === 2 ? 9 + reputation * 0.08 : 7;
+  return econ().ticket * (level === 1 ? 14 + reputation * 0.17 : level === 2 ? 9 + reputation * 0.08 : 7);
 }
 
 /**
@@ -112,18 +117,18 @@ export function demandRate(reputation: number, priceRatio: number, opponentReput
 
 /** Dépense moyenne par spectateur (buvette, boutique) en euros. */
 export function spendPerFan(level: number): number {
-  return level === 1 ? 6 : 3.5;
+  return econ().ticket * (level === 1 ? 6 : 3.5);
 }
 
 /** Frais de fonctionnement mensuels : stade, centre de formation, déplacements, administration. */
 export function operatingCostsEuros(level: number, reputation: number, capacity: number): number {
   const base = level === 1 ? 180_000 : level === 2 ? 30_000 : 10_000;
-  return base * Math.exp(reputation * 0.015) + capacity * 2.5;
+  return econ().revenue * (base * Math.exp(reputation * 0.015) + capacity * 2.5);
 }
 
 /** Trésorerie de départ. */
 export function initialCashEuros(level: number, reputation: number): number {
-  return (level === 1 ? 1_500_000 : level === 2 ? 300_000 : 100_000) * Math.exp(reputation * 0.025);
+  return econ().revenue * (level === 1 ? 1_500_000 : level === 2 ? 300_000 : 100_000) * Math.exp(reputation * 0.025);
 }
 
 /** Primes de coupe par tour atteint (estimations). */

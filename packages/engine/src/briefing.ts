@@ -2,8 +2,9 @@
  * Briefing du président : une seule synthèse par semaine, classée par urgence, au lieu de messages éparpillés.
  * Chaque point dit ce qui se passe, par rapport à quoi (objectif, seuil, échéance), et où agir.
  */
+import { frDate } from './world/context.ts';
 import { boardOf, projectedShortfall } from './board.ts';
-import { DEFAULT_LEAGUE_RULES } from './competition/types.ts';
+import { leagueRulesFor } from './competition/rules.ts';
 import { standingsFor } from './competition/season.ts';
 import { formatEuros } from './money.ts';
 import { pendingDilemmas } from './dilemmas.ts';
@@ -22,7 +23,7 @@ export interface BriefingItem { level: BriefingLevel; area: BriefingArea; text: 
 export interface Briefing { weekOf: IsoDate; items: BriefingItem[]; urgent: number; watch: number }
 
 const ORDER: Record<BriefingLevel, number> = { urgent: 0, watch: 1, ok: 2 };
-const fr = (d: IsoDate) => d.split('-').reverse().slice(0, 2).join('/');
+const fr = (d: IsoDate) => frDate(d).slice(0, 5);
 function addDays(d: IsoDate, n: number): IsoDate {
   const t = new Date(`${d}T00:00:00Z`);
   t.setUTCDate(t.getUTCDate() + n);
@@ -49,7 +50,7 @@ export function weeklyBriefing(c: Career): Briefing {
     const rows = standingsFor(c.season, league.id);
     const pos = rows.findIndex((r) => r.clubId === id) + 1;
     const obj = boardOf(c).objective.position;
-    const danger = pos > rows.length - DEFAULT_LEAGUE_RULES.relegatedCount;
+    const danger = pos > rows.length - leagueRulesFor(c.world).relegatedCount;
     const form = mine.filter((f) => f.result).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map((f) => {
       const us = f.homeId === id ? f.result!.homeGoals : f.result!.awayGoals;
       const them = f.homeId === id ? f.result!.awayGoals : f.result!.homeGoals;

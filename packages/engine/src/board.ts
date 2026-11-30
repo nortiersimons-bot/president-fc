@@ -12,7 +12,7 @@ import { cents, formatEuros, type Cents } from './money.ts';
 import { postMessage } from './inbox.ts';
 import { record, balanceSheet, overdueDebts, overdraftTolerance, totalBy } from './finance/ledger.ts';
 import { leagueSituation } from './competition/season.ts';
-import { DEFAULT_LEAGUE_RULES } from './competition/types.ts';
+import { leagueRulesFor } from './competition/rules.ts';
 import { ownerOf, type Owner } from './world/owners.ts';
 import { envelopeFor } from './finance/ownerFunding.ts';
 import { playerAbility } from './world/positions.ts';
@@ -136,7 +136,7 @@ export function objectiveFor(c: Career): { position: number; label: string } {
   if (rank <= 2) return { position: 3, label: div.level === 1 ? 'Jouer le titre' : 'Monter en D1' };
   if (rank <= 5) return { position: 6, label: div.level === 1 ? 'Finir dans le haut du classement' : 'Viser la montée' };
   if (rank <= half) return { position: half, label: 'Finir dans la première moitié' };
-  const safe = size - DEFAULT_LEAGUE_RULES.relegatedCount;
+  const safe = size - leagueRulesFor(c.world).relegatedCount;
   if (rank <= size - 4) return { position: safe - 2, label: 'Maintien tranquille' };
   // Se maintenir = finir hors des places de relégation.
   return { position: safe, label: 'Se maintenir' };
@@ -269,7 +269,7 @@ function inRelegationZone(c: Career, position: number, previousDivision = false)
   const prev = previousDivision ? c.history.at(-1) : undefined;
   const rows = prev ? Object.values(prev.tables).find((t) => t.some((r) => r.clubId === c.clubId)) : undefined;
   const size = rows?.length ?? c.world.divisions.find((d) => d.id === club.divisionId)!.clubIds.length;
-  return position > size - DEFAULT_LEAGUE_RULES.relegatedCount;
+  return position > size - leagueRulesFor(c.world).relegatedCount;
 }
 
 /** Bilan de fin de saison de l'actionnaire, puis objectif de la saison suivante. */

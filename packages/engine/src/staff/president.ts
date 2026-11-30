@@ -2,6 +2,7 @@
  * Le staff vu du bureau du président : dossiers préparés par les responsables,
  * contrôle des mandats, décisions et historique.
  */
+import { frDate } from '../world/context.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { recordFlow } from '../finance/ledger.ts';
@@ -36,7 +37,7 @@ import {
 const name = (s: StaffMember) => `${s.firstName} ${s.lastName}`;
 const perMonth = (c: Cents) => `${formatEuros(c)} par mois`;
 /** Date lisible : 2027-06-30 → 30/06/2027. */
-export const fr = (d: IsoDate | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '–');
+export const fr = (d: IsoDate | null) => frDate(d);
 
 /** Profil qui instruit les dossiers quand le poste de DG est vacant. */
 const BOARD = { analysis: 8, negotiation: 8, organisation: 8 };

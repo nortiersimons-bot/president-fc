@@ -86,7 +86,7 @@ export interface Club {
   shortName: string;
   city: string;
   /** Région linguistique de la ville, pour la cohérence des noms. */
-  region: 'flandre' | 'wallonie' | 'bruxelles' | 'germanophone';
+  region: string;
   colors: [string, string];
   /** Année de fondation (null : non renseignée). */
   founded: number | null;
@@ -147,6 +147,12 @@ export interface World {
   ownerReceipts?: { date: IsoDate; loanId: string; interest: number; principal: number }[];
   /** Taux de change (phase 3B). */
   fx?: FxState;
+  /** Pays de la ligue (code FIFA ; absent : Belgique). Phase 3C. */
+  country?: string;
+  /** Échelle économique de la ligue par rapport au modèle belge (absent : Belgique). */
+  economy?: { revenue: number; ticket: number; wage: number };
+  /** Décalage du calendrier interne pour un championnat sur l'année civile (jours, absent : 0). */
+  calendarShift?: number;
   seed: string;
   currentDate: IsoDate;
   seasonYear: number;

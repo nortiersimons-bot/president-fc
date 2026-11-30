@@ -35,6 +35,8 @@ export interface RealClub {
   capacity: number;
   /** Note « Skill » footballtransfers (fin novembre 2026). */
   skill: number;
+  /** Niveau (1-20) déjà calculé (packs de ligue hors Belgique). */
+  level?: number;
   reputation: number;
   /** Équipe U23 : identifiant du club parent (non promouvable en D1). */
   reserveOf?: string;

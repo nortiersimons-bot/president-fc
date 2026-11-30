@@ -8,6 +8,7 @@
  * - Comptabilité : l'argent investi sort de la caisse et devient un actif (installations), amorti sur
  *   30 ans à partir de l'ouverture ; un emprunt bancaire entre en caisse au début des travaux.
  */
+import { frDate } from '../world/context.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { COMMUNE_SHARE, COST_PER_SEAT, REAL_STADIUMS_2026, STADIUM_DURATIONS } from '../world/stadiumData.ts';
 import type { Club, IsoDate, World } from '../world/types.ts';
@@ -120,7 +121,7 @@ const addMonths = (d: IsoDate, m: number): IsoDate => {
   const y = Number(d.slice(0, 4)), mo = Number(d.slice(5, 7)) - 1 + m;
   return `${y + Math.floor(mo / 12)}-${String((mo % 12) + 1).padStart(2, '0')}-01`;
 };
-const fr = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+const fr = (d: IsoDate) => frDate(d);
 
 export function stadiumOf(f: ClubFinance): StadiumState {
   return (f.stadium ??= { projects: [], asset: cents(0), monthlyDepreciation: cents(0) });

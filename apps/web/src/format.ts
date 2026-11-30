@@ -1,10 +1,11 @@
-import type { Position } from '@president-fc/engine';
+import { displayIso, seasonName, type Position } from '@president-fc/engine';
 
 const LONG = new Intl.DateTimeFormat('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const SHORT = new Intl.DateTimeFormat('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const MONTH = new Intl.DateTimeFormat('fr-BE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-const toDate = (iso: string) => new Date(`${iso}T12:00:00Z`);
+// Date réelle affichée : un championnat sur l'année civile a un calendrier interne décalé (ADR 0008).
+const toDate = (iso: string) => new Date(`${displayIso(iso)}T12:00:00Z`);
 
 export const longDate = (iso: string) => LONG.format(toDate(iso));
 export const shortDate = (iso: string) => SHORT.format(toDate(iso));
@@ -30,6 +31,6 @@ export const POSITION_SHORT: Record<Position, string> = {
 
 export const ordinal = (n: number) => `${n}${n === 1 ? 'er' : 'e'}`;
 
-export const seasonLabel = (year: number) => `${year}-${String(year + 1).slice(2)}`;
+export const seasonLabel = (year: number) => seasonName(year);
 
 export const thousands = (n: number) => n.toLocaleString('fr-BE');

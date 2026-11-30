@@ -3,6 +3,7 @@
  * directeur sportif, prolongations des joueurs, budget proposé par le directeur financier,
  * prix des places et apports en capital. Les mandats fixent ce que le staff conclut seul.
  */
+import { seasonName } from '../world/context.ts';
 import { changeRelation, relationFeeFactor } from '../press.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
@@ -544,7 +545,7 @@ function proposeBudget(c: Career): void {
     fromStaffId: staffOf(c, 'DAF')?.id ?? null,
     subjectStaffId: null,
     subjectRole: 'DAF',
-    title: `Budget de la saison ${c.season.year}-${String(c.season.year + 1).slice(2)}`,
+    title: `Budget de la saison ${seasonName(c.season.year)}`,
     reasoning:
       `${dafRecommendation(c, f.cash)} Trésorerie : ${formatEuros(f.cash)}. Recettes attendues : droits TV ${formatEuros(f.tvAnnual)}, sponsoring ${formatEuros(f.sponsorAnnual)}, ` +
       `abonnements encaissés ${formatEuros(cents(f.seasonTicketHolders * f.prices.seasonTicket))} (${f.seasonTicketHolders} abonnés).` +

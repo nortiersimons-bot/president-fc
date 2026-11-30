@@ -10,7 +10,9 @@ import { PUBLISHED_ACCOUNTS } from './accounts.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { BELGIAN_AMATEUR, BELGIAN_D1, BELGIAN_D2, levelFromSkill, type RealClub } from './belgium.ts';
 import { levelDetails } from './results.ts';
-import { CLUB_COLORS, CLUB_PATTERNS, NAME_POOLS, TOWNS } from './names.ts';
+import { CLUB_COLORS, CLUB_PATTERNS, TOWNS } from './names.ts';
+import { namePoolsFor } from './countryNames.ts';
+import { bindWorld, worldCountry } from './context.ts';
 import { abilityAt, POSITION_WEIGHTS } from './positions.ts';
 import { addDays } from './dates.ts';
 import type { AttributeKey, Attributes, Club, Division, Player, Position, World } from './types.ts';
@@ -34,6 +36,12 @@ export interface WorldSpec {
   /** Année de début de la première saison (ex. 2026 pour 2026-27). */
   seasonYear: number;
   divisions: DivisionSpec[];
+  /** Pays de la ligue (code FIFA ; absent : Belgique). */
+  country?: string;
+  /** Décalage du calendrier interne (championnat sur l'année civile), en jours. */
+  calendarShift?: number;
+  /** Échelle économique, calculée après la génération des effectifs (packs de ligue). */
+  economy?: (world: World) => NonNullable<World['economy']>;
 }
 
 /** Saison belge 2026-27 réelle : Jupiler Pro League (18), Challenger Pro League (15 dont 4 U23). */
@@ -132,7 +140,8 @@ export function generatePlayer(
   clubId: string | null,
   ageRange?: [number, number],
 ): Player {
-  const { pool } = rng.weighted(NAME_POOLS, NAME_POOLS.map((p) => p.weight));
+  const pools = namePoolsFor(worldCountry());
+  const { pool } = rng.weighted(pools, pools.map((p) => p.weight));
   const age = ageRange ? rng.int(ageRange[0], ageRange[1]) : generateAge(rng);
   // Les jeunes sont un peu en dessous de leur futur niveau, les plus âgés déclinent.
   const ageEffect = age < 21 ? -(21 - age) * 0.6 : age > 31 ? -(age - 31) * 0.35 : 0;
@@ -167,6 +176,8 @@ export function generatePlayer(
 
 export function generateWorld(spec: WorldSpec): World {
   const rng = Rng.fromSeed(deriveSeed(spec.seed, 'world'));
+  const country = spec.country ?? 'BEL';
+  bindWorld({ country, calendarShift: spec.calendarShift ?? 0 } as World);
   const seasonStart = `${spec.seasonYear}-07-01`;
   const fictionalCount = spec.divisions.filter((d) => !d.clubs).reduce((s, d) => s + d.clubCount, 0);
   if (fictionalCount > TOWNS.length) throw new RangeError(`Pas assez de villes pour ${fictionalCount} clubs`);
@@ -189,7 +200,7 @@ export function generateWorld(spec: WorldSpec): World {
       let level: number;
       if (real) {
         // Note « Skill » corrigée par les résultats réels (results.ts) ; clubs amateurs : la note seule.
-        level = clubLevels().get(real.id)?.level ?? levelFromSkill(real.skill);
+        level = real.level ?? clubLevels().get(real.id)?.level ?? levelFromSkill(real.skill);
         club = {
           id: real.id,
           name: real.name,
@@ -290,7 +301,12 @@ export function generateWorld(spec: WorldSpec): World {
     ledger: {},
     finance: {},
   };
-  for (const c of Object.values(world.clubs)) { c.country = 'BEL'; c.currency = 'EUR'; }
+  // Comptes tenus en euros en 3C (ADR 0008) ; la devise locale des comptes viendra en 3D.
+  for (const c of Object.values(world.clubs)) { c.country = country; c.currency = 'EUR'; }
+  if (country !== 'BEL') world.country = country;
+  if (spec.calendarShift) world.calendarShift = spec.calendarShift;
+  if (spec.economy) world.economy = spec.economy(world);
+  bindWorld(world);
   world.fx = initFx(world.currentDate);
   generateWorldStaff(world);
   initFinances(world);

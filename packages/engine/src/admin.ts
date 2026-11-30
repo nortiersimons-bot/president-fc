@@ -74,11 +74,11 @@ export function adminOf(c: Career): AdminState {
   const others = Math.max(8, Math.round(fte - squad - 6));
   const monthly = (f.calibration?.otherStaffMonthly ?? 0) / 100;
   const peerCost = median(peers.map((id) => { const cal = c.world.finance[id]?.calibration; const n = Math.max(8, Math.round(REAL_FTE[id]! - c.world.clubs[id]!.playerIds.length - 6)); return cal ? cal.otherStaffMonthly / 100 / n : 0; }).filter((x) => x > 0));
-  const costPerFte = Math.round((monthly > 0 ? monthly / others : peerCost || 4_500) / 10) * 10;
+  const costPerFte = Math.round((monthly > 0 ? monthly / others : peerCost || 4_500 * Math.min(1.5, c.world.economy?.wage ?? 1)) / 10) * 10;
   const base = split(others);
   c.admin = {
     baseline: base, current: { ...base }, costPerFte,
-    basis: real !== undefined ? `${String(real).replace('.', ',')} ETP au bilan social, dont environ ${squad + 6} joueurs et responsables` : 'estimation : médiane des clubs de la division qui publient un bilan social',
+    basis: real !== undefined ? `${String(real).replace('.', ',')} ETP au bilan social, dont environ ${squad + 6} joueurs et responsables` : peers.length ? 'estimation : médiane des clubs de la division qui publient un bilan social' : 'estimation du jeu (effectif minimal d’un club, pas de bilan social disponible)',
   };
   return c.admin;
 }

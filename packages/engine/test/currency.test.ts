@@ -100,7 +100,7 @@ describe('répertoire mondial', () => {
     const n = (k: keyof typeof CONFEDERATIONS) => countriesOf(k).length;
     expect([n('UEFA'), n('CAF'), n('AFC'), n('CONCACAF'), n('OFC'), n('CONMEBOL')]).toEqual([55, 54, 46, 35, 11, 10]);
     expect(COUNTRIES.BEL!.status).toBe('jouable');
-    for (const code of ['ARG', 'MEX', 'MAR', 'JPN', 'NZL', 'FRA']) expect(COUNTRIES[code]!.status).toBe('prevu');
+    for (const code of ['ARG', 'MEX', 'MAR', 'JPN', 'NZL', 'FRA']) expect(COUNTRIES[code]!.status).toBe('jouable');
     for (const c of Object.values(COUNTRIES)) expect(c.currency).toMatch(/^[A-Z]{3}$/);
     // Chaque pays prévu a un taux de change réel.
     const w = createCareerWorld('geo');

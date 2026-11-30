@@ -380,12 +380,58 @@ async function runOwner(width, height = 760) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+async function runPack(width, height = 760) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfc-e2e-pack-'));
+  const ctx = await chromium.launchPersistentContext(dir, { viewport: { width, height } });
+  const p = ctx.pages()[0] || (await ctx.newPage());
+  p.on('pageerror', (e) => check(false, `erreur JavaScript (Argentine) : ${e}`));
+  p.on('dialog', (d) => d.accept());
+  console.log(`\n— Argentine, ${width} px —`);
+  await p.goto(URL);
+  await p.waitForSelector('[data-testid=country-pick]');
+  await p.click('[data-testid=country-pick] >> text=CONMEBOL');
+  await p.click('[data-testid=country-pick] >> text=Argentine');
+  await p.waitForSelector('text=River Plate');
+  check((await p.locator('h2:has-text("Nouvelle partie")').textContent()).includes('2027'), 'Argentine : saison sur l’année civile (2027)');
+  check(await p.locator('text=Liga Profesional').count() > 0, 'Argentine : Liga Profesional et ses vrais clubs');
+  check(await overflowFree(p), 'nouvelle partie Pays → Club sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-${width}.png`), fullPage: true });
+  await p.click('[data-testid=mode-pick] >> text=Président mandaté');
+  await p.click('text=Boca Juniors');
+  await p.click('text=Présider Boca Juniors');
+  await p.waitForSelector('.tabbar');
+  await closeSheets(p);
+  for (let k = 0; k < 16 && !(await p.locator('text=Dernier résultat').count()); k++) {
+    await p.click('.tabbar >> text=Accueil');
+    await p.click('text=Jusqu’au prochain match');
+    await p.waitForSelector('.busy', { state: 'detached', timeout: 60000 });
+    const res = p.locator('[data-testid=tribune] button:has-text("Résultat")');
+    if (await res.count()) { await res.click(); await p.waitForTimeout(200); }
+    const pm = p.locator('.sheet [data-testid=postmatch] .choice');
+    if (await pm.count()) { await pm.first().click(); await p.waitForTimeout(200); }
+    await closeSheets(p);
+    await p.click('.tabbar >> text=Accueil');
+  }
+  check(await p.locator('text=Dernier résultat').count() > 0, 'Argentine : un match de championnat joué');
+  check(/2027/.test(await p.locator('.topbar .tb-id .muted.small').first().textContent().catch(() => '')), 'Argentine : date réelle affichée (janvier 2027 et après)');
+  await p.click('.tabbar >> text=Classements');
+  await p.waitForTimeout(250);
+  check(await p.locator('.segmented >> text=Coupe').count() === 0, 'Argentine : pas de coupe nationale simulée');
+  check(await p.locator('table tr').count() >= 30, 'Argentine : classement des 30 clubs');
+  check(await overflowFree(p), 'Argentine : classement sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-classement-${width}.png`), fullPage: true });
+  await p.click('.tabbar >> text=Club');
+  check(await p.locator('.segmented >> text=Territoire').count() === 0, 'Argentine : modules belges masqués (territoire)');
+  await ctx.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 (async () => {
   const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
   try {
     await waitForServer();
     const sizes = (process.env.E2E_SIZES || '360,412').split(',').map((x) => x.split('x').map(Number));
-    for (const [w, h] of sizes) { await run(w, h || 760); await runOwner(w, h || 760); }
+    for (const [w, h] of sizes) { await run(w, h || 760); await runOwner(w, h || 760); await runPack(w, h || 760); }
   } finally {
     server.kill();
   }

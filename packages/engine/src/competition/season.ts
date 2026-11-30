@@ -18,7 +18,9 @@ import type { IsoDate, World } from '../world/types.ts';
 import { belgianEntries, createEurope, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
 import type { EuroComp } from '../world/europeData.ts';
 import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type CupState } from './cup.ts';
-import { buildLeagueFixtures } from './schedule.ts';
+import { buildLeagueFixtures, DEFAULT_BREAKS } from './schedule.ts';
+import { leagueRulesFor } from './rules.ts';
+import { isPackCountry, PACKS, packFirstMatch } from '../world/packs.ts';
 import { createPlayoff, drawPlayoff, promotableOrder } from './playoff.ts';
 import { computeStandings } from './standings.ts';
 import { cannotPlayD1, isRefused, licenceDaily, startPenalties, type LicenceDecision, type LicenceEvent, type Penalty } from '../licence.ts';
@@ -83,20 +85,25 @@ export function seasonEndDate(year: number): IsoDate {
 
 export function createSeason(world: World, europeEntries?: { clubId: string; comp: EuroComp; stage: EuroStage }[]): SeasonState {
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'season', world.seasonYear));
-  const starts = seasonStartDates(world.seasonYear);
+  const pack = isPackCountry(world.country) ? PACKS[world.country] : null;
+  // Ligue d'un pack : première journée réelle de la saison (date interne, ADR 0008).
+  const starts = pack ? { D1: packFirstMatch(pack.country, world.seasonYear) } : seasonStartDates(world.seasonYear);
+  const rules = leagueRulesFor(world);
   const competitions: Competition[] = [];
   const fixtures: Fixture[] = [];
   for (const div of world.divisions.filter((d) => d.simulated)) {
     const id = `${div.id}-${world.seasonYear}`;
-    competitions.push({ id, name: div.name, kind: 'league', divisionId: div.id, clubIds: [...div.clubIds], rules: DEFAULT_LEAGUE_RULES });
-    fixtures.push(...buildLeagueFixtures(id, div.clubIds, starts[div.id] ?? `${world.seasonYear}-08-01`, rng));
+    competitions.push({ id, name: div.name, kind: 'league', divisionId: div.id, clubIds: [...div.clubIds], rules });
+    fixtures.push(...buildLeagueFixtures(id, div.clubIds, starts[div.id as 'D1'] ?? `${world.seasonYear}-08-01`, rng, DEFAULT_BREAKS, !!pack?.singleRoundRobin));
   }
   const cup = createCup(world, world.seasonYear);
-  competitions.push({
-    id: cup.id, name: cup.name, kind: 'cup', divisionId: null,
-    clubIds: world.divisions.filter((d) => d.simulated).flatMap((d) => d.clubIds), rules: DEFAULT_LEAGUE_RULES,
-  });
-  fixtures.push(...drawNextCupRound(world, cup, fixtures));
+  if (cup.rounds.length) {
+    competitions.push({
+      id: cup.id, name: cup.name, kind: 'cup', divisionId: null,
+      clubIds: world.divisions.filter((d) => d.simulated).flatMap((d) => d.clubIds), rules: DEFAULT_LEAGUE_RULES,
+    });
+    fixtures.push(...drawNextCupRound(world, cup, fixtures));
+  }
   // Barrages de montée en deuxième division, si elle est simulée sous une première division simulée.
   const second = world.divisions.find((d) => d.simulated && d.level === 2);
   let playoff: CupState | null = null;
@@ -285,11 +292,11 @@ function dailyEconomy(world: World, season: SeasonState, humanClubId: string | n
 }
 
 export function isSeasonFinished(season: SeasonState): boolean {
-  return season.fixtures.every((f) => !!f.result) && !!season.cup.winnerId && (!season.playoff || !!season.playoff.winnerId) && isEuropeFinished(season.europe);
+  return season.fixtures.every((f) => !!f.result) && (!season.cup.rounds.length || !!season.cup.winnerId) && (!season.playoff || !!season.playoff.winnerId) && isEuropeFinished(season.europe);
 }
 
 export function lastFixtureDate(season: SeasonState): IsoDate {
-  const lastCup = season.cup.rounds.at(-1)!.dates.at(-1)!;
+  const lastCup = season.cup.rounds.at(-1)?.dates.at(-1) ?? '0000-01-01';
   return season.fixtures.reduce((max, f) => (f.date > max ? f.date : max), lastCup);
 }
 
@@ -409,7 +416,7 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
   for (let i = 0; i + 1 < ordered.length; i++) {
     const upper = ordered[i]!;
     const lower = ordered[i + 1]!;
-    const rules = DEFAULT_LEAGUE_RULES;
+    const rules = leagueRulesFor(world);
     const upperRows = finalTables.get(upper.id);
     if (!upperRows) continue;
     const sizeAfter = target.get(upper.id)! - upper.clubIds.filter((id) => refused.has(id)).length + (fromAbove.get(upper.id) ?? 0) - (toAbove.get(upper.id) ?? 0);
@@ -515,7 +522,9 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
   const d1 = world.divisions.find((d) => d.simulated && d.level === 1);
   const d1Table = d1 ? (tables[ordered.find((d) => d.level === 1)!.id] ?? []).map((r) => r.clubId).filter((id) => d1.clubIds.includes(id) && !world.clubs[id]!.reserveOf) : [];
   const cupWinner = season.cup.winnerId && d1?.clubIds.includes(season.cup.winnerId) ? season.cup.winnerId : null;
-  const next = createSeason(world, d1Table.length ? belgianEntries(d1Table, cupWinner) : []);
+  // Coupes d'Europe : clubs belges seulement ; ailleurs, les compétitions continentales sont reportées (ADR 0008).
+  const belgian = (world.country ?? 'BEL') === 'BEL';
+  const next = createSeason(world, belgian ? (d1Table.length ? belgianEntries(d1Table, cupWinner) : []) : undefined);
   startPenalties(season, next);
   next.offers = season.offers.filter((o) => world.players[o.playerId]?.clubId === humanClubId);
   return { summary, next };

@@ -7,7 +7,8 @@ import { academyYouthBonus } from '../academy.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { addDays } from '../world/dates.ts';
-import { NAME_POOLS } from '../world/names.ts';
+import { namePoolsFor } from '../world/countryNames.ts';
+import { econ, worldCountry } from '../world/context.ts';
 import type { Club, CoachProfile, IsoDate, World } from '../world/types.ts';
 
 export type StaffRole = 'DS' | 'DAF' | 'COACH' | 'SCOUT' | 'DG' | 'COM';
@@ -108,7 +109,8 @@ const ROLE_WAGE_FACTOR: Record<StaffRole, number> = { COACH: 1, DS: 0.8, DG: 0.7
 export function marketWageEuros(role: StaffRole, reputation: number, rating: number): number {
   const base = 3500 * Math.exp(reputation * 0.036);
   const quality = 0.75 + (rating - 6) * 0.04;
-  return base * ROLE_WAGE_FACTOR[role] * Math.max(0.6, quality);
+  // Hors Belgique, même échelle que les salaires des joueurs de la ligue (3C).
+  return base * ROLE_WAGE_FACTOR[role] * Math.max(0.6, quality) * econ().wage;
 }
 
 export function marketWage(role: StaffRole, reputation: number, rating: number): Cents {
@@ -136,7 +138,8 @@ export interface StaffGenOptions {
 }
 
 export function generateStaff(rng: Rng, id: string, o: StaffGenOptions): StaffMember {
-  const { pool } = rng.weighted(NAME_POOLS, NAME_POOLS.map((p) => p.weight));
+  const pools = namePoolsFor(worldCountry());
+  const { pool } = rng.weighted(pools, pools.map((p) => p.weight));
   const age = Math.round(Math.min(68, Math.max(32, rng.normal(o.role === 'COACH' ? 48 : 50, 7))));
   const keys = ROLE_SKILL_WEIGHTS[o.role];
   const skill = (k: keyof StaffSkills) => clamp20((keys[k] ? o.level : o.level - 3) + rng.normal(0, keys[k] ? 1.8 : 2.5));

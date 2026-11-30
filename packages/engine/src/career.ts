@@ -33,6 +33,8 @@ import {
 import type { Fixture } from './competition/types.ts';
 import { daysBetween } from './world/dates.ts';
 import { BELGIAN_SPEC_DIVISIONS, generateWorld } from './world/generate.ts';
+import { isPackCountry, packWorldSpec } from './world/packs.ts';
+import { bindWorld, seasonName } from './world/context.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
 import { COMP_NAME, STAGE_NAME } from './competition/europe.ts';
 import { delegateDaily, setInvolvement, type Involvement } from './involvement.ts';
@@ -137,7 +139,9 @@ export interface SelectableClub {
   expectedPosition: number;
 }
 
-export function createCareerWorld(seed: string, seasonYear = 2026): World {
+/** Monde d'une nouvelle partie : Belgique par défaut, ou l'un des packs de ligue réels (3C). */
+export function createCareerWorld(seed: string, seasonYear = 2026, country = 'BEL'): World {
+  if (isPackCountry(country)) return generateWorld(packWorldSpec(country, seed, seasonYear));
   return generateWorld({ seed, seasonYear, divisions: BELGIAN_SPEC_DIVISIONS });
 }
 
@@ -181,6 +185,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
   const { world, clubId } = params;
   const club = world.clubs[clubId];
   if (!club) throw new RangeError(`Club inconnu : ${clubId}`);
+  bindWorld(world);
   const div = world.divisions.find((d) => d.id === club.divisionId)!;
   const pos0 = div.simulated ? expectedPosition(world, clubId) : 0;
   if (!div.simulated) throw new RangeError('Ce club ne joue pas dans une division simulée');
@@ -215,7 +220,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     kind: 'welcome',
     title: `Bienvenue à la présidence : ${club.name}`,
     body:
-      `${ownerIntro(boardOf(career))} vous nomme président pour la saison ${world.seasonYear}-${String(world.seasonYear + 1).slice(2)} en ${div.name}. ` +
+      `${ownerIntro(boardOf(career))} vous nomme président pour la saison ${seasonName(world.seasonYear)} en ${div.name}. ` +
       `Son objectif : ${boardOf(career).objective.label.toLowerCase()}. Il décide des apports d’argent et peut mettre fin à votre mandat. ` +
       `Attente des supporters : ${expectationLabel(pos, div.clubIds.length, div.level).toLowerCase()}. ` +
       `L'entraîneur s'occupe des compositions et des matchs ; le staff en place (six responsables) attend vos orientations. Consultez-le dans Club, puis Staff.` + debtNote,
@@ -431,6 +436,7 @@ export function advance(career: Career, mode: AdvanceMode, maxDays = 400): Advan
   if (career.phase === 'ended') return report;
   if (pendingDecisions(career).length) return { ...report, stoppedBecause: 'decision' };
   if (mode.kind === 'date' && mode.date <= career.world.currentDate) return report;
+  bindWorld(career.world);
   while (report.days < maxDays) {
     const mine = stepDay(career);
     report.days++;
@@ -499,15 +505,21 @@ export function closeSeason(career: Career): SeasonSummary {
     // Licence refusée ou relégation sportive hors du football professionnel : la partie s'arrête.
     const lostLicence = prev.licences?.[career.clubId]?.outcome === 'refused';
     career.phase = 'ended';
-    career.ended = { date: career.world.currentDate, reason: `${lostLicence ? 'Licence refusée' : 'Relégation'} : ${club.name} quitte le football professionnel et rejoint la ${div.name}.` };
-    postMessage(career, { kind: 'info', title: lostLicence ? 'Fin de mandat : le club perd sa licence' : 'Fin de mandat : le club quitte le football professionnel', body: `${career.ended.reason} Votre mandat de président s’achève. Vous pouvez reprendre une sauvegarde ou commencer une nouvelle partie.` });
+    const belgian = (career.world.country ?? 'BEL') === 'BEL';
+    career.ended = {
+      date: career.world.currentDate,
+      reason: belgian
+        ? `${lostLicence ? 'Licence refusée' : 'Relégation'} : ${club.name} quitte le football professionnel et rejoint la ${div.name}.`
+        : `Relégation : ${club.name} descend en ${div.name}, division qui n’est pas encore jouable dans le jeu.`,
+    };
+    postMessage(career, { kind: 'info', title: lostLicence ? 'Fin de mandat : le club perd sa licence' : belgian ? 'Fin de mandat : le club quitte le football professionnel' : `Fin de mandat : relégation en ${div.name}`, body: `${career.ended.reason} Votre mandat de président s’achève. Vous pouvez reprendre une sauvegarde ou commencer une nouvelle partie.` });
     return summary;
   }
   const moved = [...summary.promoted, ...summary.relegated].find((m) => m.clubId === career.clubId);
   const pos = expectedPosition(career.world, career.clubId);
   postMessage(career, {
     kind: 'info',
-    title: `Saison ${career.world.seasonYear}-${String(career.world.seasonYear + 1).slice(2)} : en route`,
+    title: `Saison ${seasonName(career.world.seasonYear)} : en route`,
     body:
       (moved ? (summary.promoted.includes(moved) ? `Le club est promu en ${div.name} ! ` : `Le club est relégué en ${div.name}. `) : '') +
       `Attente des supporters : ${expectationLabel(pos, div.clubIds.length, div.level).toLowerCase()}. ` +
@@ -553,6 +565,7 @@ export function validateCareer(data: unknown): Career {
   }
   if (c.schemaVersion !== CAREER_SCHEMA_VERSION) throw new Error(`Version de sauvegarde non prise en charge (${String(c.schemaVersion)})`);
   if (!c.world || !c.season || !c.clubId || !c.world.clubs?.[c.clubId]) throw new Error('Sauvegarde incomplète ou corrompue');
+  bindWorld(c.world);
   // Sauvegardes antérieures au module partenariats : directeurs commerciaux et contrats.
   if (Object.values(c.world.clubs).some((cl) => cl.staffIds && cl.staffIds.COM === undefined)) generateCommercialDirectors(c.world, true);
   for (const cl of Object.values(c.world.clubs)) {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
-  DIFFICULTIES, OWNER_PROFILES, ROUTES, acquisitionPlan, createCareerWorld, expectationLabel, importSquads, newCareer, newOwnerCareer, selectableClubs,
-  type AcquisitionRoute, type Career, type Difficulty, type Involvement, type SquadImportReport, type WealthProfile,
+  CONFEDERATIONS, DIFFICULTIES, OWNER_PROFILES, PACKS, ROUTES, acquisitionPlan, bindWorld, countriesOf, createCareerWorld, isPackCountry, expectationLabel, importSquads, newCareer, newOwnerCareer, selectableClubs,
+  type AcquisitionRoute, type Career, type ConfederationId, type Difficulty, type Involvement, type SquadImportReport, type WealthProfile,
 } from '@president-fc/engine';
 import { InvolvementPicker } from './InvolvementPicker.tsx';
 import { seasonLabel, thousands } from './format.ts';
@@ -26,7 +26,9 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
 }) {
   const [seed, setSeed] = useState(randomSeed);
   const [name, setName] = useState('');
-  const [division, setDivision] = useState<'D1' | 'D2'>('D1');
+  const [conf, setConf] = useState<ConfederationId>('UEFA');
+  const [countryCode, setCountryCode] = useState('BEL');
+  const [division, setDivision] = useState('D1');
   const [chosen, setChosen] = useState<string | null>(null);
   const [involvement, setInvolvement] = useState<Involvement>('seuils');
   const [mode, setMode] = useState<'owner' | 'president'>('owner');
@@ -35,9 +37,11 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const [difficulty, setDifficulty] = useState<Difficulty>('confortable');
   const [csv, setCsv] = useState<string | null>(null);
   const [csvReport, setCsvReport] = useState<SquadImportReport | null>(null);
-  const world = useMemo(() => createCareerWorld(seed), [seed]);
+  const world = useMemo(() => createCareerWorld(seed, 2026, countryCode), [seed, countryCode]);
+  // Dates et libellés de saison du pays choisi (calendrier réel, ADR 0008).
+  bindWorld(world);
   const buildWorld = () => {
-    const w = createCareerWorld(seed);
+    const w = createCareerWorld(seed, 2026, countryCode);
     if (csv) importSquads(w, csv);
     return w;
   };
@@ -45,7 +49,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
     if (!file) return;
     const text = await file.text();
     setCsv(text);
-    setCsvReport(importSquads(createCareerWorld(seed), text));
+    setCsvReport(importSquads(createCareerWorld(seed, 2026, countryCode), text));
   };
   const clubs = selectableClubs(world).filter((c) => c.divisionId === division);
   const pick = chosen ? selectableClubs(world).find((c) => c.club.id === chosen) : undefined;
@@ -53,11 +57,18 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const plan = useMemo(() => {
     if (mode !== 'owner' || !chosen) return null;
     try {
-      return acquisitionPlan(newCareer({ world: createCareerWorld(seed), clubId: chosen, presidentName: '' }), { route, difficulty });
+      return acquisitionPlan(newCareer({ world: createCareerWorld(seed, 2026, countryCode), clubId: chosen, presidentName: '' }), { route, difficulty });
     } catch {
       return null;
+    } finally {
+      bindWorld(world);
     }
-  }, [mode, chosen, seed, route, difficulty]);
+  }, [mode, chosen, seed, route, difficulty, countryCode, world]);
+  const confCountries = countriesOf(conf);
+  const playable = confCountries.filter((x) => x.status === 'jouable');
+  const pack = isPackCountry(countryCode) ? PACKS[countryCode] : null;
+  const divisions = world.divisions.filter((d) => d.simulated);
+  const pickCountry = (code: string) => { setCountryCode(code); setChosen(null); setDivision('D1'); setCsv(null); setCsvReport(null); };
   const start = () => {
     if (!pick) return;
     const w = buildWorld();
@@ -84,12 +95,30 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
           <span>Votre nom de président</span>
           <input value={name} maxLength={40} placeholder="Président" onChange={(e) => setName(e.target.value)} />
         </label>
-        <p className="muted small">Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs) et Challenger Pro League (15, dont 4 équipes U23 qu’on ne peut pas présider). Stades, capacités et force des équipes sont tirés de sources publiques ; les joueurs sont inventés.</p>
+        <p className="muted small">{pack
+          ? `Les vrais clubs de ${pack.league} (${divisions[0]!.clubIds.length} clubs), avec leurs stades et leur rang réel. Les joueurs sont inventés ; ${pack.simplified[0]!.charAt(0).toLowerCase()}${pack.simplified[0]!.slice(1)}.`
+          : 'Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs) et Challenger Pro League (15, dont 4 équipes U23 qu’on ne peut pas présider). Les joueurs sont inventés.'}</p>
         <div className="row-between">
           <button className="link" onClick={() => { setSeed(randomSeed()); setChosen(null); }}>Générer d’autres effectifs</button>
           <button className="link" onClick={onImport}>Importer une sauvegarde</button>
         </div>
         {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
+      </section>
+
+      <section className="card" data-testid="country-pick">
+        <h2>Le pays</h2>
+        <div className="segmented wrap ops-tabs">
+          {(Object.keys(CONFEDERATIONS) as ConfederationId[]).map((x) => (
+            <button key={x} className={conf === x ? 'on' : ''} onClick={() => setConf(x)}>{CONFEDERATIONS[x].name}</button>
+          ))}
+        </div>
+        <p className="muted small">{CONFEDERATIONS[conf].region} · {confCountries.length} associations membres de la FIFA</p>
+        <div className="segmented wrap">
+          {playable.map((x) => (
+            <button key={x.code} className={countryCode === x.code ? 'on' : ''} onClick={() => pickCountry(x.code)}>{x.name}</button>
+          ))}
+        </div>
+        <p className="muted small">{playable.length ? `${confCountries.length - playable.length} autres pays de la ${CONFEDERATIONS[conf].name} arriveront plus tard : un championnat n’ouvre qu’avec ses vrais clubs.` : 'Aucun championnat encore jouable dans cette confédération.'}</p>
       </section>
 
       <section className="card" data-testid="mode-pick">
@@ -143,14 +172,16 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
         <p className="muted small">Modifiable à tout moment dans Club, puis Mandats, où chaque mandat se règle aussi un par un.</p>
       </section>
 
-      <div className="segmented">
-        {(['D1', 'D2'] as const).map((d) => (
-          <button key={d} className={division === d ? 'on' : ''} onClick={() => setDivision(d)}>{d === 'D1' ? 'Jupiler Pro League' : 'Challenger Pro League'}</button>
-        ))}
-      </div>
+      {divisions.length > 1 && (
+        <div className="segmented">
+          {divisions.map((d) => (
+            <button key={d.id} className={division === d.id ? 'on' : ''} onClick={() => setDivision(d.id)}>{d.name}</button>
+          ))}
+        </div>
+      )}
 
       <section className="card">
-        <h2>Choisissez votre club</h2>
+        <h2>Choisissez votre club{pack ? ` · ${pack.league}` : ''}</h2>
         <ul className="club-list">
           {clubs.map(({ club, expectedPosition, scenario }) => (
             <li key={club.id}>

@@ -289,7 +289,7 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
           </div>
         ) : <p className="small">Aucune offre en cours. Les investisseurs se manifestent quelques fois par décennie, plus souvent quand le club va mal.</p>}
       </section>
-      <LicenceCard career={career} />
+      {(career.world.country ?? 'BEL') === 'BEL' && <LicenceCard career={career} />}
     </>
   );
 }

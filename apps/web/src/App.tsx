@@ -58,6 +58,7 @@ import {
   sellAsset,
   borrow,
   repayPersonalLoan,
+  bindWorld,
 } from '@president-fc/engine';
 import { MatchReport } from './MatchReport.tsx';
 import { NewGame } from './NewGame.tsx';
@@ -68,7 +69,7 @@ import {
   type RestorePoint, type SlotMeta, type StorageStatus,
 } from './storage.ts';
 import { SavesMenu } from './SavesMenu.tsx';
-import { longDate } from './format.ts';
+import { longDate, monthLabel } from './format.ts';
 import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
 import { ImageScreen, StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
@@ -241,7 +242,7 @@ export function App() {
       const lastMine = r.myResults.at(-1);
       const point = lastMine
         ? `Après ${career.world.clubs[lastMine.homeId]!.shortName} – ${career.world.clubs[lastMine.awayId]!.shortName}`
-        : month !== lastPointMonth.current ? `Début de ${new Date(`${month}-01T12:00:00`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' })}` : undefined;
+        : month !== lastPointMonth.current ? `Début de ${monthLabel(`${month}-01`).toLowerCase()}` : undefined;
       await persist(career, point);
       if (r.stoppedBecause === 'season-end') setTab('bilan');
       else if (r.myResults.length === 1 && mode.kind === 'next-match') { setLiveMatch(true); setOpenMatch(r.myResults[0]!.id); }
@@ -449,6 +450,8 @@ export function App() {
     );
   }
 
+  // Contexte de la partie affichée (pays, échelle, calendrier réel) : l'écran de nouvelle partie peut l'avoir changé.
+  bindWorld(career.world);
   const club = career.world.clubs[career.clubId]!;
   const fixture = openMatch ? career.season.fixtures.find((f) => f.id === openMatch) : undefined;
   const unread = career.inbox.filter((m) => !m.read).length;
@@ -500,7 +503,7 @@ export function App() {
                 onAbandon={(id) => void act((c) => abandonStadium(c, id))}
               />
             )}
-            {clubTab === 'stadium' && <SolarCard career={career} onSign={(sup) => void act((c) => signSolar(c, sup), 'panneaux solaires')} />}
+            {clubTab === 'stadium' && (career.world.country ?? 'BEL') === 'BEL' && <SolarCard career={career} onSign={(sup) => void act((c) => signSolar(c, sup), 'panneaux solaires')} />}
             {clubTab === 'image' && (
               <>
                 <ImageScreen career={career} />

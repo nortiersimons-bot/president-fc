@@ -53,6 +53,8 @@ export function cupRounds(year: number): CupRoundDef[] {
 }
 
 export function createCup(world: World, year: number): CupState {
+  // Hors Belgique (3C) : pas de coupe nationale simulée (reportée, ADR 0008).
+  if ((world.country ?? 'BEL') !== 'BEL') return { id: `CUP-${year}`, name: 'Coupe nationale', rounds: [], entrants: [], byes: [], participants: [], drawnRound: -1, winnerId: null };
   const byRep = (a: string, b: string) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b);
   const simulated = world.divisions.filter((d) => d.simulated);
   const all = simulated.flatMap((d) => d.clubIds).filter((id) => !world.clubs[id]!.reserveOf);

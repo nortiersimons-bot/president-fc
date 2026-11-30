@@ -2,11 +2,12 @@
  * Réservoirs de noms pour l'univers fictif d'inspiration belge.
  * Les villes sont inventées : aucun club réel n'est reproduit.
  */
-import type { Club } from './types.ts';
+/** Région linguistique belge. */
+export type BelgianRegion = 'flandre' | 'wallonie' | 'bruxelles' | 'germanophone';
 
 export interface TownDef {
   name: string;
-  region: Club['region'];
+  region: BelgianRegion;
 }
 
 export const TOWNS: readonly TownDef[] = [
@@ -55,7 +56,7 @@ export const TOWNS: readonly TownDef[] = [
   { name: 'Bruxelles-Est', region: 'bruxelles' },
 ];
 
-export const CLUB_PATTERNS: Record<Club['region'], readonly string[]> = {
+export const CLUB_PATTERNS: Record<BelgianRegion, readonly string[]> = {
   flandre: ['KV {t}', 'KSV {t}', 'SK {t}', 'KVC {t}', 'FC {t}', 'Racing {t}', 'KFC {t}', 'Sporting {t}'],
   wallonie: ['Royal {t} FC', 'RFC {t}', 'Olympic {t}', 'Sporting {t}', 'RCS {t}', 'Union {t}', 'Royal Excelsior {t}'],
   bruxelles: ['Étoile {t}', 'Atlas {t}', 'Royal Léopold {t}'],

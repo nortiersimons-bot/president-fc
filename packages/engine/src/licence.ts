@@ -100,6 +100,8 @@ export function requiredEquity(club: Club, year: number): number {
  * celui du club du joueur ne le fait que sur décision (voir la gestion des actionnaires).
  */
 export function licenceDaily(world: World, season: SeasonState, humanClubId: string | null): LicenceEvent[] {
+  // Procédure de licence belge (Commission des licences, CBAS) : hors Belgique, reportée (ADR 0008).
+  if ((world.country ?? 'BEL') !== 'BEL') return [];
   const today = world.currentDate;
   const md = today.slice(5);
   const events: LicenceEvent[] = [];

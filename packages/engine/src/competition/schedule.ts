@@ -105,11 +105,14 @@ export function buildLeagueFixtures(
   firstDate: IsoDate,
   rng: Rng,
   breaks: CalendarBreaks = DEFAULT_BREAKS,
+  singleRoundRobin = false,
 ): Fixture[] {
   // Nombre impair de clubs : un club au repos à chaque journée (adversaire fictif retiré).
   const BYE = '__repos__';
   const ids = clubIds.length % 2 === 1 ? [...rng.shuffle(clubIds), BYE] : rng.shuffle(clubIds);
-  const rounds = roundRobinPairs(ids).map((round) => round.filter(([h, a]) => h !== BYE && a !== BYE));
+  const all = roundRobinPairs(ids);
+  // Aller simple : la seule phase aller (chaque club rencontre une fois chaque adversaire).
+  const rounds = (singleRoundRobin ? all.slice(0, ids.length - 1) : all).map((round) => round.filter(([h, a]) => h !== BYE && a !== BYE));
   const dates = matchdayDates(firstDate, rounds.length, breaks);
   const fixtures: Fixture[] = [];
   rounds.forEach((round, r) => {

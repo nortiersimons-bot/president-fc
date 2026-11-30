@@ -7,6 +7,7 @@
  * Les partenaires proposés sont des entreprises anonymes décrites par leur secteur : le jeu ne prête
  * pas de contrat inventé à une vraie marque.
  */
+import { frDate } from '../world/context.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { sponsorshipEuros } from '../finance/economy.ts';
 import { divisionLevel } from '../finance/setup.ts';
@@ -50,7 +51,7 @@ export function commercialModel(c: Career): Cents {
 }
 
 const seasonEnd = (year: number): IsoDate => `${year + 1}-06-30`;
-const fr = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+const fr = (d: IsoDate) => frDate(d);
 
 interface Offer {
   id: string;

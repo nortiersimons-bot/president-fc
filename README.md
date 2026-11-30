@@ -11,6 +11,12 @@ publiques datées ; les joueurs sont générés. L'économie de 25 clubs part de
 derniers comptes annuels déposés à la Banque nationale (bilan, chiffre d'affaires,
 salaires, frais, dettes), et les valeurs des joueurs suivent l'échelle Transfermarkt.
 
+Vous pouvez aussi présider un club dans l'un des six autres vrais championnats, un par
+confédération : Ligue 1 (France), Liga Profesional (Argentine), Liga MX (Mexique),
+Botola Pro (Maroc), J1 League (Japon) et Northern League (Nouvelle-Zélande). Le jeu
+couvre aussi les 211 associations de la FIFA et leurs devises. Par défaut, vous êtes
+propriétaire du club, avec un patrimoine personnel séparé des comptes du club.
+
 ## Jouer sur votre téléphone Android
 
 1. Ouvrez **https://nortiersimons-bot.github.io/president-fc/** dans Chrome.
@@ -84,6 +90,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.39 | Bilan de présidence en fin de saison : six volets notés selon le contexte (sport par rapport à l’objectif et au niveau de l’effectif, finances, actionnaire, formation, territoire, image et promesses), verdict pondéré et faits marquants. Livre du club dans Historique : bilans saison par saison, records (classement, victoire, affluence, vente, achat) et moments (montées, coupes, Europe). |
 | V1.40 | Mode propriétaire (par défaut) : fortune personnelle séparée du club (actifs plus ou moins liquides, crédits, fiscalité belge), opérations explicites avec le club (capital, prêt d’actionnaire, garantie, dividende, rachat d’actions), offres d’investisseurs, détresse personnelle ; écrans Mon patrimoine et Propriété ; ADR 0001-0007 ; sauvegarde témoin 0.39. |
 | V1.41 | Socle mondial : répertoire des 6 confédérations et des 211 associations de la FIFA avec leur devise ; montants multi-devises en unités mineures (décimales ISO, conversions datées, refus des devises mélangées) ; taux de change réels de départ, puis variation mensuelle selon la volatilité de chaque devise ; patrimoine du propriétaire consolidé dans sa devise ; carte des devises dans Mon patrimoine ; migration des sauvegardes (schéma 5, tout l’existant écrit en EUR). |
+| V1.42 | Six vrais championnats hors Belgique, un par confédération : Ligue 1, Liga Profesional argentine, Liga MX, Botola Pro, J1 League et Northern League néo-zélandaise. Vrais clubs, stades et rang réel ; noms de joueurs du pays ; échelle économique de chaque ligue ; calendrier réel (saisons sur l’année civile affichées à leurs vraies dates) ; nouvelle partie en trois temps (confédération, pays, club) ; modules propres à la Belgique masqués ailleurs (ADR 0008). |
 
 ## Pour les développeurs
 
