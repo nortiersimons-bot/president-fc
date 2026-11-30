@@ -85,6 +85,7 @@ import { ImageScreen, StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { PropertyScreen, WealthScreen } from './propertyScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
+import { SportSquad } from './p5/SportSquad.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaScreen, AgendaStrip } from './agendaScreens.tsx';
 import { TodayPanel } from './dilemmaScreens.tsx';
@@ -295,6 +296,7 @@ export function App() {
   };
 
   const [clubTab, setClubTab] = useState<ClubTab>('squad');
+  const [squadView, setSquadView] = useState<'cards' | 'table'>('cards');
   const [calView, setCalView] = useState<'matches' | 'agenda'>('matches');
   const [staffSheet, setStaffSheet] = useState<string | null>(null);
   const [marketRole, setMarketRole] = useState<StaffRole | null>(null);
@@ -552,7 +554,13 @@ export function App() {
             {!p5 && <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />}
             {clubTab === 'squad' && (
               <>
-                <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />
+                {p5 && (
+                  <div className="segmented sq-view" role="radiogroup" aria-label="Affichage de l’effectif">
+                    <button role="radio" aria-checked={squadView === 'cards'} className={squadView === 'cards' ? 'on' : ''} onClick={() => setSquadView('cards')}>Cartes</button>
+                    <button role="radio" aria-checked={squadView === 'table'} className={squadView === 'table' ? 'on' : ''} onClick={() => setSquadView('table')}>Tableau</button>
+                  </div>
+                )}
+                {p5 && squadView === 'cards' ? <SportSquad career={career} onOpenPlayer={setPlayerSheet} /> : <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />}
                 <AcademyCard career={career} onBudget={(e) => void act((c) => setAcademyBudget(c, e))} onAnswer={(id, keep) => void act((c) => answerApproach(c, id, keep), 'réponse à une approche')} />
               </>
             )}
