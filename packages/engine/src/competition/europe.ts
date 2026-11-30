@@ -656,3 +656,8 @@ export function isEuropeFinished(state: EuropeState | undefined): boolean {
 export function europeMatchesOf(state: EuropeState | undefined, clubId: string): EuroMatch[] {
   return (state?.matches ?? []).filter((m) => m.homeId === clubId || m.awayId === clubId).sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/** Clubs du chapeau 1 de la Ligue des champions 2026-27, avec leur niveau (vainqueurs possibles de la C1). */
+export function uefaPotOneTeams(): EuroTeam[] {
+  return EURO_CLUBS_2026.filter((c) => c.comp === 'UCL' && c.pot === 1 && !c.belgianId).map(teamFrom);
+}

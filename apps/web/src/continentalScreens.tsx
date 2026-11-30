@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CONT_NAME, contStageDate, contStageName, contStages, contTable, groupIds, u, type Career, type ContinentalState, type ContMatch } from '@president-fc/engine';
+import { CONT_NAME, IC_NAME, IC_STAGE_NAME, contStageDate, contStageName, contStages, contTable, groupIds, u, type Career, type ContinentalState, type ContMatch } from '@president-fc/engine';
 import { Fine, compactEuros } from './ui.tsx';
 import { longDate, shortDate } from './format.ts';
 
@@ -9,8 +9,39 @@ function score(m: ContMatch): string {
   return `${r.home}-${r.away}${r.penalties ? ` (t.a.b. ${r.penalties.home}-${r.penalties.away})` : r.extraTime ? ' a.p.' : ''}`;
 }
 
-/** Compétition continentale des packs : parcours des clubs du pays, groupes ou phase de ligue, phase finale. */
+/** Coupe intercontinentale : tableau à six clubs, parcours du club du pays. */
+function IntercontinentalCard({ career }: { career: Career }) {
+  const ic = career.world.intercontinental!;
+  const name = (id: string) => ic.teams[id]?.name ?? id;
+  const pack = career.world.clubs[ic.packClubId]?.name ?? ic.packClubId;
+  return (
+    <section className="card" data-testid="intercontinental">
+      <h2>{IC_NAME} {ic.year}</h2>
+      <p className="muted small">{pack} · {ic.winnerId ? (ic.winnerId === ic.packClubId ? 'vainqueur' : `vainqueur : ${name(ic.winnerId)}`) : 'en cours'} · {compactEuros(Math.round(u(ic.prizeEuros)))}</p>
+      <ul className="list">
+        {ic.matches.map((m) => (
+          <li key={m.id} className={m.homeId === ic.packClubId || m.awayId === ic.packClubId ? 'mine' : ''}>
+            <div className="row"><span>{name(m.homeId)} – {name(m.awayId)}</span><strong>{m.result ? `${m.result.home}-${m.result.away}${m.result.penalties ? ` (t.a.b. ${m.result.penalties.home}-${m.result.penalties.away})` : m.result.extraTime ? ' a.p.' : ''}` : '–'}</strong></div>
+            <span className="muted small">{IC_STAGE_NAME[m.stage]} · {longDate(m.date)}{m.neutral ? ' · terrain neutre' : ''}</span>
+          </li>
+        ))}
+      </ul>
+      {!ic.winnerId && <Fine>La finale oppose le qualifié au vainqueur de la Ligue des champions de l’UEFA.</Fine>}
+    </section>
+  );
+}
+
+/** Compétition continentale des packs (et Coupe intercontinentale quand un club du pays s'est qualifié). */
 export function ContinentalView({ career }: { career: Career }) {
+  return (
+    <>
+      {career.world.intercontinental && <IntercontinentalCard career={career} />}
+      {career.season.continental && <ContinentalEdition career={career} />}
+    </>
+  );
+}
+
+function ContinentalEdition({ career }: { career: Career }) {
   const ct = career.season.continental as ContinentalState;
   const stages = contStages(ct).filter((s) => !s.packOnly && ct.drawn[s.id]);
   const table = stages.find((s) => s.kind !== 'ko');

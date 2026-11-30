@@ -3,6 +3,7 @@ import type { PublishedAccounts } from './accounts.ts';
 import type { StaffMember, StaffRole } from '../staff/staff.ts';
 import type { ClubFinance, Transaction } from '../finance/ledger.ts';
 import type { Cents } from '../money.ts';
+import type { IntercontinentalState } from '../competition/intercontinental.ts';
 /**
  * Modèle de données du monde de jeu.
  * Tout est sérialisable en JSON (pas de classes, pas de Date) pour la sauvegarde.
@@ -134,6 +135,7 @@ export interface Division {
   clubIds: string[];
 }
 
+
 export interface World {
   /** Version du schéma de données, pour les migrations de sauvegarde. */
   schemaVersion: number;
@@ -175,4 +177,6 @@ export interface World {
   ownerFunding?: Record<string, { season: number; euros: number }>;
   /** Points et matchs en première division par saison (moyennes argentines, phase 3D). */
   leagueRecords?: Record<string, { year: number; points: number; played: number }[]>;
+  /** Coupe intercontinentale en cours ou dernière jouée par un club du pack (phase 3F ; chevauche deux saisons). */
+  intercontinental?: IntercontinentalState;
 }

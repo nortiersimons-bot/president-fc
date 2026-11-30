@@ -543,6 +543,29 @@ async function runSaves(width, height = 760) {
     await ctx.close();
   }
   {
+    // 0.53 : Kashima en Coupe intercontinentale et en ACL Élite (onglet Continent).
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    const p = await ctx.newPage();
+    let errors = 0;
+    p.on('pageerror', (e) => { errors++; check(false, `erreur JavaScript (intercontinentale) : ${e}`); });
+    p.on('dialog', (d) => d.accept());
+    await p.goto(URL);
+    await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
+    await p.setInputFiles('input[type=file][accept*=json]', path.join(demo, 'jpn-intercontinentale.json'));
+    await p.waitForSelector('.tabbar', { timeout: 30000 });
+    await closeSheets(p);
+    await p.click('.tabbar >> text=Classements');
+    await p.click('[data-testid=tab-continental]');
+    await p.waitForTimeout(300);
+    const ic = await p.locator('[data-testid=intercontinental]').textContent().catch(() => '');
+    check(/Coupe intercontinentale/.test(ic) && /Premier tour/.test(ic) && /Derby des Amériques/.test(ic), 'Japon : Coupe intercontinentale, premier tour et Derby des Amériques');
+    check(await p.locator('h2:has-text("Ligue des champions de l’AFC Élite")').count() === 1, 'Japon : ACL Élite dans l’onglet Continent');
+    check(await overflowFree(p), 'Japon : onglet Continent sans défilement horizontal');
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `intercontinentale-${width}.png`), fullPage: true });
+    check(errors === 0, 'intercontinentale : aucune erreur');
+    await ctx.close();
+  }
+  {
     // Club vendu : on garde sa fortune et on rachète un autre club du pays.
     const ctx = await browser.newContext({ viewport: { width, height } });
     const p = await ctx.newPage();

@@ -18,6 +18,7 @@ import { aiMarketDaily, closeWindowCleanup, contractsRollover, isWindowOpen, gra
 import type { IsoDate, World } from '../world/types.ts';
 import { belgianEntries, createEurope, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
 import type { EuroComp } from '../world/europeData.ts';
+import { icBusyDays, intercontinentalDaily, isIntercontinentalFinished } from './intercontinental.ts';
 import { continentalDaily, continentalEntries, createContinental, isContinentalFinished, type ContinentalState } from './continental.ts';
 import { CONT_FORMATS, CONT_NAME, type ContComp } from '../world/continentalData.ts';
 import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type CupState } from './cup.ts';
@@ -169,7 +170,7 @@ export function createSeason(world: World, europeEntries?: { clubId: string; com
   const europe = europeEntries ? createEurope(world, world.seasonYear, europeEntries) : world.seasonYear === 2026 && hasD1 ? createEurope(world, 2026) : undefined;
   // Compétition continentale des packs hors Europe : engagés réels en 2026, puis places gagnées en championnat.
   const continental = createContinental(world, contEntries);
-  if (continental) moveContinentalClashes({ fixtures, competitions } as SeasonState, continental, world.currentDate);
+  if (continental || world.intercontinental) moveContinentalClashes({ fixtures, competitions } as SeasonState, continental, world.currentDate, icBusyDays(world.intercontinental));
   return {
     year: world.seasonYear, competitions, fixtures, cup, playoff, news: [], offers: [],
     ...(europe ? { europe } : {}),
@@ -318,9 +319,15 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
     rescheduleForEurope(season, world.currentDate);
   }
   if (season.continental) {
-    const drawnBefore = season.continental.matches.length;
+    const drawnBefore = season.continental.matches.length, icBefore = world.intercontinental;
     continentalDaily(world, season.continental);
-    if (season.continental.matches.length !== drawnBefore) moveContinentalClashes(season, season.continental, world.currentDate);
+    if (season.continental.matches.length !== drawnBefore || world.intercontinental !== icBefore) moveContinentalClashes(season, season.continental, world.currentDate, icBusyDays(world.intercontinental));
+  }
+  if (world.intercontinental && !isIntercontinentalFinished(world.intercontinental)) {
+    const ic = world.intercontinental;
+    const before = ic.matches.length;
+    intercontinentalDaily(world, ic);
+    if (ic.matches.length !== before) moveContinentalClashes(season, season.continental, world.currentDate, icBusyDays(ic));
   }
   payStaffWages(world);
   cupPrizes(world, season.cup, season.fixtures, today);
@@ -354,13 +361,15 @@ function moveLeagueClashes(season: SeasonState, today: IsoDate): void {
  * Un club du pack engagé sur le continent ne joue pas en championnat moins de deux jours avant ou après son
  * match continental : le match de championnat est reporté au premier jour libre pour les deux clubs.
  */
-function moveContinentalClashes(season: SeasonState, cont: ContinentalState, today: IsoDate): void {
+function moveContinentalClashes(season: SeasonState, cont: ContinentalState | undefined, today: IsoDate, extra: { clubId: string; date: IsoDate }[] = []): void {
   const leagueIds = new Set(season.competitions.filter((c) => c.kind === 'league').map((c) => c.id));
   const contDays = new Map<string, IsoDate[]>();
-  for (const m of cont.matches) {
+  for (const m of cont?.matches ?? []) {
     if (m.result) continue;
-    for (const id of [m.homeId, m.awayId]) if (cont.teams[id]?.pack) contDays.set(id, [...(contDays.get(id) ?? []), m.date]);
+    for (const id of [m.homeId, m.awayId]) if (cont!.teams[id]?.pack) contDays.set(id, [...(contDays.get(id) ?? []), m.date]);
   }
+  for (const e of extra) contDays.set(e.clubId, [...(contDays.get(e.clubId) ?? []), e.date]);
+  if (!contDays.size) return;
   const near = (clubId: string, date: IsoDate) => (contDays.get(clubId) ?? []).some((d) => Math.abs(daysBetween(d, date)) < 2);
   const busy = (clubId: string, date: IsoDate, except: Fixture) => near(clubId, date) || season.fixtures.some((g) => g !== except && !g.result && (g.homeId === clubId || g.awayId === clubId) && Math.abs(daysBetween(g.date, date)) < 2);
   let moved = false;

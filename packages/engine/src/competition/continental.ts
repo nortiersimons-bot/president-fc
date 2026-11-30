@@ -21,6 +21,7 @@ import { FX_BASE } from '../currency.ts';
 import { PACKS, isPackCountry } from '../world/packs.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import { GOAL_MODEL, belgianLevel, belgianAfterMatch } from './europe.ts';
+import { createIntercontinental } from './intercontinental.ts';
 import {
   CONT_FORMATS, CONT_NAME, CONT_OF, CONT_PRIZES_USD, FIRST_ENTRANTS, FOREIGN_POOL, LEAGUE_RATING,
   type ContComp, type ForeignClub, type RelDate, type StageSpec,
@@ -543,6 +544,11 @@ function settle(world: World, state: ContinentalState): void {
       state.runnerUpId = legs[0]!.homeId === w ? legs[0]!.awayId : legs[0]!.homeId;
       pay(world, state, w, prizes.winner, `${name} : prime du vainqueur`);
       pay(world, state, state.runnerUpId, prizes.runnerUp, `${name} : prime du finaliste`);
+      // Le vainqueur du pack se qualifie pour la Coupe intercontinentale de l'année de la finale.
+      if (state.teams[w]?.pack) {
+        const ic = createIntercontinental(world, state.comp, w, state.year + 1);
+        if (ic) world.intercontinental = ic;
+      }
       for (const run of state.runs.filter((r) => r.stage === final.id && !r.out)) {
         run.out = run.clubId !== w;
         run.history.push(run.clubId === w ? `${name} : vainqueur !` : `${name} : finaliste`);

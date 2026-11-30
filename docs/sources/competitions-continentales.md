@@ -33,6 +33,13 @@ Premiers engagés réels : Mexique (Cruz Azul, Toluca, Tigres, Pumas, América, 
 - CAF 2025-26, par stade atteint : préliminaires 100 000, groupes 700 000, quarts 900 000, demies 1,2 M, finaliste 2 M, vainqueur 6 M.
 - OFC : aucune prime publiée, aucune prime dans le jeu.
 
+## Coupe intercontinentale de la FIFA (0.53)
+
+- Format réel à 6 clubs : vainqueur de l'ACL Élite contre celui de l'OFC Pro League (premier tour, chez le club asiatique), le qualifié contre le vainqueur de la CAF (Coupe Afrique-Asie-Pacifique) ; Libertadores contre Concacaf (Derby des Amériques) ; Challenger Cup entre les deux qualifiés ; finale contre le vainqueur de la Ligue des champions de l'UEFA. Matchs uniques, terrain neutre sauf le premier tour.
+- Primes FIFA 2025 (dollars) : 5 M, 4 M, 2,5 M, 2 M, 1,5 M, 1 M ; répartition par tour (vainqueur, finaliste, perdant de la Challenger Cup, du Derby, de la Coupe Afrique-Asie-Pacifique, du premier tour) : estimation.
+- Estimations : dates de l'édition 2025 (23/09, 10/12, 13/12, 17/12) ; les vainqueurs des confédérations non simulées sont tirés parmi leurs meilleurs clubs réels selon le niveau (Océanie : Auckland FC, premier champion de l'OFC Pro League) ; vainqueur de l'UEFA tiré dans le chapeau 1 de la Ligue des champions 2026-27.
+- Le vainqueur de l'OFC (Ligue des champions) ne se qualifie pas : la place de l'Océanie revient à l'OFC Pro League, que les clubs néo-zélandais du jeu ne jouent pas.
+
 ## Pas encore joué
 
-Coupe intercontinentale de la FIFA, Copa Sudamericana, ACL Two, Coupe de la confédération CAF, coupes d'Europe des clubs français.
+Copa Sudamericana, ACL Two, Coupe de la confédération CAF, coupes d'Europe des clubs français.

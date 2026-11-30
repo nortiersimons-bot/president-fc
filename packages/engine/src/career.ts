@@ -41,6 +41,7 @@ import { bindWorld, frDate, seasonName, u } from './world/context.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
 import { COMP_NAME, STAGE_NAME } from './competition/europe.ts';
 import { CONT_NAME, contStageName } from './competition/continental.ts';
+import { IC_NAME, IC_STAGE_NAME } from './competition/intercontinental.ts';
 import { delegateDaily, setInvolvement, type Involvement } from './involvement.ts';
 import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
 import { shareholdingDaily, type ShareholdingState } from './shareholding.ts';
@@ -413,6 +414,30 @@ function continentalReport(career: Career, known: Set<string>, historyBefore: nu
   return played;
 }
 
+/** Messages de la Coupe intercontinentale (club du pack qualifié). */
+function intercontinentalReport(career: Career, known: Set<string>, historyBefore: number, wasThere: boolean): boolean {
+  const ic = career.world.intercontinental;
+  if (!ic || ic.packClubId !== career.clubId) return false;
+  const { clubId, world } = career;
+  const name = (id: string) => ic.teams[id]?.name ?? id;
+  let played = false;
+  for (const m of ic.matches.filter((x) => x.date === world.currentDate && x.result && (x.homeId === clubId || x.awayId === clubId))) {
+    played = true;
+    const r = m.result!;
+    const gf = m.homeId === clubId ? r.home : r.away, ga = m.homeId === clubId ? r.away : r.home;
+    const outcome = gf > ga || (r.penalties && (m.homeId === clubId ? r.penalties.home > r.penalties.away : r.penalties.away > r.penalties.home)) ? 'Victoire' : 'Défaite';
+    const extra = r.penalties ? ` (t.a.b. ${r.penalties.home}-${r.penalties.away})` : r.extraTime ? ' (a.p.)' : '';
+    postMessage(career, { kind: 'result', title: `${outcome} : ${name(m.homeId)} ${r.home}-${r.away} ${name(m.awayId)}${extra}`, body: `${IC_NAME}, ${IC_STAGE_NAME[m.stage]}${m.attendance ? ` · ${m.attendance} spectateurs` : ''}.` });
+  }
+  for (const m of ic.matches.filter((x) => !known.has(x.id) && (x.homeId === clubId || x.awayId === clubId))) {
+    const opp = m.homeId === clubId ? m.awayId : m.homeId;
+    postMessage(career, { kind: 'cup-draw', title: `${IC_NAME}, ${IC_STAGE_NAME[m.stage]} : ${name(opp)}`, body: `${name(opp)} (${ic.teams[opp]?.country ?? ''}). Match le ${frDate(m.date)}${m.neutral ? ', sur terrain neutre' : m.homeId === clubId ? ', à domicile' : ', à l’extérieur'}.` });
+  }
+  for (const h of ic.history.slice(wasThere ? historyBefore : 0)) postMessage(career, { kind: 'info', title: h, body: `Primes de la FIFA touchées : ${formatCompact(Math.round(u(ic.prizeEuros)))}.` });
+  if (played) career.lastEuroMatchDay = world.currentDate;
+  return played;
+}
+
 /** Avance d'un seul jour en produisant les messages du président. */
 function stepDay(career: Career): Fixture[] {
   const { world, season, clubId } = career;
@@ -429,9 +454,13 @@ function stepDay(career: Career): Fixture[] {
   const historyBefore = runBefore?.history.length ?? 0;
   const contKnown = new Set((season.continental?.matches ?? []).map((m) => m.id));
   const contHistoryBefore = season.continental?.runs.find((r) => r.clubId === clubId)?.history.length ?? 0;
+  const icBefore = world.intercontinental;
+  const icKnown = new Set((icBefore?.matches ?? []).map((m) => m.id));
+  const icHistoryBefore = icBefore?.history.length ?? 0;
   const played = advanceOneDay(world, season, clubId);
   europeReport(career, euroKnown, historyBefore);
   continentalReport(career, contKnown, contHistoryBefore);
+  intercontinentalReport(career, icKnown, icHistoryBefore, icBefore === world.intercontinental);
   const newCup = season.fixtures.filter((f) => f.competitionId === season.cup.id && !known.has(f.id));
   const mine = reportDay(career, played, newCup, before);
   // Brèves des autres clubs de la division (changements d'entraîneur).
