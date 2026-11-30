@@ -147,6 +147,8 @@ export interface SimState {
   pacing: { month: string; shown: number; routed: number };
   /** Dernière ouverture de chaque clé de dossier (anti-répétition). */
   lastOpened: Record<string, IsoDate>;
+  /** Transformation : dernier entretien du président avec chaque responsable (une fois par mois). */
+  lastMet?: Record<string, IsoDate>;
   /** Suites ouvertes par une initiative (un agent qui annonce un départ…), traitées par le détecteur concerné. */
   pendingFollowUps?: { kind: string; ref: string; cause: number }[];
   /** Lot B : décalage de loyauté des joueurs dû aux faits de la partie (people.ts). */

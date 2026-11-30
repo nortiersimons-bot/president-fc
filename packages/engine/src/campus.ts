@@ -25,7 +25,7 @@ import { cents, formatEuros } from './money.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { staffOf } from './staff/president.ts';
 import { ROLE_LABEL, type StaffRole } from './staff/staff.ts';
-import { journalRecord, simAddDays, simOf, type DossierOption } from './sim/core.ts';
+import { journalRecord, schedule, simAddDays, simOf, type DossierOption } from './sim/core.ts';
 import type { Detector, Draft } from './sim/detectors.ts';
 import { ageAt } from './world/dates.ts';
 import { POSITION_WEIGHTS } from './world/positions.ts';
@@ -318,7 +318,8 @@ export const campusDetector: Detector = {
     const q = quote(c, b, 'renovation');
     const options: DossierOption[] = [
       { id: 'etude', label: 'Commander une étude de rénovation', summary: 'Un rendez-vous et le coût de l’étude ; vous recevez un devis.', cost: Math.round(u(Math.max(5_000, q.euros * 0.02)) * 100), gains: [own.label], losers: [], risk: 'Le devis peut dépasser l’estimation.', later: ['Ensuite : financer ou non les travaux.'], actions: [{ kind: 'slot' }] },
-      { id: 'reporter', label: 'Reporter', summary: 'Le bâtiment continue de s’user.', cost: 0, gains: [], losers: [own.label], risk: BUILDING_EFFECT[b.id], later: [], actions: [] },
+      { id: 'urgence', label: 'Rénover tout de suite, sans étude', summary: `Le chantier démarre cette semaine, au prix de l’urgence (environ ${formatEuros(cents(Math.round(u(q.euros * URGENT_PREMIUM) * 100)))}, un quart de plus que l’estimation).`, cost: Math.round(u(q.euros * URGENT_PREMIUM) * 100), gains: [own.label, BUILDING_LABEL[b.id]], losers: ['Trésorerie'], risk: 'Sans devis négocié, le risque de retard est plus élevé (20 % par mois).', later: [`Dans ${q.months} mois : fin du chantier, le bâtiment est remis à neuf.`], actions: [] },
+      { id: 'reporter', label: 'Reporter', summary: 'Le bâtiment continue de s’user.', cost: 0, gains: ['Trésorerie'], losers: [own.label], risk: BUILDING_EFFECT[b.id], later: ['Dans 30 jours : votre responsable constate que rien n’a bougé.'], actions: [] },
     ];
     const draft: Draft = {
       kind: 'campus-usure', key: `campus:${b.id}`, deadline: simAddDays(c.world.currentDate, 14), owner: own.role,
@@ -334,7 +335,7 @@ export const campusDetector: Detector = {
     };
     return [draft];
   },
-  apply(c, d, o) {
+  apply(c, d, o, outcome) {
     const id = String(d.data.building) as BuildingId;
     if (o.id === 'etude') {
       const b = buildingOf(c, id);
@@ -349,6 +350,21 @@ export const campusDetector: Detector = {
       b.history.unshift({ date: c.world.currentDate, text: 'Étude de rénovation commandée' });
       return [{ system: 'finances', label: 'Étude', delta: -fee }, { system: 'stade', label: `Devis : ${formatEuros(cents(b.studies.renovation.cost))}` }];
     }
+    const own = buildingOwner(c, id);
+    if (o.id === 'urgence') {
+      const b = buildingOf(c, id);
+      if (b.works) return [{ system: 'stade', label: 'Un chantier est déjà en cours' }];
+      const q = quote(c, b, 'renovation');
+      const cost = Math.round(u(q.euros * URGENT_PREMIUM) * 100);
+      const today = c.world.currentDate;
+      b.works = { kind: 'renovation', cost, paid: 0, months: q.months, start: today, end: addMonths(today, q.months), delays: 0, risk: 0.2 };
+      b.history.unshift({ date: today, text: 'Rénovation d’urgence lancée sans étude' });
+      return [{ system: 'finances', label: 'Engagement', delta: -cost }, { system: 'stade', label: `${BUILDING_LABEL[id]} : chantier lancé, fin prévue le ${b.works.end.split('-').reverse().join('/')}` }];
+    }
+    schedule(c, outcome, 30, { kind: 'staff', role: own.role }, -4, `${own.name ?? own.label} constate que rien n’a bougé : ${BUILDING_LABEL[id].toLowerCase()}`);
     return [{ system: 'stade', label: `${BUILDING_LABEL[id]} : travaux reportés` }];
   },
 };
+
+/** Surcoût d'une rénovation lancée sans étude ni mise en concurrence (règle du jeu). */
+export const URGENT_PREMIUM = 1.25;
