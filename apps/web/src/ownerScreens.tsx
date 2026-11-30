@@ -122,7 +122,7 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
       <AgCard career={career} />
       <section className="card" data-testid="supporter-coop">
         <h2>Parts des supporters</h2>
-        <p className="small">{solarOf(career).supporterShares ? 'La coopérative des panneaux solaires du stade est ouverte aux supporters.' : 'Aucune coopérative ouverte aux supporters pour l’instant.'} Modèle réel du Lierse : parts dès 250 €, rendement jusqu’à 6 % brut par an (VRT NWS, 16/04/2026). Les supporters investissent dans la coopérative, pas dans les actions du club : ils n’ont pas de voix à l’assemblée générale.</p>
+        <p className="small">{solarOf(career).supporterShares ? 'La coopérative des panneaux solaires du stade est ouverte aux supporters.' : 'Aucune coopérative ouverte aux supporters pour l’instant.'} Les parts commencent à 250 €, pour un rendement qui peut atteindre 6 % brut par an. Les supporters investissent dans la coopérative, pas dans les actions du club : ils n’ont pas de voix à l’assemblée générale.</p>
         <p className="muted small">À ouvrir depuis Club &gt; Stade, carte Panneaux solaires.</p>
       </section>
       {(career.world.country ?? 'BEL') === 'BEL' && <LicenceCard career={career} />}
@@ -150,7 +150,7 @@ function ValuationCard({ career }: { career: Career }) {
           Valeur des actions = produits d’exploitation × multiple − dette nette. Les multiples viennent de vraies opérations belges, rapportées aux comptes déposés à la BNB à ce moment :
           {COMPARABLES.map((x) => (
             <span key={x.club} style={{ display: 'block', marginTop: 4 }}>
-              <strong>{x.club}, {x.date}</strong> : {x.deal} Multiple {x2(evMultiple(x))} ({x.accounts}{x.note ? ` ; ${x.note}` : ''}). Source : {x.sources.join(', ')}.
+              <strong>{x.club}, {x.date}</strong> : {x.deal} Multiple {x2(evMultiple(x))} ({x.accounts}{x.note ? ` ; ${x.note}` : ''}).
             </span>
           ))}
           <span style={{ display: 'block', marginTop: 4 }}>C’est une estimation : les autres prix de rachat belges (Standard, RWDM, Antwerp) ne sont pas publiés. Une saison exceptionnelle (ventes de joueurs, Ligue des champions) gonfle la valeur.</span>
@@ -209,7 +209,7 @@ function AgCard({ career }: { career: Career }) {
           {ags.map((a) => <li key={a.date}><span>{shortDate(a.date)} · exercice {a.fiscalYear} : résultat {mEur(a.resultEuros)}, fonds propres {mEur(a.equityEuros)}</span><strong>{a.discharge ? 'décharge' : 'refus'}</strong></li>)}
         </ul>
       ) : <p className="muted small">Pas encore d’assemblée tenue sous votre présidence.</p>}
-      <Fine>Délais légaux : AG dans les 6 mois de la clôture, dépôt des comptes à la BNB dans les 7 mois (Jubel.be, 13/05/2026). La date du 15 octobre est une règle du jeu.</Fine>
+      <Fine>Délais légaux : AG dans les 6 mois de la clôture, dépôt des comptes à la BNB dans les 7 mois. La date du 15 octobre est une règle du jeu.</Fine>
     </section>
   );
 }
@@ -255,7 +255,7 @@ export function LicenceCard({ career }: { career: Career }) {
           return <li key={md} className={career.world.currentDate >= date ? 'muted' : ''}>{dm(md)} : {label}</li>;
         })}
       </ul>
-      <Fine>Règles : LexGO (24/03/2026), décision RFC Liège du 24/04/2026 (rbfa.be), Sporza (03/03, 10/04, 22/05/2026). Stade D1 : 8 000 places dont 5 000 assises.</Fine>
+      <Fine>Stade D1 : 8 000 places dont 5 000 assises.</Fine>
     </section>
   );
 }

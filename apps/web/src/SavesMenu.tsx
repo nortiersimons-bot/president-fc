@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { setThemePref, themePref, type ThemePref } from './theme.ts';
 import { ENGINE_VERSION, type Career } from '@president-fc/engine';
 import { longDate } from './format.ts';
 import type { RestorePoint, SlotMeta, StorageStatus } from './storage.ts';
@@ -24,7 +26,7 @@ export function SlotList({ slots, activeId, onResume, onDelete }: {
 }) {
   if (!slots.length) return <p className="muted small">Aucune autre partie sur cet appareil.</p>;
   return (
-    <ul className="slots">
+    <ul className="slots-list">
       {slots.map((s) => (
         <li key={s.slotId} className={s.slotId === activeId ? 'on' : ''}>
           <span className="swatch" style={{ background: s.color }} />
@@ -91,6 +93,9 @@ export function SavesMenu(p: SavesMenuProps) {
         </div>
         <button className="secondary block" onClick={p.onSeasonReview}>Bilan de saison</button>
 
+        <h3>Affichage</h3>
+        <ThemePick />
+
         <h3>Points de restauration</h3>
         {p.points.length === 0 ? (
           <p className="muted small">Ils sont créés après chaque match du club, à chaque nouveau mois et avant les opérations importantes (transferts, licenciements, apports, fin de saison). Les {5} plus récents sont gardés.</p>
@@ -127,6 +132,18 @@ export function SavesMenu(p: SavesMenuProps) {
         )}
         <p className="muted small">Moteur {ENGINE_VERSION} · univers {p.career.world.seed}</p>
       </div>
+    </div>
+  );
+}
+
+function ThemePick() {
+  const [pref, setPref] = useState<ThemePref>(themePref());
+  const opts: [ThemePref, string][] = [['auto', 'Auto'], ['dark', 'Sombre'], ['light', 'Clair']];
+  return (
+    <div className="segmented theme-pick" role="radiogroup" aria-label="Thème" data-testid="theme-pick">
+      {opts.map(([v, label]) => (
+        <button key={v} role="radio" aria-checked={pref === v} className={pref === v ? 'on' : ''} onClick={() => { setThemePref(v); setPref(v); }}>{label}</button>
+      ))}
     </div>
   );
 }

@@ -3,7 +3,6 @@ import {
   CATEGORY_LABEL,
   PARTNER_KIND_LABEL,
   SHARE_METHOD,
-  accountsSource,
   effectiveAnnual,
   ageAt,
   balanceSheet,
@@ -28,13 +27,17 @@ import {
 import { POSITION_LABEL, shortDate, thousands } from './format.ts';
 import { NegotiationPanel } from './negotiationScreens.tsx';
 import { MoneySplit } from './charts.tsx';
-import { InfoTip, Radar, Section, Sparkline, compactEuros, Fine } from './ui.tsx';
+import { ChartRead, InfoTip, Radar, Section, Sparkline, compactEuros, Fine } from './ui.tsx';
 import { playerAbility } from '@president-fc/engine';
 
 const eur = (c: number) => formatEuros(cents(Math.round(c)));
 const POSITIONS: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
 /* ---------- Finances ---------- */
+
+type FinView = 'overview' | 'accounts' | 'revenue' | 'ledger';
+/** Phase 4 : quatre vues au lieu d'une page de six écrans de haut. */
+const FIN_VIEWS: [FinView, string][] = [['overview', 'Vue d’ensemble'], ['accounts', 'Comptes'], ['revenue', 'Recettes'], ['ledger', 'Écritures']];
 
 export function FinancesScreen({ career, onPrices, onBudget }: {
   career: Career;
@@ -62,105 +65,118 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
   const [bw, setBw] = useState(Math.round(f.budget.wagesMonthly / 100));
   const last = f.history.at(-1);
   const recent = [...ledger].reverse().slice(0, 25);
+  const [view, setView] = useState<FinView>('overview');
   return (
     <>
-      <FinanceCharts career={career} />
-      <section className="card">
-        <h2>Trésorerie</h2>
-        <div className="kpis">
-          <div><strong className={f.cash < 0 ? 'neg' : ''}>{eur(f.cash)}</strong><span>en caisse</span></div>
-          <div><strong className={result < 0 ? 'neg' : ''}>{eur(result)}</strong><span>résultat de la saison</span></div>
-        </div>
-        <Fine>Exercice du 1er juillet au 30 juin. La trésorerie et le résultat diffèrent : un achat de joueur sort de la caisse (en deux fois) mais pèse sur le résultat par l’amortissement, mois après mois, sur la durée du contrat.</Fine>
-      </section>
-
-      <section className="card">
-        <h2>Compte de résultat {career.season.year}-{String(career.season.year + 1).slice(2)}</h2>
-        <MoneySplit rows={byCat} />
-        <table className="money">
-          <thead><tr><th>Poste</th><th>Résultat</th><th>Caisse</th></tr></thead>
-          <tbody>
-            {byCat.map(([k, v]) => (
-              <tr key={k}><td>{CATEGORY_LABEL[k]}</td><td className={v.pnl < 0 ? 'neg' : ''}>{eur(v.pnl)}</td><td className={v.cash < 0 ? 'neg' : ''}>{eur(v.cash)}</td></tr>
+      <div className="segmented" role="tablist" aria-label="Vues des finances" data-testid="finance-views">
+        {FIN_VIEWS.map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>)}
+      </div>
+      {view === 'overview' && (
+        <>
+          <section className="card">
+            <h2>Trésorerie</h2>
+            <div className="kpis">
+              <div><strong className={f.cash < 0 ? 'neg' : ''}>{eur(f.cash)}</strong><span>en caisse</span></div>
+              <div><strong className={result < 0 ? 'neg' : ''}>{eur(result)}</strong><span>résultat de la saison</span></div>
+            </div>
+            <Fine>Exercice du 1er juillet au 30 juin. La trésorerie et le résultat diffèrent : un achat de joueur sort de la caisse (en deux fois) mais pèse sur le résultat par l’amortissement, mois après mois, sur la durée du contrat.</Fine>
+          </section>
+          <FinanceCharts career={career} />
+          <section className="card">
+            <h2>Budget de la saison</h2>
+            <div className="kpis">
+              <div><strong>{eur(transferBudgetLeft(career))}</strong><span>transferts restants</span></div>
+              <div><strong>{eur(playerWageBill(career.world, club))}</strong><span>salaires joueurs / mois</span></div>
+            </div>
+            <label className="field"><span>Enveloppe transferts (€)</span>
+              <input type="number" inputMode="numeric" min={0} step={50_000} value={bt} onChange={(e) => setBt(Number(e.target.value))} />
+            </label>
+            <label className="field"><span>Masse salariale maximale des joueurs, par mois (€)</span>
+              <input type="number" inputMode="numeric" min={0} step={10_000} value={bw} onChange={(e) => setBw(Number(e.target.value))} />
+            </label>
+            <button className="secondary block" onClick={() => onBudget(bt * 100, bw * 100)}>Modifier le budget</button>
+            <Fine>Le budget encadre le staff : au-delà, le directeur sportif doit vous consulter.</Fine>
+          </section>
+        </>
+      )}
+      {view === 'accounts' && (
+        <>
+          <section className="card">
+            <h2>Compte de résultat {career.season.year}-{String(career.season.year + 1).slice(2)}</h2>
+            <MoneySplit rows={byCat} />
+        <ChartRead period={`exercice ${career.season.year}-${String(career.season.year + 1).slice(2)} à ce jour`} unit="euros, au résultat">Résultat provisoire : {eur(result)}, {result >= 0 ? 'les produits couvrent les charges' : 'les charges dépassent les produits'}.</ChartRead>
+            <table className="money">
+              <thead><tr><th>Poste</th><th>Résultat</th><th>Caisse</th></tr></thead>
+              <tbody>
+                {byCat.map(([k, v]) => (
+                  <tr key={k}><td>{CATEGORY_LABEL[k]}</td><td className={v.pnl < 0 ? 'neg' : ''}>{eur(v.pnl)}</td><td className={v.cash < 0 ? 'neg' : ''}>{eur(v.cash)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            {last && <p className="muted small">Saison {last.year}-{String(last.year + 1).slice(2)} : résultat {eur(last.result)}, trésorerie de clôture {eur(last.closingCash)}.</p>}
+          </section>
+          <section className="card">
+            <h2>Bilan</h2>
+            <table className="money">
+              <tbody>
+                <tr><td>Trésorerie</td><td>{eur(bs.cash)}</td></tr>
+                <tr><td>Contrats de joueurs (valeur nette)</td><td>{eur(bs.playerRegistrations)}</td></tr>
+                <tr><td>Créances (ventes à encaisser)</td><td>{eur(bs.receivables)}</td></tr>
+                <tr><td>Dettes (achats à payer)</td><td className={bs.payables ? 'neg' : ''}>{eur(bs.payables ? -bs.payables : 0)}</td></tr>
+                {bs.loans > 0 && <tr><td>{f.calibration ? 'Dettes à plus d’un an' : 'Emprunts bancaires'}</td><td className="neg">{eur(-bs.loans)}</td></tr>}
+                {bs.other !== 0 && <tr><td>Autres actifs nets (installations, créances et dettes courantes)</td><td className={bs.other < 0 ? 'neg' : ''}>{eur(bs.other)}</td></tr>}
+                <tr><th>Capitaux propres</th><th>{eur(bs.equity)}</th></tr>
+              </tbody>
+            </table>
+            <Fine>Contrôle : actif − dettes − capitaux propres = {eur(bs.check)} (toujours 0).</Fine>
+            {(f.loans ?? []).map((l) => (
+              <p key={l.id} className="small">
+                {l.label} : {eur(l.outstanding)} restant dus, mensualité de {eur(l.monthlyPayment)} le 1er de chaque mois (taux {(l.rate * 100).toLocaleString('fr-BE')} %).
+              </p>
             ))}
-          </tbody>
-        </table>
-        {last && <p className="muted small">Saison {last.year}-{String(last.year + 1).slice(2)} : résultat {eur(last.result)}, trésorerie de clôture {eur(last.closingCash)}.</p>}
-      </section>
-
-      <section className="card">
-        <h2>Bilan</h2>
-        <table className="money">
-          <tbody>
-            <tr><td>Trésorerie</td><td>{eur(bs.cash)}</td></tr>
-            <tr><td>Contrats de joueurs (valeur nette)</td><td>{eur(bs.playerRegistrations)}</td></tr>
-            <tr><td>Créances (ventes à encaisser)</td><td>{eur(bs.receivables)}</td></tr>
-            <tr><td>Dettes (achats à payer)</td><td className={bs.payables ? 'neg' : ''}>{eur(bs.payables ? -bs.payables : 0)}</td></tr>
-            {bs.loans > 0 && <tr><td>{f.calibration ? 'Dettes à plus d’un an' : 'Emprunts bancaires'}</td><td className="neg">{eur(-bs.loans)}</td></tr>}
-            {bs.other !== 0 && <tr><td>Autres actifs nets (installations, créances et dettes courantes)</td><td className={bs.other < 0 ? 'neg' : ''}>{eur(bs.other)}</td></tr>}
-            <tr><th>Capitaux propres</th><th>{eur(bs.equity)}</th></tr>
-          </tbody>
-        </table>
-        <Fine>Contrôle : actif − dettes − capitaux propres = {eur(bs.check)} (toujours 0).</Fine>
-        {(f.loans ?? []).map((l) => (
-          <p key={l.id} className="small">
-            {l.label} : {eur(l.outstanding)} restant dus, mensualité de {eur(l.monthlyPayment)} le 1er de chaque mois (taux {(l.rate * 100).toLocaleString('fr-BE')} %).
-          </p>
-        ))}
-        {f.payables.length + f.receivables.length > 0 && (
-          <ul className="small">
-            {f.receivables.map((i) => <li key={`r${i.label}${i.date}`}>À recevoir le {shortDate(i.date)} : {eur(i.amount)} ({i.label})</li>)}
-            {f.payables.map((i) => <li key={`p${i.label}${i.date}`}>À payer le {shortDate(i.date)} : {eur(i.amount)} ({i.label})</li>)}
-          </ul>
-        )}
-      </section>
-
-      {club.accounts && <PublishedAccountsCard club={club} />}
-
-      <section className="card">
-        <h2>Budget de la saison</h2>
-        <div className="kpis">
-          <div><strong>{eur(transferBudgetLeft(career))}</strong><span>transferts restants</span></div>
-          <div><strong>{eur(playerWageBill(career.world, club))}</strong><span>salaires joueurs / mois</span></div>
-        </div>
-        <label className="field"><span>Enveloppe transferts (€)</span>
-          <input type="number" inputMode="numeric" min={0} step={50_000} value={bt} onChange={(e) => setBt(Number(e.target.value))} />
-        </label>
-        <label className="field"><span>Masse salariale maximale des joueurs, par mois (€)</span>
-          <input type="number" inputMode="numeric" min={0} step={10_000} value={bw} onChange={(e) => setBw(Number(e.target.value))} />
-        </label>
-        <button className="secondary block" onClick={() => onBudget(bt * 100, bw * 100)}>Modifier le budget</button>
-        <Fine>Le budget encadre le staff : au-delà, le directeur sportif doit vous consulter.</Fine>
-      </section>
-
-      <PartnersCard career={career} />
-
-      <section className="card">
-        <h2>Billetterie</h2>
-        <p className="small">{thousands(f.seasonTicketHolders)} abonnés · {club.stadiumName ?? 'stade'} : {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}.</p>
-        <label className="field"><span>Prix moyen d’une place au match (€)</span>
-          <input type="number" inputMode="numeric" min={5} max={150} value={match} onChange={(e) => setMatch(Number(e.target.value))} />
-        </label>
-        <label className="field"><span>Prix moyen de l’abonnement (€), appliqué à la prochaine campagne (1er juillet)</span>
-          <input type="number" inputMode="numeric" min={50} max={2000} value={season} onChange={(e) => setSeason(Number(e.target.value))} />
-        </label>
-        <button className="secondary block" onClick={() => onPrices(match * 100, season * 100)}>Appliquer les prix</button>
-        <Fine>Plus cher, le public vient moins nombreux : l’affluence dépend aussi de l’adversaire et de la forme de l’équipe.</Fine>
-      </section>
-
-      <section className="card">
-        <h2>Apports en capital</h2>
-        <p className="small">Le président ne met pas son argent : les apports viennent de l’actionnaire, qui décide. Demandez-les dans Club, puis Actionnaire.</p>
-      </section>
-
-      <section className="card">
-        <h2>Dernières écritures</h2>
-        <ul className="ledger small">
-          {recent.map((t, i) => (
-            <li key={i}><span>{shortDate(t.date)} · {t.label}</span><strong className={t.cash < 0 ? 'neg' : ''}>{eur(t.cash)}</strong></li>
-          ))}
-        </ul>
-      </section>
+            {f.payables.length + f.receivables.length > 0 && (
+              <ul className="small">
+                {f.receivables.map((i) => <li key={`r${i.label}${i.date}`}>À recevoir le {shortDate(i.date)} : {eur(i.amount)} ({i.label})</li>)}
+                {f.payables.map((i) => <li key={`p${i.label}${i.date}`}>À payer le {shortDate(i.date)} : {eur(i.amount)} ({i.label})</li>)}
+              </ul>
+            )}
+          </section>
+          {club.accounts && <PublishedAccountsCard club={club} />}
+        </>
+      )}
+      {view === 'revenue' && (
+        <>
+          <PartnersCard career={career} />
+          <section className="card">
+            <h2>Billetterie</h2>
+            <p className="small">{thousands(f.seasonTicketHolders)} abonnés · {club.stadiumName ?? 'stade'} : {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}.</p>
+            <label className="field"><span>Prix moyen d’une place au match (€)</span>
+              <input type="number" inputMode="numeric" min={5} max={150} value={match} onChange={(e) => setMatch(Number(e.target.value))} />
+            </label>
+            <label className="field"><span>Prix moyen de l’abonnement (€), appliqué à la prochaine campagne (1er juillet)</span>
+              <input type="number" inputMode="numeric" min={50} max={2000} value={season} onChange={(e) => setSeason(Number(e.target.value))} />
+            </label>
+            <button className="secondary block" onClick={() => onPrices(match * 100, season * 100)}>Appliquer les prix</button>
+            <Fine>Plus cher, le public vient moins nombreux : l’affluence dépend aussi de l’adversaire et de la forme de l’équipe.</Fine>
+          </section>
+          <section className="card">
+            <h2>Apports en capital</h2>
+            <p className="small">Le président ne met pas son argent : les apports viennent de l’actionnaire, qui décide. Demandez-les dans Club, puis Actionnaire.</p>
+          </section>
+        </>
+      )}
+      {view === 'ledger' && (
+        <>
+          <section className="card">
+            <h2>Dernières écritures</h2>
+            <ul className="ledger small">
+              {recent.map((t, i) => (
+                <li key={i}><span>{shortDate(t.date)} · {t.label}</span><strong className={t.cash < 0 ? 'neg' : ''}>{eur(t.cash)}</strong></li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
     </>
   );
 }
@@ -332,7 +348,7 @@ function PlayerProfile({ career, p }: { career: Career; p: PlayerT }) {
         <dt>Disponibilité</dt><dd>{p.injuryDays > 0 ? `blessé (${p.injuryDays} j)` : p.suspensionMatches > 0 ? `suspendu (${p.suspensionMatches} m.)` : 'disponible'}</dd>
       </dl>
       <p className="muted small">Rapport du staff sur 20 par domaine.
-        <InfoTip>Les notes viennent de l’évaluation du staff, pas de la vérité : plus le recruteur est bon, plus elles sont proches du niveau réel. Il n’existe pas de base publique de notes de joueurs belges ; le niveau de départ de chaque club suit la note de force publiée par footballtransfers.com (relevée le 29/11/2026), répartie entre les joueurs selon leur poste. La note sur 100 est la note sur 20 multipliée par 5.</InfoTip>
+        <InfoTip>Les notes viennent de l’évaluation du staff, pas de la vérité : plus le recruteur est bon, plus elles sont proches du niveau réel. Le niveau de départ de chaque club suit sa force réelle, répartie entre les joueurs selon leur poste. La note sur 100 est la note sur 20 multipliée par 5.</InfoTip>
       </p>
     </div>
   );
@@ -405,7 +421,7 @@ function PublishedAccountsCard({ club }: { club: Career['world']['clubs'][string
         </tbody>
       </table>
       {a.previous && <p className="muted small">Exercice précédent (clos le {dmy(a.previous.periodEnd)}) : résultat {m(a.previous.netResult)}.</p>}
-      <Fine>Source : {accountsSource(a)}. La répartition des recettes entre droits TV, billetterie et partenaires, la part des joueurs dans les rémunérations et l’échéancier des dettes ne sont pas publiés : ce sont des estimations du jeu.</Fine>
+      <Fine>La répartition des recettes entre droits TV, billetterie et partenaires, la part des joueurs dans les rémunérations et l’échéancier des dettes ne sont pas publiés : ce sont des estimations du jeu.</Fine>
     </section>
   );
 }
@@ -451,6 +467,13 @@ function FinanceCharts({ career }: { career: Career }) {
         </div>
       )}
       <p className="hint"><span className="dot-in" /> entrées <span className="dot-out" /> sorties de caisse par mois (transferts compris).</p>
+      <ChartRead period={`depuis le début de l’exercice, ${months.length} derniers mois pour les barres`} unit="euros">
+        {(() => {
+          const d = (curve.at(-1) ?? 0) - (curve[0] ?? 0);
+          const worst = months.reduce<[string, number] | null>((w, [k, m]) => (m.inc - m.out < (w?.[1] ?? 0) ? [k, m.inc - m.out] : w), null);
+          return `La caisse a ${d >= 0 ? 'gagné' : 'perdu'} ${compactEuros(Math.abs(d))} depuis le début de l’exercice${worst ? ` ; mois le plus lourd : ${MONTHS[Number(worst[0].slice(5, 7)) - 1]} (${compactEuros(worst[1] / 100)})` : ''}.`;
+        })()}
+      </ChartRead>
     </Section>
   );
 }

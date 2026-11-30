@@ -77,152 +77,205 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
       : newCareer({ world: w, clubId: pick.club.id, presidentName: name, involvement }));
   };
 
+  const [step, setStep] = useState(0);
+  const STEPS = ['Monde', 'Rôle', 'Club', 'Démarrage'];
+  const canGo = (i: number) => i < 3 || !!pick;
+  const go = (i: number) => { if (canGo(i)) { setStep(i); window.scrollTo(0, 0); } };
+  const others = confCountries.filter((x) => x.status !== 'jouable');
+  const leagueOf = (code: string) => (code === 'BEL' ? 'Jupiler Pro League' : isPackCountry(code) ? PACKS[code].league : '');
+
   return (
-    <main className="shell">
-      <header>
-        <h1>Président FC</h1>
-        <p className="tagline">Le joueur dirige le club. Le staff le fait fonctionner.</p>
+    <main className="shell wizard">
+      <header className="page-head">
+        <div>
+          <h1>Président FC</h1>
+          <p className="tagline">Le joueur dirige le club. Le staff le fait fonctionner.</p>
+        </div>
+        {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
       </header>
-      {slots.length > 0 && onResume && !onCancel && (
+      {slots.length > 0 && onResume && !onCancel && step === 0 && (
         <section className="card">
           <h2>Reprendre une partie</h2>
           <SlotList slots={slots} onResume={onResume} />
         </section>
       )}
-      <section className="card">
-        <h2>Nouvelle partie · saison {seasonLabel(world.seasonYear)}</h2>
-        <label className="field">
-          <span>Votre nom de président</span>
-          <input value={name} maxLength={40} placeholder="Président" onChange={(e) => setName(e.target.value)} />
-        </label>
-        <p className="muted small">{pack
-          ? `Les vrais clubs de ${pack.league} (${divisions[0]!.clubIds.length} clubs), avec leurs stades et leur rang réel. Les joueurs sont inventés ; ${pack.simplified[0]!.charAt(0).toLowerCase()}${pack.simplified[0]!.slice(1)}.`
-          : 'Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs) et Challenger Pro League (15, dont 4 équipes U23 qu’on ne peut pas présider). Les joueurs sont inventés.'}</p>
-        <div className="row-between">
-          <button className="link" onClick={() => { setSeed(randomSeed()); setChosen(null); }}>Générer d’autres effectifs</button>
-          <button className="link" onClick={onImport}>Importer une sauvegarde</button>
-        </div>
-        {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
-      </section>
+      <h2>Nouvelle partie · saison {seasonLabel(world.seasonYear)}</h2>
+      <ol className="steps" aria-label="Étapes de la nouvelle partie" data-testid="wizard-steps">
+        {STEPS.map((label, i) => (
+          <li key={label}>
+            <button className={i === step ? 'on' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined} disabled={!canGo(i)} onClick={() => go(i)}>
+              <small>Étape {i + 1}</small><b>{label}</b>
+            </button>
+          </li>
+        ))}
+      </ol>
 
-      <section className="card" data-testid="country-pick">
-        <h2>Le pays</h2>
-        <div className="segmented wrap ops-tabs">
-          {(Object.keys(CONFEDERATIONS) as ConfederationId[]).map((x) => (
-            <button key={x} className={conf === x ? 'on' : ''} onClick={() => setConf(x)}>{CONFEDERATIONS[x].name}</button>
-          ))}
-        </div>
-        <p className="muted small">{CONFEDERATIONS[conf].region} · {confCountries.length} associations membres de la FIFA</p>
-        <div className="segmented wrap">
-          {playable.map((x) => (
-            <button key={x.code} className={countryCode === x.code ? 'on' : ''} onClick={() => pickCountry(x.code)}>{x.name}</button>
-          ))}
-        </div>
-        <p className="muted small">{playable.length ? `${confCountries.length - playable.length} autres pays de la ${CONFEDERATIONS[conf].name} arriveront plus tard : un championnat n’ouvre qu’avec ses vrais clubs.` : 'Aucun championnat encore jouable dans cette confédération.'}</p>
-      </section>
-
-      <section className="card" data-testid="mode-pick">
-        <h2>Votre rôle</h2>
-        <div className="segmented">
-          <button className={mode === 'owner' ? 'on' : ''} onClick={() => setMode('owner')}>Propriétaire</button>
-          <button className={mode === 'president' ? 'on' : ''} onClick={() => setMode('president')}>Président mandaté</button>
-        </div>
-        {mode === 'owner' ? (
-          <>
-            <p className="small">Vous possédez le club avec votre propre fortune. Votre patrimoine et les comptes du club restent séparés : chaque euro qui passe de l’un à l’autre est une opération que vous décidez (capital, prêt, garantie, dividende).</p>
-            <h3>Votre fortune</h3>
-            <div className="segmented wrap">
-              {(Object.keys(OWNER_PROFILES) as WealthProfile[]).map((x) => <button key={x} className={profile === x ? 'on' : ''} onClick={() => setProfile(x)}>{OWNER_PROFILES[x].label}</button>)}
+      {step === 0 && (
+        <>
+          <section className="card" data-testid="country-pick">
+            <h2>Le pays et son championnat</h2>
+            <div className="segmented wrap ops-tabs">
+              {(Object.keys(CONFEDERATIONS) as ConfederationId[]).map((x) => (
+                <button key={x} className={conf === x ? 'on' : ''} onClick={() => setConf(x)}>{CONFEDERATIONS[x].name}</button>
+              ))}
             </div>
-            <p className="muted small">{OWNER_PROFILES[profile].text}</p>
-            <h3>Comment vous entrez au capital</h3>
-            <div className="segmented">
-              {(Object.keys(ROUTES) as AcquisitionRoute[]).map((x) => <button key={x} className={route === x ? 'on' : ''} onClick={() => setRoute(x)}>{ROUTES[x].label}</button>)}
+            <p className="muted small">{CONFEDERATIONS[conf].region} · {confCountries.length} associations membres de la FIFA</p>
+            {playable.length > 0 ? (
+              <div className="country-list" role="radiogroup" aria-label="Pays jouables">
+                {playable.map((x) => (
+                  <button key={x.code} role="radio" aria-checked={countryCode === x.code} className={countryCode === x.code ? 'on' : ''} onClick={() => pickCountry(x.code)}>
+                    {x.name}<small>{leagueOf(x.code) || 'jouable'}</small>
+                  </button>
+                ))}
+              </div>
+            ) : <p className="empty small">Aucun championnat encore jouable dans cette confédération.</p>}
+            {others.length > 0 && (
+              <details className="small">
+                <summary>{others.length} autres pays au répertoire, pas encore jouables</summary>
+                <p className="muted small">{others.map((x) => x.name).join(' · ')}. Un championnat n’ouvre qu’avec ses vrais clubs.</p>
+              </details>
+            )}
+            <p className="muted small">{pack
+              ? `Les vrais clubs de ${pack.league} (${divisions[0]!.clubIds.length} clubs), avec leurs stades et leur rang réel. Les joueurs sont inventés ; ${pack.simplified[0]!.charAt(0).toLowerCase()}${pack.simplified[0]!.slice(1)}.`
+              : 'Les vrais clubs belges de la saison 2026-27 : Jupiler Pro League (18 clubs) et Challenger Pro League (15, dont 4 équipes U23 qu’on ne peut pas présider). Les joueurs sont inventés.'}</p>
+          </section>
+          <section className="card" data-testid="squad-import">
+            <h2>Vrais effectifs (facultatif)</h2>
+            <Fine>Importez votre propre fichier CSV de joueurs : il reste sur votre téléphone, dans votre partie. En-tête : club;prenom;nom;poste;naissance;note;potentiel (poste G, DC, DL, MD, MC, MO, AI ou BU ; note sur 20 ou sur 100). Chaque ligne remplace un joueur inventé du club, contrat gardé.</Fine>
+            <label className="secondary block file-btn">
+              Choisir un fichier CSV
+              <input type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => void onCsv(e.target.files?.[0])} />
+            </label>
+            {csvReport && (
+              <p className="small" data-testid="squad-import-report">
+                {csvReport.players} joueur(s) importé(s) dans {csvReport.clubs.length} club(s).
+                {csvReport.errors.length > 0 && <> {csvReport.errors.length} ligne(s) ignorée(s) : {csvReport.errors.slice(0, 3).join(' ; ')}{csvReport.errors.length > 3 ? '…' : ''}</>}
+                {' '}<button className="link small" onClick={() => { setCsv(null); setCsvReport(null); }}>Retirer</button>
+              </p>
+            )}
+            <div className="row-between">
+              <button className="link" onClick={() => { setSeed(randomSeed()); setChosen(null); }}>Générer d’autres effectifs</button>
+              <button className="link" onClick={onImport}>Importer une sauvegarde</button>
             </div>
-            <p className="muted small">{ROUTES[route].text}</p>
-            <h3>Moyens</h3>
-            <div className="segmented">
-              {(Object.keys(DIFFICULTIES) as Difficulty[]).map((x) => <button key={x} className={difficulty === x ? 'on' : ''} onClick={() => setDifficulty(x)}>{DIFFICULTIES[x].label}</button>)}
-            </div>
-          </>
-        ) : (
-          <p className="small">Un actionnaire vous confie la présidence : il décide des apports, vous rendez des comptes.</p>
-        )}
-      </section>
-
-      <section className="card" data-testid="squad-import">
-        <h2>Vrais effectifs (facultatif)</h2>
-        <Fine>Importez votre propre fichier CSV de joueurs : il reste sur votre téléphone, dans votre partie. En-tête : club;prenom;nom;poste;naissance;note;potentiel (poste G, DC, DL, MD, MC, MO, AI ou BU ; note sur 20 ou sur 100). Chaque ligne remplace un joueur inventé du club, contrat gardé.</Fine>
-        <label className="secondary block file-btn">
-          Choisir un fichier CSV
-          <input type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => void onCsv(e.target.files?.[0])} />
-        </label>
-        {csvReport && (
-          <p className="small" data-testid="squad-import-report">
-            {csvReport.players} joueur(s) importé(s) dans {csvReport.clubs.length} club(s).
-            {csvReport.errors.length > 0 && <> {csvReport.errors.length} ligne(s) ignorée(s) : {csvReport.errors.slice(0, 3).join(' ; ')}{csvReport.errors.length > 3 ? '…' : ''}</>}
-            {' '}<button className="link small" onClick={() => { setCsv(null); setCsvReport(null); }}>Retirer</button>
-          </p>
-        )}
-      </section>
-
-      <section className="card">
-        <h2>Votre implication</h2>
-        <InvolvementPicker value={involvement} onChange={setInvolvement} />
-        <p className="muted small">Modifiable à tout moment dans Club, puis Mandats, où chaque mandat se règle aussi un par un.</p>
-      </section>
-
-      {divisions.length > 1 && (
-        <div className="segmented">
-          {divisions.map((d) => (
-            <button key={d.id} className={division === d.id ? 'on' : ''} onClick={() => setDivision(d.id)}>{d.name}</button>
-          ))}
-        </div>
+          </section>
+        </>
       )}
 
-      <section className="card">
-        <h2>Choisissez votre club{pack ? ` · ${pack.league}` : ''}</h2>
-        <ul className="club-list">
-          {clubs.map(({ club, expectedPosition, scenario }) => (
-            <li key={club.id}>
-              <button className={`club-pick ${chosen === club.id ? 'on' : ''}`} onClick={() => setChosen(club.id)}>
-                <span className="swatch" style={{ background: `linear-gradient(135deg, ${club.colors[0]} 50%, ${club.colors[1]} 50%)` }} />
-                <span className="club-info">
-                  <strong>{club.name}</strong>
-                  <span className="muted small">{club.city} · {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estim.)' : ''} · réputation {club.reputation}</span>
-                  <span className="small"><span className="scenario">{scenario.label}</span> · {expectationLabel(expectedPosition, clubs.length, division === 'D1' ? 1 : 2)}</span>
-                  {scenario.id === 'indebted' && <span className="muted small">{scenario.challenge}</span>}
-                  {club.heritage && <span className="muted small">{club.heritage}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {pick && plan && (
-        <section className="card" data-testid="acquisition">
-          <h2>L’opération : {pick.club.name}</h2>
-          <ul className="ledger small">
-            <li><span>Valeur estimée des actions du club</span><strong>{k(plan.equityValue)}</strong></li>
-            {plan.price > 0 && <li><span>Prix de {Math.round(plan.stake * 100)} % des actions, payé aux vendeurs</span><strong>{k(plan.price)}</strong></li>}
-            {plan.fees > 0 && <li><span>Frais (avocats, audit)</span><strong>{k(plan.fees)}</strong></li>}
-            {plan.loan > 0 && <li><span>dont crédit d’acquisition personnel</span><strong>{k(plan.loan)}</strong></li>}
-            {plan.price === 0 && <li><span>Héritage de {Math.round(plan.stake * 100)} % des actions</span><strong>0 €</strong></li>}
-            <li><span>Votre patrimoine hors club au départ</span><strong>{k(plan.otherWealth)}</strong></li>
-            {plan.clubNeeds > 0 && <li><span>Besoins du club à couvrir bientôt (dettes, licence)</span><strong style={{ color: 'var(--loss)' }}>{k(plan.clubNeeds)}</strong></li>}
-          </ul>
-          <p className="muted small">La dette du club ({k(Math.max(0, plan.netDebt))} nette) reste dans le club : vous ne la remboursez que si vous le décidez.</p>
-        </section>
+      {step === 1 && (
+        <>
+          <section className="card" data-testid="mode-pick">
+            <h2>Votre rôle</h2>
+            <label className="field">
+              <span>Votre nom de président</span>
+              <input value={name} maxLength={40} placeholder="Président" onChange={(e) => setName(e.target.value)} />
+            </label>
+            <div className="segmented">
+              <button className={mode === 'owner' ? 'on' : ''} onClick={() => setMode('owner')}>Propriétaire</button>
+              <button className={mode === 'president' ? 'on' : ''} onClick={() => setMode('president')}>Président mandaté</button>
+            </div>
+            {mode === 'owner' ? (
+              <>
+                <p className="small">Vous possédez le club avec votre propre fortune. Votre patrimoine et les comptes du club restent séparés : chaque euro qui passe de l’un à l’autre est une opération que vous décidez (capital, prêt, garantie, dividende).</p>
+                <h3>Votre fortune</h3>
+                <div className="segmented wrap">
+                  {(Object.keys(OWNER_PROFILES) as WealthProfile[]).map((x) => <button key={x} className={profile === x ? 'on' : ''} onClick={() => setProfile(x)}>{OWNER_PROFILES[x].label}</button>)}
+                </div>
+                <p className="muted small">{OWNER_PROFILES[profile].text}</p>
+                <h3>Comment vous entrez au capital</h3>
+                <div className="segmented">
+                  {(Object.keys(ROUTES) as AcquisitionRoute[]).map((x) => <button key={x} className={route === x ? 'on' : ''} onClick={() => setRoute(x)}>{ROUTES[x].label}</button>)}
+                </div>
+                <p className="muted small">{ROUTES[route].text}</p>
+                <h3>Moyens</h3>
+                <div className="segmented">
+                  {(Object.keys(DIFFICULTIES) as Difficulty[]).map((x) => <button key={x} className={difficulty === x ? 'on' : ''} onClick={() => setDifficulty(x)}>{DIFFICULTIES[x].label}</button>)}
+                </div>
+              </>
+            ) : (
+              <p className="small">Un actionnaire vous confie la présidence : il décide des apports, vous rendez des comptes.</p>
+            )}
+          </section>
+          <section className="card">
+            <h2>Votre implication</h2>
+            <InvolvementPicker value={involvement} onChange={setInvolvement} />
+            <p className="muted small">Modifiable à tout moment dans Club, puis Mandats, où chaque mandat se règle aussi un par un.</p>
+          </section>
+        </>
       )}
 
-      {pick && (
-        <div className="sticky-cta">
+      {step === 2 && (
+        <>
+          {divisions.length > 1 && (
+            <div className="segmented">
+              {divisions.map((d) => (
+                <button key={d.id} className={division === d.id ? 'on' : ''} onClick={() => setDivision(d.id)}>{d.name}</button>
+              ))}
+            </div>
+          )}
+          <section className="card">
+            <h2>Choisissez votre club{pack ? ` · ${pack.league}` : ''}</h2>
+            <ul className="club-list">
+              {clubs.map(({ club, expectedPosition, scenario }) => (
+                <li key={club.id}>
+                  <button className={`club-pick ${chosen === club.id ? 'on' : ''}`} aria-pressed={chosen === club.id} onClick={() => setChosen(club.id)}>
+                    <span className="swatch" style={{ background: `linear-gradient(135deg, ${club.colors[0]} 50%, ${club.colors[1]} 50%)` }} />
+                    <span className="club-info">
+                      <strong>{club.name}</strong>
+                      <span className="muted small">{club.city} · {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estim.)' : ''} · réputation {club.reputation}</span>
+                      <span className="small"><span className="scenario">{scenario.label}</span> · {expectationLabel(expectedPosition, clubs.length, division === 'D1' ? 1 : 2)}</span>
+                      {scenario.id === 'indebted' && <span className="muted small">{scenario.challenge}</span>}
+                      {club.heritage && <span className="muted small">{club.heritage}</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+
+      {step === 3 && pick && (
+        <>
+          <section className="card" data-testid="recap">
+            <h2>Récapitulatif</h2>
+            <dl className="recap">
+              <div><dt>Championnat</dt><dd>{leagueOf(countryCode) || countryCode} · saison {seasonLabel(world.seasonYear)}</dd></div>
+              <div><dt>Club</dt><dd>{pick.club.name}</dd></div>
+              <div><dt>Rôle</dt><dd>{mode === 'owner' ? `Propriétaire · ${OWNER_PROFILES[profile].label} · ${ROUTES[route].label} · ${DIFFICULTIES[difficulty].label}` : 'Président mandaté'}</dd></div>
+              <div><dt>Président</dt><dd>{name.trim() || 'Président'}</dd></div>
+              <div><dt>Vrais effectifs</dt><dd>{csvReport ? `${csvReport.players} joueur(s) importé(s)` : 'non (joueurs inventés)'}</dd></div>
+            </dl>
+          </section>
+          {plan && (
+            <section className="card" data-testid="acquisition">
+              <h2>L’opération : {pick.club.name}</h2>
+              <ul className="ledger small">
+                <li><span>Valeur estimée des actions du club</span><strong>{k(plan.equityValue)}</strong></li>
+                {plan.price > 0 && <li><span>Prix de {Math.round(plan.stake * 100)} % des actions, payé aux vendeurs</span><strong>{k(plan.price)}</strong></li>}
+                {plan.fees > 0 && <li><span>Frais (avocats, audit)</span><strong>{k(plan.fees)}</strong></li>}
+                {plan.loan > 0 && <li><span>dont crédit d’acquisition personnel</span><strong>{k(plan.loan)}</strong></li>}
+                {plan.price === 0 && <li><span>Héritage de {Math.round(plan.stake * 100)} % des actions</span><strong>0 €</strong></li>}
+                <li><span>Votre patrimoine hors club au départ</span><strong>{k(plan.otherWealth)}</strong></li>
+                {plan.clubNeeds > 0 && <li><span>Besoins du club à couvrir bientôt (dettes, licence)</span><strong className="neg">{k(plan.clubNeeds)}</strong></li>}
+              </ul>
+              <p className="muted small">La dette du club ({k(Math.max(0, plan.netDebt))} nette) reste dans le club : vous ne la remboursez que si vous le décidez.</p>
+            </section>
+          )}
+        </>
+      )}
+
+      <div className="sticky-cta wizard-nav">
+        {step > 0 ? <button className="secondary" onClick={() => go(step - 1)}>Retour</button> : <span />}
+        {step < 3 ? (
+          <button className="primary" disabled={step === 2 && !pick} onClick={() => go(step + 1)}>
+            {step === 2 ? (pick ? `Continuer avec ${pick.club.name}` : 'Choisissez un club') : `Suivant : ${STEPS[step + 1]}`}
+          </button>
+        ) : pick && (
           <button className="primary" onClick={start}>
             {mode === 'owner' ? `Reprendre ${pick.club.name}` : `Présider ${pick.club.name}`}
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { CATEGORY_LABEL, standingsFor, type Career, type TransactionCategory } from '@president-fc/engine';
-import { compactEuros } from './ui.tsx';
+import { ChartRead, compactEuros } from './ui.tsx';
 
 /** Courbe du classement du club journée après journée (1er en haut). */
 export function PositionChart({ career, competitionId }: { career: Career; competitionId: string }) {
@@ -27,7 +27,7 @@ export function PositionChart({ career, competitionId }: { career: Career; compe
   const best = Math.min(...points), last = points.at(-1)!;
   return (
     <figure className="chart" data-testid="position-chart">
-      <figcaption className="small">Votre parcours : {last}e aujourd’hui, meilleur rang {best}e</figcaption>
+      <figcaption className="chart-title">Classement journée après journée</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Classement du club journée après journée">
         <rect x={L} y={y(1) - 4} width={W - L - R} height={y(Math.min(n, 4)) - y(1) + 8} className="zone-top" />
         <rect x={L} y={y(Math.max(1, n - 1)) - 4} width={W - L - R} height={y(n) - y(Math.max(1, n - 1)) + 8} className="zone-bottom" />
@@ -42,6 +42,7 @@ export function PositionChart({ career, competitionId }: { career: Career; compe
         <text x={L} y={H - 3} className="axis">J1</text>
         <text x={W - R} y={H - 3} textAnchor="end" className="axis">J{points.length}</text>
       </svg>
+      <ChartRead period={`journées 1 à ${points.length}`} unit="rang (1er en haut)">{last}e aujourd’hui, meilleur rang {best}e ; bandes : haut et bas du tableau.</ChartRead>
     </figure>
   );
 }

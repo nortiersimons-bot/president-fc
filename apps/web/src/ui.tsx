@@ -3,6 +3,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Career, Club, Fixture } from '@president-fc/engine';
+import { reducedMotion } from './theme.ts';
 
 const PATHS: Record<string, ReactNode> = {
   desk: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></>,
@@ -120,7 +121,7 @@ export function Count({ value, format }: { value: number; format: (n: number) =>
   const from = useRef(value);
   useEffect(() => {
     const start = from.current;
-    if (start === value || typeof requestAnimationFrame === 'undefined') { setShown(value); from.current = value; return; }
+    if (start === value || typeof requestAnimationFrame === 'undefined' || reducedMotion()) { setShown(value); from.current = value; return; }
     const t0 = performance.now();
     let raf = 0;
     const tick = (t: number) => {
@@ -190,24 +191,43 @@ export function Section({ icon, title, right, children, className }: { icon?: st
   );
 }
 
-/** Fil d'actualités défilant : uniquement des faits de la partie (résultats, brèves, transferts). */
+/** Légende obligatoire d'un graphique (phase 4) : période, unité et lecture en une ligne. */
+export function ChartRead({ period, unit, children }: { period: string; unit: string; children: ReactNode }) {
+  return <p className="chart-read"><span className="chart-meta">{period} · {unit}</span> {children}</p>;
+}
+
+/** Fil d'actualités : uniquement des faits de la partie (résultats, brèves, transferts). */
+/** Fil d'actualités fixe (choix de Simon, 30/11/2026 : sans défilement) : la dernière nouvelle, un appui ouvre la liste. */
 export function Ticker({ career }: { career: Career }) {
   const { world } = career;
+  const [open, setOpen] = useState(false);
   const items: string[] = [];
   const played = career.season.fixtures.filter((f) => f.result).sort((a, b) => b.date.localeCompare(a.date));
   const lastDay = played[0]?.date;
+  for (const n of career.season.news.slice(-6).reverse()) items.push(n.text);
+  for (const m of career.inbox.filter((x) => x.kind === 'transfer' || x.kind === 'news').slice(0, 4)) items.push(m.title);
   for (const f of played.filter((x) => x.date === lastDay).slice(0, 9)) {
     items.push(`${world.clubs[f.homeId]!.name} ${f.result!.homeGoals}-${f.result!.awayGoals} ${world.clubs[f.awayId]!.name}`);
   }
-  for (const n of career.season.news.slice(-6).reverse()) items.push(n.text);
-  for (const m of career.inbox.filter((x) => x.kind === 'transfer' || x.kind === 'news').slice(0, 4)) items.push(m.title);
-  if (!items.length) return null;
-  const text = items.join('   •   ');
+  const list = [...new Set(items)];
+  if (!list.length) return null;
   return (
-    <div className="ticker" aria-label="Actualités">
-      <span className="ticker-tag">INFO</span>
-      <div className="ticker-wrap"><div className="ticker-run" style={{ animationDuration: `${Math.max(25, text.length / 6)}s` }}><span>{text}</span><span aria-hidden="true">{text}</span></div></div>
-    </div>
+    <>
+      <button className="ticker" onClick={() => setOpen(true)} aria-label={`Actualités : ${list[0]}. Ouvrir les ${list.length} nouvelles`} data-testid="ticker">
+        <span className="ticker-tag">Info</span>
+        <span className="ticker-text">{list[0]}</span>
+        {list.length > 1 && <span className="ticker-more">+{list.length - 1}</span>}
+      </button>
+      {open && (
+        <div className="sheet-backdrop" onClick={() => setOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="Actualités" onClick={(e) => e.stopPropagation()}>
+            <button className="sheet-close" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
+            <h2>Actualités</h2>
+            <ul className="ticker-list">{list.map((t, i) => <li key={i}>{t}</li>)}</ul>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

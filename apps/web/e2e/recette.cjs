@@ -19,6 +19,18 @@ const check = (ok, label) => {
   if (!ok) failures++;
 };
 
+/** Phase 4 : le Club se parcourt par familles puis sous-onglets. */
+const CLUB_IDS = { Effectif: 'squad', Mercato: 'mercato', Finances: 'finances', Stade: 'stadium', Image: 'image', Actionnaire: 'owner', Propriété: 'owner', 'Mon patrimoine': 'wealth', Territoire: 'territory', Staff: 'staff', Mandats: 'mandates', Historique: 'audit' };
+const hasClubSection = async (p, label) => (await p.locator(`.club-families [data-fam-ids~="${CLUB_IDS[label]}"]`).count()) > 0;
+/** Phase 4 : la nouvelle partie est un assistant en 4 étapes (Monde, Rôle, Club, Démarrage). */
+const wizStep = async (p, label) => { await p.click(`[data-testid=wizard-steps] button:has-text("${label}")`); await p.waitForTimeout(150); };
+async function clubSection(p, label) {
+  const id = CLUB_IDS[label];
+  await p.click(`.club-families [data-fam-ids~="${id}"]`);
+  const sub = p.locator(`.subtabs [data-tab="${id}"]`);
+  if (await sub.count()) await sub.click();
+}
+
 async function waitForServer() {
   for (let i = 0; i < 60; i++) {
     try {
@@ -68,15 +80,21 @@ async function run(width, height = 760) {
   console.log(`\n— Largeur ${width} px${height !== 760 ? ` × ${height}` : ''} —`);
   let { ctx, p } = await open();
   await p.goto(URL);
-  await p.waitForSelector('text=Choisissez votre club');
+  await p.waitForSelector('[data-testid=wizard-steps]');
+  check(await p.locator('[data-testid=wizard-steps] button').count() === 4, 'nouvelle partie : assistant en 4 étapes');
   check(await overflowFree(p), 'écran de nouvelle partie sans défilement horizontal');
-  check((await p.locator('text=Club fortement endetté').count()) > 0, 'scénario réel affiché (club fortement endetté)');
   await p.setInputFiles('[data-testid=squad-import] input[type=file]', { name: 'effectifs.csv', mimeType: 'text/csv', buffer: Buffer.from('club;prenom;nom;poste;naissance;note;potentiel\nstandard;Jean;Importé;G;1998-04-03;70;75\n') });
   await p.waitForTimeout(300);
   check((await p.locator('[data-testid=squad-import-report]').textContent()).includes('1 joueur(s) importé(s)'), 'vrais effectifs : import d’un fichier CSV privé');
+  await wizStep(p, 'Rôle');
   check(await p.locator('[data-testid=mode-pick] button.on:has-text("Propriétaire")').count() === 1, 'nouvelle partie : propriétaire par défaut');
   await p.click('[data-testid=mode-pick] >> text=Président mandaté');
+  await wizStep(p, 'Club');
+  check((await p.locator('text=Club fortement endetté').count()) > 0, 'scénario réel affiché (club fortement endetté)');
+  check(await overflowFree(p), 'nouvelle partie / Club sans défilement horizontal');
   await p.click('text=Standard de Liège');
+  await p.click('text=Continuer avec Standard de Liège');
+  check(await p.locator('[data-testid=recap] >> text=Président mandaté').count() > 0, 'nouvelle partie : récapitulatif avant démarrage');
   await p.click('text=Présider Standard de Liège');
   await p.waitForSelector('.tabbar');
   // Avance jusqu'à ce que le club ait joué au moins un match (les décisions arrêtent le temps).
@@ -179,7 +197,7 @@ async function run(width, height = 760) {
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `europe-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
   for (const t of ['Effectif', 'Mercato', 'Finances', 'Stade', 'Image', 'Actionnaire', 'Territoire', 'Staff', 'Mandats', 'Historique']) {
-    await p.click(`.segmented >> text=${t}`);
+    await clubSection(p, t);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `club-${t}-${width}.png`), fullPage: true });
@@ -233,7 +251,10 @@ async function run(width, height = 760) {
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `mandats-${width}.png`), fullPage: true });
     }
     if (t === 'Finances') {
+      check(await p.locator('[data-testid=finance-views] button').count() === 4, 'finances : quatre vues (ensemble, comptes, recettes, écritures)');
+      await p.click('[data-testid=finance-views] >> text=Comptes');
       check(await p.locator('[data-testid=money-split]').count() > 0, 'finances : produits et charges en barres');
+      await p.click('[data-testid=finance-views] >> text=Recettes');
       check(await p.locator('[data-testid=partners] >> text=Circus Daily').count() > 0, 'vrai sponsor maillot affiché (Circus Daily)');
       check(await p.locator('[data-testid=partners] >> text=Macron').count() > 0, 'vrai équipementier affiché (Macron)');
       if (process.env.SHOTS) await p.locator('[data-testid=partners]').screenshot({ path: path.join(process.env.SHOTS, `partenaires-${width}.png`) });
@@ -291,7 +312,7 @@ async function run(width, height = 760) {
   check((await p.locator('.topbar .small').textContent()) === before, 'import de la sauvegarde exportée');
   await p.click('button[aria-label=Menu]');
   await p.waitForTimeout(400);
-  check((await p.locator('.slots li').count()) === 1, 'deux parties côte à côte');
+  check((await p.locator('.slots-list li').count()) === 1, 'deux parties côte à côte');
   await p.click('.sheet-close');
 
   // Sauvegarde endommagée : reprise au dernier point valide.
@@ -345,9 +366,12 @@ async function runOwner(width, height = 760) {
   p.on('dialog', (d) => d.accept());
   console.log(`\n— Propriétaire, ${width} px —`);
   await p.goto(URL);
-  await p.waitForSelector('text=Choisissez votre club');
+  await p.waitForSelector('[data-testid=wizard-steps]');
+  await wizStep(p, 'Rôle');
   await p.click('[data-testid=mode-pick] >> text=Consortium');
+  await wizStep(p, 'Club');
   await p.click('text=KV Mechelen');
+  await wizStep(p, 'Démarrage');
   await p.waitForSelector('[data-testid=acquisition]');
   check((await p.locator('[data-testid=acquisition]').textContent()).includes('51 %'), 'propriétaire : opération d’acquisition chiffrée (51 % en consortium)');
   check(await overflowFree(p), 'propriétaire : nouvelle partie sans défilement horizontal');
@@ -356,14 +380,14 @@ async function runOwner(width, height = 760) {
   await p.waitForSelector('.tabbar');
   await closeSheets(p);
   await p.click('.tabbar >> text=Club');
-  check(await p.locator('.segmented >> text=Actionnaire').count() === 0, 'propriétaire : pas d’actionnaire au-dessus de soi');
-  await p.click('.segmented >> text=Mon patrimoine');
+  check(await p.locator('.club-families >> text=Actionnaire').count() === 0, 'propriétaire : pas d’actionnaire au-dessus de soi');
+  await clubSection(p, 'Mon patrimoine');
   await p.waitForTimeout(250);
   check(await p.locator('[data-testid=wealth]').count() === 1 && await p.locator('[data-testid=assets] .asset-row').count() >= 3, 'propriétaire : patrimoine personnel et actifs');
   check(await overflowFree(p), 'Club / Mon patrimoine sans défilement horizontal');
   check(await p.locator('[data-testid=fx] li').count() === 7, 'propriétaire : devises des grands championnats face à l’euro');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `proprio-patrimoine-${width}.png`), fullPage: true });
-  await p.click('.segmented >> text=Propriété');
+  await clubSection(p, 'Propriété');
   await p.waitForTimeout(250);
   check(await p.locator('[data-testid=property] .captable li').count() === 3, 'propriétaire : table de capitalisation (vous et deux associés)');
   check(await overflowFree(p), 'Club / Propriété sans défilement horizontal');
@@ -373,7 +397,7 @@ async function runOwner(width, height = 760) {
   await p.waitForTimeout(300);
   check(await p.locator('text=Le club vous doit').count() > 0, 'propriétaire : prêt au club enregistré côté club');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `proprio-propriete-${width}.png`), fullPage: true });
-  await p.click('.segmented >> text=Mon patrimoine');
+  await clubSection(p, 'Mon patrimoine');
   await p.waitForTimeout(250);
   check((await p.locator('[data-testid=wealth-journal]').textContent()).includes('Prêt d’actionnaire au club'), 'propriétaire : prêt au club enregistré dans le journal personnel');
   await ctx.close();
@@ -391,13 +415,17 @@ async function runPack(width, height = 760) {
   await p.waitForSelector('[data-testid=country-pick]');
   await p.click('[data-testid=country-pick] >> text=CONMEBOL');
   await p.click('[data-testid=country-pick] >> text=Argentine');
+  await wizStep(p, 'Club');
   await p.waitForSelector('text=River Plate');
   check((await p.locator('h2:has-text("Nouvelle partie")').textContent()).includes('2027'), 'Argentine : saison sur l’année civile (2027)');
   check(await p.locator('text=Liga Profesional').count() > 0, 'Argentine : Liga Profesional et ses vrais clubs');
   check(await overflowFree(p), 'nouvelle partie Pays → Club sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-${width}.png`), fullPage: true });
+  await wizStep(p, 'Rôle');
   await p.click('[data-testid=mode-pick] >> text=Président mandaté');
+  await wizStep(p, 'Club');
   await p.click('text=Boca Juniors');
+  await wizStep(p, 'Démarrage');
   await p.click('text=Présider Boca Juniors');
   await p.waitForSelector('.tabbar');
   await closeSheets(p);
@@ -421,7 +449,7 @@ async function runPack(width, height = 760) {
   check(await overflowFree(p), 'Argentine : classement sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-classement-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
-  check(await p.locator('.segmented >> text=Territoire').count() === 0, 'Argentine : modules belges masqués (territoire)');
+  check(!(await hasClubSection(p, 'Territoire')), 'Argentine : modules belges masqués (territoire)');
   await ctx.close();
   fs.rmSync(dir, { recursive: true, force: true });
 }

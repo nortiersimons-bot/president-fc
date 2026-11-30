@@ -1,6 +1,6 @@
-/** Onglet Club en grille de tuiles, chacune avec son chiffre clé (choix de Simon, 29/11/2026). */
+/** Onglet Club : 4 familles puis sous-onglets, chacun avec son chiffre clé (phase 4, choix de Simon du 30/11/2026). */
 import { boardOf, currentOccupancy, isOwnerMode, ownerState, stakePct, territoryOf, wealth, type Career } from '@president-fc/engine';
-import { Icon, compactEuros } from './ui.tsx';
+import { compactEuros } from './ui.tsx';
 
 export type ClubTabId = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
 
@@ -36,15 +36,40 @@ export function ClubTiles({ career, current, onPick }: { career: Career; current
     { id: 'mandates', label: 'Mandats', icon: 'week', value: 'délégation' },
     { id: 'audit', label: 'Historique', icon: 'clock', value: `${career.history.length} saison${career.history.length > 1 ? 's' : ''}` },
   ];
+  const byId = new Map(tiles.map((t) => [t.id, t]));
+  const owned = !!owner;
+  type Fam = { id: string; label: string; full: string; ids: ClubTabId[] };
+  const families: Fam[] = ([
+    { id: 'sport', label: 'Sport', full: 'Sport', ids: ['squad', 'mercato', 'staff', 'mandates'] },
+    { id: 'gestion', label: 'Gestion', full: 'Gestion du club', ids: ['finances', 'stadium', 'image', 'territory'] },
+    { id: 'propriete', label: owned ? 'Propriété' : 'Actionnaire', full: owned ? 'Propriété et patrimoine' : 'Relation avec l’actionnaire', ids: ['owner', 'wealth'] },
+    { id: 'historique', label: 'Historique', full: 'Historique', ids: ['audit'] },
+  ] as Fam[]).map((f) => ({ ...f, ids: f.ids.filter((id) => byId.has(id)) }));
+  const fam = families.find((f) => f.ids.includes(current)) ?? families[0]!;
   return (
-    <div className="segmented tiles-nav">
-      {tiles.map((t) => (
-        <button key={t.id} className={`${current === t.id ? 'on' : ''}${t.alert ? ' warn' : ''}`} onClick={() => onPick(t.id)}>
-          <Icon name={t.icon} size={18} />
-          <span className="tn-label">{t.label}</span>
-          <small>{t.value}</small>
-        </button>
-      ))}
-    </div>
+    <nav className="club-nav" aria-label="Sections du club" data-testid="club-nav">
+      <div className="club-families" role="tablist">
+        {families.map((f) => (
+          <button key={f.id} data-fam-ids={f.ids.join(' ')} role="tab" aria-selected={f === fam} title={f.full} className={f === fam ? 'on' : ''} onClick={() => onPick(f.ids[0]!)}>
+            {f.label}
+            {f.ids.some((id) => byId.get(id)?.alert) && <span className="fam-alert" aria-label="à surveiller" />}
+          </button>
+        ))}
+      </div>
+      {fam.ids.length > 1 && (
+        <div className="subtabs">
+          {fam.ids.map((id) => {
+            const t = byId.get(id)!;
+            return (
+              <button key={id} data-tab={id} className={current === id ? 'on' : ''} aria-current={current === id ? 'page' : undefined} onClick={() => onPick(id)}>
+                {t.label}
+                <small>{t.value}</small>
+                {t.alert && <span className="warn-mark" aria-label="à surveiller" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </nav>
   );
 }

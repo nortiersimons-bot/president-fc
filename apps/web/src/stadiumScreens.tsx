@@ -12,7 +12,6 @@ import {
   sponsorFactor,
   PERMIT_ODDS,
   PHASE_LABEL,
-  SYNTHETIC_RULE,
   cents,
   estimateCost,
   formatEuros,
@@ -53,13 +52,12 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
         <h2>{club.stadiumName ?? 'Stade'}</h2>
         <StadiumPlan career={career} />
         <p className="small">{thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}{info?.opened ? ` · ouvert en ${info.opened}` : ''}.</p>
-        <Fine>{SYNTHETIC_RULE}</Fine>
+        <Fine>Synthétique autorisé en première division cette saison ; le manuel d’entretien des pelouses de la ligue vise le naturel.</Fine>
         {info?.projects.map((p) => (
           <div key={p.label} className="small" style={{ marginTop: 8 }}>
             <strong>Projet en cours : {p.label}</strong>
           </div>
         ))}
-        {info && info.sources.filter((x) => !info.projects.some((p) => p.source === x)).length ? <Fine>Sources : {info.sources.filter((x) => !info.projects.some((p) => p.source === x)).join(' ; ')}.</Fine> : null}
       </section>
 
       <OccupancyCard current={currentOccupancy(career)} history={f.stadium?.occupancyHistory ?? []} waitlist={f.seasonTicketWaitlist ?? 0} />
@@ -102,7 +100,7 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
               <span>Demander à la commune de financer les abords (environ {COMMUNE_SHARE.pct} %)</span>
             </label>
             <p className="small">Coût estimé : <strong>{eur(cost.euros)}</strong> ({thousands(cost.perSeat)} € par place). Permis : environ un an. Travaux : {months} mois{kind === 'stand' ? ', avec environ 15 % des places fermées' : ', le club joue dans son stade actuel en attendant'}.</p>
-            <Fine>Coûts : {cost.method}. Commune : {COMMUNE_SHARE.source}. {PERMIT_ODDS.method}</Fine>
+            <Fine>Coût par place estimé d’après des stades belges récents. La commune peut financer une petite part des abords. {PERMIT_ODDS.method}</Fine>
             <button className="block" onClick={() => onLaunch({ kind, seats: effSeats, loanShare: loan / 100, askCommune: commune })}>Lancer le projet</button>
           </>
         )}

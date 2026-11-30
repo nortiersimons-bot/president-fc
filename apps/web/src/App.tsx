@@ -472,10 +472,18 @@ export function App() {
       <main className="shell content">
         {errorBox}
         {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
-        {tab === 'home' && career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
-        {tab === 'home' && career.phase !== 'ended' && <BriefingCard career={career} onGo={(t) => { if (t.startsWith('club:')) { setClubTab(t.slice(5) as ClubTab); setTab('club'); } else setTab(t as Tab); window.scrollTo(0, 0); }} />}
-        {tab === 'home' && career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} onAnswer={(id, ok) => void act((c) => answerRequest(c, id, ok))} />}
-        {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
+        {tab === 'home' && (
+          <HomeScreen
+            career={career}
+            onAdvance={(m) => void onAdvance(m)}
+            onOpenMatch={setOpenMatch}
+            onGoto={setTab}
+            onOpenProposal={setProposal}
+            decisions={career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
+            alerts={career.phase !== 'ended' && <BriefingCard career={career} onGo={(t) => { if (t.startsWith('club:')) { setClubTab(t.slice(5) as ClubTab); setTab('club'); } else setTab(t as Tab); window.scrollTo(0, 0); }} />}
+            agenda={career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} onAnswer={(id, ok) => void act((c) => answerRequest(c, id, ok))} />}
+          />
+        )}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
         {tab === 'calendar' && <CalendarScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}
@@ -565,7 +573,8 @@ export function App() {
         {tab === 'bilan' && <SeasonEndScreen career={career} lastSummary={lastSummary} onClose={() => void onCloseSeason()} />}
       </main>
 
-      <nav className="tabbar">
+      <nav className="tabbar" aria-label="Navigation principale">
+        <span className="rail-brand">Président FC</span>
         {([
           ['home', 'desk', 'Accueil'],
           ['inbox', 'mail', 'Messages'],
@@ -573,9 +582,9 @@ export function App() {
           ['standings', 'table', 'Classements'],
           ['club', 'shield', 'Club'],
         ] as const).map(([id, icon, label]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            <span><Icon name={icon} size={22} />{id === 'inbox' && unread > 0 && <i className="dot" />}</span>
-            {label}
+          <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); window.scrollTo(0, 0); }}>
+            <span><Icon name={icon} size={22} />{id === 'inbox' && unread > 0 && <i className="nav-count" aria-label={`${unread} non lus`}>{unread > 99 ? '99+' : unread}</i>}</span>
+            <em>{label}</em>
           </button>
         ))}
       </nav>

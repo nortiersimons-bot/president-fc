@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  DERBIES_SOURCE, FREE_INTERVIEW_DAYS, FREE_TOPICS, INTERVIEW_METHOD, answersFor, isDerby, lunchAvailable, nextFreeInterview, pressOf, relationFeeFactor,
+  FREE_INTERVIEW_DAYS, FREE_TOPICS, INTERVIEW_METHOD, answersFor, isDerby, lunchAvailable, nextFreeInterview, pressOf, relationFeeFactor,
   relationLabel, relationWith, type Career, type FreeTopic,
 } from '@president-fc/engine';
 import { shortDate } from './format.ts';
@@ -72,7 +72,7 @@ export function RelationsCard({ career, onLunch }: { career: Career; onLunch: (c
       </ul>
       <Fine>
         Les présidents restent anonymes. Une affaire conclue ensemble rapproche (+4), un déjeuner aussi (+6, une fois par mois, jusqu’à 75), une provocation avant un derby éloigne (−10). Une bonne relation fait juger vos offres de transfert jusqu’à 10 % plus favorablement (règle du jeu).
-        <InfoTip>Derbies : {DERBIES_SOURCE}. Une relation part de 50, ou de 35 avec un rival historique.</InfoTip>
+        <InfoTip>Les derbies et rivalités sont ceux du football réel. Une relation part de 50, ou de 35 avec un rival historique.</InfoTip>
       </Fine>
     </section>
   );

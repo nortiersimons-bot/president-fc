@@ -7,7 +7,9 @@ import { Icon } from './ui.tsx';
 const LEVEL = { urgent: 'Urgent', watch: 'À surveiller', ok: 'En ordre' } as const;
 
 export function BriefingCard({ career, onGo }: { career: Career; onGo: (t: BriefingTarget) => void }) {
-  const b = weeklyBriefing(career);
+  const b0 = weeklyBriefing(career);
+  // Phase 4 : sur l'accueil, les décisions et le prochain match ont déjà leur bloc ; le briefing ne les répète pas.
+  const b = { ...b0, items: b0.items.filter((x) => x.target !== 'home' && !(x.area === 'Sport' && !x.target)) };
   const [all, setAll] = useState(false);
   const hot = b.items.filter((x) => x.level !== 'ok').slice(0, 5);
   // Semaine calme : on montre quand même l'essentiel (sport, finances, vestiaire).

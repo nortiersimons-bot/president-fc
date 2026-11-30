@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { EuropeView } from './europeScreens.tsx';
 import { PositionChart } from './charts.tsx';
 import {
@@ -57,6 +57,10 @@ export function HomeScreen(props: {
   onOpenMatch: Open;
   onGoto: (tab: Tab) => void;
   onOpenProposal: (id: string) => void;
+  /** Phase 4 : l'accueil suit l'ordre décisions bloquantes → alertes → prochain match → indicateurs. */
+  decisions?: ReactNode;
+  alerts?: ReactNode;
+  agenda?: ReactNode;
 }) {
   const { career, onAdvance, onOpenMatch, onGoto } = props;
   const { world, clubId } = career;
@@ -74,7 +78,7 @@ export function HomeScreen(props: {
   const delta30 = series.length > 30 ? series[series.length - 1]! - series[series.length - 31]! : 0;
   const [date, setDate] = useState('');
   const [picker, setPicker] = useState(false);
-  const upcoming = myFixtures(career).filter((x) => !x.result && x.date >= world.currentDate).slice(0, 5);
+  const upcoming = myFixtures(career).filter((x) => !x.result && x.date >= world.currentDate && x.id !== (career.phase === 'season' ? next?.id : undefined)).slice(0, 5);
   const myIndex = table.findIndex((r) => r.clubId === clubId);
   const from = Math.max(0, Math.min(myIndex - 2, table.length - 5));
   const around = table.slice(from, from + 5);
@@ -82,127 +86,129 @@ export function HomeScreen(props: {
   const objOk = myRow.played ? position <= board.objective.position : true;
 
   return (
-    <>
-      {career.phase === 'season-end' && (
-        <section className="panel alert-panel">
-          <header className="panel-head"><span><Icon name="trophy" size={15} />Saison terminée</span></header>
-          <p className="small">Le bilan attend votre validation avant l’intersaison.</p>
-          <button className="primary" onClick={() => onGoto('bilan')}>Voir le bilan de la saison</button>
-        </section>
-      )}
-
-      <div className="dash">
-        <button className="tile" onClick={() => onGoto('standings')}>
-          <span className="tile-k">Classement</span>
-          <span className="tile-v">{myRow.played ? ordinal(position) : '–'}<small>/{div.clubIds.length}</small></span>
-          <span className={`tile-s ${objOk ? 'pos' : 'neg'}`}>objectif {ordinal(board.objective.position)} max</span>
-        </button>
-        <div className="tile">
-          <span className="tile-k">{myRow.points} pts · {myRow.wins}-{myRow.draws}-{myRow.losses}</span>
-          <span className="tile-v sm"><Form results={lastResults(career, clubId)} /></span>
-          <span className="tile-s">forme, 5 derniers</span>
-        </div>
-        <button className="tile" onClick={() => onGoto('club')}>
-          <span className="tile-k">Trésorerie</span>
-          <span className={`tile-v ${f.cash < 0 ? 'neg' : ''}`}><Count value={f.cash / 100} format={compactEuros} /></span>
-          <span className="tile-spark"><Sparkline values={series.slice(-31)} width={140} height={26} /></span>
-          <span className={`tile-s ${delta30 >= 0 ? 'pos' : 'neg'}`}>{delta30 >= 0 ? '+' : ''}{compactEuros(delta30)} sur 30 jours</span>
-        </button>
-        <div className="tile">
-          <span className="tile-k">Confiance de l’actionnaire</span>
-          <span className="tile-v"><Count value={board.confidence} format={(n) => String(n)} /><small>/100</small></span>
-          <Meter value={board.confidence} />
-          <span className="tile-s">{board.confidence >= 70 ? 'soutien solide' : board.confidence >= 45 ? 'sous surveillance' : 'votre poste est menacé'}</span>
-        </div>
-      </div>
-
-
-      {next && career.phase === 'season' && <NextMatchPanel career={career} fixture={next} />}
-
-      {career.phase === 'season' && (
-        <Section icon="clock" title="Faire avancer le temps">
-          <div className="advance3">
-            <button className="secondary" onClick={() => onAdvance({ kind: 'day' })}><Icon name="step" size={16} />Jour suivant</button>
-            <button className="secondary" onClick={() => onAdvance({ kind: 'date', date: weekLater })}><Icon name="week" size={16} />Une semaine</button>
-            <button className="primary" onClick={() => onAdvance({ kind: 'next-match' })}><Icon name="play" size={16} />Jusqu’au prochain match</button>
-          </div>
-          {picker ? (
-            <div className="date-row">
-              <input type="date" value={date} min={world.currentDate} onChange={(e) => setDate(e.target.value)} aria-label="Date cible" />
-              <button className="secondary" disabled={!date || date <= world.currentDate} onClick={() => onAdvance({ kind: 'date', date })}>Avancer jusqu’à cette date</button>
-            </div>
-          ) : <button className="link small" onClick={() => setPicker(true)}>Choisir une date…</button>}
-        </Section>
-      )}
-
-      <div className="two-col">
-        <Section icon="calendar" title="Agenda" right={<button className="link small" onClick={() => onGoto('calendar')}>Tout</button>}>
-          {upcoming.length === 0 ? <p className="hint">Aucun match à venir.</p> : (
-            <ul className="agenda">
-              {upcoming.map((x) => {
-                const home = x.homeId === clubId;
-                const opp = world.clubs[home ? x.awayId : x.homeId]!;
-                const comp = career.season.competitions.find((c) => c.id === x.competitionId)!;
-                return (
-                  <li key={x.id}>
-                    <span className="ag-date">{shortDate(x.date)}</span>
-                    <Badge club={opp} size={20} />
-                    <span className="ag-opp">{opp.name}</span>
-                    <span className={`tag ${comp.kind !== 'league' ? 'cup' : ''}`}>{home ? 'DOM' : 'EXT'}{comp.kind !== 'league' ? ' · coupe' : ''}</span>
-                  </li>
-                );
-              })}
-            </ul>
+    <div className="home-grid" data-testid="home">
+      <div className="home-col home-main">
+          {career.phase === 'season-end' && (
+            <section className="panel alert-panel">
+              <header className="panel-head"><span><Icon name="trophy" size={15} />Saison terminée</span></header>
+              <p className="small">Le bilan attend votre validation avant l’intersaison.</p>
+              <button className="primary" onClick={() => onGoto('bilan')}>Voir le bilan de la saison</button>
+            </section>
           )}
-        </Section>
-
-        <Section icon="table" title={div.name} right={<button className="link small" onClick={() => onGoto('standings')}>Classement</button>}>
-          <table className="mini-table">
-            <tbody>
-              {around.map((r) => {
-                const i = table.indexOf(r) + 1;
-                const c = world.clubs[r.clubId]!;
-                return (
-                  <tr key={r.clubId} className={r.clubId === clubId ? 'mine' : ''}>
-                    <td className="num">{i}</td>
-                    <td><Badge club={c} size={18} /></td>
-                    <td className="club">{c.name}</td>
-                    <td className="num muted-c">{r.goalsFor - r.goalsAgainst > 0 ? '+' : ''}{r.goalsFor - r.goalsAgainst}</td>
-                    <td className="num"><strong>{r.points}</strong></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="hint">Attente des supporters : {expectationLabel(expected, div.clubIds.length, div.level).toLowerCase()} ({ordinal(expected)} par la réputation).</p>
-        </Section>
+        {props.decisions}
+          {career.phase === 'season' && (
+            <Section icon="clock" title="Faire avancer le temps" className="advance-panel">
+              <div className="advance3">
+                <button className="secondary" onClick={() => onAdvance({ kind: 'day' })}><Icon name="step" size={16} />Jour suivant</button>
+                <button className="secondary" onClick={() => onAdvance({ kind: 'date', date: weekLater })}><Icon name="week" size={16} />Une semaine</button>
+                <button className="primary" onClick={() => onAdvance({ kind: 'next-match' })}><Icon name="play" size={16} />Jusqu’au prochain match</button>
+              </div>
+              {picker ? (
+                <div className="date-row">
+                  <input type="date" value={date} min={world.currentDate} onChange={(e) => setDate(e.target.value)} aria-label="Date cible" />
+                  <button className="secondary" disabled={!date || date <= world.currentDate} onClick={() => onAdvance({ kind: 'date', date })}>Avancer jusqu’à cette date</button>
+                </div>
+              ) : <button className="link small" onClick={() => setPicker(true)}>Choisir une date…</button>}
+            </Section>
+          )}
+        {props.alerts}
+        {props.agenda}
       </div>
+      <div className="home-col home-side">
+          {next && career.phase === 'season' && <NextMatchPanel career={career} fixture={next} />}
+          <div className="dash">
+            <button className="tile" onClick={() => onGoto('standings')}>
+              <span className="tile-k">Classement</span>
+              <span className="tile-v">{myRow.played ? ordinal(position) : '–'}<small>/{div.clubIds.length}</small></span>
+              <span className={`tile-s ${objOk ? 'pos' : 'neg'}`}>objectif {ordinal(board.objective.position)} max</span>
+            </button>
+            <div className="tile">
+              <span className="tile-k">{myRow.points} pts · {myRow.wins}-{myRow.draws}-{myRow.losses}</span>
+              <span className="tile-v sm"><Form results={lastResults(career, clubId)} /></span>
+              <span className="tile-s">forme, 5 derniers</span>
+            </div>
+            <button className="tile" onClick={() => onGoto('club')}>
+              <span className="tile-k">Trésorerie</span>
+              <span className={`tile-v ${f.cash < 0 ? 'neg' : ''}`}><Count value={f.cash / 100} format={compactEuros} /></span>
+              <span className="tile-spark"><Sparkline values={series.slice(-31)} width={140} height={26} /></span>
+              <span className={`tile-s ${delta30 >= 0 ? 'pos' : 'neg'}`}>{delta30 >= 0 ? '+' : ''}{compactEuros(delta30)} sur 30 jours</span>
+            </button>
+            <div className="tile">
+              <span className="tile-k">Confiance de l’actionnaire</span>
+              <span className="tile-v"><Count value={board.confidence} format={(n) => String(n)} /><small>/100</small></span>
+              <Meter value={board.confidence} />
+              <span className="tile-s">{board.confidence >= 70 ? 'soutien solide' : board.confidence >= 45 ? 'sous surveillance' : 'votre poste est menacé'}</span>
+            </div>
+          </div>
+          <div className="two-col">
+            <Section icon="calendar" title="Matchs suivants" right={<button className="link small" onClick={() => onGoto('calendar')}>Tout</button>}>
+              {upcoming.length === 0 ? <p className="hint">Aucun match à venir.</p> : (
+                <ul className="agenda">
+                  {upcoming.map((x) => {
+                    const home = x.homeId === clubId;
+                    const opp = world.clubs[home ? x.awayId : x.homeId]!;
+                    const comp = career.season.competitions.find((c) => c.id === x.competitionId)!;
+                    return (
+                      <li key={x.id}>
+                        <span className="ag-date">{shortDate(x.date)}</span>
+                        <Badge club={opp} size={20} />
+                        <span className="ag-opp">{opp.name}</span>
+                        <span className={`tag ${comp.kind !== 'league' ? 'cup' : ''}`}>{home ? 'DOM' : 'EXT'}{comp.kind !== 'league' ? ' · coupe' : ''}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Section>
 
-      {last && (
-        <Section icon="ball" title="Dernier résultat">
-          <button className={`result-row ${outcomeClass(career, last)}`} onClick={() => onOpenMatch(last.id)}>
-            <Badge club={world.clubs[last.homeId]!} size={24} />
-            <span className="rr-team">{world.clubs[last.homeId]!.name}</span>
-            <strong className="rr-score">{scoreText(last)}</strong>
-            <span className="rr-team right">{world.clubs[last.awayId]!.name}</span>
-            <Badge club={world.clubs[last.awayId]!} size={24} />
-          </button>
-          <p className="hint">{shortDate(last.date)}{last.attendance ? ` · ${thousands(last.attendance)} spectateurs` : ''}</p>
-        </Section>
-      )}
+            <Section icon="table" title={div.name} right={<button className="link small" onClick={() => onGoto('standings')}>Classement</button>}>
+              <table className="mini-table">
+                <tbody>
+                  {around.map((r) => {
+                    const i = table.indexOf(r) + 1;
+                    const c = world.clubs[r.clubId]!;
+                    return (
+                      <tr key={r.clubId} className={r.clubId === clubId ? 'mine' : ''}>
+                        <td className="num">{i}</td>
+                        <td><Badge club={c} size={18} /></td>
+                        <td className="club">{c.name}</td>
+                        <td className="num muted-c">{r.goalsFor - r.goalsAgainst > 0 ? '+' : ''}{r.goalsFor - r.goalsAgainst}</td>
+                        <td className="num"><strong>{r.points}</strong></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="hint">Attente des supporters : {expectationLabel(expected, div.clubIds.length, div.level).toLowerCase()} ({ordinal(expected)} par la réputation).</p>
+            </Section>
+          </div>
 
-      <Section icon="mail" title="Messagerie" right={<button className="link small" onClick={() => onGoto('inbox')}>Tous les messages</button>}>
-        <ul className="feed">
-          {career.inbox.slice(0, 5).map((m) => (
-            <li key={m.id} className={m.read ? 'read' : ''}>
-              <Icon name={INBOX_ICON[m.kind] ?? 'info'} size={16} />
-              <span className="feed-t">{m.title}</span>
-              <span className="feed-d">{shortDate(m.date)}</span>
-            </li>
-          ))}
-        </ul>
-      </Section>
-    </>
+          {last && (
+            <Section icon="ball" title="Dernier résultat">
+              <button className={`result-row ${outcomeClass(career, last)}`} onClick={() => onOpenMatch(last.id)}>
+                <Badge club={world.clubs[last.homeId]!} size={24} />
+                <span className="rr-team">{world.clubs[last.homeId]!.name}</span>
+                <strong className="rr-score">{scoreText(last)}</strong>
+                <span className="rr-team right">{world.clubs[last.awayId]!.name}</span>
+                <Badge club={world.clubs[last.awayId]!} size={24} />
+              </button>
+              <p className="hint">{shortDate(last.date)}{last.attendance ? ` · ${thousands(last.attendance)} spectateurs` : ''}</p>
+            </Section>
+          )}
+
+          <Section icon="mail" title="Messagerie" right={<button className="link small" onClick={() => onGoto('inbox')}>Tous les messages</button>}>
+            <ul className="feed">
+              {career.inbox.slice(0, 5).map((m) => (
+                <li key={m.id} className={m.read ? 'read' : ''}>
+                  <Icon name={INBOX_ICON[m.kind] ?? 'info'} size={16} />
+                  <span className="feed-t">{m.title}</span>
+                  <span className="feed-d">{shortDate(m.date)}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+      </div>
+    </div>
   );
 }
 
@@ -386,7 +392,7 @@ export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpen
           <ul className="ledger small">
             {friendlies.map((f) => <li key={f.date}><span>{shortDate(f.date)} · {f.home ? 'contre' : 'chez'} {f.opponent} ({f.venue})</span><strong>non simulé</strong></li>)}
           </ul>
-          <Fine>Programme publié par le club ({friendlies[0]!.source}). Pas de résultat ni de recette inventés.</Fine>
+          <Fine>Programme annoncé par le club. Pas de résultat ni de recette inventés.</Fine>
         </div>
       )}
       {cupDrawPending && <p className="muted small">Le prochain tour de coupe sera tiré au sort dès que le tour en cours sera terminé.</p>}
@@ -498,6 +504,15 @@ function CupView({ career, cup, onOpenMatch, note }: { career: Career; cup: CupS
 /* ---------- Effectif ---------- */
 
 const POSITION_ORDER: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
+const LINE_OF: Record<Position, 'G' | 'D' | 'M' | 'A'> = { GK: 'G', CB: 'D', FB: 'D', DM: 'M', CM: 'M', AM: 'M', W: 'A', ST: 'A' };
+
+type Line = 'all' | 'G' | 'D' | 'M' | 'A';
+const LINES: [Line, string][] = [['all', 'Tous'], ['G', 'Gardiens'], ['D', 'Défense'], ['M', 'Milieu'], ['A', 'Attaque']];
+type SortKey = 'pos' | 'name' | 'age' | 'note' | 'apps' | 'goals' | 'end' | 'wage' | 'morale';
+const SORTS: [SortKey, string, string, boolean][] = [
+  ['pos', 'Poste', 'Poste', false], ['name', 'Joueur', 'Nom', false], ['age', 'Âge', 'Âge', false], ['note', 'Note', 'Note du staff sur 100', false],
+  ['apps', 'MJ', 'Matchs joués', false], ['goals', 'B', 'Buts', false], ['end', 'Fin', 'Fin de contrat', true], ['wage', 'Salaire', 'Salaire brut mensuel', true], ['morale', 'Moral', 'Moral sur 100', true],
+];
 
 export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPlayer: (id: string) => void }) {
   const { world, clubId } = career;
@@ -519,6 +534,29 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
     }
     return m;
   }, [career, career.world.currentDate]);
+  const [line, setLine] = useState<Line>('all');
+  const [endingOnly, setEndingOnly] = useState(false);
+  const [sort, setSort] = useState<SortKey>('pos');
+  const [dir, setDir] = useState<1 | -1>(1);
+  const seasonEnd = `${career.season.year + 1}-06-30`;
+  const ending = players.filter((p) => p.contract && p.contract.end <= seasonEnd).length;
+  const key = (p: (typeof players)[number]): number | string => {
+    switch (sort) {
+      case 'pos': return POSITION_ORDER.indexOf(p.position) * 1000 - perceivedAbility(career, p);
+      case 'name': return p.lastName;
+      case 'age': return -Date.parse(p.birthDate);
+      case 'note': return perceivedAbility(career, p);
+      case 'apps': return stats.get(p.id)?.apps ?? 0;
+      case 'goals': return stats.get(p.id)?.goals ?? 0;
+      case 'end': return p.contract?.end ?? '9999';
+      case 'wage': return p.contract?.wageMonthly ?? 0;
+      case 'morale': return p.morale;
+    }
+  };
+  const shown = players
+    .filter((p) => line === 'all' || LINE_OF[p.position] === line)
+    .filter((p) => !endingOnly || (p.contract && p.contract.end <= seasonEnd))
+    .sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir; });
   return (
     <>
       <section className="card">
@@ -532,21 +570,37 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
         </div>
         <Fine>La composition et les matchs relèvent de l’entraîneur. Le président agit sur l’effectif par le mercato, les contrats et le staff. Touchez un joueur pour voir son contrat.</Fine>
       </section>
-      <section className="card">
+      <section className="card" data-testid="squad">
         <h2>Effectif</h2>
+        <div className="filter-bar">
+          <div className="segmented wrap" role="radiogroup" aria-label="Filtrer par ligne">
+            {LINES.map(([id, label]) => <button key={id} role="radio" aria-checked={line === id} className={line === id ? 'on' : ''} onClick={() => setLine(id)}>{label}</button>)}
+          </div>
+          <label className="check small"><input type="checkbox" checked={endingOnly} onChange={(e) => setEndingOnly(e.target.checked)} /> Fin de contrat avant le {shortDate(seasonEnd)} ({ending})</label>
+        </div>
         <table className="squad">
-          <thead><tr><th>Poste</th><th className="club">Joueur</th><th>Âge</th><th title="Note du staff sur 100">Note</th><th>MJ</th><th>B</th><th></th></tr></thead>
+          <thead><tr>
+            {SORTS.map(([id, label, title, wide]) => (
+              <th key={id} className={`${id === 'name' ? 'club' : ''}${wide ? ' wide-col' : ''}`} aria-sort={sort === id ? (dir > 0 ? 'ascending' : 'descending') : undefined} title={title}>
+                <button onClick={() => { if (sort === id) setDir(-dir as 1 | -1); else { setSort(id); setDir(id === 'name' || id === 'pos' || id === 'end' ? 1 : -1); } }}>{label}{sort === id ? (dir > 0 ? ' ▲' : ' ▼') : ''}</button>
+              </th>
+            ))}
+            <th><span className="sr-only">État</span></th>
+          </tr></thead>
           <tbody>
-            {players.map((p) => {
+            {shown.map((p) => {
               const s = stats.get(p.id);
               return (
-                <tr key={p.id} className="tap" onClick={() => onOpenPlayer(p.id)}>
+                <tr key={p.id} className="tap" tabIndex={0} onClick={() => onOpenPlayer(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenPlayer(p.id); } }} aria-label={`${p.firstName} ${p.lastName}, ouvrir la fiche`}>
                   <td title={POSITION_LABEL[p.position]}><span className={`pos-chip pos-${p.position}`}>{POSITION_SHORT[p.position]}</span></td>
-                  <td className="club">{p.firstName.charAt(0)}. {p.lastName}</td>
+                  <td className="club">{p.firstName.charAt(0)}. {p.lastName}{p.transferListed ? <span className="sub">sur la liste des transferts</span> : null}</td>
                   <td>{ageAt(p.birthDate, world.currentDate)}</td>
                   <td className="note-cell"><span className="note"><Meter value={perceivedAbility(career, p) * 5} /><b>{Math.round(perceivedAbility(career, p) * 5)}</b></span></td>
                   <td>{s?.apps ?? 0}</td>
                   <td>{s?.goals ?? 0}</td>
+                  <td className="wide-col">{p.contract ? p.contract.end.slice(0, 4) : '–'}</td>
+                  <td className="wide-col">{p.contract ? compactEuros(p.contract.wageMonthly / 100) : '–'}</td>
+                  <td className={`wide-col ${p.morale < 40 ? 'neg' : ''}`}>{Math.round(p.morale)}</td>
                   <td className="status">
                     {p.injuryDays > 0 && <span title={`Blessé, ${p.injuryDays} jours`}>🩹{p.injuryDays}j</span>}
                     {p.suspensionMatches > 0 && <span title="Suspendu en championnat">🟥{p.suspensionMatches}</span>}
@@ -557,7 +611,8 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
             })}
           </tbody>
         </table>
-        <Fine>Note : niveau au poste évalué par le staff, sur 100. MJ : matchs joués cette saison. B : buts.</Fine>
+        {shown.length === 0 && <p className="empty small">Aucun joueur ne correspond à ce filtre.</p>}
+        <Fine>Note : niveau au poste évalué par le staff, sur 100. MJ : matchs joués cette saison. B : buts. Sur tablette et ordinateur : fin de contrat (année), salaire brut par mois et moral sur 100.</Fine>
       </section>
       {career.history.length > 0 && (
         <section className="card">
