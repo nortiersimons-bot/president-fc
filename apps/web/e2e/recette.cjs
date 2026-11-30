@@ -158,6 +158,16 @@ async function run(width, height = 760) {
   before = await p.locator('.topbar .small').textContent();
   await p.click('.tabbar >> text=Classements');
   await p.waitForTimeout(250);
+  // La courbe demande deux matchs de championnat joués : avancer d'une semaine si besoin.
+  for (let k = 0; k < 3 && !(await p.locator('[data-testid=position-chart]').count()); k++) {
+    await p.click('.tabbar >> text=Accueil');
+    await p.click('text=Une semaine');
+    await p.waitForSelector('.busy', { state: 'detached', timeout: 60000 });
+    await closeSheets(p);
+    await p.click('.tabbar >> text=Classements');
+    await p.waitForTimeout(250);
+  }
+  before = await p.locator('.topbar .small').textContent();
   check(await p.locator('[data-testid=position-chart]').count() > 0, 'classement : courbe du parcours du club');
   if (process.env.SHOTS) await p.locator('[data-testid=position-chart]').screenshot({ path: path.join(process.env.SHOTS, `parcours-${width}.png`) });
   await p.click('.segmented >> text=Europe');
