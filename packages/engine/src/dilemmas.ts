@@ -167,7 +167,7 @@ function detect(c: Career): Draft[] {
   const squad = club.playerIds.length;
 
   // Gros match dans les 4 jours : derby, adversaire du top 4 ou match de coupe.
-  const next = fixtures.find((x) => !x.result && x.date >= d && x.date <= addDays(d, 4));
+  const next = fixtures.find((x) => !x.result && x.date > d && x.date <= addDays(d, 4));
   if (next) {
     const oppId = next.homeId === c.clubId ? next.awayId : next.homeId;
     const opp = w.clubs[oppId];
@@ -220,7 +220,7 @@ function detect(c: Career): Draft[] {
 
   // Stade à moitié vide au dernier match à domicile.
   const lastHome = [...fixtures].reverse().find((x) => x.result && x.homeId === c.clubId && x.attendance);
-  const nextHome = fixtures.find((x) => !x.result && x.homeId === c.clubId && x.date >= d && x.date <= addDays(d, 10));
+  const nextHome = fixtures.find((x) => !x.result && x.homeId === c.clubId && x.date > d && x.date <= addDays(d, 10));
   if (lastHome && nextHome && lastHome.attendance! / club.stadiumCapacity < 0.55) {
     const fill = Math.round((lastHome.attendance! / club.stadiumCapacity) * 100);
     out.push({
@@ -338,8 +338,11 @@ export function dilemmasDaily(c: Career): void {
     const last = s.last[draft.kind];
     if (last && d < addDays(last, COOLDOWN_DAYS)) continue;
     if (s.pending.some((x) => x.kind === draft.kind)) continue;
-    const dl: Dilemma = { ...draft, id: `D${s.nextId++}`, date: d, expires: addDays(d, 7) };
+    const fx = draft.fixtureId ? c.season.fixtures.find((x) => x.id === draft.fixtureId) : undefined;
+    const dl: Dilemma = { ...draft, id: `D${s.nextId++}`, date: d, expires: fx && fx.date <= addDays(d, 7) ? addDays(fx.date, -1) : addDays(d, 7) };
     s.pending.push(dl);
+    // Un dilemme qui touche un match à venir arrête l'avance rapide : il faut trancher avant le coup d'envoi.
+    if (fx) postMessage(c, { kind: 'decision', title: `À décider avant le match : ${dl.title}`, body: dl.situation, dilemmaId: dl.id });
     s.last[draft.kind] = d;
     s.thisWeek++;
   }
@@ -358,6 +361,7 @@ export function chooseDilemma(c: Career, id: string, optionId: string, auto = fa
     if (err) return err;
   }
   s.pending = s.pending.filter((x) => x !== dl);
+  for (const m of c.inbox) if (m.dilemmaId === dl.id) { m.blocking = false; m.read = true; }
   const club = w.clubs[c.clubId]!;
   const notes: string[] = [];
   if (o.fx.morale) for (const pid of club.playerIds) { const p = w.players[pid]!; p.morale = Math.max(0, Math.min(100, p.morale + o.fx.morale)); }
@@ -365,7 +369,7 @@ export function chooseDilemma(c: Career, id: string, optionId: string, auto = fa
   if (player && o.fx.playerMorale) player.morale = Math.max(0, Math.min(100, player.morale + o.fx.playerMorale));
   if (o.fx.image) applyImage(imageOf(c), d, dl.title, o.fx.image);
   if (o.fx.cost) record(w, c.clubId, { date: d, category: 'operations', cash: cents(-o.fx.cost * 100), pnl: cents(-o.fx.cost * 100), label: `${dl.title} : ${o.label.toLowerCase()}` });
-  if (o.fx.confidence) { const b = boardOf(c); b.confidence = Math.max(0, Math.min(100, b.confidence + o.fx.confidence)); }
+  if (o.fx.confidence && !auto) { const b = boardOf(c); b.confidence = Math.max(0, Math.min(100, b.confidence + o.fx.confidence)); }
   let due = addDays(d, 28);
   // Effets propres à chaque situation.
   if (dl.kind === 'prime' || dl.kind === 'affluence') {
@@ -449,4 +453,9 @@ function followUp(c: Career, o: DilemmaOutcome): void {
 
 export function pendingDilemmas(c: Career): Dilemma[] {
   return c.dilemmas?.pending ?? [];
+}
+
+/** Nouveau dilemme du jour lié à un match à venir : l'avance rapide s'arrête pour laisser trancher. */
+export function matchDilemmaToday(c: Career): boolean {
+  return (c.dilemmas?.pending ?? []).some((x) => x.fixtureId && x.date === c.world.currentDate);
 }

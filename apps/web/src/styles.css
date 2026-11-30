@@ -534,3 +534,8 @@ button.tile:active { background: var(--surface2); }
 .mr-d { text-align: right; font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); }
 .mr-d.pos { color: var(--win); } .mr-d.neg { color: var(--loss); }
 @media (prefers-reduced-motion: reduce) { .mr-res, .mr-row { animation: none; } }
+
+/* Demandes de rendez-vous */
+.request { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--line); background: #172230; animation: rise .3s ease-out; }
+.req-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.choice.refuse { background: #241a1d; }

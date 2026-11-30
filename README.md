@@ -66,6 +66,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.21 | Équilibrage de la trésorerie : le DS refait le point toutes les deux semaines pendant le mercato, vise plus haut quand la masse salariale est sous-utilisée, privilégie les dossiers qui peuvent aboutir, et la moitié de chaque vente revient au budget transferts (Standard simulé sur 4 saisons : 24 M€ de trésorerie au lieu de 56 M€) | Terminé |
 | V1.22 | Bureau du président : l’accueil s’ouvre sur les décisions du jour ; dilemmes de la semaine tirés de la partie (gros match et prime, joueur au moral en berne, ultras, tribunes vides, belle série, lourde défaite, jeune qui veut jouer, trésorerie dans le rouge, blessure longue), 3, 2 ou 1 par semaine selon l’implication, effet immédiat puis rappel « votre décision du … » ; méthodes et sources repliées derrière ⓘ | Terminé |
 | V1.23 | Bilan animé de fin de mois (résultats, classement, trésorerie, jauges, décisions marquantes) ; les données réelles calibrent le jeu mais ne s’affichent plus (sources, propriétaires, colonnes « réel », méthodes) | Terminé |
+| V1.24 | Agenda refait : chaque semaine, des demandes de rendez-vous arrivent d’elles-mêmes (sponsor, supporters, ultras, bourgmestre, agent, joueur, entraîneur, presse, actionnaire, présidents), plus nombreuses que les créneaux ; refuser ou ignorer a un prix ; initiatives refaites à moitié d’effet ; un dilemme lié à un match arrête l’avance rapide avant le coup d’envoi | Terminé |
 
 ## Pour les développeurs
 

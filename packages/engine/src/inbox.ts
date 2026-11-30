@@ -15,6 +15,8 @@ export interface InboxMessage {
   fixtureId?: string;
   /** Dossier de décision lié. */
   proposalId?: string;
+  /** Dilemme lié (bloquant quand il touche un match à venir). */
+  dilemmaId?: string;
   /** Un message bloquant doit être traité avant de pouvoir avancer le temps. */
   blocking?: boolean;
 }

@@ -18,6 +18,7 @@ import {
   lunchWith,
   doActivity,
   chooseDilemma,
+  answerRequest,
   dismissMonthly,
   setDepartment,
   signSolar,
@@ -70,7 +71,7 @@ type Status = 'loading' | 'new' | 'game';
 async function advanceInChunks(career: Career, mode: AdvanceMode, onTick: () => void): Promise<AdvanceReport> {
   const total: AdvanceReport = { days: 0, myResults: [], stoppedBecause: 'done' };
   for (;;) {
-    const r = advance(career, mode, mode.kind === 'day' ? 1 : 10);
+    const r = advance(career, { ...mode, stopOnDilemma: true }, mode.kind === 'day' ? 1 : 10);
     total.days += r.days;
     total.myResults.push(...r.myResults);
     total.stoppedBecause = r.stoppedBecause;
@@ -221,6 +222,7 @@ export function App() {
       if (r.stoppedBecause === 'season-end') setTab('bilan');
       else if (r.myResults.length === 1 && mode.kind === 'next-match') { setLiveMatch(true); setOpenMatch(r.myResults[0]!.id); }
       else if (r.myResults.length > 0) setToast(`${r.myResults.length} match(s) joué(s) en ${r.days} jour(s)`);
+      else if (r.stoppedBecause === 'dilemma') { setTab('home'); setToast('Avant le prochain match, une décision vous attend dans le bureau.'); window.scrollTo?.({ top: 0, behavior: 'smooth' }); }
       else if (r.stoppedBecause === 'decision') {
         const first = pendingProposals(career)[0];
         if (first) setProposal(first.id);
@@ -442,8 +444,8 @@ export function App() {
         {errorBox}
         {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
         {tab === 'home' && career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
+        {tab === 'home' && career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} onAnswer={(id, ok) => void act((c) => answerRequest(c, id, ok))} />}
         {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
-        {tab === 'home' && career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} />}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
         {tab === 'calendar' && <CalendarScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}

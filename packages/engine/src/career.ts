@@ -43,7 +43,7 @@ import { pressDaily, pressSeasonEnd, type PressState } from './press.ts';
 import { agendaDaily, type AgendaState } from './agenda.ts';
 import { adminDaily, type AdminState } from './admin.ts';
 import { solarDaily, type SolarState } from './solar.ts';
-import { dilemmasDaily, type DilemmaState } from './dilemmas.ts';
+import { dilemmasDaily, matchDilemmaToday, type DilemmaState } from './dilemmas.ts';
 import { monthlyDaily, type MonthlyState } from './monthly.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
@@ -237,12 +237,13 @@ export function fixtureLabel(career: Career, f: Fixture): string {
   return `${comp.name} · journée ${f.round}`;
 }
 
-export type AdvanceMode = { kind: 'day' } | { kind: 'next-match' } | { kind: 'date'; date: IsoDate };
+/** `stopOnDilemma` : l'avance rapide s'arrête quand un dilemme touche un match à venir (interface). */
+export type AdvanceMode = ({ kind: 'day' } | { kind: 'next-match' } | { kind: 'date'; date: IsoDate }) & { stopOnDilemma?: boolean };
 
 export interface AdvanceReport {
   days: number;
   myResults: Fixture[];
-  stoppedBecause: 'done' | 'match' | 'season-end' | 'decision';
+  stoppedBecause: 'done' | 'match' | 'season-end' | 'decision' | 'dilemma';
 }
 
 function scoreLine(career: Career, f: Fixture): string {
@@ -413,6 +414,10 @@ export function advance(career: Career, mode: AdvanceMode, maxDays = 400): Advan
       break;
     }
     if (mode.kind === 'day') break;
+    if (mode.stopOnDilemma && matchDilemmaToday(career)) {
+      report.stoppedBecause = 'dilemma';
+      break;
+    }
     if (mode.kind === 'next-match' && (mine.length || career.lastEuroMatchDay === career.world.currentDate)) {
       report.stoppedBecause = 'match';
       break;

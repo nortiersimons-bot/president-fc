@@ -31,7 +31,7 @@ function Row({ label, from, to, format, delay, better = 'up', unit = '' }: { lab
     <div className="mr-row" style={{ animationDelay: `${delay}ms` }}>
       <span className="mr-l">{label}</span>
       <strong className="mr-v"><Roll from={from} to={to} format={format} delay={delay} />{unit}</strong>
-      <span className={`mr-d ${cls}`}>{d === 0 ? '=' : `${d > 0 ? '+' : '−'}${format(Math.abs(d))}`}</span>
+      <span className={`mr-d ${cls}`}>{d === 0 ? '=' : better === 'down' ? `${good ? '▲' : '▼'} ${format(Math.abs(d))}` : `${d > 0 ? '+' : '−'}${format(Math.abs(d))}`}</span>
     </div>
   );
 }

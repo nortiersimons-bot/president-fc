@@ -103,9 +103,11 @@ async function run(width) {
     if (t === 'Accueil') {
       const slots = () => p.locator('[data-testid=agenda] .slots span:not(.used)').count();
       const free = await slots();
-      await p.locator('[data-testid=agenda] button:has-text("Assister à l’entraînement")').click();
+      const reqs = await p.locator('[data-testid=request]').count();
+      check(reqs > free, `agenda : ${reqs} demandes de rendez-vous pour ${free} créneau(x)`);
+      await p.locator('[data-testid=request] button:has-text("Recevoir")').first().click();
       await p.waitForTimeout(250);
-      check(free > 0 && (await slots()) === free - 1, 'agenda : un rendez-vous prend un créneau de la semaine');
+      check(free > 0 && (await slots()) === free - 1, 'agenda : recevoir une demande prend un créneau de la semaine');
       if (process.env.SHOTS) await p.locator('[data-testid=agenda]').screenshot({ path: path.join(process.env.SHOTS, `agenda-${width}.png`) });
     }
   }
