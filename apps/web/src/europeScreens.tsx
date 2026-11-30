@@ -39,7 +39,7 @@ export function EuropeView({ career }: { career: Career }) {
             </li>
           ))}
         </ul>
-        <Fine>Primes UEFA 2026-27 de la circulaire 48/2026. La part « valeur » est une estimation du jeu, tirée des montants publiés pour les clubs belges.</Fine>
+        <Fine>Primes UEFA de la saison. La part « valeur » est une estimation du jeu.</Fine>
       </section>
 
       {myMatches.length > 0 && (

@@ -223,6 +223,7 @@ export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpen
   const [maxAge, setMaxAge] = useState(0);
   const [freeOnly, setFreeOnly] = useState(false);
   const [maxFee, setMaxFee] = useState(0);
+  const [shownN, setShownN] = useState(15);
   const criteria: MarketCriteria = {
     ...(position ? { position } : {}),
     ...(maxAge ? { maxAge } : {}),
@@ -240,7 +241,7 @@ export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpen
           <div><strong>{eur(transferBudgetLeft(career))}</strong><span>budget transferts</span></div>
           <div><strong>{eur(wageRoom(career))}</strong><span>marge salariale / mois</span></div>
         </div>
-        <Fine>Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février. Hors fenêtre, seuls les joueurs libres peuvent signer. Les niveaux affichés sont des estimations de votre cellule de recrutement.</Fine>
+        <Fine>{(career.world.country ?? 'BEL') === 'BEL' ? 'Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février. ' : ''}Hors fenêtre, seuls les joueurs libres peuvent signer. Les niveaux affichés sont des estimations de votre cellule de recrutement.</Fine>
       </section>
       <section className="card">
         <div className="filters">
@@ -264,17 +265,19 @@ export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpen
           </label>
           <label className="toggle"><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /><span>Joueurs libres seulement</span></label>
         </div>
+        <p className="small muted-c">{list.length} joueur{list.length > 1 ? 's' : ''} repéré{list.length > 1 ? 's' : ''} · note du recrutement sur 100 · indemnité demandée</p>
         <ul className="market" data-testid="market">
-          {list.map((x) => (
+          {list.slice(0, shownN).map((x) => (
             <li key={x.player.id}>
               <button onClick={() => onOpenTarget(x.player.id)}>
                 <span><strong>{x.player.firstName.charAt(0)}. {x.player.lastName}</strong> · {POSITION_LABEL[x.player.position].toLowerCase()}, {x.age} ans<br /><span className="muted small">{x.clubName}</span></span>
-                <span className="right"><strong>{x.perceived.toFixed(1)}</strong><br /><span className="small">{x.ask > 0 ? eur(x.ask) : 'libre'}</span></span>
+                <span className="right"><strong title="Note estimée par le recrutement, sur 100">{Math.round(x.perceived * 5)}</strong><br /><span className="small">{x.ask > 0 ? eur(x.ask) : 'libre'}</span></span>
               </button>
             </li>
           ))}
           {list.length === 0 && <li className="muted">Aucun joueur ne correspond.</li>}
         </ul>
+        {list.length > shownN && <button className="secondary block" onClick={() => setShownN(shownN + 15)}>Afficher {Math.min(15, list.length - shownN)} joueurs de plus</button>}
       </section>
     </>
   );

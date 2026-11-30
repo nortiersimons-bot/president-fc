@@ -9,12 +9,10 @@ import {
   fundingNeed,
   leagueSituation,
   licenceStatus,
-  COMPARABLES,
   INVESTOR_PROFILES,
   SHAREHOLDING_RULES,
   acceptanceChance,
   clubValuation,
-  evMultiple,
   pendingOffer,
   shareholdingOf,
   type Career,
@@ -131,7 +129,6 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
 }
 
 const mEur = (euros: number) => `${(euros / 1e6).toFixed(1).replace('.', ',')} M€`;
-const x2 = (n: number) => `${n.toFixed(2).replace('.', ',')}×`;
 
 /** Valeur estimée des actions, par les transactions belges réelles. */
 function ValuationCard({ career }: { career: Career }) {
@@ -147,13 +144,7 @@ function ValuationCard({ career }: { career: Career }) {
       <p className="small">
         Produits de référence : {mEur(v.revenueEuros)}. Dette nette : {mEur(v.netDebtEuros)}.
         <InfoTip>
-          Valeur des actions = produits d’exploitation × multiple − dette nette. Les multiples viennent de vraies opérations belges, rapportées aux comptes déposés à la BNB à ce moment :
-          {COMPARABLES.map((x) => (
-            <span key={x.club} style={{ display: 'block', marginTop: 4 }}>
-              <strong>{x.club}, {x.date}</strong> : {x.deal} Multiple {x2(evMultiple(x))} ({x.accounts}{x.note ? ` ; ${x.note}` : ''}).
-            </span>
-          ))}
-          <span style={{ display: 'block', marginTop: 4 }}>C’est une estimation : les autres prix de rachat belges (Standard, RWDM, Antwerp) ne sont pas publiés. Une saison exceptionnelle (ventes de joueurs, Ligue des champions) gonfle la valeur.</span>
+          Valeur des actions = produits d’exploitation × multiple − dette nette. Le multiple est calibré sur de vraies opérations de rachat de clubs. C’est une estimation : une saison exceptionnelle (ventes de joueurs, Ligue des champions) gonfle la valeur.
         </InfoTip>
       </p>
     </section>
@@ -191,8 +182,8 @@ function OffersCard({ career, onAdvise }: { career: Career; onAdvise: (offerId: 
         </ul>
       )}
       <Fine>
-        Profils sans nom, tirés des opérations belges réelles de 2021 à 2026 (fonds américains, groupes multiclubs, entrepreneurs belges, investisseurs du Golfe).
-        Fréquence : une dizaine d’opérations en cinq ans pour environ 34 clubs professionnels, soit environ 6 % par club et par saison, davantage si les fonds propres sont négatifs.
+        Profils sans nom, inspirés d’opérations réelles (fonds américains, groupes multiclubs, entrepreneurs, investisseurs du Golfe).
+        Fréquence : environ 6 % par club et par saison, davantage si les fonds propres sont négatifs.
       </Fine>
     </section>
   );

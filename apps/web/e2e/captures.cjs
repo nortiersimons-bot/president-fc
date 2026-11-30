@@ -48,7 +48,7 @@ async function measure(p) {
       targets: targets.length, smallTargets: small, textEls: seen.size, tinyText: tiny, tinyContent,
       cards: document.querySelectorAll('.card').length,
       // Règle du projet : aucune source ni référence documentaire à l'écran.
-      sources: (document.body.innerText.match(/(Sources? ?:|\([A-Z][^()]{1,40}, \d{2}\/\d{2}\/\d{4}\)|https?:\/\/|www\.|\b\w+\.(?:com|be|org)\b)/g) || []).slice(0, 5),
+      sources: (document.body.textContent.match(/(Sources? ?:|\([A-Z][^()]{1,40}, \d{2}\/\d{2}\/\d{4}\)|https?:\/\/|www\.|\b\w+\.(?:com|be|org)\b)/g) || []).slice(0, 5),
     };
   });
 }
@@ -76,7 +76,8 @@ async function closeOverlays(p) {
 const SCREENS = {
   accueil: async (p) => { await p.click('.tabbar >> text=Accueil'); return true; },
   messages: async (p) => { await p.click('.tabbar >> text=Messages'); return true; },
-  calendrier: async (p) => { await p.click('.tabbar >> text=Calendrier'); return true; },
+  calendrier: async (p) => { await p.click('.tabbar >> text=Calendrier'); const b = p.locator('[data-testid=calendar-views] >> text=Matchs'); if (await b.count()) await b.click(); return true; },
+  agenda: async (p) => { await p.click('.tabbar >> text=Calendrier'); const b = p.locator('[data-testid=calendar-views] >> text=Mon agenda'); if (!(await b.count())) return false; await b.click(); return true; },
   classements: async (p) => { await p.click('.tabbar >> text=Classements'); return true; },
   club: async (p) => { await p.click('.tabbar >> text=Club'); return true; },
 };

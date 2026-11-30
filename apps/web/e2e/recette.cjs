@@ -137,14 +137,25 @@ async function run(width, height = 760) {
     check(await overflowFree(p), `${t} sans défilement horizontal`);
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `onglet-${t}-${width}.png`), fullPage: true });
     if (t === 'Accueil') {
-      const slots = () => p.locator('[data-testid=agenda] .slots span:not(.used)').count();
-      const free = await slots();
-      const reqs = await p.locator('[data-testid=request]').count();
-      check(reqs > free, `agenda : ${reqs} demandes de rendez-vous pour ${free} créneau(x)`);
-      await p.locator('[data-testid=request] button:has-text("Recevoir")').first().click();
-      await p.waitForTimeout(250);
-      check(free > 0 && (await slots()) === free - 1, 'agenda : recevoir une demande prend un créneau de la semaine');
-      if (process.env.SHOTS) await p.locator('[data-testid=agenda]').screenshot({ path: path.join(process.env.SHOTS, `agenda-${width}.png`) });
+      check(await p.locator('[data-testid=agenda-strip] .ws-day').count() === 7, 'agenda : la semaine en 7 jours sur l’accueil');
+      await p.click('[data-testid=agenda-strip] .week-strip');
+      await p.waitForSelector('[data-testid=agenda]');
+      check(await p.locator('[data-testid=agenda] .wg-row:not(.wg-head)').count() === 7, 'agenda : 7 jours × matin, après-midi, soirée dans le Calendrier');
+      const booked = () => p.locator('[data-testid=agenda] .wg-cell.booked').count();
+      const before = await booked();
+      const req = p.locator('[data-testid=request] .req-actions button.choice:not([disabled])').first();
+      if (await req.count()) {
+        check(await p.locator('[data-testid=request] >> text=Propose').count() > 0, 'agenda : chaque demande propose un moment et une date limite');
+        await req.click();
+      } else {
+        await p.locator('[data-testid=agenda] .wg-cell.free:not([disabled])').first().click();
+        await p.locator('.sheet .option:not([disabled])').first().click();
+      }
+      await p.waitForTimeout(300);
+      check((await booked()) === before + 1, 'agenda : un rendez-vous s’inscrit sur un jour et un moment');
+      check(await overflowFree(p), 'Calendrier / Mon agenda sans défilement horizontal');
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `agenda-${width}.png`), fullPage: true });
+      await p.click('.tabbar >> text=Accueil');
     }
   }
   // Bureau du président : un dilemme de la semaine se tranche depuis l'accueil.
@@ -454,12 +465,42 @@ async function runPack(width, height = 760) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+/** Phase 4 : une sauvegarde de la 0.39 et les sauvegardes actuelles s'ouvrent, avec les thèmes sombre et clair. */
+async function runSaves(width, height = 760) {
+  console.log(`\n— Sauvegardes et thèmes, ${width} px —`);
+  const browser = await chromium.launch();
+  const demo = path.join(__dirname, 'demo');
+  for (const [file, theme] of [['v039-president.json', 'light'], ['bel-proprietaire.json', 'dark'], ['nzl-proprietaire.json', 'light']]) {
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    const p = await ctx.newPage();
+    await p.addInitScript((t) => localStorage.setItem('pfc-theme', t), theme);
+    let errors = 0;
+    p.on('pageerror', (e) => { errors++; check(false, `erreur JavaScript (${file}) : ${e}`); });
+    p.on('dialog', (d) => d.accept());
+    await p.goto(URL);
+    await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
+    await p.setInputFiles('input[type=file][accept*=json]', path.join(demo, file));
+    await p.waitForSelector('.tabbar', { timeout: 30000 });
+    check((await p.evaluate(() => document.documentElement.dataset.theme)) === theme, `${file} : thème ${theme === 'dark' ? 'sombre' : 'clair'} appliqué`);
+    await closeSheets(p);
+    await p.click('.tabbar >> text=Club');
+    check(await p.locator('[data-testid=club-nav]').count() === 1, `${file} : la partie s’ouvre, Club en familles`);
+    await p.click('.tabbar >> text=Accueil');
+    const day = p.locator('button:has-text("Jour suivant")');
+    if (await day.count()) { const before = await p.locator('.topbar .small').textContent(); await day.click(); await p.waitForTimeout(800); await closeSheets(p); check((await p.locator('.topbar .small').textContent()) !== before || (await p.locator('[data-testid=today] .todo').count()) > 0, `${file} : le temps avance`); }
+    check(await overflowFree(p), `${file} : sans défilement horizontal`);
+    check(errors === 0, `${file} : aucune erreur`);
+    await ctx.close();
+  }
+  await browser.close();
+}
+
 (async () => {
   const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
   try {
     await waitForServer();
     const sizes = (process.env.E2E_SIZES || '360,412').split(',').map((x) => x.split('x').map(Number));
-    for (const [w, h] of sizes) { await run(w, h || 760); await runOwner(w, h || 760); await runPack(w, h || 760); }
+    for (const [w, h] of sizes) { await run(w, h || 760); await runOwner(w, h || 760); await runPack(w, h || 760); await runSaves(w, h || 760); }
   } finally {
     server.kill();
   }

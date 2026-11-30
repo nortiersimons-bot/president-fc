@@ -21,6 +21,7 @@ import {
   reactAfterMatch,
   type PostMatchOption,
   answerRequest,
+  meetingRequests,
   answerSurprise,
   dismissMonthly,
   setDepartment,
@@ -76,7 +77,7 @@ import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { PropertyScreen, WealthScreen } from './propertyScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
-import { AgendaCard } from './agendaScreens.tsx';
+import { AgendaScreen, AgendaStrip } from './agendaScreens.tsx';
 import { TodayPanel } from './dilemmaScreens.tsx';
 import { MonthlyRecapSheet } from './monthlyScreens.tsx';
 import { SurpriseSheet } from './surpriseScreens.tsx';
@@ -280,6 +281,7 @@ export function App() {
   };
 
   const [clubTab, setClubTab] = useState<ClubTab>('squad');
+  const [calView, setCalView] = useState<'matches' | 'agenda'>('matches');
   const [staffSheet, setStaffSheet] = useState<string | null>(null);
   const [marketRole, setMarketRole] = useState<StaffRole | null>(null);
   const [proposal, setProposal] = useState<string | null>(null);
@@ -455,6 +457,7 @@ export function App() {
   const club = career.world.clubs[career.clubId]!;
   const fixture = openMatch ? career.season.fixtures.find((f) => f.id === openMatch) : undefined;
   const unread = career.inbox.filter((m) => !m.read).length;
+  const pendingReq = career.phase === 'season' ? meetingRequests(career).filter((r) => r.status === 'pending').length : 0;
 
   return (
     <div className="app" style={{ ['--club' as string]: clubAccent(club.colors) }}>
@@ -481,11 +484,21 @@ export function App() {
             onOpenProposal={setProposal}
             decisions={career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
             alerts={career.phase !== 'ended' && <BriefingCard career={career} onGo={(t) => { if (t.startsWith('club:')) { setClubTab(t.slice(5) as ClubTab); setTab('club'); } else setTab(t as Tab); window.scrollTo(0, 0); }} />}
-            agenda={career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} onAnswer={(id, ok) => void act((c) => answerRequest(c, id, ok))} />}
+            agenda={career.phase === 'season' && <AgendaStrip career={career} onOpen={() => { setCalView('agenda'); setTab('calendar'); window.scrollTo(0, 0); }} />}
           />
         )}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
-        {tab === 'calendar' && <CalendarScreen career={career} onOpenMatch={setOpenMatch} />}
+        {tab === 'calendar' && (
+          <>
+            <div className="segmented" role="tablist" aria-label="Vues du calendrier" data-testid="calendar-views">
+              <button role="tab" aria-selected={calView === 'matches'} className={calView === 'matches' ? 'on' : ''} onClick={() => setCalView('matches')}>Matchs</button>
+              <button role="tab" aria-selected={calView === 'agenda'} className={calView === 'agenda' ? 'on' : ''} onClick={() => setCalView('agenda')}>Mon agenda{pendingReq ? ` (${pendingReq})` : ''}</button>
+            </div>
+            {calView === 'matches' ? <CalendarScreen career={career} onOpenMatch={setOpenMatch} /> : (
+              <AgendaScreen career={career} onActivity={(id, at) => void act((c) => doActivity(c, id, at))} onAnswer={(id, how, at) => void act((c) => answerRequest(c, id, how, at))} />
+            )}
+          </>
+        )}
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'club' && (
           <>
