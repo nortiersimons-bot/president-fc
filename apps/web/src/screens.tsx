@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { EuropeView } from './europeScreens.tsx';
+import { PositionChart } from './charts.tsx';
 import {
   ageAt,
   boardOf,
@@ -111,7 +112,7 @@ export function HomeScreen(props: {
           <span className="tile-k">Confiance de l’actionnaire</span>
           <span className="tile-v"><Count value={board.confidence} format={(n) => String(n)} /><small>/100</small></span>
           <Meter value={board.confidence} />
-          <span className="tile-s">{board.ownerLabel}</span>
+          <span className="tile-s">{board.confidence >= 70 ? 'soutien solide' : board.confidence >= 45 ? 'sous surveillance' : 'votre poste est menacé'}</span>
         </div>
       </div>
 
@@ -433,6 +434,7 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
   return (
     <section className="card">
       <h2>{comp.name} {seasonLabel(career.season.year)}</h2>
+      <PositionChart career={career} competitionId={competitionId} />
       <table className="standings">
         <thead>
           <tr><th>#</th><th className="club">Club</th><th>J</th><th className="wide">V</th><th className="wide">N</th><th className="wide">D</th><th className="wide">Buts</th><th>Diff.</th><th>Pts</th><th className="form-col">Forme</th></tr>

@@ -71,6 +71,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.26 | Négociation de transfert à deux tables : le club (indemnité, bonus, pourcentage à la revente) puis l’agent (salaire, prime à la signature, commission, durée), 3 tours chacune, humeur visible, contre-propositions et rupture possible ; pourcentage à la revente versé lors d’une vente future | Terminé |
 | V1.27 | Prolongations négociées avec l’agent (salaire, prime de prolongation, commission, durée) ; offres de partenariat négociables (montant demandé, 3 tours, humeur de l’entreprise, retrait possible) | Terminé |
 | V1.28 | Plan du stade dessiné vu du dessus : tribunes colorées selon le remplissage, loges, panneaux solaires, travaux en cours | Terminé |
+| V1.29 | Graphiques : courbe du parcours au classement journée après journée, produits et charges de la saison en barres ; l’accueil n’affiche plus le nom réel de l’actionnaire | Terminé |
 
 ## Pour les développeurs
 

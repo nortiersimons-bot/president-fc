@@ -106,6 +106,7 @@ async function run(width) {
     await p.click(`.tabbar >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `${t} sans défilement horizontal`);
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `onglet-${t}-${width}.png`), fullPage: true });
     if (t === 'Accueil') {
       const slots = () => p.locator('[data-testid=agenda] .slots span:not(.used)').count();
       const free = await slots();
@@ -141,6 +142,9 @@ async function run(width) {
   sawMonthly = false;
   before = await p.locator('.topbar .small').textContent();
   await p.click('.tabbar >> text=Classements');
+  await p.waitForTimeout(250);
+  check(await p.locator('[data-testid=position-chart]').count() > 0, 'classement : courbe du parcours du club');
+  if (process.env.SHOTS) await p.locator('[data-testid=position-chart]').screenshot({ path: path.join(process.env.SHOTS, `parcours-${width}.png`) });
   await p.click('.segmented >> text=Europe');
   await p.waitForTimeout(250);
   check(await p.locator('text=Clubs belges en Europe').count() > 0, 'coupes d’Europe : parcours des clubs belges');
@@ -151,6 +155,7 @@ async function run(width) {
     await p.click(`.segmented >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `club-${t}-${width}.png`), fullPage: true });
     if (t === 'Effectif') {
       check(await p.locator('[data-testid=academy] >> text=Qualité du centre').count() > 0, 'formation : qualité réelle du centre affichée');
       await p.locator('tr.tap').first().click();
@@ -189,6 +194,7 @@ async function run(width) {
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `mandats-${width}.png`), fullPage: true });
     }
     if (t === 'Finances') {
+      check(await p.locator('[data-testid=money-split]').count() > 0, 'finances : produits et charges en barres');
       check(await p.locator('[data-testid=partners] >> text=Circus Daily').count() > 0, 'vrai sponsor maillot affiché (Circus Daily)');
       check(await p.locator('[data-testid=partners] >> text=Macron').count() > 0, 'vrai équipementier affiché (Macron)');
       if (process.env.SHOTS) await p.locator('[data-testid=partners]').screenshot({ path: path.join(process.env.SHOTS, `partenaires-${width}.png`) });

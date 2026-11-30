@@ -27,6 +27,7 @@ import {
 } from '@president-fc/engine';
 import { POSITION_LABEL, shortDate, thousands } from './format.ts';
 import { NegotiationPanel } from './negotiationScreens.tsx';
+import { MoneySplit } from './charts.tsx';
 import { InfoTip, Radar, Section, Sparkline, compactEuros, Fine } from './ui.tsx';
 import { playerAbility } from '@president-fc/engine';
 
@@ -75,6 +76,7 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
 
       <section className="card">
         <h2>Compte de résultat {career.season.year}-{String(career.season.year + 1).slice(2)}</h2>
+        <MoneySplit rows={byCat} />
         <table className="money">
           <thead><tr><th>Poste</th><th>Résultat</th><th>Caisse</th></tr></thead>
           <tbody>
