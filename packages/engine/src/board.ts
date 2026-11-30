@@ -44,6 +44,8 @@ export interface BoardState {
   envelopeBasis: string;
   grantedThisSeason: number;
   year: number;
+  /** Première saison du mandat (absente des sauvegardes d'avant 0.67 : pas de saison de grâce). */
+  since?: number;
   objective: { position: number; label: string };
   warned: boolean;
   requests: FundingRequest[];
@@ -106,6 +108,7 @@ export function boardOf(c: Career): BoardState {
     envelopeBasis: env.basis,
     grantedThisSeason: 0,
     year: c.season.year,
+    since: c.season.year,
     objective: objectiveFor(c),
     warned: false,
     requests: [],
@@ -269,7 +272,17 @@ export function boardMonthly(c: Career): boolean {
   // Chaque point retiré par la Commission des licences pèse sur la confiance (5 par point).
   delta -= penalties.reduce((s, p) => s + p.points, 0) * 5;
   b.confidence = clamp(b.confidence + delta);
-  return checkConfidence(c, b);
+  return checkConfidence(c, b, inGrace(c, b, false));
+}
+
+/**
+ * Saison de grâce (choix de Simon, lot H) : un président qui arrive n'est pas démis avant la fin de sa deuxième
+ * saison, sauf relégation sportive ou licence perdue. La confiance ne descend pas sous le seuil de renvoi pendant
+ * ce temps ; l'avertissement reste envoyé.
+ */
+export function inGrace(c: Career, b: BoardState, seasonEnd: boolean): boolean {
+  if (b.since === undefined) return false;
+  return seasonEnd ? c.season.year < b.since + 1 : c.season.year < b.since + 2;
 }
 
 function addMonthsAgo(d: IsoDate): IsoDate {
@@ -303,7 +316,8 @@ export function boardSeasonReview(c: Career, finalPosition: number | null, lostL
     if (inRelegationZone(c, finalPosition, true)) b.confidence = clamp(b.confidence - 10);
   }
   if (lostLicence) b.confidence = clamp(b.confidence - 40);
-  const ended = checkConfidence(c, b);
+  const relegated = finalPosition !== null && inRelegationZone(c, finalPosition, true);
+  const ended = checkConfidence(c, b, inGrace(c, b, true) && !relegated && !lostLicence);
   if (ended) return true;
   b.year = c.season.year;
   b.grantedThisSeason = 0;
@@ -313,7 +327,8 @@ export function boardSeasonReview(c: Career, finalPosition: number | null, lostL
   return false;
 }
 
-function checkConfidence(c: Career, b: BoardState): boolean {
+function checkConfidence(c: Career, b: BoardState, grace = false): boolean {
+  if (grace && b.confidence < BOARD_RULES.dismissal) b.confidence = BOARD_RULES.dismissal;
   if (b.confidence < BOARD_RULES.dismissal) {
     c.phase = 'ended';
     c.ended = { date: c.world.currentDate, reason: `${cap(b.ownerLabel)} met fin à votre mandat de président (confiance : ${b.confidence}/100).` };
@@ -322,7 +337,7 @@ function checkConfidence(c: Career, b: BoardState): boolean {
   }
   if (b.confidence < BOARD_RULES.warning && !b.warned) {
     b.warned = true;
-    postMessage(c, { kind: 'info', title: 'Avertissement de l’actionnaire', body: `${cap(b.ownerLabel)} s’inquiète (confiance : ${b.confidence}/100). Sous ${BOARD_RULES.dismissal}, il mettra fin à votre mandat.` });
+    postMessage(c, { kind: 'info', title: 'Avertissement de l’actionnaire', body: `${cap(b.ownerLabel)} s’inquiète (confiance : ${b.confidence}/100). ${grace ? 'Il vous laisse encore le temps de faire vos preuves, mais il jugera votre bilan.' : `Sous ${BOARD_RULES.dismissal}, il mettra fin à votre mandat.`}` });
   }
   return false;
 }

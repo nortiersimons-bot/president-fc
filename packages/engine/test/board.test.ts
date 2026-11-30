@@ -64,8 +64,18 @@ describe('Actionnaire et président', () => {
     expect(boardOf(c).confidence).toBeGreaterThanOrEqual(BOARD_RULES.start - 1);
   });
 
+  it('pendant la saison de grâce, la confiance ne descend pas sous le seuil de renvoi', () => {
+    const c = start('standard');
+    boardOf(c).confidence = BOARD_RULES.dismissal + 1;
+    c.world.finance[c.clubId]!.cash = cents(-overdraftTolerance(c.world.finance[c.clubId]!) - 100_000_000);
+    expect(boardMonthly(c)).toBe(false);
+    expect(boardOf(c).confidence).toBe(BOARD_RULES.dismissal);
+    expect(c.phase).toBe('season');
+  });
+
   it('démet le président quand la confiance tombe sous le seuil, et le temps s’arrête', () => {
     const c = start('standard');
+    boardOf(c).since = c.season.year - 2; // mandat commencé deux saisons plus tôt : plus de grâce
     boardOf(c).confidence = BOARD_RULES.dismissal + 1;
     c.world.finance[c.clubId]!.cash = cents(-overdraftTolerance(c.world.finance[c.clubId]!) - 100_000_000);
     expect(boardMonthly(c)).toBe(true);
