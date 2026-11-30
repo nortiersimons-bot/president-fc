@@ -40,10 +40,20 @@ export function newImage(): ClubImage {
 
 const clamp = (v: number) => Math.min(100, Math.max(0, Math.round(v * 10) / 10));
 
+/**
+ * Rendement décroissant : plus une jauge est haute, plus il est dur de la monter encore (et plus elle est
+ * basse, plus elle résiste à la baisse). Au-dessus du neutre (60), à 70 un geste vaut 75 %, à 90 il vaut 25 %.
+ */
+function damped(v: number, d: number): number {
+  if (d > 0 && v > IMAGE_NEUTRAL) return d * Math.max(0.1, (100 - v) / (100 - IMAGE_NEUTRAL));
+  if (d < 0 && v < IMAGE_NEUTRAL) return d * Math.max(0.1, v / IMAGE_NEUTRAL);
+  return d;
+}
+
 export function applyImage(img: ClubImage, date: IsoDate, reason: string, changes: ImageEvent['changes']): void {
   for (const [k, d] of Object.entries(changes) as [ImageGauge | SupporterGroup, number][]) {
-    if (k === 'public' || k === 'sponsors' || k === 'media') img[k] = clamp(img[k] + d);
-    else img.groups[k] = clamp(img.groups[k] + d);
+    if (k === 'public' || k === 'sponsors' || k === 'media') img[k] = clamp(img[k] + damped(img[k], d));
+    else img.groups[k] = clamp(img.groups[k] + damped(img.groups[k], d));
   }
   img.events.unshift({ date, reason, changes });
   if (img.events.length > 40) img.events.length = 40;

@@ -2,6 +2,7 @@
  * Déroulement d'une saison, jour par jour, puis passage à la saison suivante.
  * L'ordre de traitement d'une journée est fixe pour rester reproductible.
  */
+import { bumpMorale } from '../morale.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
 import type { MatchResult } from '../match/types.ts';
@@ -146,7 +147,8 @@ export function applyMatchConsequences(
     p.form = clamp(Math.round((p.form * 0.7 + (line.rating - 6.5) * 1.2) * 10) / 10, -5, 5);
     const won = line.side === 'home' ? homeWon : awayWon;
     const lost = line.side === 'home' ? awayWon : homeWon;
-    p.morale = clamp(p.morale + (won ? 3 : lost ? -3 : 0), 0, 100);
+    // Le moral revient doucement vers un niveau normal (65) : une série de victoires ne le bloque pas à 100.
+    p.morale = bumpMorale(p.morale + (65 - p.morale) * 0.05, won ? 3 : lost ? -3 : 0);
   }
   for (const ev of result.events) {
     if (ev.type === 'yellow') {

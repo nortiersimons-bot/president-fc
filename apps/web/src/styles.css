@@ -503,7 +503,7 @@ button.tile:active { background: var(--surface2); }
 .todo-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; background: #4a3b10; color: var(--accent); white-space: nowrap; }
 .todo-tag.hot { background: #4c1d1d; color: #fca5a5; }
 .dilemma { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; animation: rise .35s ease-out; }
-.dilemma h3 { margin: 6px 0 4px; font-size: 1.1rem; }
+.dilemma h3 { margin: 6px 0 4px; font-size: 1.1rem; color: var(--text); }
 .dilemma p { margin: 0 0 8px; color: #d4d4d8; }
 .dilemma-top { display: flex; justify-content: space-between; align-items: center; }
 .choices { display: grid; gap: 6px; }
@@ -600,3 +600,10 @@ button.tile:active { background: var(--surface2); }
 @keyframes lp-goal { 0% { transform: scale(0.3); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 .choice.risky { border-color: rgba(248, 81, 73, 0.5); }
 .postmatch { margin: 10px 0; }
+@media (prefers-reduced-motion: reduce) { .lp-ball { transition: none; } .lp-goal { animation: none; opacity: 1; } }
+.request.compact { flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; animation: none; }
+.request.compact .req-open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: none; border: 0; padding: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.request.compact .req-open strong { font-size: 0.92rem; line-height: 1.25; }
+.req-quick { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.req-quick button { min-height: 36px; padding: 4px 12px; font-size: 0.85rem; }
+.req-quick .refuse { color: #ffb4ae; }

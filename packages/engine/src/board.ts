@@ -241,7 +241,7 @@ export function boardMonthly(c: Career): boolean {
   const sit = leagueSituation(c.world, c.season).get(c.clubId);
   let delta = 0;
   if (sit && sit.played >= 4) {
-    delta += Math.max(-3, Math.min(2, (b.objective.position - sit.position) * 0.4));
+    delta += Math.max(-2, Math.min(2, (b.objective.position - sit.position) * 0.4));
     if (inRelegationZone(c, sit.position)) delta -= 1;
   }
   if (overdueDebts(c.world.finance[c.clubId]!) > 0) delta -= 3;

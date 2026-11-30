@@ -8,6 +8,7 @@
  * pas de créneau. En stratège, le directeur général reçoit à votre place les demandes laissées sans
  * réponse (effet réduit de moitié). Tout est règle du jeu.
  */
+import { bumpMorale } from './morale.ts';
 import { postMessage } from './inbox.ts';
 import { applyImage, type ImageEvent } from './finance/image.ts';
 import { imageOf } from './imagePresident.ts';
@@ -173,7 +174,7 @@ export function doActivity(c: Career, id: ActivityId): string {
     const p = c.world.players[pid]!;
     const young = Number(c.world.currentDate.slice(0, 4)) - Number(p.birthDate.slice(0, 4)) <= 21;
     const d = ((act.morale ?? 0) + (young ? act.youthMorale ?? 0 : 0)) * half;
-    if (d) p.morale = Math.max(0, Math.min(100, p.morale + d));
+    if (d) p.morale = bumpMorale(p.morale, d);
   }
   if (act.image) applyImage(imageOf(c), c.world.currentDate, act.label, Object.fromEntries(Object.entries(act.image).map(([k, v]) => [k, v! * half])));
   return `${act.label} : ${act.effect.toLowerCase()}${half < 1 ? ', effet divisé par deux (déjà fait récemment)' : ''}.`;
@@ -255,7 +256,7 @@ function applyFx(c: Career, r: MeetingRequest, fx: RequestFx, factor: number, la
     const p = w.players[pid]!;
     const young = Number(w.currentDate.slice(0, 4)) - Number(p.birthDate.slice(0, 4)) <= 21;
     const d = k(fx.morale) + (young ? k(fx.youthMorale) : 0) + (pid === r.playerId ? k(fx.playerMorale) : 0);
-    if (d) p.morale = Math.max(0, Math.min(100, p.morale + d));
+    if (d) p.morale = bumpMorale(p.morale, d);
   }
   if (fx.confidence) softConfidence(c, k(fx.confidence));
   if (fx.relations) for (const id of r.clubIds ?? []) changeRelation(c, id, Math.round(k(fx.relations)));

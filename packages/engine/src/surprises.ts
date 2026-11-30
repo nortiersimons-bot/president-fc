@@ -6,6 +6,7 @@
  * Fréquence : environ un tous les 7 jours au quotidien, 10 avec seuils, 20 en stratège. Aucun fait prêté à
  * une personne réelle : les situations sont génériques et leurs effets sont des règles du jeu.
  */
+import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
 import { applyImage, type ImageEvent } from './finance/image.ts';
@@ -195,7 +196,7 @@ export function answerSurprise(c: Career, optionId: string, auto = false): strin
   for (const pid of club.playerIds) {
     const p = w.players[pid]!;
     const delta = (o.fx.morale ?? 0) + (pid === x.playerId ? o.fx.playerMorale ?? 0 : 0);
-    if (delta) p.morale = Math.max(0, Math.min(100, p.morale + delta));
+    if (delta) p.morale = bumpMorale(p.morale, delta);
   }
   if (o.fx.transferList && x.playerId && w.players[x.playerId]) w.players[x.playerId]!.transferListed = true;
   const effect = `${auto ? 'Sans réponse de votre part : ' : ''}${o.effect}`;

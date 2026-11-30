@@ -8,6 +8,7 @@
  * Chaque choix a un effet immédiat, puis un rappel plus tard (« votre décision du … a donné ceci »).
  * Sans réponse sous 7 jours, la dernière option (ne rien faire) s'applique.
  */
+import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
 import { applyImage, GAUGE_LABEL, GROUP_LABEL, type ImageEvent } from './finance/image.ts';
@@ -364,9 +365,9 @@ export function chooseDilemma(c: Career, id: string, optionId: string, auto = fa
   for (const m of c.inbox) if (m.dilemmaId === dl.id) { m.blocking = false; m.read = true; }
   const club = w.clubs[c.clubId]!;
   const notes: string[] = [];
-  if (o.fx.morale) for (const pid of club.playerIds) { const p = w.players[pid]!; p.morale = Math.max(0, Math.min(100, p.morale + o.fx.morale)); }
+  if (o.fx.morale) for (const pid of club.playerIds) { const p = w.players[pid]!; p.morale = bumpMorale(p.morale, o.fx.morale); }
   const player = dl.playerId ? w.players[dl.playerId] : undefined;
-  if (player && o.fx.playerMorale) player.morale = Math.max(0, Math.min(100, player.morale + o.fx.playerMorale));
+  if (player && o.fx.playerMorale) player.morale = bumpMorale(player.morale, o.fx.playerMorale);
   if (o.fx.image) applyImage(imageOf(c), d, dl.title, o.fx.image);
   if (o.fx.cost) record(w, c.clubId, { date: d, category: 'operations', cash: cents(-o.fx.cost * 100), pnl: cents(-o.fx.cost * 100), label: `${dl.title} : ${o.label.toLowerCase()}` });
   if (o.fx.confidence && !auto) softConfidence(c, o.fx.confidence);

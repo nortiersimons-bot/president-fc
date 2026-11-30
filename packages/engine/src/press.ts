@@ -8,6 +8,7 @@
  * Ce qui est une règle du jeu : les effets des réponses sur l'image, le moral et les relations, et
  * l'effet des relations sur les négociations de transfert (±10 % au plus sur le prix jugé acceptable).
  */
+import { bumpMorale } from './morale.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { applyImage, type ImageEvent } from './finance/image.ts';
@@ -208,7 +209,7 @@ function openInterview(c: Career, kind: InterviewKind, rivalId?: string): Interv
 function applyAnswer(c: Career, iv: Interview, a: InterviewAnswer): void {
   const img = imageOf(c);
   applyImage(img, c.world.currentDate, `Interview : ${a.label.toLowerCase()}`, a.image);
-  if (a.morale) for (const id of c.world.clubs[c.clubId]!.playerIds) { const p = c.world.players[id]!; p.morale = Math.max(0, Math.min(100, p.morale + a.morale)); }
+  if (a.morale) for (const id of c.world.clubs[c.clubId]!.playerIds) { const p = c.world.players[id]!; p.morale = bumpMorale(p.morale, a.morale); }
   if (a.relation && iv.rivalId) changeRelation(c, iv.rivalId, a.relation);
   iv.answerId = a.id;
 }

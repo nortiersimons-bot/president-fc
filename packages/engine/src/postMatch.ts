@@ -8,6 +8,7 @@
  * avec sursis ; suspension d'un dirigeant en cas de récidive), rendues environ deux semaines après le match.
  * Rien de ces cas réels n'est affiché : ils calibrent les montants.
  */
+import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
 import { applyImage, type ImageEvent } from './finance/image.ts';
@@ -133,7 +134,7 @@ export function reactAfterMatch(c: Career, fixtureId: string, optionId: PostMatc
   if (opt.fx.image) applyImage(imageOf(c), d, 'Réaction d’après-match', opt.fx.image);
   if (opt.fx.morale) for (const pid of w.clubs[c.clubId]!.playerIds) {
     const p = w.players[pid]!;
-    p.morale = Math.max(0, Math.min(100, p.morale + opt.fx.morale));
+    p.morale = bumpMorale(p.morale, opt.fx.morale);
   }
   if (optionId === 'arbitre') {
     s.offences++;
