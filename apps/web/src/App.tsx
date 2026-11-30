@@ -525,9 +525,9 @@ export function App() {
       {!fixture && !career.surprises?.pending && career.monthly?.pending && <MonthlyRecapSheet career={career} recap={career.monthly.pending} onClose={() => void act((c) => dismissMonthly(c))} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
-      {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}
+      {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} run={(fn) => void act(fn)} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}
       {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} run={(fn) => void act(fn)} />}
-      {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} />}
+      {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} run={(fn) => void act(fn)} />}
 
       {menu && slotId && (
         <SavesMenu

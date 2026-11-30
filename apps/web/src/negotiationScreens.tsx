@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MAX_ROUNDS, moodLabel, negotiationOf, offerToAgent, offerToClub, offerValue, startNegotiation, leaveNegotiation, formatEuros, cents, type Career } from '@president-fc/engine';
+import { MAX_ROUNDS, moodLabel, negotiationOf, offerToAgent, offerToClub, offerValue, startNegotiation, startRenewal, leaveNegotiation, formatEuros, cents, type Career } from '@president-fc/engine';
 
 const eur = (e: number) => formatEuros(cents(Math.round(e) * 100));
 
@@ -13,7 +13,7 @@ function Slider({ label, value, min, max, step, onChange, format }: { label: str
 }
 
 /** Table de négociation : club vendeur, puis agent du joueur. */
-export function NegotiationPanel({ career, playerId, run }: { career: Career; playerId: string; run: (fn: (c: Career) => string) => void }) {
+export function NegotiationPanel({ career, playerId, run, mode = 'transfer' }: { career: Career; playerId: string; run: (fn: (c: Career) => string) => void; mode?: 'transfer' | 'renewal' }) {
   const n0 = negotiationOf(career);
   const n = n0 && n0.playerId === playerId ? n0 : null;
   const [fee, setFee] = useState(0);
@@ -32,6 +32,15 @@ export function NegotiationPanel({ career, playerId, run }: { career: Career; pl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, n?.playerId]);
 
+  if (!n && mode === 'renewal') {
+    return (
+      <div className="offer">
+        <h3>Prolonger</h3>
+        <p className="small">La discussion se fait avec l’agent du joueur : salaire, prime de prolongation, commission et durée. {MAX_ROUNDS} tours au plus.</p>
+        <button className="primary block" onClick={() => run((c) => { startRenewal(c, playerId); return 'L’agent du joueur vous écoute.'; })}>Ouvrir la discussion</button>
+      </div>
+    );
+  }
   if (!n) {
     return (
       <div className="offer">
@@ -45,7 +54,7 @@ export function NegotiationPanel({ career, playerId, run }: { career: Career; pl
   return (
     <div className="nego" data-testid="negotiation">
       <div className="nego-head">
-        <span className="todo-tag">{n.stage === 'club' ? 'Table 1 · le club' : n.stage === 'agent' ? 'Table 2 · l’agent' : n.stage === 'signed' ? 'Signé' : 'Rompu'}</span>
+        <span className="todo-tag">{n.stage === 'club' ? 'Table 1 · le club' : n.stage === 'agent' ? (n.kind === 'renewal' ? 'Prolongation · l’agent' : 'Table 2 · l’agent') : n.stage === 'signed' ? 'Signé' : 'Rompu'}</span>
         {(n.stage === 'club' || n.stage === 'agent') && <span className="small">Tour {Math.min(n.round + 1, MAX_ROUNDS)}/{MAX_ROUNDS}</span>}
       </div>
       {(n.stage === 'club' || n.stage === 'agent') && (
@@ -69,9 +78,9 @@ export function NegotiationPanel({ career, playerId, run }: { career: Career; pl
       {n.stage === 'agent' && (
         <>
           <Slider label="Salaire mensuel brut" value={wage} min={0} max={Math.max(n.wageAsk * 1.5, 5_000)} step={500} onChange={setWage} format={eur} />
-          <Slider label="Prime à la signature" value={signing} min={0} max={Math.max(n.wageAsk * 24, 100_000)} step={10_000} onChange={setSigning} format={eur} />
+          <Slider label={n.kind === 'renewal' ? 'Prime de prolongation' : 'Prime à la signature'} value={signing} min={0} max={Math.max(n.wageAsk * 24, 100_000)} step={10_000} onChange={setSigning} format={eur} />
           <Slider label="Commission de l’agent" value={commission} min={0} max={Math.max(n.commissionAsk * 1.5, 50_000)} step={10_000} onChange={setCommission} format={eur} />
-          <Slider label="Durée du contrat" value={years} min={1} max={5} step={1} onChange={setYears} format={(v) => `${v} saison${v > 1 ? 's' : ''}`} />
+          <Slider label={n.kind === 'renewal' ? 'Saisons ajoutées' : 'Durée du contrat'} value={years} min={1} max={5} step={1} onChange={setYears} format={(v) => `${v} saison${v > 1 ? 's' : ''}`} />
           <p className="small">L’agent demande <strong>{eur(n.wageAsk)}</strong> par mois et <strong>{eur(n.commissionAsk)}</strong> de commission. Une prime à la signature compense une partie du salaire.</p>
           <button className="primary block" onClick={() => run((c) => offerToAgent(c, wage, signing, commission, years))}>Envoyer l’offre à l’agent</button>
         </>

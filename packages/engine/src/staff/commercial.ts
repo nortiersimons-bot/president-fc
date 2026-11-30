@@ -256,3 +256,79 @@ function route(c: Career, p: Proposal): void {
   }
   postMessage(c, { kind: 'decision', title: `À décider : ${p.title}`, body: p.reasoning, proposalId: p.id, blocking: true });
 }
+
+/* ------------------------------------------------------------------ */
+/* Négociation d'une offre de partenariat                              */
+/* ------------------------------------------------------------------ */
+
+export interface SponsorTalk {
+  round: number;
+  mood: number;
+  /** Montant annuel actuellement proposé par l'entreprise (euros). */
+  current: number;
+  lines: { who: 'vous' | 'sponsor'; text: string }[];
+  broken?: boolean;
+}
+
+/** État de la discussion sur une offre (créé au premier appel). */
+export function sponsorTalk(p: Proposal, optionId: string): SponsorTalk | null {
+  const raw = p.data[`talk-${optionId}`];
+  if (typeof raw === 'string') return JSON.parse(raw) as SponsorTalk;
+  const o = p.data[optionId];
+  if (typeof o !== 'string') return null;
+  const offer = JSON.parse(o) as Offer;
+  return { round: 0, mood: 75, current: Math.round(offer.annual / 100), lines: [] };
+}
+
+/**
+ * Demande un montant plus élevé à l'entreprise. Plafond caché : 3 à 15 % au-dessus de l'offre, un peu
+ * plus avec une bonne jauge sponsors et un bon directeur commercial (règle du jeu). Trois tours au plus.
+ */
+export function counterSponsor(c: Career, proposalId: string, optionId: string, askedEuros: number): string {
+  const p = c.proposals.find((x) => x.id === proposalId);
+  if (!p || p.status !== 'pending' || p.kind !== 'sponsor-offer') throw new Error('Dossier introuvable');
+  const raw = p.data[optionId];
+  if (typeof raw !== 'string') throw new Error('Offre introuvable');
+  const offer = JSON.parse(raw) as Offer;
+  const t = sponsorTalk(p, optionId)!;
+  if (t.broken) return 'Cette entreprise a quitté la discussion.';
+  const rng = rngFor(c, 'sponsor-talk', p.id, optionId);
+  const com = staffOf(c, 'COM');
+  const img = c.world.finance[c.clubId]!.image;
+  const base = Math.round(offer.annual / 100);
+  const firstOffer = Number(p.data[`first-${optionId}`] ?? base);
+  p.data[`first-${optionId}`] = firstOffer;
+  const ceiling = Math.round(firstOffer * (1.03 + rng.next() * 0.12 + ((img?.sponsors ?? 60) - 60) * 0.001 + ((com ? staffRating(com, 'COM') : 8) - 10) * 0.004));
+  const ask = Math.round(askedEuros / 10_000) * 10_000;
+  t.round++;
+  const who = offer.partner ?? `L’entreprise (${offer.sector.toLowerCase()})`;
+  t.lines.push({ who: 'vous', text: `${formatEuros(cents(ask * 100))} par saison.` });
+  if (ask <= Math.max(ceiling, t.current)) {
+    offer.annual = cents(ask * 100);
+    p.data[optionId] = JSON.stringify(offer);
+    t.current = ask;
+    t.lines.push({ who: 'sponsor', text: `${who} : « D’accord pour ${formatEuros(cents(ask * 100))}. »` });
+    p.data[`talk-${optionId}`] = JSON.stringify(t);
+    const opt = p.options.find((x) => x.id === optionId);
+    if (opt) opt.label = offerLabel(offer);
+    return `${who} accepte ${formatEuros(cents(ask * 100))} par saison. Il ne reste qu’à signer.`;
+  }
+  const ratio = ask / ceiling;
+  t.mood -= ratio > 1.4 ? 40 : ratio > 1.15 ? 25 : 12;
+  if (t.mood <= 0 || t.round >= 3) {
+    t.broken = true;
+    t.lines.push({ who: 'sponsor', text: `${who} : « Nous en resterons là. »` });
+    p.data[`talk-${optionId}`] = JSON.stringify(t);
+    p.options = p.options.filter((x) => x.id !== optionId);
+    audit(c, 'Président', 'Négociation de partenariat rompue', `${who} : demande de ${formatEuros(cents(ask * 100))}`);
+    return `${who} se retire.`;
+  }
+  t.current = Math.min(ceiling, Math.round((t.current + (Math.min(ask, ceiling) - t.current) * (ratio > 1.4 ? 0.2 : 0.5)) / 10_000) * 10_000);
+  offer.annual = cents(t.current * 100);
+  p.data[optionId] = JSON.stringify(offer);
+  const opt = p.options.find((x) => x.id === optionId);
+  if (opt) opt.label = offerLabel(offer);
+  t.lines.push({ who: 'sponsor', text: `${who} : « ${ratio > 1.4 ? 'Vous rêvez. ' : ''}Nous pouvons monter à ${formatEuros(cents(t.current * 100))}${t.round === 2 ? ', pas plus' : ''}. »` });
+  p.data[`talk-${optionId}`] = JSON.stringify(t);
+  return `${who} propose ${formatEuros(cents(t.current * 100))}.`;
+}

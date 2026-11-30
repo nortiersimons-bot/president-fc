@@ -173,14 +173,14 @@ function handleOffer(c: Career, o: IncomingOffer): void {
 /* Prolongations                                                       */
 /* ------------------------------------------------------------------ */
 
-function renewalTerms(c: Career, p: Player): { wageMonthly: Cents; years: number } {
+export function renewalTerms(c: Career, p: Player): { wageMonthly: Cents; years: number } {
   const age = ageAt(p.birthDate, c.world.currentDate);
   const demand = wageDemand(c.world, p, club(c));
   const wage = cents(Math.round((demand * (1 - (negotiationSkill(c) - 10) * 0.008)) / 10_000) * 10_000);
   return { wageMonthly: cents(Math.max(p.contract?.wageMonthly ?? 0, wage)), years: age >= 31 ? 1 : age >= 28 ? 2 : 3 };
 }
 
-function applyPlayerRenewal(c: Career, p: Player, terms: { wageMonthly: Cents; years: number }): void {
+export function applyPlayerRenewal(c: Career, p: Player, terms: { wageMonthly: Cents; years: number }): void {
   const endYear = Math.max(Number((p.contract?.end ?? `${c.season.year + 1}`).slice(0, 4)), c.season.year + 1);
   p.contract = { wageMonthly: terms.wageMonthly, end: `${endYear + terms.years}-06-30` };
   p.morale = Math.min(100, p.morale + 6);

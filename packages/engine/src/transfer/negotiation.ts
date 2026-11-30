@@ -15,7 +15,8 @@ import { relationFeeFactor, changeRelation } from '../press.ts';
 import { postMessage } from '../inbox.ts';
 import { audit, isCooling } from '../staff/president.ts';
 import { askingFee, executeTransfer, isWindowOpen, wageDemand } from './market.ts';
-import { overdraftLimit } from './president.ts';
+import { applyPlayerRenewal, overdraftLimit, renewalTerms } from './president.ts';
+import { close, pendingProposals } from '../staff/president.ts';
 import type { Career } from '../career.ts';
 import type { IsoDate, Player } from '../world/types.ts';
 
@@ -26,6 +27,8 @@ export interface NegotiationLine {
 
 export interface Negotiation {
   playerId: string;
+  /** Recrutement (deux tables) ou prolongation (agent seulement). */
+  kind?: 'transfer' | 'renewal';
   date: IsoDate;
   stage: 'club' | 'agent' | 'signed' | 'broken';
   round: number;
@@ -105,6 +108,25 @@ export function startNegotiation(c: Career, playerId: string): Negotiation {
   return n;
 }
 
+/** Prolongation : une seule table, avec l'agent du joueur. */
+export function startRenewal(c: Career, playerId: string): Negotiation {
+  const w = c.world;
+  const p = w.players[playerId];
+  if (!p || p.clubId !== c.clubId || !p.contract) throw new Error('Joueur introuvable');
+  if (isCooling(c, `renew-${p.id}`)) throw new Error(`${pname(p)} ne veut pas rediscuter tout de suite.`);
+  const rng = Rng.fromSeed(deriveSeed(w.seed, 'nego-renew', p.id, w.currentDate));
+  const demand = Math.round(renewalTerms(c, p).wageMonthly / 100);
+  const n: Negotiation = {
+    playerId, kind: 'renewal', date: w.currentDate, stage: 'agent', round: 0, mood: 75,
+    clubAsk: 0, clubFloor: 0, wageAsk: round500(demand * 1.1), wageFloor: round500(demand * (0.88 + rng.next() * 0.09)),
+    commissionAsk: round10k(Math.max(demand * 2, 10_000)), commissionFloor: round10k(Math.max(demand * 1.2, 5_000)),
+    fee: 0, bonus: 0, sellOnPct: 0, history: [],
+  };
+  n.history.push({ who: 'agent', text: `L’agent de ${pname(p)} : « Pour prolonger, mon joueur demande ${eur(n.wageAsk)} par mois. Ma commission : ${eur(n.commissionAsk)}. »` });
+  c.negotiation = n;
+  return n;
+}
+
 function hurt(n: Negotiation, ratio: number): void {
   n.mood -= ratio < 0.6 ? 35 : ratio < 0.8 ? 20 : 10;
 }
@@ -112,9 +134,10 @@ function hurt(n: Negotiation, ratio: number): void {
 function breakOff(c: Career, n: Negotiation, who: 'club' | 'agent', text: string): string {
   n.stage = 'broken';
   n.history.push({ who, text });
-  c.cooldowns[`buy-${n.playerId}`] = addDays(c.world.currentDate, 14);
   const p = c.world.players[n.playerId]!;
-  if (who === 'club' && p.clubId) changeRelation(c, p.clubId, -3);
+  c.cooldowns[`${n.kind === 'renewal' ? 'renew' : 'buy'}-${n.playerId}`] = addDays(c.world.currentDate, 14);
+  if (n.kind === 'renewal') p.morale = Math.max(0, p.morale - 5);
+  if (who === 'club' && p.clubId && n.kind !== 'renewal') changeRelation(c, p.clubId, -3);
   audit(c, 'Président', 'Négociation rompue', `${pname(p)} : ${text}`);
   return text;
 }
@@ -165,6 +188,17 @@ export function offerToAgent(c: Career, wage: number, signingBonus: number, comm
   const effWage = wage + signingBonus / (12 * years);
   const wageOk = effWage >= n.wageFloor * durationFactor;
   const comOk = commission >= n.commissionFloor;
+  if (wageOk && comOk && n.kind === 'renewal') {
+    n.stage = 'signed';
+    n.history.push({ who: 'agent', text: '« Marché conclu. Il prolonge. »' });
+    applyPlayerRenewal(c, p, { wageMonthly: cents(wage * 100), years });
+    const d = w.currentDate;
+    if (signingBonus) record(w, c.clubId, { date: d, category: 'player-wages', cash: cents(-signingBonus * 100), pnl: cents(-signingBonus * 100), label: `Prime de prolongation : ${pname(p)}` });
+    if (commission) record(w, c.clubId, { date: d, category: 'agent-fees', cash: cents(-commission * 100), pnl: cents(-commission * 100), label: `Commission d’agent (prolongation) : ${pname(p)}` });
+    for (const x of pendingProposals(c)) if (x.kind === 'player-renewal' && x.data.playerId === p.id) close(c, x, 'withdrawn', 'Prolongé directement par le président');
+    audit(c, 'Président', 'Prolongation négociée', `${pname(p)} : ${eur(wage)}/mois, ${years} saison(s), prime ${eur(signingBonus)}, commission ${eur(commission)}`);
+    return `${pname(p)} prolonge jusqu’au ${p.contract!.end.split('-').reverse().join('/')}.`;
+  }
   if (wageOk && comOk) {
     n.stage = 'signed';
     n.history.push({ who: 'agent', text: '« Nous avons un accord. Mon joueur signe. »' });

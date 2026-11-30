@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Fine } from './ui.tsx';
 import {
+  counterSponsor,
+  moodLabel,
+  sponsorTalk,
   DOMAIN_LABEL,
   ROLE_LABEL,
   STAFF_ROLES,
@@ -323,13 +326,36 @@ export const STATUS_LABEL: Record<Proposal['status'], string> = {
 
 /* ---------- Dossier de décision ---------- */
 
-export function ProposalSheet({ career, proposalId, onClose, onDecide }: {
+function SponsorTalkBox({ career, proposalId, optionId, run }: { career: Career; proposalId: string; optionId: string; run: (fn: (c: Career) => string) => void }) {
+  const p = career.proposals.find((x) => x.id === proposalId)!;
+  const t = sponsorTalk(p, optionId);
+  const [ask, setAsk] = useState(t ? Math.round((t.current * 1.1) / 10_000) * 10_000 : 0);
+  if (!t) return null;
+  return (
+    <div className="nego" data-testid="sponsor-talk">
+      <div className="mood">
+        <span className="small">Humeur de l’entreprise : <strong>{moodLabel(t.mood)}</strong> · tour {Math.min(t.round + 1, 3)}/3</span>
+        <div className="meter"><span style={{ width: `${Math.max(3, t.mood)}%`, background: t.mood >= 45 ? 'var(--win)' : t.mood >= 20 ? 'var(--accent)' : 'var(--loss)' }} /></div>
+      </div>
+      {t.lines.length > 0 && <div className="chat">{t.lines.map((l, i) => <div key={i} className={`bubble ${l.who === 'vous' ? 'vous' : 'club'}`}>{l.text}</div>)}</div>}
+      <label className="field slider">
+        <span className="slider-top"><span>Montant demandé par saison</span><strong>{formatEuros(cents(ask * 100))}</strong></span>
+        <input type="range" min={t.current} max={Math.round(t.current * 1.5)} step={10_000} value={ask} onChange={(e) => setAsk(Number(e.target.value))} />
+      </label>
+      <button className="secondary block" onClick={() => run((c) => counterSponsor(c, proposalId, optionId, ask))}>Demander {formatEuros(cents(ask * 100))}</button>
+    </div>
+  );
+}
+
+export function ProposalSheet({ career, proposalId, onClose, onDecide, run }: {
   career: Career;
   proposalId: string;
   onClose: () => void;
+  run: (fn: (c: Career) => string) => void;
   onDecide: (id: string, input: { action: 'accept' } | { action: 'refuse' } | { action: 'modify' } | { action: 'option'; optionId: string }) => void;
 }) {
   const p = career.proposals.find((x) => x.id === proposalId);
+  const [talkOpen, setTalkOpen] = useState<string | null>(null);
   if (!p) return null;
   const from = p.fromStaffId ? career.world.staff[p.fromStaffId] : null;
   const pending = p.status === 'pending';
@@ -359,10 +385,15 @@ export function ProposalSheet({ career, proposalId, onClose, onDecide }: {
         {pending && p.options.length > 0 && (
           <div className="advance">
             {p.options.map((o) => (
-              <button key={o.id} className="option" onClick={() => onDecide(p.id, { action: 'option', optionId: o.id })}>
-                <strong>{o.label}</strong>
-                <span className="small">{o.detail}</span>
-              </button>
+              <div key={o.id}>
+                <button className="option" onClick={() => onDecide(p.id, { action: 'option', optionId: o.id })}>
+                  <strong>{p.kind === 'sponsor-offer' && o.id !== 'wait' ? `Signer : ${o.label}` : o.label}</strong>
+                  <span className="small">{o.detail}</span>
+                </button>
+                {p.kind === 'sponsor-offer' && o.id !== 'wait' && (talkOpen === o.id
+                  ? <SponsorTalkBox career={career} proposalId={p.id} optionId={o.id} run={run} />
+                  : <button className="link small" onClick={() => setTalkOpen(o.id)}>Négocier cette offre…</button>)}
+              </div>
             ))}
           </div>
         )}

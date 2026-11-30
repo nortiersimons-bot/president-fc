@@ -338,20 +338,18 @@ function PlayerProfile({ career, p }: { career: Career; p: PlayerT }) {
 
 /* ---------- Fiche d'un joueur du club ---------- */
 
-export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease, onList }: {
+export function PlayerSheet({ career, playerId, onClose: onCloseRaw, run, onRelease, onList }: {
   career: Career;
   playerId: string;
   onClose: () => void;
-  onRenew: (playerId: string, wage: number, years: number) => void;
+  run: (fn: (c: Career) => string) => void;
   onRelease: (playerId: string) => void;
   onList: (playerId: string, listed: boolean) => void;
 }) {
   const p = career.world.players[playerId];
-  const initial = p && p.clubId === career.clubId ? renewalOutlook(career, p.id, p.contract?.wageMonthly ?? cents(0), 2).demand : cents(0);
-  const [wage, setWage] = useState(Math.round(initial / 100));
-  const [years, setYears] = useState(2);
-  if (!p || p.clubId !== career.clubId) return null;
-  const outlook = renewalOutlook(career, p.id, cents(wage * 100), years);
+  const nego = career.negotiation && career.negotiation.playerId === playerId ? career.negotiation : null;
+  const onClose = () => { if (nego && nego.stage !== 'club' && nego.stage !== 'agent') run((c) => { c.negotiation = null; return ''; }); onCloseRaw(); };
+  if (!p || (p.clubId !== career.clubId && !nego)) return null;
   const age = ageAt(p.birthDate, career.world.currentDate);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -361,19 +359,7 @@ export function PlayerSheet({ career, playerId, onClose, onRenew, onRelease, onL
         <p className="small">{POSITION_LABEL[p.position]}, {age} ans, {p.nationality}. Niveau estimé par le staff : <strong>{perceivedAbility(career, p).toFixed(1).replace('.', ',')}/20</strong>.</p>
         <PlayerProfile career={career} p={p} />
         <p className="small">Contrat : {p.contract ? `jusqu’au ${shortDate(p.contract.end)}, ${eur(p.contract.wageMonthly)}/mois` : 'aucun'}. Valeur marchande estimée : {eur(valueOf(career.world, p))}.</p>
-        <div className="offer">
-          <h3>Prolonger</h3>
-          <label className="field"><span>Salaire mensuel brut (€)</span>
-            <input type="number" inputMode="numeric" min={0} step={1_000} value={wage} onChange={(e) => setWage(Number(e.target.value))} />
-          </label>
-          <label className="field"><span>Saisons ajoutées</span>
-            <select value={years} onChange={(e) => setYears(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </label>
-          <p className="small">Demande estimée : {eur(outlook.demand)}/mois. Chances d’accord : {Math.round(outlook.probability * 100)} %.</p>
-          <button className="primary block" onClick={() => onRenew(p.id, wage * 100, years)}>Proposer la prolongation</button>
-        </div>
+        {p.contract && <NegotiationPanel career={career} playerId={p.id} run={run} mode="renewal" />}
         <div className="offer">
           <h3>Liste des transferts</h3>
           <p className="small">{p.transferListed ? 'Ce joueur est proposé aux autres clubs. Les acheteurs le savent : leurs offres partent de sa valeur, sans prime.' : 'Proposer ce joueur aux autres clubs attire davantage d’offres pendant le mercato, à un prix moins élevé.'}</p>
