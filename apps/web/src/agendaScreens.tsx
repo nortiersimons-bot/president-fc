@@ -11,8 +11,7 @@ export function AgendaCard({ career, onActivity }: { career: Career; onActivity:
   return (
     <Section icon="calendar" title="Mon agenda de la semaine" right={<span className="small"><strong>{left}</strong>/{total} créneaux</span>}>
       <div data-testid="agenda">
-        <p className="muted small">Semaine du {shortDate(a.week)} · implication « {level} » : {total} créneaux libres. Les matchs et les dossiers s’imposent ; déjeuners et interviews (Club &gt; Image et presse) prennent aussi un créneau.</p>
-        <div className="slots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < total - left ? 'used' : ''} />)}</div>
+                <div className="slots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < total - left ? 'used' : ''} />)}</div>
         {(Object.keys(ACTIVITIES) as ActivityId[]).map((id) => {
           const why = activityAvailable(career, id);
           return (
@@ -27,7 +26,7 @@ export function AgendaCard({ career, onActivity }: { career: Career; onActivity:
             {a.log.slice(0, 4).map((e, i) => <li key={i}><span>{shortDate(e.date)} · {e.label}</span></li>)}
           </ul>
         )}
-        <Fine>Nombre de créneaux et effets : règles du jeu.</Fine>
+        <Fine>Semaine du {shortDate(a.week)} · implication « {level} » : {total} créneaux libres. Les matchs et les dossiers s’imposent ; déjeuners, interviews et certains dilemmes prennent aussi un créneau. Nombre de créneaux et effets : règles du jeu.</Fine>
       </div>
     </Section>
   );

@@ -17,6 +17,7 @@ import {
   giveFreeInterview,
   lunchWith,
   doActivity,
+  chooseDilemma,
   setDepartment,
   signSolar,
   answerApproach,
@@ -54,6 +55,7 @@ import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaCard } from './agendaScreens.tsx';
+import { TodayPanel } from './dilemmaScreens.tsx';
 import { AdminCard } from './adminScreens.tsx';
 import { SolarCard } from './solarScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
@@ -437,6 +439,7 @@ export function App() {
       <main className="shell content">
         {errorBox}
         {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
+        {tab === 'home' && career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
         {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
         {tab === 'home' && career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} />}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}

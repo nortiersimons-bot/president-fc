@@ -82,7 +82,7 @@ async function run(width) {
     await closeSheets(p);
   }
   check(sawTribune, 'tribune : le match du club se suit en direct');
-  const before = await p.locator('.topbar .small').textContent();
+  let before = await p.locator('.topbar .small').textContent();
   await p.waitForTimeout(800);
   await ctx.close();
   ({ ctx, p } = await open());
@@ -103,6 +103,23 @@ async function run(width) {
       if (process.env.SHOTS) await p.locator('[data-testid=agenda]').screenshot({ path: path.join(process.env.SHOTS, `agenda-${width}.png`) });
     }
   }
+  // Bureau du président : un dilemme de la semaine se tranche depuis l'accueil.
+  await p.click('.tabbar >> text=Accueil');
+  for (let k = 0; k < 8 && !(await p.locator('[data-testid=dilemma]').count()); k++) {
+    if (await p.locator('.todo').count()) break;
+    await p.click('text=Une semaine');
+    await p.waitForSelector('.busy', { state: 'detached', timeout: 60000 });
+    await closeSheets(p);
+  }
+  if (await p.locator('[data-testid=dilemma]').count()) {
+    if (process.env.SHOTS) await p.locator('[data-testid=today]').screenshot({ path: path.join(process.env.SHOTS, `bureau-${width}.png`) });
+    await p.locator('[data-testid=dilemma] .choice:not([disabled])').first().click();
+    await p.waitForTimeout(300);
+    check(await p.locator('.impact').count() > 0, 'bureau : un dilemme tranché montre son effet immédiat');
+    if (process.env.SHOTS) await p.locator('[data-testid=today]').screenshot({ path: path.join(process.env.SHOTS, `bureau-apres-${width}.png`) });
+  } else check(await p.locator('[data-testid=today]').count() > 0, 'bureau : décisions du jour en haut de l’accueil');
+  before = await p.locator('.topbar .small').textContent();
+  await p.click('.tabbar >> text=Classements');
   await p.click('.segmented >> text=Europe');
   await p.waitForTimeout(250);
   check(await p.locator('text=Clubs belges en Europe').count() > 0, 'coupes d’Europe : parcours des clubs belges');

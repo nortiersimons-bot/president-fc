@@ -64,6 +64,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.19 | Panneaux solaires : installations réelles (Antwerp, OHL, Lierse, Genk, Union), accord avec une coopérative d’énergie sur le modèle belge réel (parts des supporters dès 250 €), production calée sur Ostende, prix professionnel CWaPE | Terminé |
 | V1.20 | Vrais effectifs : import d’un fichier CSV privé (club, nom, poste, naissance, note, potentiel) qui remplace les joueurs inventés en gardant contrats et salaires ; le fichier reste sur le téléphone | Terminé |
 | V1.21 | Équilibrage de la trésorerie : le DS refait le point toutes les deux semaines pendant le mercato, vise plus haut quand la masse salariale est sous-utilisée, privilégie les dossiers qui peuvent aboutir, et la moitié de chaque vente revient au budget transferts (Standard simulé sur 4 saisons : 24 M€ de trésorerie au lieu de 56 M€) | Terminé |
+| V1.22 | Bureau du président : l’accueil s’ouvre sur les décisions du jour ; dilemmes de la semaine tirés de la partie (gros match et prime, joueur au moral en berne, ultras, tribunes vides, belle série, lourde défaite, jeune qui veut jouer, trésorerie dans le rouge, blessure longue), 3, 2 ou 1 par semaine selon l’implication, effet immédiat puis rappel « votre décision du … » ; méthodes et sources repliées derrière ⓘ | Terminé |
 
 ## Pour les développeurs
 

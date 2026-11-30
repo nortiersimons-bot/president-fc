@@ -57,8 +57,7 @@ export function HomeScreen(props: {
   onGoto: (tab: Tab) => void;
   onOpenProposal: (id: string) => void;
 }) {
-  const { career, onAdvance, onOpenMatch, onGoto, onOpenProposal } = props;
-  const pending = career.proposals.filter((p) => p.status === 'pending');
+  const { career, onAdvance, onOpenMatch, onGoto } = props;
   const { world, clubId } = career;
   const club = world.clubs[clubId]!;
   const div = world.divisions.find((d) => d.id === club.divisionId)!;
@@ -116,17 +115,6 @@ export function HomeScreen(props: {
         </div>
       </div>
 
-      {pending.length > 0 && (
-        <Section icon="alert" title={`Dossiers urgents (${pending.length})`} className="alert-panel">
-          {pending.map((p) => (
-            <button key={p.id} className="dossier" onClick={() => onOpenProposal(p.id)}>
-              <span><strong>{p.title}</strong><small>{p.reserved ? 'Domaine réservé' : p.withinMandate ? 'Dans le mandat' : 'Hors mandat'}</small></span>
-              <Icon name="chevron" size={16} />
-            </button>
-          ))}
-          <p className="hint">Le temps ne peut pas avancer tant que ces dossiers ne sont pas tranchés.</p>
-        </Section>
-      )}
 
       {next && career.phase === 'season' && <NextMatchPanel career={career} fixture={next} />}
 

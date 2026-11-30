@@ -491,3 +491,31 @@ button.tile:active { background: var(--surface2); }
 .fine[open] > summary { color: var(--text, inherit); }
 .fine > div { margin-top: 4px; padding: 8px 10px; border-left: 2px solid var(--line, #2a3342); }
 .fine-i { font-weight: 700; }
+
+/* Bureau du président : décisions du jour */
+.today { display: flex; flex-direction: column; gap: 8px; }
+.today-head { display: flex; flex-direction: column; gap: 2px; }
+.today-head strong { font-size: 1.25rem; }
+.today-k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.todo { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--accent); background: #2a2410; color: var(--text); min-height: 52px; }
+.todo-t { flex: 1; display: flex; flex-direction: column; }
+.todo-t small { color: var(--muted); }
+.todo-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; background: #4a3b10; color: var(--accent); white-space: nowrap; }
+.todo-tag.hot { background: #4c1d1d; color: #fca5a5; }
+.dilemma { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; animation: rise .35s ease-out; }
+.dilemma h3 { margin: 6px 0 4px; font-size: 1.1rem; }
+.dilemma p { margin: 0 0 8px; color: #d4d4d8; }
+.dilemma-top { display: flex; justify-content: space-between; align-items: center; }
+.choices { display: grid; gap: 6px; }
+.choice { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1f2b39; color: var(--text); min-height: 48px; transition: transform .1s, border-color .15s; }
+.choice:active { transform: scale(.98); }
+.choice:hover:not(:disabled) { border-color: var(--accent); }
+.choice span { color: var(--muted); }
+.choice:disabled { opacity: .5; }
+.impact { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #14321f; border: 1px solid #22c55e; animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+.impact-k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #86efac; }
+.followups { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #141d27; border: 1px dashed var(--line); }
+.followup { display: flex; flex-direction: column; }
+@keyframes pop { 0% { transform: scale(.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes rise { 0% { transform: translateY(8px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dilemma, .impact { animation: none; } }
