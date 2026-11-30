@@ -689,3 +689,46 @@
 .md-eve { display: grid; gap: 4px; margin: var(--sp-2) 0 0; font-size: var(--fs-sm); text-align: left; background: rgb(0 0 0 / 0.35); border-radius: 6px; padding: var(--sp-2) var(--sp-3); }
 .md-eve p { margin: 0; }
 .md-eve b { margin-right: 6px; }
+
+/* ---------- Reconstruction · lot A : dossiers et journal ---------- */
+.rc-dossier h3 { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-md); }
+.rc-dossier h4 { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); }
+.rc-why summary { cursor: pointer; color: var(--club-text); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.rc-chain { list-style: none; margin: var(--sp-1) 0; padding: 0 0 0 var(--sp-2); border-left: 2px solid var(--club-line); display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
+.rc-chain li { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); align-items: baseline; }
+.rc-chain-d { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: var(--fs-xs); min-width: 3.2em; }
+.rc-by { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 3px; background: var(--surface-3); color: var(--text); }
+.rc-by.by-president { background: var(--club-soft); color: var(--club-text); }
+.rc-by.by-initiative { background: color-mix(in srgb, var(--warn) 22%, var(--surface)); }
+.rc-by.by-delegue { background: color-mix(in srgb, var(--brand) 20%, var(--surface)); }
+.rc-cert { font-size: var(--fs-xs); color: var(--text-2); }
+.rc-voices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.rc-voices li { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-3); align-items: start; }
+.rc-voices p { margin: var(--sp-1) 0; font-style: italic; }
+.rc-pick { color: var(--text-2); }
+.rc-know { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-3); }
+.rc-know ul { margin: 0; padding-left: 1.1em; font-size: var(--fs-sm); }
+.rc-options { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.rc-options li { background: var(--surface-2); border: 1px solid var(--line); border-radius: calc(var(--p5-radius) - 2px); padding: var(--sp-3); display: grid; gap: var(--sp-2); position: relative; }
+.rc-options li.chosen { border-color: var(--club-line); box-shadow: inset 4px 0 0 var(--club); }
+.rc-options p { margin: 0; }
+.rc-options dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--sp-3); margin: 0; font-size: var(--fs-sm); }
+.rc-options dt { color: var(--text-2); }
+.rc-options dd { margin: 0; min-width: 0; }
+.rc-options button { justify-self: start; min-height: 44px; }
+.rc-chosen { position: absolute; top: var(--sp-2); right: var(--sp-3); font-size: var(--fs-xs); font-weight: 700; color: var(--club-text); text-transform: uppercase; }
+.rc-delegate { margin-top: var(--sp-3); }
+.rc-delegate button { min-height: 44px; }
+.rc-effects { margin: 0; padding-left: 1.1em; font-size: var(--fs-sm); }
+.rc-journal .rc-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.rc-entries li { display: grid; gap: 2px; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); min-width: 0; }
+.rc-entries li.major .rc-entry-t { font-weight: 600; }
+.rc-entry-h { display: flex; gap: var(--sp-2); align-items: baseline; flex-wrap: wrap; }
+.rc-entry-t { overflow-wrap: anywhere; }
+.rc-entry-fx { color: var(--text-2); overflow-wrap: anywhere; }
+.rc-review { list-style: none; margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); display: grid; gap: var(--sp-2); background: color-mix(in srgb, var(--brand) 10%, var(--surface)); border-radius: calc(var(--p5-radius) - 2px); font-size: var(--fs-sm); }
+.rc-review li { display: grid; gap: var(--sp-1); }
+.rc-review-a { display: flex; gap: var(--sp-3); }
+.rc-sub { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); margin: var(--sp-3) 0 var(--sp-1); }
+.rc-coming { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
+.rc-coming li { display: flex; gap: var(--sp-2); align-items: baseline; }

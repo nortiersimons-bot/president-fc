@@ -1,5 +1,5 @@
 /**
- * Phase 5 : option « nouvelle interface » (choix de Simon, 30/11). Désactivée par défaut ; stockée sur l'appareil,
+ * Phase 5 : option « nouvelle interface » (choix de Simon, 30/11). Par défaut depuis la reconstruction (lot A) ; stockée sur l'appareil,
  * jamais dans la sauvegarde. Direction retenue par Simon (30/11, 15 h 55) : la structure de B « Salle du conseil »
  * avec les chiffres condensés et les plaques de score de A « Soir de match ». L'ancienne valeur « a » mène à « b ».
  * Un paramètre d'adresse ?ui=b|classic force le choix (captures et recette) et le mémorise.
@@ -18,15 +18,16 @@ export function uiMode(): UiMode {
       return norm(q);
     }
     const v = localStorage.getItem(KEY);
-    return valid(v) ? norm(v) : 'classic';
+    return valid(v) ? norm(v) : 'b';
   } catch {
-    return 'classic';
+    return 'b';
   }
 }
 
 export function setUiMode(m: UiMode): void {
   try {
-    if (m === 'classic') localStorage.removeItem(KEY);
+    // Reconstruction (choix de Simon, 30/11) : la nouvelle interface est celle par défaut ; « classic » est mémorisée.
+    if (m === 'b') localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, m);
   } catch {
     /* stockage indisponible : le choix vaut pour la session */

@@ -50,6 +50,9 @@ jobs:
       - name: Tranche verticale (négociation aux montants par défaut)
         run: NEGO=low OUT=e2e-out/tranche-low node apps/web/e2e/p5-tranche.cjs 2>&1 | tee e2e-out/tranche-low.log
         timeout-minutes: 10
+      - name: Reconstruction · lot A (dossiers, journal, interface par défaut)
+        run: OUT=e2e-out/rc-lotA node apps/web/e2e/rc-lotA.cjs 2>&1 | tee e2e-out/rc-lotA.log
+        timeout-minutes: 10
       - name: Captures des lieux
         run: |
           set -o pipefail

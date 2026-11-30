@@ -340,6 +340,8 @@ export function dilemmasDaily(c: Career): void {
   if (s.thisWeek >= weeklyDilemmas(c)) return;
   for (const draft of detect(c)) {
     if (s.thisWeek >= weeklyDilemmas(c)) break;
+    // Reconstruction (lot A) : ces deux situations sont désormais des dossiers (sim/detectors.ts, REPLACED_DILEMMAS).
+    if (draft.kind === 'jeune' || draft.kind === 'tresorerie') continue;
     const last = s.last[draft.kind];
     if (last && d < addDays(last, COOLDOWN_DAYS)) continue;
     if (s.pending.some((x) => x.kind === draft.kind)) continue;

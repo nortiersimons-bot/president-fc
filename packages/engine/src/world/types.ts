@@ -114,6 +114,8 @@ export interface Club {
   playerIds: string[];
   /** Profil utilisé par le moteur de match, dérivé de l'entraîneur en poste. */
   coach: CoachProfile;
+  /** Temps de jeu que l'entraîneur a accepté de donner à certains joueurs (bonus dans son choix, reconstruction lot A). */
+  favours?: Record<string, number>;
   /** Les cinq responsables du club (null : poste vacant). */
   staffIds: Record<StaffRole, string | null>;
 }

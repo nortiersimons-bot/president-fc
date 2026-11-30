@@ -12,7 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const PORT = 4179;
-const URL = `http://localhost:${PORT}/president-fc/`;
+const URL = `http://localhost:${PORT}/president-fc/?ui=classic`;
 let failures = 0;
 const check = (ok, label) => {
   console.log(`${ok ? '✓' : '✗'} ${label}`);

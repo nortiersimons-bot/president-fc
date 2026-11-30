@@ -91,3 +91,6 @@ export * from './stadiumLife.ts';
 export * from './race.ts';
 export * from './ownerView.ts';
 export * from './matchEve.ts';
+export * from './sim/core.ts';
+export * from './sim/engine.ts';
+export { DETECTORS, REPLACED_DILEMMAS } from './sim/detectors.ts';

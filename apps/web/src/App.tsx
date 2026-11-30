@@ -271,6 +271,7 @@ export function App() {
       else if (r.myResults.length === 1 && mode.kind === 'next-match') { setLiveMatch(liveOffered(career, r.myResults[0]!)); setOpenMatch(r.myResults[0]!.id); }
       else if (r.myResults.length > 0) setToast(`${r.myResults.length} match(s) joué(s) en ${r.days} jour(s)`);
       else if (r.stoppedBecause === 'surprise') { /* la fenêtre de l'imprévu s'ouvre d'elle-même */ }
+      else if (r.stoppedBecause === 'dossier') { setTab('home'); setToast('Un nouveau dossier est arrivé sur votre bureau.'); window.scrollTo?.({ top: 0, behavior: 'smooth' }); }
       else if (r.stoppedBecause === 'dilemma') { setTab('home'); setToast('Avant le prochain match, une décision vous attend dans le bureau.'); window.scrollTo?.({ top: 0, behavior: 'smooth' }); }
       else if (r.stoppedBecause === 'decision') {
         const first = pendingProposals(career)[0];
@@ -528,6 +529,7 @@ export function App() {
             onOpenAgent={setAgent}
             onOpenBoardroom={() => setBoardroom(true)}
             onReact={onReact}
+            onAct={(fn) => void act(fn)}
             decisions={<TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
           />
         )}

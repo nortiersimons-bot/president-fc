@@ -50,8 +50,10 @@ export function selectLineup(club: Club, players: Record<string, Player>, rng: R
   // Un bon gestionnaire ménage les joueurs fatigués.
   const restPenalty = coach.manManagement / 200;
 
+  // Temps de jeu que l'entraîneur a lui-même accepté de donner (après une demande du président) : c'est son choix.
+  const favour = (p: Player) => club.favours?.[p.id] ?? 0;
   const perceived = (p: Player, pos: Position) =>
-    matchReadiness(p, pos) + (noise.get(p.id) ?? 0) - Math.max(0, p.fatigue - 35) * restPenalty;
+    matchReadiness(p, pos) + (noise.get(p.id) ?? 0) - Math.max(0, p.fatigue - 35) * restPenalty + favour(p);
 
   const slots = FORMATIONS[formation].map((position, index) => ({ position, index }));
   const ordered = [...slots].sort((a, b) => FILL_ORDER.indexOf(a.position) - FILL_ORDER.indexOf(b.position));

@@ -28,7 +28,10 @@ import {
   agentViews,
   currentMeeting,
   type AgentKind,
+  presidentDossiers,
 } from '@president-fc/engine';
+import { SimDossierSheet } from './SimDossier.tsx';
+import { JournalPanel } from './Journal.tsx';
 import { Badge, Count, Form, Icon, Sparkline, cashSeries, compactEuros, lastResults } from '../ui.tsx';
 import { longDate, ordinal, shortDate } from '../format.ts';
 import { PostMatchReaction } from '../postMatchScreens.tsx';
@@ -204,6 +207,8 @@ export function CommandCenter(props: {
   onReact: (fixtureId: string, optionId: PostMatchOption['id']) => string | undefined;
   /** Rendu détaillé des dilemmes et des propositions (composant existant). */
   decisions: ReactNode;
+  /** Exécute une action sur la partie, puis rafraîchit et sauvegarde. */
+  onAct: (fn: (c: Career) => string) => void;
 }) {
   const { career, mode, onGo } = props;
   const { world, clubId } = career;
@@ -214,13 +219,16 @@ export function CommandCenter(props: {
   const today = world.currentDate;
   const [picker, setPicker] = useState(false);
   const [date, setDate] = useState('');
+  const [simOpen, setSimOpen] = useState<number | null>(null);
 
   // Dossiers : ce qui attend réellement une décision du président.
   const proposals = career.proposals.filter((p) => p.status === 'pending');
   const dilemmas = pendingDilemmas(career);
   const requests = career.phase === 'season' ? meetingRequests(career).filter((r) => r.status === 'pending') : [];
   const meeting = currentMeeting(career);
+  const simDossiers = presidentDossiers(career);
   const dossiers: Dossier[] = [
+    ...simDossiers.map((d) => ({ id: `sim-${d.id}`, tag: 'Dossier', hot: true, title: d.title, who: `${d.actors.length} avis divergent${d.actors.length > 1 ? 's' : ''} · sinon ${d.actors.find((a) => a.role)?.who ? 'tranché par le responsable' : 'le staff tranche'}`, due: d.deadline, open: () => setSimOpen(d.id) })),
     ...(meeting ? [{ id: meeting.id, tag: 'Direction', hot: meeting.status === 'open', title: `Réunion de direction : ${meeting.items.length} sujet${meeting.items.length > 1 ? 's' : ''}`, who: meeting.status === 'open' ? 'convoquée par le DG' : 'en cours', due: meeting.deadline, open: props.onOpenBoardroom }] : []),
     ...proposals.map((p) => ({ id: p.id, tag: p.kind === 'player-shortlist' ? 'Recrutement' : p.reserved ? 'Domaine réservé' : 'Dossier', hot: true, title: p.title, who: p.fromRole ? `préparé par ${p.fromRole}` : 'à votre initiative', open: () => props.onOpenProposal(p.id) })),
     ...requests.slice(0, 4).map((r) => ({ id: r.id, tag: 'Rendez-vous', title: r.title, who: r.from, ...(r.deadline ? { due: r.deadline } : {}), open: () => onGo('bureau', 'agenda') })),
@@ -237,6 +245,7 @@ export function CommandCenter(props: {
   }
   for (const b of bookingsOf(career).filter((x) => x.date >= today && x.date <= horizon)) items.push({ date: b.date, kind: 'meet', label: `${b.label} (${DAY_PART_LABEL[b.part]})`, open: () => onGo('bureau', 'agenda') });
   for (const d of dilemmas) items.push({ date: d.expires, kind: 'due', label: `Limite : ${d.title}` });
+  for (const d of simDossiers) items.push({ date: d.deadline, kind: 'due', label: `Échéance : ${d.title}`, open: () => setSimOpen(d.id) });
   items.sort((a, b) => a.date.localeCompare(b.date));
 
   const left = slotsLeft(career), slots = weeklySlots(career);
@@ -346,6 +355,7 @@ export function CommandCenter(props: {
 
       </div>
       <div className="p5-col c3">
+      <JournalPanel career={career} onOpenDossier={setSimOpen} onAct={props.onAct} />
       <section className="p5-next" aria-labelledby="p5-next-h">
         <h2 id="p5-next-h" className="p5-h"><Icon name="calendar" size={16} />Les 14 prochains jours</h2>
         {items.length === 0 ? <p className="small muted-c">Rien de prévu.</p> : (
@@ -361,6 +371,7 @@ export function CommandCenter(props: {
         <button className="link small" onClick={() => onGo('monde', 'calendar')}>Tout le calendrier</button>
       </section>
       </div>
+      {simOpen !== null && <SimDossierSheet career={career} id={simOpen} onClose={() => setSimOpen(null)} onAct={(fn) => { props.onAct(fn); }} />}
     </div>
   );
 }

@@ -64,6 +64,8 @@ import { fxMonthly, initFx } from './currency.ts';
 import { acquireClub, becomeOwner, isOwnerMode, ownerDaily, type OwnerStart, type OwnerState, type Payer } from './owner.ts';
 import { presidencyDaily, presidencySeasonClosed, presidencySeasonReview, type PresidencyState } from './presidency.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
+import { simDaily } from './sim/engine.ts';
+import { presidentDossiers, type SimState } from './sim/core.ts';
 
 export const CAREER_SCHEMA_VERSION = 5;
 
@@ -146,6 +148,8 @@ export interface Career {
   sale?: SaleState;
   /** Phase 5 : leviers du DAF utilisés (un par mois). */
   daf?: DafState;
+  /** Reconstruction : journal causal, effets différés, dossiers (sim/core.ts). */
+  sim?: SimState;
 }
 
 export interface SelectableClub {
@@ -292,7 +296,7 @@ export type AdvanceMode = ({ kind: 'day' } | { kind: 'next-match' } | { kind: 'd
 export interface AdvanceReport {
   days: number;
   myResults: Fixture[];
-  stoppedBecause: 'done' | 'match' | 'season-end' | 'decision' | 'dilemma' | 'surprise';
+  stoppedBecause: 'done' | 'match' | 'season-end' | 'decision' | 'dilemma' | 'surprise' | 'dossier';
 }
 
 function scoreLine(career: Career, f: Fixture): string {
@@ -514,6 +518,7 @@ function stepDay(career: Career): Fixture[] {
   agentsDaily(career);
   recruitDaily(career);
   boardroomDaily(career);
+  simDaily(career);
   return mine;
 }
 
@@ -543,6 +548,11 @@ export function advance(career: Career, mode: AdvanceMode, maxDays = 400): Advan
       break;
     }
     if (mode.kind === 'day') break;
+    // Un nouveau dossier pour le président arrête l'avance rapide de l'interface le jour où il s'ouvre (non bloquant).
+    if (mode.stopOnDilemma && presidentDossiers(career).some((d) => d.opened === career.world.currentDate)) {
+      report.stoppedBecause = 'dossier';
+      break;
+    }
     if (mode.stopOnDilemma && surpriseToday(career)) {
       report.stoppedBecause = 'surprise';
       break;
