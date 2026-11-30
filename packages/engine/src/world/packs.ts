@@ -74,7 +74,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 167_000_000, estimate: false, source: 'Produits de la Ligue 1 2024-25 : 3 008 M€ pour 18 clubs (DNCG, via Calcio e Finanza, 09/04/2026)' },
     ticketScale: 1.15, indicator: 'points après 10 journées de 2026-27',
     sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_1 (clubs, stades, capacités, classement au 08/11/2026)', 'https://www.calcioefinanza.it/2026/04/09/ligue-1-bilancio-2025-fatturato-costi/', 'https://www.footmercato.net/france/ligue-2/classement (Ligue 2, 30/11/2026)'],
-    simplified: ['La Ligue 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas encore de coupes d’Europe'],
+    simplified: ['La Ligue 2 n’est pas simulée : son classement suit la réputation des clubs', 'Coupes d’Europe : places en Ligue Europa et en Ligue Conférence estimées, coefficients des clubs étrangers figés'],
     clubs: [
       r('psg', 'Paris Saint-Germain', 'Paris', 'Parc des Princes', 47_926, ['#004170', '#DA291C'], 23, undefined, 'PSG'),
       r('lille', 'LOSC Lille', 'Villeneuve-d’Ascq', 'Stade Pierre-Mauroy', 50_186, ['#E01E13', '#1F2C5C'], 21, undefined, 'Lille'),
@@ -125,7 +125,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 20_000_000, estimate: true, source: 'Estimation du jeu (pas de comptes consolidés publiés) d’après la valeur des effectifs' },
     ticketScale: 0.45, indicator: 'valeur des effectifs (Transfermarkt, janvier 2026, M USD)',
     sources: ['https://en.wikipedia.org/wiki/2026_AFA_Liga_Profesional_de_F%C3%BAtbol', 'https://www.cronista.com/negocios/el-precio-del-poder-asi-quedaron-valuados-los-planteles-argentinos-en-este-mercado-de-pases', 'https://en.wikipedia.org/wiki/2026_Primera_Nacional', 'https://espndeportes.espn.com/futbol/tables?league=arg.2 (Primera Nacional 2026)'],
-    simplified: ['La Primera Nacional n’est pas simulée : ses promus suivent la réputation des clubs', 'Les moyennes sur trois saisons commencent avec la première saison jouée', 'Pas encore de Copa Libertadores'],
+    simplified: ['La Primera Nacional n’est pas simulée : ses promus suivent la réputation des clubs', 'Les moyennes sur trois saisons commencent avec la première saison jouée', 'Engagés argentins 2027 en Libertadores et en Sudamericana choisis selon la réputation (liste réelle incomplète)', 'Pas de Recopa Sudamericana'],
     clubs: [
       r('river', 'River Plate', 'Buenos Aires', 'Estadio Monumental', 83_196, ['#FFFFFF', '#E30613'], 111.9),
       r('racing', 'Racing Club', 'Avellaneda', 'El Cilindro', 55_880, ['#7FB2E5', '#FFFFFF'], 110.8),
@@ -206,7 +206,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 40_000_000, estimate: true, source: 'Estimation du jeu (comptes non publiés) d’après la valeur des effectifs' },
     ticketScale: 0.6, indicator: 'valeur des effectifs (Transfermarkt, janvier 2026, M USD)',
     sources: ['https://www.si.com/soccer/liga-mx-teams-map-stadiums-locations-every-club-mexico', 'https://www.excelsior.com.mx/deportes/liga-mx-incrementa-valor-2026-ranking-equipos-mas-caros', 'https://vanguardia.com.mx/deportes/el-equipo-del-pueblo-esta-de-vuelta-atlante-oficializa-su-regreso-a-la-liga-mx-por-mazatlan-KC20223867', 'https://www.excelsior.com.mx/deportes/guia-completa-transformacion-estadio-azteca'],
-    simplified: ['Pas de relégation (suspendue depuis 2020)', 'Pas de Leagues Cup ni de compétitions de la Concacaf'],
+    simplified: ['Pas de relégation (suspendue depuis 2020)', 'Pas de Leagues Cup : ses trois places en Coupe des champions de la Concacaf reviennent au classement'],
     clubs: [
       r('america', 'Club América', 'Mexico', 'Estadio Banorte', 87_000, ['#FFD100', '#1D3F8C'], 116.6, undefined, 'América'),
       r('toluca', 'Deportivo Toluca', 'Toluca', 'Estadio Nemesio Díez', 31_000, ['#E30613', '#FFFFFF'], 94.6, undefined, 'Toluca'),
@@ -237,7 +237,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 5_540_000, estimate: false, source: 'Budget global des clubs de Botola Pro : 965 MDH pour 16 clubs (LNFP, via Hespress, 18/07/2026), converti à 10,892 MAD pour 1 €' },
     ticketScale: 0.25, indicator: 'points en 2025-26',
     sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro', 'https://footclubsmaroc.com/stades-et-villes/', 'https://en.wikipedia.org/wiki/2025%E2%80%9326_Botola_Pro', 'https://fr.hespress.com/481876-botola-le-budget-global-des-clubs-a-atteint-965-mdh.html', 'https://www.footlive.fr/classement/maroc/botola-2/ (Botola 2 2026-27 ; stades et capacités estimés)'],
-    simplified: ['La Botola 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas encore de compétitions de la CAF'],
+    simplified: ['La Botola 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas de Supercoupe de la CAF', 'Adversaires africains choisis parmi les clubs réels, sans la liste exacte des engagés'],
     clubs: [
       r('mas-fes', 'Maghreb de Fès', 'Fès', 'Complexe sportif de Fès', 45_000, ['#FFD100', '#111111'], 59, undefined, 'MAS Fès'),
       r('berkane', 'RS Berkane', 'Berkane', 'Stade municipal de Berkane', 15_000, ['#F58220', '#111111'], 57, undefined, 'Berkane'),
@@ -284,7 +284,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 30_000_000, estimate: true, source: 'Estimation du jeu (rapport de gestion de la J.League non consulté) ; affluence moyenne réelle 2025 : 21 246' },
     ticketScale: 1, indicator: 'points en 2025 (promus : estimation)',
     sources: ['https://wiki.krisyotam.com/content/wikipedia_en_all_nopic_2026-03/2026-27_J1_League', 'https://www.jleague.jp/en/outline/j1/', 'https://en.wikipedia.org/wiki/2025_J1_League', 'https://en.wikipedia.org/wiki/2026%E2%80%9327_J2_League'],
-    simplified: ['La J2 n’est pas simulée : ses trois promus suivent la réputation des clubs', 'Coupe Levain et Ligue des champions de l’AFC pas encore jouées'],
+    simplified: ['La J2 n’est pas simulée : ses trois promus suivent la réputation des clubs', 'Coupe Levain pas encore jouée', 'Ligue des champions de l’AFC Élite et ACL Two : seule la zone Est est jouée en entier'],
     clubs: [
       r('kashima', 'Kashima Antlers', 'Kashima', 'Kashima Soccer Stadium', 39_095, ['#B0003A', '#111111'], 76, undefined, 'Kashima'),
       r('kashiwa', 'Kashiwa Reysol', 'Kashiwa', 'Sankyo Frontier Kashiwa Stadium', 15_109, ['#FFD100', '#111111'], 75, undefined, 'Kashiwa'),
@@ -339,7 +339,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 250_000, estimate: true, source: 'Estimation du jeu : clubs amateurs, joueurs défrayés (au plus 150 NZD par semaine, Front Office Sports, 23/06/2025)' },
     ticketScale: 0.35, indicator: 'rang final de la Northern League 2026',
     sources: ['https://en.wikipedia.org/wiki/2026_New_Zealand_National_League', 'https://wikwiand-revamp.pages.dev/en/2026_NRFL_Leagues', 'https://frontofficesports.com/article/day-jobs-weekly-stipends-behind-the-club-world-cups-only-amateur-team/', 'https://en.wikipedia.org/wiki/NRFL_Championship'],
-    simplified: ['Seule la Northern League est jouable : ligues Central et Southern, phase nationale et Grand Final reportées', 'Capacités des terrains non publiées : estimations', 'Réserve d’Auckland FC traitée comme un club ordinaire'],
+    simplified: ['Seule la Northern League est jouable : ligues Central et Southern, phase nationale et Grand Final reportées', 'Capacités des terrains non publiées : estimations', 'Réserve d’Auckland FC traitée comme un club ordinaire', 'Pas d’OFC Pro League : le vainqueur de la Ligue des champions de l’OFC ne va pas en Coupe intercontinentale'],
     clubs: [
       r('birkenhead', 'Birkenhead United', 'Auckland', 'Shepherds Park', 3_000, ['#E30613', '#FFFFFF'], 12, ['capacity'], 'Birkenhead'),
       r('eastern-suburbs', 'Eastern Suburbs', 'Auckland', 'Madills Farm', 3_000, ['#1D3F8C', '#FFFFFF'], 11, ['capacity'], 'Eastern Suburbs'),
