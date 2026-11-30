@@ -2,7 +2,7 @@
  * Phase 5 · Fiche d'un personnage : confiance, positions sur les cinq sujets, mémoire de ce que le président a fait,
  * liens avec les autres personnages. Le contrat et les compétences restent sur les fiches existantes.
  */
-import { AGENTS_METHOD, TOPICS, TOPIC_LABEL, agentViews, opinion, tieOf, type AgentKind, type Career } from '@president-fc/engine';
+import { AGENTS_METHOD, TOPICS, TOPIC_LABEL, agentViews, opinion, personaOf, personaTraits, tieOf, type AgentKind, type Career } from '@president-fc/engine';
 import { shortDate } from '../format.ts';
 import { Avatar } from './Avatar.tsx';
 
@@ -29,6 +29,10 @@ export function AgentSheet({ career, id, onClose, onOpenStaff, onOpenPlayer }: {
           </div>
         </header>
 
+        {a.kind === 'player' && a.refId && career.world.players[a.refId] && (() => {
+          const traits = personaTraits(personaOf(career, career.world.players[a.refId!]!));
+          return traits.length ? <p className="p5-traits" data-testid="agent-traits">Caractère : {traits.join(' · ')}</p> : null;
+        })()}
         <h3>Ses positions</h3>
         <ul className="p5-stance">
           {TOPICS.map((t) => {

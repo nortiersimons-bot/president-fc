@@ -94,3 +94,5 @@ export * from './matchEve.ts';
 export * from './sim/core.ts';
 export * from './sim/engine.ts';
 export { DETECTORS, REPLACED_DILEMMAS } from './sim/detectors.ts';
+export * from './sim/people.ts';
+export { renewalChance } from './sim/initiatives.ts';

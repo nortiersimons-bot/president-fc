@@ -4,7 +4,7 @@ import { POSITION_LABEL, POSITION_SHORT, shortDate, thousands } from './format.t
 import { NegotiationPanel } from './negotiationScreens.tsx';
 import { MoneySplit } from './charts.tsx';
 import { ChartRead, InfoTip, Radar, Section, Sparkline, compactEuros, Fine } from './ui.tsx';
-import { playerAbility } from '@president-fc/engine';
+import { playerAbility, personaOf, personaTraits } from '@president-fc/engine';
 
 const eur = (c: number) => formatEuros(cents(Math.round(c)));
 const POSITIONS: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
@@ -368,6 +368,7 @@ export function PlayerSheet({ career, playerId, onClose: onCloseRaw, run, onRele
           <span className={`pill ${status.cls}`}>{status.t}</span>
           {ending && <span className="pill warn">Fin de contrat proche</span>}
           {p.transferListed && <span className="pill info">Sur la liste des transferts</span>}
+          {p.clubId === career.clubId && personaTraits(personaOf(career, p)).map((t) => <span key={t} className="pill" data-testid="ps-trait">{t}</span>)}
         </div>
         <div className="kpis ps-kpis">
           <div><strong>{level}<small>/20</small></strong><span>niveau estimé</span></div>

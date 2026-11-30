@@ -56,3 +56,39 @@ sans le test de Simon sur téléphone.
   des lots, quand l'équivalent existe.
 - Le choix d'un responsable délégué suit sa position dans le dossier. Il n'est pas encore modulé par sa compétence
   ou sa fiabilité (lot B).
+
+## Lot B · Personnes autonomes (moteur 0.60.0)
+
+**Ce qui est fait**
+- `sim/people.ts` : caractère de chaque joueur (ambition, patience, loyauté, sensibilité au salaire, fragilité sous
+  pression, attache régionale). Il est déterministe (graine + joueur) et évolue avec l'âge et les faits : une promesse
+  rompue entame la loyauté, une promesse tenue la renforce. Les joueurs sont générés : aucun trait ne vise une
+  personne réelle.
+- Le caractère pèse sur les décisions :
+  - un joueur patient et peu ambitieux ne réclame rien ;
+  - un joueur très fidèle encaisse une promesse rompue sans lancer son agent ;
+  - la chance d'accepter une prolongation dépend de la loyauté, de l'attache, de l'ambition et de l'argent.
+- `sim/initiatives.ts` : les responsables agissent d'eux-mêmes chaque lundi, puis le conflit arrive sur le bureau :
+  - **le DAF gèle l'enveloppe de recrutement** si la masse salariale dépasse le budget ou si la trésorerie plonge
+    (un DAF prudent agit au premier signal, un DAF audacieux attend les deux). Le DS le vit mal (lien DS-DAF -10).
+    Le dossier propose de soutenir le DAF, de rouvrir l'enveloppe, ou de les réunir pour un compromis (moitié
+    rendue, lien réparé) ;
+  - **l'entraîneur parle à la presse** après 2 points ou moins en 4 matchs, s'il se sent menacé ou par ego. Image
+    médiatique -3. Dossier : le soutenir publiquement (jugé par le conseil 30 jours plus tard), le recadrer en privé
+    ou en public ;
+  - **une rumeur de tensions entre le DS et l'entraîneur** sort quand leur lien tombe sous 35 ;
+  - **prolonger un joueur clé** (d'octobre à mars, fin de contrat en juin) : le DS veut verrouiller, le DAF veut
+    vendre ou faire court. Le joueur accepte ou refuse selon son caractère.
+- Les arbitrages créent des camps : à chaque dossier, ceux qui défendaient la même option se rapprochent, et les
+  camps opposés s'éloignent quand l'un gagne.
+- Interface : caractère visible sur la fiche du joueur et sur la fiche des personnages joueurs.
+
+**Commandes lancées** : typecheck OK ; 69 fichiers, 300 tests verts (dont `simLotB.test.ts`, 4 tests) ; build OK ;
+`rc-lotA.cjs` et `p5-tranche.cjs` verts.
+
+**Mesure (240 jours, 5 clubs, implication « seuils »)** : 5 à 10 dossiers par club, soit environ 1 à 1,3 par mois ;
+3 à 6 initiatives au journal.
+
+**Limites** : le volume reste sous la cible (~5 par mois « avec seuils »). Les agents des joueurs n'ont pas encore de
+portefeuille propre (lot C). Les tensions DS-entraîneur dépendent des liens, qui bougent lentement : la rumeur sort
+rarement.

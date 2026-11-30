@@ -143,6 +143,8 @@ export interface SimState {
   lastOpened: Record<string, IsoDate>;
   /** Suites ouvertes par une initiative (un agent qui annonce un départ…), traitées par le détecteur concerné. */
   pendingFollowUps?: { kind: string; ref: string; cause: number }[];
+  /** Lot B : décalage de loyauté des joueurs dû aux faits de la partie (people.ts). */
+  personas?: Record<string, number>;
 }
 
 export const JOURNAL_MINOR_LIMIT = 300;

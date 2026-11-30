@@ -5,7 +5,7 @@
 import type { Career } from '../career.ts';
 import { postMessage } from '../inbox.ts';
 import { involvementOf } from '../involvement.ts';
-import { react } from '../agents.ts';
+import { react, shiftTie } from '../agents.ts';
 import { softConfidence } from '../board.ts';
 import { bumpMorale } from '../morale.ts';
 import { applyImage } from '../finance/image.ts';
@@ -133,6 +133,14 @@ function resolve(c: Career, d: Dossier, optionId: string, by: 'president' | 'del
     const delta = won ? 3 : by === 'president' ? -Math.round(2 + a.confidence / 25) : -1;
     react(c, a.agent, delta, `${d.title} : ${won ? 'sa position a été retenue' : `« ${o.label} » plutôt que sa position`}`);
   }
+  // Lot B : arbitrer entre deux personnes rapproche ceux qui ont gagné ensemble et éloigne les camps opposés.
+  const agents = d.actors.filter((a) => a.agent);
+  for (let i = 0; i < agents.length; i++) for (let j = i + 1; j < agents.length; j++) {
+    const a = agents[i]!, b = agents[j]!;
+    if (a.agent === b.agent) continue;
+    if (a.optionId === b.optionId) shiftTie(c, a.agent!, b.agent!, a.optionId === o.id ? 3 : 1);
+    else if (a.optionId === o.id || b.optionId === o.id) shiftTie(c, a.agent!, b.agent!, -4);
+  }
   const entry = simOf(c).journal.find((x) => x.id === outcome)!;
   entry.effects.push(...notes);
   d.status = by === 'president' ? 'tranche' : by === 'expire' ? 'expire' : 'delegue';
@@ -228,6 +236,8 @@ export function simDaily(c: Career): number {
   let shown = 0;
   const monday = new Date(`${today}T12:00:00Z`).getUTCDay() === 1;
   if (monday) {
+    // Lot B : les personnes agissent d'abord, dans leur domaine ; leurs actes peuvent ouvrir des dossiers.
+    for (const det of DETECTORS) det.initiative?.(c);
     // Au plus trois nouveaux sujets par semaine : la pression la plus forte d'abord.
     for (const draft of detectAll(c).slice(0, 3)) {
       const d = openSimDossier(c, draft);

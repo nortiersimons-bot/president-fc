@@ -24,6 +24,8 @@ import { bumpMorale } from '../morale.ts';
 import { applyImage } from '../finance/image.ts';
 import { imageOf } from '../imagePresident.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
+import { LOT_B_DETECTORS } from './initiatives.ts';
+import { personaOf, shiftLoyalty } from './people.ts';
 import {
   simAddDays, journalRecord, schedule, simOf,
   type Dossier, type DossierActor, type DossierOption, type EffectNote, type JournalEntry, type ScheduledEffect, type SystemTag,
@@ -46,6 +48,8 @@ export interface Detector {
   apply(c: Career, d: Dossier, o: DossierOption, outcome: number): EffectNote[];
   /** Vérifie une promesse ou un engagement arrivé à échéance. */
   check?(c: Career, fx: ScheduledEffect): void;
+  /** Lot B : initiative prise chaque lundi par une personne, avant la détection (change l'état, écrit au journal). */
+  initiative?(c: Career): void;
 }
 
 const pname = (p: Player) => `${p.firstName} ${p.lastName}`;
@@ -95,7 +99,9 @@ function youthCandidates(c: Career): { p: Player; share: number; gap: number }[]
     const r = recentRole(c, p);
     if (r.possible < 270) continue;
     const share = r.minutes / r.possible;
-    if (share >= 0.35) continue;
+    // Un joueur patient et peu ambitieux attend son tour sans rien réclamer (lot B : caractère).
+    const pr = personaOf(c, p);
+    if (share >= 0.35 || (pr.patience > 0.65 && pr.ambition < 0.5)) continue;
     out.push({ p, share, gap });
   }
   return out.sort((a, b) => b.p.potential - a.p.potential || a.p.id.localeCompare(b.p.id));
@@ -225,6 +231,7 @@ const youth: Detector = {
         kind: kept ? 'promesse-tenue' : 'promesse-rompue', title: kept ? `Promesse tenue : ${pname(p)} joue (${Math.round(share * 100)} % des minutes)` : `Promesse rompue : ${pname(p)} ne joue toujours pas (${Math.round(share * 100)} %)`,
         actors: [pname(p)], causes: [fx.cause], systems: ['effectif', 'formation'], effects: [{ system: 'effectif', label: 'Confiance du joueur', delta: kept ? 8 : -18 }], certainty: 'fait', major: true, by: 'monde',
       });
+      shiftLoyalty(c, p.id, kept ? 0.08 : -0.12);
       if (!kept) agentMove(c, p, fx.cause);
     } else if (share < 0.35) {
       feel(stage === 'prolonge' ? -6 : -10, 'toujours sur le banc');
@@ -235,6 +242,11 @@ const youth: Detector = {
 
 /** L'agent du joueur prend l'initiative : il fait savoir que son client veut partir. Ouvre la suite du dossier. */
 function agentMove(c: Career, p: Player, cause: number): void {
+  // Un joueur très attaché au club encaisse sans pousser son agent (lot B : caractère).
+  if (personaOf(c, p).loyalty >= 0.75) {
+    journalRecord(c, { kind: 'patience', title: `${pname(p)} encaisse sans rien dire publiquement`, actors: [pname(p)], causes: [cause], systems: ['effectif'], effects: [], certainty: 'fait', by: 'initiative' });
+    return;
+  }
   const id = journalRecord(c, {
     kind: 'initiative', title: `L’agent de ${pname(p)} fait savoir que son client veut partir`, detail: 'Des clubs étrangers ont été informés. L’information circule dans la presse.',
     actors: [`Agent de ${pname(p)}`], causes: [cause], systems: ['mercato', 'presse'], effects: [], certainty: 'rumeur', major: true, by: 'initiative',
@@ -409,6 +421,8 @@ const treasury: Detector = {
   kind: 'tresorerie',
   cooldownDays: 60,
   detect(c) {
+    const frozen = simOf(c).lastOpened[`daf-gel:${c.clubId}`];
+    if (frozen && c.world.currentDate < simAddDays(frozen, 45)) return [];
     const fc = cashForecast(c, 4);
     const low = fc.months.slice(0, 3).find((m) => m.end < -fc.tolerance);
     if (!low) return [];
@@ -530,7 +544,7 @@ const veteran: Detector = {
   },
 };
 
-export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran];
+export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran, ...LOT_B_DETECTORS];
 
 /** Les anciens dilemmes que les dossiers remplacent (même situation, deux mécaniques : doublon retiré). */
 export const REPLACED_DILEMMAS = ['jeune', 'tresorerie'] as const;

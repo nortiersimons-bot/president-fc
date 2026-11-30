@@ -732,3 +732,4 @@
 .rc-sub { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); margin: var(--sp-3) 0 var(--sp-1); }
 .rc-coming { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
 .rc-coming li { display: flex; gap: var(--sp-2); align-items: baseline; }
+.p5-traits { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--text-2); }
