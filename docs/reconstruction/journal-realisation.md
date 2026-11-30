@@ -262,3 +262,31 @@ Le volume monte lot après lot, mais reste sous la cible de 5 (à régler au lot
 **Limites** :
 - les déplacements sans supporters sont annoncés, pas encore appliqués ;
 - l'incident ne touche que le club du président, pas les clubs de l'ordinateur.
+
+## Lot G · Parcours complet sur téléphone (0.65.0)
+
+**Ce qui est fait**
+- Nouveau parcours de bout en bout dans un vrai navigateur, au format téléphone (`apps/web/e2e/rc-parcours.cjs`),
+  interface par défaut :
+  - nouvelle partie depuis zéro (assistant, choix du club, démarrage) ;
+  - visite de **chaque lieu et de chaque espace** (16 espaces). Sur chacun : du contenu, la barre de navigation
+    visible, pas de défilement horizontal ;
+  - plusieurs semaines jouées, en gérant ce qui bloque (imprévus, offres, bilans) ;
+  - un dossier ouvert puis tranché, avec ses options accessibles au pouce ;
+  - « Pendant ce temps » qui se remplit ;
+  - rechargement de la page, et la partie reprend au même jour ;
+  - aucune erreur JavaScript.
+- Lancé à **390 × 844** et à **360 × 740** (petit Android). Ajouté à la CI navigateur (`.github/workflows/e2e.yml`).
+- **Défaut trouvé et corrigé** : sur le bureau, la réaction d'après-match apparaissait deux fois, en tête et dans
+  le bloc des décisions. Elle n'apparaît plus qu'une fois, et le parcours le vérifie.
+
+**Commandes lancées** :
+- typecheck OK ;
+- build OK ;
+- `rc-parcours.cjs` vert à 390 et à 360 px ;
+- `rc-lotA.cjs` et `p5-tranche.cjs` verts.
+
+**Limites** :
+- le parcours vérifie qu'aucun écran n'est vide ou cassé, pas que chaque écran est agréable : seul le test de Simon
+  sur son téléphone le dira ;
+- les écrans de l'ancienne interface (« classic ») restent couverts par `recette.cjs`.

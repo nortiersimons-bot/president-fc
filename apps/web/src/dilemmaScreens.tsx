@@ -6,8 +6,10 @@ import { shortDate } from './format.ts';
 import { Icon, Fine } from './ui.tsx';
 
 /** Haut de l'accueil : ce qu'il y a à décider aujourd'hui (dilemmes et dossiers), puis les suites des décisions. */
-export function TodayPanel({ career, onChoose, onOpenProposal, onReact }: {
+export function TodayPanel({ career, onChoose, onOpenProposal, onReact, noReaction }: {
   career: Career;
+  /** Nouvelle interface : la réaction d'après-match est déjà en tête du bureau (pas de doublon). */
+  noReaction?: boolean;
   onReact: (fixtureId: string, optionId: PostMatchOption['id']) => string | undefined;
   onChoose: (id: string, optionId: string) => string | undefined;
   onOpenProposal: (id: string) => void;
@@ -32,7 +34,7 @@ export function TodayPanel({ career, onChoose, onOpenProposal, onReact }: {
         </div>
       )}
 
-      <PostMatchReaction career={career} onReact={onReact} />
+      {!noReaction && <PostMatchReaction career={career} onReact={onReact} />}
 
       {proposals.map((p) => (
         <button key={p.id} className="todo" onClick={() => onOpenProposal(p.id)}>

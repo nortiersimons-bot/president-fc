@@ -530,7 +530,7 @@ export function App() {
             onOpenBoardroom={() => setBoardroom(true)}
             onReact={onReact}
             onAct={(fn) => void act(fn)}
-            decisions={<TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
+            decisions={<TodayPanel noReaction career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
           />
         )}
         {tab === 'home' && !p5 && (

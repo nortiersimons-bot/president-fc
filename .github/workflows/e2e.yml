@@ -53,6 +53,11 @@ jobs:
       - name: Reconstruction · lot A (dossiers, journal, interface par défaut)
         run: OUT=e2e-out/rc-lotA node apps/web/e2e/rc-lotA.cjs 2>&1 | tee e2e-out/rc-lotA.log
         timeout-minutes: 10
+      - name: Reconstruction · lot G (parcours complet sur téléphone, 390 et 360 px)
+        run: |
+          OUT=e2e-out/rc-parcours node apps/web/e2e/rc-parcours.cjs 2>&1 | tee e2e-out/rc-parcours.log
+          W=360 H=740 OUT=e2e-out/rc-parcours-360 node apps/web/e2e/rc-parcours.cjs 2>&1 | tee e2e-out/rc-parcours-360.log
+        timeout-minutes: 15
       - name: Captures des lieux
         run: |
           set -o pipefail

@@ -1,0 +1,167 @@
+/**
+ * Reconstruction · lot G : parcours complet sur téléphone (390 × 844 par défaut), interface par défaut.
+ * Nouvelle partie depuis zéro, chaque lieu et chaque espace visités, un dossier tranché, plusieurs semaines jouées,
+ * rechargement. Critère « aucun écran mort » : sur chaque écran, du contenu, la navigation toujours accessible,
+ * pas de défilement horizontal, aucune erreur JavaScript ; toute fenêtre ouverte se ferme.
+ * Usage : npm run build -w @president-fc/web && OUT=dossier node apps/web/e2e/rc-parcours.cjs
+ */
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const PORT = 4187;
+const BASE = `http://localhost:${PORT}/president-fc/`;
+const OUT = process.env.OUT || path.join(__dirname, 'captures-rc-parcours');
+const W = Number(process.env.W || 390), H = Number(process.env.H || 844);
+let failed = 0, n = 0;
+const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if (!ok) failed++; };
+
+const PLACES = [
+  ['bureau', ['home', 'inbox', 'agenda']],
+  ['sport', ['squad', 'staff', 'mandates']],
+  ['mercato', ['mercato']],
+  ['monde', ['standings', 'calendar']],
+  ['finances', ['finances']],
+  ['vie', ['stadium', 'image', 'territory']],
+  ['propriete', ['owner', 'wealth', 'audit']],
+];
+const MOBILE_MAIN = ['bureau', 'sport', 'mercato', 'monde'];
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) return; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+  throw new Error('Serveur injoignable');
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfc-parcours-'));
+  let ctx;
+  try {
+    await waitForServer();
+    ctx = await chromium.launchPersistentContext(dir, { viewport: { width: W, height: H }, isMobile: true, hasTouch: true });
+    const p = ctx.pages()[0] || (await ctx.newPage());
+    p.setDefaultTimeout(8000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const shot = async (name) => p.screenshot({ path: path.join(OUT, `${String(++n).padStart(2, '0')}-${name}.png`) });
+    const overflowFree = () => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+    const closeSheets = async () => {
+      for (let i = 0; i < 8; i++) {
+        const sur = p.locator('[data-testid=surprise] .choice');
+        if (await sur.count()) { await sur.first().click().catch(() => {}); await p.waitForTimeout(200); continue; }
+        const cont = p.locator('.sheet button:has-text("Continuer")');
+        if (await cont.count()) { await cont.first().click().catch(() => {}); await p.waitForTimeout(200); continue; }
+        const close = p.locator('.sheet-close');
+        if (!(await close.count())) return true;
+        await close.first().click().catch(() => {}); await p.waitForTimeout(200);
+      }
+      return (await p.locator('.sheet-close').count()) === 0;
+    };
+    const unblock = async () => {
+      const refuse = p.locator('.sheet button:has-text("Refuser"), .sheet button:has-text("Ne recruter personne")');
+      if (await refuse.count()) { await refuse.first().click().catch(() => {}); await p.waitForTimeout(300); }
+      const opt = p.locator('.sheet .option, .sheet button[data-option]');
+      if (await opt.count()) { await opt.first().click().catch(() => {}); await p.waitForTimeout(300); }
+      return closeSheets();
+    };
+    const goPlace = async (id) => {
+      if (MOBILE_MAIN.includes(id)) await p.click(`.p5-nav button[data-place="${id}"]`);
+      else {
+        await p.click('.p5-nav button[data-place="club"]');
+        await p.waitForSelector('.p5-more');
+        const label = await p.locator(`.p5-nav button[data-place="${id}"] em`).textContent();
+        await p.click(`.p5-more-grid button:has-text("${label}")`);
+      }
+      await p.waitForTimeout(250);
+    };
+
+    // 1. Nouvelle partie depuis zéro.
+    await p.goto(BASE);
+    await p.waitForSelector('[data-testid=wizard-steps]', { timeout: 30000 });
+    check(await overflowFree(), '1. assistant de nouvelle partie sans défilement horizontal');
+    await shot('nouvelle-partie');
+    await p.click('[data-testid=wizard-steps] button:has-text("Club")');
+    await p.waitForTimeout(200);
+    await p.click('text=Standard de Liège');
+    await p.click('text=Continuer avec Standard de Liège');
+    await p.waitForSelector('[data-testid=recap]');
+    await p.locator('[data-testid=recap] ~ * button.primary, button:has-text("Présider"), button:has-text("Reprendre")').first().click();
+    await p.waitForSelector('.p5-nav', { timeout: 30000 });
+    await p.waitForTimeout(500);
+    check(await closeSheets(), '1. la partie démarre, l’accueil se ferme');
+    check(await p.locator('.p5-nav').count() === 1, '1. nouvelle interface par défaut');
+    await shot('accueil');
+
+    // 2. Chaque lieu, chaque espace : contenu, navigation, pas de débordement.
+    const dead = [];
+    for (const [place, sections] of PLACES) {
+      await closeSheets();
+      await goPlace(place);
+      for (const s of sections) {
+        const tab = p.locator(`.p5-sections button[data-section="${s}"]`);
+        if (await tab.count()) { await tab.click(); await p.waitForTimeout(250); }
+        const text = (await p.locator('main').first().innerText().catch(() => '')).trim();
+        const navOk = await p.locator('.p5-nav').isVisible();
+        const ok = text.length > 80 && navOk && (await overflowFree());
+        if (!ok) dead.push(`${place}/${s} (${text.length} caractères, nav ${navOk})`);
+        await shot(`${place}-${s}`);
+      }
+    }
+    check(dead.length === 0, `2. ${PLACES.reduce((a, [, s]) => a + s.length, 0)} espaces visités, aucun écran mort${dead.length ? ` : ${dead.join(', ')}` : ''}`);
+
+    // 3. Jouer des semaines ; trancher le premier dossier né de la simulation.
+    await goPlace('bureau');
+    let decided = false, weeks = 0, maxPostmatch = 0;
+    const d0 = (await p.locator('.tb-id .muted.small').first().textContent())?.trim();
+    for (let i = 0; i < 40 && (weeks < 6 || !decided); i++) {
+      await unblock();
+      await p.click('.p5-nav button[data-place="bureau"]').catch(() => {});
+      const dossier = p.locator('.p5-dossiers li:has(.p5-tag:text-is("Dossier")) button');
+      if (!decided && (await dossier.count())) {
+        await dossier.first().click();
+        await p.waitForSelector('[data-testid=sim-dossier]');
+        const visible = await p.locator('[data-testid=sim-dossier] button[data-option]').first().isVisible();
+        check(visible, '3. dossier : les options sont accessibles sur téléphone');
+        check(await overflowFree(), '3. dossier sans défilement horizontal');
+        await shot('dossier');
+        await p.locator('[data-testid=sim-dossier] button[data-option]').last().scrollIntoViewIfNeeded();
+        await p.locator('[data-testid=sim-dossier] button[data-option]').last().click();
+        await p.waitForTimeout(400);
+        decided = true;
+        continue;
+      }
+      // Pas de doublon sur le bureau : la réaction d'après-match n'apparaît qu'une fois.
+      const pm = await p.locator('[data-testid=postmatch]').count();
+      if (pm > maxPostmatch) maxPostmatch = pm;
+      const week = p.locator('.p5-advance button:has-text("Semaine")');
+      if (await week.count()) { await week.click().catch(() => {}); weeks++; }
+      await p.waitForTimeout(400);
+    }
+    const d1 = (await p.locator('.tb-id .muted.small').first().textContent())?.trim();
+    check(d0 !== d1, `3. le temps avance (${d0} → ${d1})`);
+    check(decided, '3. un dossier a été tranché');
+    check(maxPostmatch <= 1, `3. réaction d’après-match affichée une seule fois sur le bureau (${maxPostmatch})`);
+    await closeSheets();
+    check(await p.locator('[data-testid=sim-journal] .rc-entries li').count() > 0, '3. « Pendant ce temps » se remplit');
+    await shot('journal');
+
+    // 4. Rechargement : la partie reprend au même jour.
+    await p.waitForTimeout(1500);
+    await p.reload();
+    await p.waitForSelector('.p5-nav', { timeout: 30000 });
+    await p.waitForTimeout(400);
+    await closeSheets();
+    const d2 = (await p.locator('.tb-id .muted.small').first().textContent())?.trim();
+    check(d2 === d1, `4. reprise après rechargement (${d2})`);
+    check(errors.length === 0, `aucune erreur dans la page${errors.length ? ` : ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } finally {
+    await ctx?.close().catch(() => {});
+    try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill(); }
+  }
+  console.log(failed ? `${failed} vérification(s) en échec` : 'Tout est vert');
+  process.exit(failed ? 1 : 0);
+})();
