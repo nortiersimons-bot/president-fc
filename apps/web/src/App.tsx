@@ -93,6 +93,9 @@ import { TerritoryScreen } from './territoryScreens.tsx';
 import { ClubBook, ReviewCard } from './presidencyScreens.tsx';
 import { CommitmentsCard } from './commitmentScreens.tsx';
 import { BriefingCard } from './briefingScreens.tsx';
+import { uiMode, setUiMode, type UiMode } from './p5/flag.ts';
+import { PlaceHeader, PlaceNav, placeById, placeOfSection, type PlaceId, type SectionId } from './p5/places.tsx';
+import { CommandCenter } from './p5/CommandCenter.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
@@ -293,6 +296,20 @@ export function App() {
   const [proposal, setProposal] = useState<string | null>(null);
   const [playerSheet, setPlayerSheet] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
+  const [ui, setUi] = useState<UiMode>(uiMode);
+  const p5 = ui !== 'classic';
+  /** Phase 5 : un écran existant (section) est rangé dans un lieu ; ouvrir une section règle les onglets existants. */
+  const goSection = (sct: SectionId) => {
+    if (sct === 'home' || sct === 'inbox' || sct === 'standings') setTab(sct);
+    else if (sct === 'agenda' || sct === 'calendar') { setTab('calendar'); setCalView(sct === 'agenda' ? 'agenda' : 'matches'); }
+    else { setClubTab(sct); setTab('club'); }
+    window.scrollTo(0, 0);
+  };
+  const lastSection = useRef<Partial<Record<PlaceId, SectionId>>>({});
+  const goPlace = (pl: PlaceId, sct?: SectionId) => goSection(sct ?? lastSection.current[pl] ?? placeById(pl).sections[0]!.id);
+  const section: SectionId = tab === 'club' ? clubTab : tab === 'calendar' ? (calView === 'agenda' ? 'agenda' : 'calendar') : tab === 'bilan' ? 'home' : tab;
+  const place = placeOfSection(section);
+  lastSection.current[place.id] = section;
 
   /**
    * Exécute une action du président, puis rafraîchit et sauvegarde.
@@ -466,7 +483,7 @@ export function App() {
   const pendingReq = career.phase === 'season' ? meetingRequests(career).filter((r) => r.status === 'pending').length : 0;
 
   return (
-    <div className="app" style={{ ['--club' as string]: clubAccent(club.colors) }}>
+    <div className="app" data-ui={ui} style={{ ['--club' as string]: clubAccent(club.colors), ['--club-a' as string]: club.colors[0], ['--club-b' as string]: club.colors[1] }}>
       <header className="topbar">
         <Badge club={club} size={34} />
         <div className="tb-id">
@@ -480,8 +497,23 @@ export function App() {
 
       <main className="shell content">
         {errorBox}
+        {p5 && !(tab === 'home') && tab !== 'bilan' && <PlaceHeader place={place} section={section} onSection={goSection} hide={isOwnerMode(career) ? [] : ['wealth']} />}
         {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} onBuyClub={(id, via) => void act((c) => buyAnotherClub(c, id, via), 'rachat d’un autre club')} />}
-        {tab === 'home' && (
+        {tab === 'home' && p5 && career.phase !== 'ended' && (
+          <CommandCenter
+            career={career}
+            mode={ui as Exclude<UiMode, 'classic'>}
+            onAdvance={(m) => void onAdvance(m)}
+            onGo={goPlace}
+            onOpenProposal={setProposal}
+            onOpenMatch={setOpenMatch}
+            onOpenStaff={setStaffSheet}
+            onOpenPlayer={setPlayerSheet}
+            onReact={onReact}
+            decisions={<TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
+          />
+        )}
+        {tab === 'home' && !p5 && (
           <HomeScreen
             career={career}
             onAdvance={(m) => void onAdvance(m)}
@@ -496,10 +528,10 @@ export function App() {
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
         {tab === 'calendar' && (
           <>
-            <div className="segmented" role="tablist" aria-label="Vues du calendrier" data-testid="calendar-views">
+            {!p5 && <div className="segmented" role="tablist" aria-label="Vues du calendrier" data-testid="calendar-views">
               <button role="tab" aria-selected={calView === 'matches'} className={calView === 'matches' ? 'on' : ''} onClick={() => setCalView('matches')}>Matchs</button>
               <button role="tab" aria-selected={calView === 'agenda'} className={calView === 'agenda' ? 'on' : ''} onClick={() => setCalView('agenda')}>Mon agenda{pendingReq ? ` (${pendingReq})` : ''}</button>
-            </div>
+            </div>}
             {calView === 'matches' ? <CalendarScreen career={career} onOpenMatch={setOpenMatch} /> : (
               <AgendaScreen career={career} onActivity={(id, at) => void act((c) => doActivity(c, id, at))} onAnswer={(id, how, at) => void act((c) => answerRequest(c, id, how, at))} />
             )}
@@ -508,7 +540,7 @@ export function App() {
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'club' && (
           <>
-            <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />
+            {!p5 && <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />}
             {clubTab === 'squad' && (
               <>
                 <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />
@@ -597,7 +629,7 @@ export function App() {
         {tab === 'bilan' && <SeasonEndScreen career={career} lastSummary={lastSummary} onClose={() => void onCloseSeason()} />}
       </main>
 
-      <nav className="tabbar" aria-label="Navigation principale">
+      {p5 ? <PlaceNav current={place.id} onGo={(pl) => goPlace(pl)} badges={{ bureau: pendingReq + pendingProposals(career).length + (career.dilemmas?.pending.length ?? 0) }} /> : <nav className="tabbar" aria-label="Navigation principale">
         <span className="rail-brand">Président FC</span>
         {([
           ['home', 'desk', 'Accueil'],
@@ -611,7 +643,7 @@ export function App() {
             <em>{label}</em>
           </button>
         ))}
-      </nav>
+      </nav>}
 
       {fixture && <MatchReport career={career} fixture={fixture} live={liveMatch} onReact={onReact} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />}
       {!fixture && career.surprises?.pending && <SurpriseSheet career={career} surprise={career.surprises.pending} onAnswer={(o) => void act((c) => answerSurprise(c, o))} />}
@@ -633,6 +665,8 @@ export function App() {
           canShare={canShareFiles()}
           onClose={() => setMenu(false)}
           onSeasonReview={() => { setTab('bilan'); setMenu(false); }}
+          ui={ui}
+          onUi={(m) => { setUiMode(m); setUi(m); setTab('home'); }}
           onExport={(m) => void onExport(m)}
           onImport={() => fileInput.current?.click()}
           onNewGame={() => { setMenu(false); setCreating(true); }}

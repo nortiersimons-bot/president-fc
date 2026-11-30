@@ -7,6 +7,12 @@ import type { Career, Club, Fixture } from '@president-fc/engine';
 import { reducedMotion } from './theme.ts';
 
 const PATHS: Record<string, ReactNode> = {
+  stadium: <><ellipse cx="12" cy="13" rx="9" ry="5" /><ellipse cx="12" cy="13" rx="4.5" ry="2.2" /><path d="M3 13v3c0 2.8 4 5 9 5s9-2.2 9-5v-3M5 9V4M19 9V4" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" /></>,
+  crown: <path d="M3 18h18M4 16 3 7l5 4 4-7 4 7 5-4-1 9H4Z" />,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5h6v2M3 12h18" /></>,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>,
+  grid: <><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></>,
   desk: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,

@@ -1,0 +1,91 @@
+/**
+ * Phase 5 : captures de la nouvelle interface (directions A et B) sur les sauvegardes de démonstration.
+ * Usage : npm run build -w @president-fc/web && OUT=dossier UI=a,b SIZES=360x760,1280x800 THEMES=dark,light \
+ *         SCREENS=accueil node apps/web/e2e/p5-captures.cjs
+ * Vérifie aussi l'absence de défilement horizontal et d'erreurs dans la console.
+ */
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PORT = 4183;
+const BASE = `http://localhost:${PORT}/president-fc/`;
+const OUT = process.env.OUT || path.join(__dirname, 'captures-p5');
+const DEMO = path.join(__dirname, 'demo');
+const UIS = (process.env.UI || 'a,b').split(',');
+const SAVES = (process.env.SAVES || 'bel-proprietaire').split(',');
+const THEMES = (process.env.THEMES || 'dark').split(',');
+const SIZES = (process.env.SIZES || '360x760,1280x800').split(',').map((s) => s.split('x').map(Number));
+const ONLY = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
+let problems = 0;
+
+/** Écrans : lieu, puis section éventuelle. */
+const SCREENS = {
+  accueil: [],
+  messages: ['bureau', 'inbox'],
+  agenda: ['bureau', 'agenda'],
+  effectif: ['sport', 'squad'],
+  staff: ['sport', 'staff'],
+  mercato: ['mercato'],
+  classements: ['monde', 'standings'],
+  calendrier: ['monde', 'calendar'],
+  finances: ['finances'],
+  stade: ['vie', 'stadium'],
+  gouvernance: ['propriete', 'owner'],
+};
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch(BASE)).ok) return; } catch {}
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('Serveur injoignable');
+}
+
+async function go(p, [place, section]) {
+  if (!place) return;
+  const btn = p.locator(`.p5-nav button[data-place="${place}"]:visible`);
+  if (await btn.count()) await btn.first().click();
+  else { await p.click('.p5-nav button[data-place="club"]'); await p.click(`.p5-more-grid button:has-text("${{ finances: 'Finances', vie: 'Stade', propriete: 'Propriété' }[place]}")`); }
+  if (section) { const s = p.locator(`.p5-sections button[data-section="${section}"]`); if (await s.count()) await s.click(); }
+  await p.waitForTimeout(200);
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+  const browser = await chromium.launch();
+  try {
+    await waitForServer();
+    for (const save of SAVES) for (const ui of UIS) for (const theme of THEMES) for (const [w, h] of SIZES) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', (e) => errors.push(String(e)));
+      p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      await p.addInitScript((t) => localStorage.setItem('pfc-theme', t), theme);
+      p.on('dialog', (d) => d.accept());
+      await p.goto(`${BASE}?ui=${ui}`);
+      await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
+      await p.setInputFiles('input[type=file][accept*=json]', path.join(DEMO, `${save}.json`));
+      await p.waitForSelector('.p5-nav', { timeout: 30000 });
+      await p.waitForTimeout(400);
+      for (let i = 0; i < 4 && (await p.locator('.sheet-close').count()); i++) { await p.locator('.sheet-close').first().click(); await p.waitForTimeout(150); }
+      for (const [name, route] of Object.entries(SCREENS)) {
+        if (ONLY && !ONLY.includes(name)) continue;
+        await go(p, route);
+        const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+        if (over) { problems++; console.log(`✗ débordement : ${name} ${ui} ${w}x${h}`); }
+        await p.screenshot({ path: path.join(OUT, `${name}__${save}__${ui}__${w}x${h}__${theme}.png`), fullPage: true });
+      }
+      if (errors.length) { problems++; console.log(`✗ erreurs console (${save} ${ui} ${w}x${h}) : ${errors.slice(0, 3).join(' | ')}`); }
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    server.kill();
+  }
+  console.log(`${problems === 0 ? '✓' : '✗'} captures dans ${OUT} (${problems} problème(s))`);
+  process.exit(problems ? 1 : 0);
+})();

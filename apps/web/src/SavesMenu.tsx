@@ -1,3 +1,4 @@
+import { UI_LABEL, type UiMode } from './p5/flag.ts';
 import { useState } from 'react';
 import { setThemePref, themePref, type ThemePref } from './theme.ts';
 import { ENGINE_VERSION, type Career } from '@president-fc/engine';
@@ -57,6 +58,8 @@ export interface SavesMenuProps {
   canShare: boolean;
   onClose: () => void;
   onSeasonReview: () => void;
+  ui: UiMode;
+  onUi: (m: UiMode) => void;
   onExport: (mode: 'download' | 'share') => void;
   onImport: () => void;
   onNewGame: () => void;
@@ -95,6 +98,13 @@ export function SavesMenu(p: SavesMenuProps) {
 
         <h3>Affichage</h3>
         <ThemePick />
+        <h3>Interface</h3>
+        <div className="segmented ui-pick" role="radiogroup" aria-label="Interface" data-testid="ui-pick">
+          {(['classic', 'a', 'b'] as const).map((m) => (
+            <button key={m} role="radio" aria-checked={p.ui === m} className={p.ui === m ? 'on' : ''} onClick={() => p.onUi(m)}>{m === 'classic' ? 'Actuelle' : m === 'a' ? 'Nouvelle A' : 'Nouvelle B'}</button>
+          ))}
+        </div>
+        <p className="muted small">{UI_LABEL[p.ui]}. La nouvelle interface est en construction : votre partie reste la même quel que soit le choix.</p>
 
         <h3>Points de restauration</h3>
         {p.points.length === 0 ? (
