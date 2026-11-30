@@ -25,6 +25,7 @@ import { applyImage } from '../finance/image.ts';
 import { imageOf } from '../imagePresident.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { LOT_B_DETECTORS } from './initiatives.ts';
+import { findBorrower, LOT_C_DETECTORS, loanOut, minutesSince } from './careers.ts';
 import { personaOf, shiftLoyalty } from './people.ts';
 import {
   simAddDays, journalRecord, schedule, simOf,
@@ -124,13 +125,17 @@ const youth: Detector = {
     const value = valueOf(c.world, p);
     const cast = agentsOf(c).agents;
     const isProspect = cast.prospect?.refId === p.id;
+    // Lot C : un prêt n'est possible que mercato ouvert, vers un club plus modeste où il serait titulaire.
+    const loan = isWindowOpen(today) ? findBorrower(c, p) : null;
+    const loanTo = loan ? c.world.clubs[loan.clubId]! : null;
     const actors = compact([
       staffActor(c, 'COACH', patient ? 'role' : 'statu', patient
         ? `Il a le niveau. Je peux l'intégrer si on m'en laisse le temps.`
         : `Je joue avec les plus fiables. Il apprendra en regardant ; un jeune qu'on lance trop tôt, on le brûle.`, 55 + (coach ? Math.abs(t(coach.personality.patience)) * 30 : 0), 'COACH'),
-      staffActor(c, 'DS', monthsLeft <= 18 ? 'prolonger' : value > 0 ? 'statu' : 'statu', monthsLeft <= 18
+      staffActor(c, 'DS', monthsLeft <= 18 ? 'prolonger' : loanTo && share < 0.15 ? 'preter' : 'statu', monthsLeft <= 18
         ? `Son contrat se termine dans ${monthsLeft} mois. S'il ne joue pas, il partira libre : il faut le prolonger maintenant.`
-        : `Sa valeur monte. Ne bougeons pas, mais restons attentifs aux clubs étrangers qui le suivent.`, 60, 'DS'),
+        : loanTo && share < 0.15 ? `À ${age} ans, il lui faut des matchs. ${loanTo.name} le ferait jouer chaque semaine ; il reviendra plus fort.`
+          : `Sa valeur monte. Ne bougeons pas, mais restons attentifs aux clubs étrangers qui le suivent.`, 60, 'DS'),
       staffActor(c, 'DAF', room < raise ? 'vendre' : 'statu', room < raise
         ? `La masse salariale est au plafond. Une offre sérieuse sécuriserait la trésorerie.`
         : `Pas de dépense nouvelle tant que rien ne presse.`, 50, 'DAF'),
@@ -145,6 +150,9 @@ const youth: Detector = {
       { id: 'vendre', label: 'Le placer sur la liste des transferts', summary: `Valeur estimée ${formatEuros(value)}. Les clubs étrangers seront prévenus.`, cost: 0,
         gains: ['Trésorerie (si une offre arrive)'], losers: [pname(p), 'Académie', 'Supporters'], risk: 'Un jeune formé au club vendu tôt : les tribunes s’en souviennent.',
         later: ['Les offres arrivent au rythme du marché.'], actions: [{ kind: 'list' }] },
+      ...(loan && loanTo ? [{ id: 'preter', label: `Le prêter à ${loanTo.name}`, summary: `Jusqu’au 30 juin. ${loanTo.name} prend ${Math.round(loan.wageShare * 100)} % de son salaire et dispose d’une option d’achat à ${formatEuros(cents(loan.option))}.`, cost: Math.round((p.contract?.wageMonthly ?? 0) * (1 - loan.wageShare)) * 6,
+        gains: [pname(p), 'Sa progression (des minutes)'], losers: coach ? [`${sname(coach)} (une solution de moins)`] : [], risk: 'S’il brille, le club d’accueil peut lever l’option ; s’il ne joue pas là-bas non plus, le prêt ne sert à rien.',
+        later: ['Dans 60 jours : point sur ses minutes au club d’accueil.', 'Le 30 juin : retour, ou option levée.'], actions: [{ kind: 'loan', clubId: loan.clubId, wageShare: loan.wageShare, option: loan.option }] } satisfies DossierOption] : []),
       { id: 'statu', label: 'Laisser faire l’entraîneur', summary: 'Rien ne change. Le joueur l’apprendra par le banc.', cost: 0,
         gains: coach ? [`${sname(coach)}`] : [], losers: [pname(p)], risk: 'Son entourage écoute les autres clubs.',
         later: ['Dans 45 jours : s’il joue toujours aussi peu, son agent se manifeste.'], actions: [{ kind: 'wait' }] },
@@ -200,6 +208,14 @@ const youth: Detector = {
         schedule(c, outcome, 90, { kind: 'check', check: 'jeune-temps-de-jeu', ref: `prolonge:${p.id}` }, 0, `${pname(p)} : point sur son temps de jeu après la prolongation`);
         break;
       }
+      case 'preter': {
+        const a = o.actions.find((x) => x.kind === 'loan')!;
+        if (!isWindowOpen(c.world.currentDate)) { notes.push({ system: 'mercato', label: 'Mercato fermé : le prêt attendra' }); break; }
+        loanOut(c, p, { clubId: String(a.clubId), wageShare: Number(a.wageShare), option: Number(a.option) }, outcome);
+        playerFeels(6, 'prêté pour jouer');
+        schedule(c, outcome, 60, { kind: 'check', check: 'jeune-temps-de-jeu', ref: `pret:${p.id}` }, 0, `${pname(p)} : point sur son prêt`);
+        break;
+      }
       case 'vendre': {
         setTransferListed(c, p.id, true);
         playerFeels(-12, 'placé sur la liste des transferts');
@@ -217,6 +233,16 @@ const youth: Detector = {
     if (fx.target.kind !== 'check') return;
     const [stage, id] = fx.target.ref.split(':');
     const p = c.world.players[id!];
+    if (stage === 'pret') {
+      if (!p?.loan || !p.clubId) return;
+      const m = minutesSince(c, p, p.loan.start);
+      const sh = m.possible ? m.minutes / m.possible : 0;
+      journalRecord(c, {
+        kind: 'suivi-pret', title: `Prêt de ${pname(p)} : ${Math.round(sh * 100)} % des minutes à ${c.world.clubs[p.clubId]!.name}`,
+        actors: [pname(p)], causes: [fx.cause], systems: ['formation'], effects: [], certainty: 'fait', major: false, by: 'monde',
+      });
+      return;
+    }
     if (!p || p.clubId !== c.clubId) return;
     const r = recentRole(c, p);
     const share = r.possible ? r.minutes / r.possible : 0;
@@ -544,7 +570,7 @@ const veteran: Detector = {
   },
 };
 
-export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran, ...LOT_B_DETECTORS];
+export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran, ...LOT_B_DETECTORS, ...LOT_C_DETECTORS];
 
 /** Les anciens dilemmes que les dossiers remplacent (même situation, deux mécaniques : doublon retiré). */
 export const REPLACED_DILEMMAS = ['jeune', 'tresorerie'] as const;

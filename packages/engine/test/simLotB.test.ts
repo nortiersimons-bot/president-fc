@@ -35,7 +35,7 @@ describe('Reconstruction · lot B', () => {
     const daf = staffOf(c, 'DAF')!;
     daf.personality.prudence = 16;
     // La masse salariale dépasse le budget voté : le DAF prudent agit dès ce signal.
-    f.budget = { transfers: f.transferSpent + 300_000_00, wagesMonthly: Math.round(playerWageBill(c.world, c.world.clubs[c.clubId]!) * 0.9) as never };
+    f.budget = { transfers: (f.transferSpent + 300_000_00) as never, wagesMonthly: Math.round(playerWageBill(c.world, c.world.clubs[c.clubId]!) * 0.9) as never };
     const tieBefore = tieOf(c, 'DS', 'DAF');
     let opened = false;
     for (let n = 0; n < 8 && !opened; n++) {

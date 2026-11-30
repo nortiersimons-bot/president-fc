@@ -92,3 +92,44 @@ sans le test de Simon sur téléphone.
 **Limites** : le volume reste sous la cible (~5 par mois « avec seuils »). Les agents des joueurs n'ont pas encore de
 portefeuille propre (lot C). Les tensions DS-entraîneur dépendent des liens, qui bougent lentement : la rumeur sort
 rarement.
+
+## Lot C · Sport, carrières et mercato connecté (moteur 0.61.0)
+
+**Ce qui est fait**
+- **Prêts de joueurs** (`sim/careers.ts`, `Player.loan`) :
+  - le joueur part jouer dans un club plus modeste (même division plus bas au classement de réputation, ou division
+    inférieure) où il serait titulaire ;
+  - son contrat et son enregistrement restent au club ; chaque 1er du mois, le club rembourse sa part du salaire,
+    avec une écriture dans chacun des deux clubs ;
+  - retour à la clôture de la saison. L'emprunteur peut lever l'option d'achat s'il l'a fait jouer (60 % des minutes
+    ou plus) et s'il en a les moyens ;
+  - les clubs de l'ordinateur ne peuvent ni vendre, ni acheter, ni libérer un joueur prêté ;
+  - le dossier « jeune qui veut du temps de jeu » propose le prêt quand le mercato est ouvert et qu'un club d'accueil
+    existe. Le DS le défend si le joueur ne joue presque pas ;
+  - un point sur ses minutes est fait 60 jours plus tard ; retour et option sont notés au journal.
+- **Offres concurrentes** :
+  - quand un club fait une offre pour un joueur, un autre club du pays qui a le besoin et les moyens peut se placer ;
+  - le dossier propose de faire monter les enchères (le prix monte, ou les deux clubs se retirent), d'accepter la
+    première offre, de traiter avec le second (attention si c'est un concurrent direct) ou de garder et prolonger
+    le joueur ;
+  - le joueur a une préférence, qui vient de son caractère (ambition, argent, attache, loyauté) ;
+  - l'offre initiale ne bloque plus à part : elle se tranche dans le dossier ;
+  - ces situations sont examinées chaque jour, pas seulement le lundi.
+- **Parcours** : à chaque clôture de saison, niveau, minutes, club et prêt éventuel de chaque joueur suivi sont arrêtés
+  (`sim.careers`). C'est la base des mesures du lot H.
+- Interface : section « Joueurs prêtés » sur l'écran du club (club d'accueil, part des minutes, date de retour).
+
+**Commandes lancées** :
+- typecheck OK ;
+- 70 fichiers, 303 tests, tous verts (dont `simLotC.test.ts`, 3 tests : prêt avec écritures, enchères, deux saisons) ;
+- `currencyUnit.test.ts` vert : les arrondis suivent la devise ;
+- build OK ;
+- `rc-lotA.cjs` et `p5-tranche.cjs` verts.
+
+**Mesure (330 jours, implication « seuils »)** : Standard 12 dossiers, Genk 17, Westerlo 12, soit environ 1,1 à 1,5
+par mois. Des dossiers d'offres concurrentes apparaissent naturellement (Genk 5, Westerlo 2).
+
+**Limites** :
+- le président automatique des mesures ne choisit jamais le prêt, donc les prêts ne sont vérifiés que par le test ;
+- le club du joueur ne peut pas encore emprunter ;
+- le volume reste sous la cible.

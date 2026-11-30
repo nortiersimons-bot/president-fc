@@ -96,3 +96,4 @@ export * from './sim/engine.ts';
 export { DETECTORS, REPLACED_DILEMMAS } from './sim/detectors.ts';
 export * from './sim/people.ts';
 export { renewalChance } from './sim/initiatives.ts';
+export { loanedOut, minutesSince, findBorrower, loanLine, type LoanOffer } from './sim/careers.ts';

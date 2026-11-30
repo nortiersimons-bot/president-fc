@@ -390,7 +390,7 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
       const short = aiCashForecast(world, club.id) < -overdraftTolerance(f);
       const listed = club.playerIds.filter((id) => world.players[id]!.transferListed).length;
       if (!short || listed >= 3) continue;
-      const best = club.playerIds.map((id) => world.players[id]!).filter((p) => !p.transferListed).sort((a, b) => valueOf(world, b) - valueOf(world, a) || a.id.localeCompare(b.id));
+      const best = club.playerIds.map((id) => world.players[id]!).filter((p) => !p.transferListed && !p.loan).sort((a, b) => valueOf(world, b) - valueOf(world, a) || a.id.localeCompare(b.id));
       for (const p of best.slice(0, 3 - listed)) p.transferListed = true;
     }
   }
@@ -403,6 +403,7 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
     for (const club of rng.shuffle([...clubs])) {
       for (const id of [...club.playerIds]) {
         const p = world.players[id]!;
+        if (p.loan) continue; // joueur prêté : son club d'accueil ne peut pas le vendre
         const v = valueOf(world, p);
         // Les acheteurs étrangers visent les joueurs les plus cotés (seuil et intérêt exprimés à l'échelle du jeu).
         const vRef = v / MARKET_VALUE_SCALE;
@@ -435,7 +436,7 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
     if (!need) continue;
     const wageRoom = f.budget.wagesMonthly * 1.1 - playerWageBill(world, club);
     const pool = Object.values(world.players).filter((p) => {
-      if (p.left || p.position !== need.position || p.clubId === club.id) return false;
+      if (p.left || p.loan || p.position !== need.position || p.clubId === club.id) return false;
       if (playerAbility(p) < need.minAbility) return false;
       if (p.clubId && !p.transferListed && world.clubs[p.clubId]!.reputation >= club.reputation - 3) return false;
       return true;
@@ -470,8 +471,8 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
   // 4. Effectif pléthorique : le moins utile est libéré.
   for (const club of clubs) {
     if (club.id === humanClubId || club.playerIds.length <= 27) continue;
-    const worst = club.playerIds.map((id) => world.players[id]!).sort((a, b) => playerAbility(a) - playerAbility(b))[0]!;
-    releasePlayer(world, worst.id);
+    const worst = club.playerIds.map((id) => world.players[id]!).filter((p) => !p.loan).sort((a, b) => playerAbility(a) - playerAbility(b))[0];
+    if (worst) releasePlayer(world, worst.id);
   }
   return offers;
 }

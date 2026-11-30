@@ -733,3 +733,4 @@
 .rc-coming { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
 .rc-coming li { display: flex; gap: var(--sp-2); align-items: baseline; }
 .p5-traits { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--text-2); }
+.rc-loans { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }

@@ -145,6 +145,17 @@ export interface SimState {
   pendingFollowUps?: { kind: string; ref: string; cause: number }[];
   /** Lot B : décalage de loyauté des joueurs dû aux faits de la partie (people.ts). */
   personas?: Record<string, number>;
+  /** Lot C : parcours saison par saison des joueurs du club (niveau, minutes, club, prêt). */
+  careers?: Record<string, CareerLine[]>;
+}
+
+/** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */
+export interface CareerLine {
+  season: number;
+  clubId: string;
+  ability: number;
+  minutes: number;
+  loanedTo?: string;
 }
 
 export const JOURNAL_MINOR_LIMIT = 300;

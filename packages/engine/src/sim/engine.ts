@@ -18,6 +18,7 @@ import {
   type Dossier, type DossierOption, type EffectNote, type ScheduledEffect, type SystemTag,
 } from './core.ts';
 import { DETECTORS, type Draft } from './detectors.ts';
+import { careersDaily, DAILY_KINDS } from './careers.ts';
 
 const clamp = (x: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
 
@@ -211,11 +212,12 @@ export function disavowDossier(c: Career, id: number): string | null {
 }
 
 /** Brouillons de dossiers que les détecteurs produiraient aujourd'hui (sans les ouvrir). Utile aux tests. */
-export function detectAll(c: Career): Draft[] {
+export function detectAll(c: Career, only?: (kind: string) => boolean): Draft[] {
   const s = simOf(c);
   const today = c.world.currentDate;
   const out: Draft[] = [];
   for (const det of DETECTORS) {
+    if (only && !only(det.kind)) continue;
     for (const draft of det.detect(c)) {
       if (s.dossiers.some((d) => d.status === 'ouvert' && d.key === draft.key)) continue;
       const last = s.lastOpened[draft.key];
@@ -231,6 +233,7 @@ export function simDaily(c: Career): number {
   if (c.phase !== 'season') return 0;
   const s = simOf(c);
   const today = c.world.currentDate;
+  careersDaily(c);
   for (const fx of s.effects.filter((e) => !e.done && e.due <= today).sort((a, b) => a.id - b.id)) applyEffect(c, fx);
   for (const d of s.dossiers.filter((x) => x.status === 'ouvert' && x.deadline < today)) resolve(c, d, staffPick(c, d), 'expire');
   let shown = 0;
@@ -240,6 +243,12 @@ export function simDaily(c: Career): number {
     for (const det of DETECTORS) det.initiative?.(c);
     // Au plus trois nouveaux sujets par semaine : la pression la plus forte d'abord.
     for (const draft of detectAll(c).slice(0, 3)) {
+      const d = openSimDossier(c, draft);
+      if (!d.routedToStaff) shown++;
+    }
+  } else {
+    // Lot C : certaines situations n'attendent pas le lundi (une offre concurrente se joue en quelques jours).
+    for (const draft of detectAll(c, (k) => DAILY_KINDS.has(k)).slice(0, 1)) {
       const d = openSimDossier(c, draft);
       if (!d.routedToStaff) shown++;
     }

@@ -73,6 +73,11 @@ export interface Player {
   transferListed?: boolean;
   /** Pourcentage à la revente dû à l'ancien club (négocié à l'achat). */
   sellOn?: { clubId: string; pct: number };
+  /**
+   * Lot C : prêt en cours. Le joueur évolue chez l'emprunteur (`clubId`), son contrat et son enregistrement restent au
+   * club prêteur, qui rembourse chaque mois sa part du salaire. Retour au 30 juin, sauf option d'achat levée.
+   */
+  loan?: { fromClubId: string; start: string; until: string; wageShare: number; option?: number };
 }
 
 export interface PlayerContract {

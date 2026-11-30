@@ -28,6 +28,8 @@ import {
   halfStandings,
   packFormat,
   type PackFormat,
+  loanedOut,
+  minutesSince,
 } from '@president-fc/engine';
 import { Badge, Count, Form, INBOX_ICON, Icon, Meter, Section, Sparkline, cashSeries, compactEuros, lastResults, Fine } from './ui.tsx';
 import { POSITION_LABEL, POSITION_SHORT, longDate, monthLabel, ordinal, seasonLabel, shortDate, thousands } from './format.ts';
@@ -719,6 +721,23 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
         {shown.length === 0 && <p className="empty small">Aucun joueur ne correspond à ce filtre.</p>}
         <Fine>Note : niveau au poste évalué par le staff, sur 100. MJ : matchs joués cette saison. B : buts. Sur tablette et ordinateur : fin de contrat (année), salaire brut par mois et moral sur 100.</Fine>
       </section>
+      {loanedOut(career).length > 0 && (
+        <section className="card" data-testid="loans">
+          <h2>Joueurs prêtés</h2>
+          <ul className="rc-loans">
+            {loanedOut(career).map((p) => {
+              const m = minutesSince(career, p, p.loan!.start);
+              return (
+                <li key={p.id} className="row-between small">
+                  <span>{p.firstName} {p.lastName} · {world.clubs[p.clubId ?? '']?.name ?? '—'}</span>
+                  <span>{m.possible ? Math.round((m.minutes / m.possible) * 100) : 0} % des minutes · retour le {shortDate(p.loan!.until)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <Fine>Le club garde le contrat et rembourse chaque mois sa part du salaire. Le club d’accueil peut lever l’option d’achat en fin de saison.</Fine>
+        </section>
+      )}
       {career.history.length > 0 && (
         <section className="card">
           <h2>Historique</h2>
