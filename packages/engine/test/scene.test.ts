@@ -5,11 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { createCareerWorld, newCareer, type Career } from '../src/career.ts';
 import { agendaOf } from '../src/agenda.ts';
 import { campusOf } from '../src/campus.ts';
-import { conversationOf, sceneView } from '../src/scene.ts';
+import { conversationOf, playerConversationOf, sceneView } from '../src/scene.ts';
 import { runCommand } from '../src/commands.ts';
 import { detectAll, openSimDossier } from '../src/sim/engine.ts';
 import { simOf } from '../src/sim/core.ts';
-import { staffOf } from '../src/staff/president.ts';
+import { decide, staffOf } from '../src/staff/president.ts';
+import { advance, pendingProposals } from '../src/index.ts';
 
 const make = (club = 'genk', seed = 'scene'): Career => newCareer({ world: createCareerWorld(seed), clubId: club, presidentName: 'Test', now: '2026-11-29T00:00:00Z' });
 
@@ -101,5 +102,52 @@ describe('commandes', () => {
     expect(r.ok).toBe(true);
     expect(r.events.some((e) => e.kind === 'campus-chantier')).toBe(true);
     expect(sceneView(c).buildings.find((b) => b.id === 'academie')!.works).not.toBeNull();
+  });
+});
+
+describe('deuxième situation : un jeune réclame du temps de jeu', () => {
+  /** Saison qui démarre : le détecteur trouve un jeune qui joue peu alors que son niveau approche celui du titulaire. */
+  function youth() {
+    const c = make('genk', 'jeune');
+    for (let g = 0; g < 70; g++) {
+      for (const p of pendingProposals(c)) decide(c, p.id, p.options.length ? { action: 'option', optionId: p.options.at(-1)!.id } : { action: 'refuse' });
+      for (const m of c.inbox) m.blocking = false;
+      advance(c, { kind: 'day' });
+      const draft = detectAll(c, (k) => k === 'jeune-temps-de-jeu')[0];
+      if (draft) { simOf(c).pacing.shown = 0; return { c, d: openSimDossier(c, draft) }; }
+    }
+    throw new Error('aucun jeune');
+  }
+
+  it('le joueur apparaît au centre d’entraînement, parle, et mène au dossier ; l’entraîneur en parle aussi', () => {
+    const { c, d } = youth();
+    const v = sceneView(c);
+    const pl = v.players.find((p) => p.dossierId === d.id)!;
+    expect(pl.at).toBe('entrainement');
+    expect(pl.id).toBe(String(d.data.playerId));
+    const conv = playerConversationOf(c, pl.id)!;
+    expect(conv.lines[0]).toMatch(/joue à peine/);
+    expect(conv.choices.some((x) => x.openDossier === d.id)).toBe(true);
+    expect(conv.choices.some((x) => x.openPerson === 'COACH')).toBe(true);
+    expect(conversationOf(c, 'COACH')!.choices.some((x) => x.openDossier === d.id)).toBe(true);
+    expect(d.options.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('trois choix, trois suites distinctes dans le moteur ; le joueur ne réclame plus une fois tranché', () => {
+    const seen: string[] = [];
+    for (const opt of ['role', 'prolonger', 'statu']) {
+      const { c, d } = youth();
+      agendaOf(c).used = 0;
+      const p = c.world.players[String(d.data.playerId)]!;
+      const wage = p.contract!.wageMonthly;
+      const r = runCommand(c, { kind: 'decide', dossierId: d.id, optionId: opt });
+      expect(r.ok).toBe(true);
+      const pending = simOf(c).effects.filter((f) => !f.done).map((f) => f.label).join(' | ');
+      if (opt === 'prolonger') expect(p.contract!.wageMonthly).toBeGreaterThan(wage);
+      else expect(p.contract!.wageMonthly).toBe(wage);
+      seen.push(pending);
+      expect(sceneView(c).players.some((x) => x.dossierId === d.id)).toBe(false);
+    }
+    expect(new Set(seen).size).toBe(3);
   });
 });

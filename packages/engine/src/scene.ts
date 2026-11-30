@@ -18,6 +18,7 @@ import { ROLE_LABEL, type StaffRole } from './staff/staff.ts';
 import { ambitionsOf, ambitionView } from './sim/ambitions.ts';
 import { simOf, type Dossier } from './sim/core.ts';
 import { ageAt } from './world/dates.ts';
+import { POSITION_LABEL } from './transfer/president.ts';
 import type { IsoDate } from './world/types.ts';
 
 export type DayLight = 'matin' | 'journee' | 'soir';
@@ -51,6 +52,19 @@ export interface ScenePerson {
   dossierId: number | null;
 }
 
+/** Un joueur venu voir le président (une demande en cours : temps de jeu, départ, ambition). */
+export interface ScenePlayer {
+  id: string;
+  name: string;
+  age: number;
+  position: string;
+  /** Moral du joueur, 0-100. */
+  mood: number;
+  at: BuildingId;
+  waiting: string;
+  dossierId: number | null;
+}
+
 export interface SceneView {
   date: IsoDate;
   light: DayLight;
@@ -58,6 +72,7 @@ export interface SceneView {
   clubName: string;
   buildings: SceneBuilding[];
   people: ScenePerson[];
+  players: ScenePlayer[];
 }
 
 /** Où travaille chaque responsable. */
@@ -87,6 +102,19 @@ function waitingFor(c: Career, role: StaffRole, staffId: string, name: string): 
   return null;
 }
 
+/** Les joueurs qui attendent une réponse du président : un dossier ouvert à leur sujet (deux au plus). */
+const PLAYER_DOSSIERS = ['jeune-temps-de-jeu', 'jeune-veut-partir'];
+function playersWaiting(c: Career): ScenePlayer[] {
+  const out: ScenePlayer[] = [];
+  const add = (pid: string, waiting: string, dossierId: number | null) => {
+    const p = c.world.players[pid];
+    if (!p || p.clubId !== c.clubId || out.some((x) => x.id === pid)) return;
+    out.push({ id: p.id, name: `${p.firstName} ${p.lastName}`, age: ageAt(p.birthDate, c.world.currentDate), position: POSITION_LABEL[p.position], mood: Math.round(p.morale), at: 'entrainement', waiting, dossierId });
+  };
+  for (const d of openDossiers(c)) if (PLAYER_DOSSIERS.includes(d.kind) && d.data.playerId) add(String(d.data.playerId), d.title, d.id);
+  return out.slice(0, 2);
+}
+
 export function sceneView(c: Career): SceneView {
   const club = c.world.clubs[c.clubId]!;
   const open = openDossiers(c);
@@ -112,7 +140,7 @@ export function sceneView(c: Career): SceneView {
       mood: Math.round(s.relation), at: POST_OF[role] ?? 'bureaux', waiting: wait?.text ?? null, dossierId: wait?.dossierId ?? null,
     });
   }
-  return { date: c.world.currentDate, light: lightOf(c), colors: (club.colors ?? ['#1f6f43', '#ffffff']) as [string, string], clubName: club.name, buildings, people };
+  return { date: c.world.currentDate, light: lightOf(c), colors: (club.colors ?? ['#1f6f43', '#ffffff']) as [string, string], clubName: club.name, buildings, people, players: playersWaiting(c) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -126,7 +154,7 @@ export type SceneCommand =
   | { kind: 'visit'; building: BuildingId }
   | { kind: 'decide'; dossierId: number; optionId: string };
 
-export interface ConversationChoice { label: string; detail: string; command?: SceneCommand; openDossier?: number }
+export interface ConversationChoice { label: string; detail: string; command?: SceneCommand; openDossier?: number; openPerson?: StaffRole }
 export interface Conversation { person: ScenePerson; lines: string[]; choices: ConversationChoice[] }
 
 const lc = (t: string) => (/^[A-ZÀÉ][a-zàâçéèêëîïôûùüÿœ’' ]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
@@ -157,7 +185,7 @@ export function conversationOf(c: Career, role: StaffRole): Conversation | null 
     lines.push(`Je voulais vous parler de ceci : ${person.waiting.charAt(0).toLowerCase()}${person.waiting.slice(1)}.`);
   }
   // Son bâtiment (sauf quand le dossier en parle déjà).
-  if (aboutMyPlace) { /* le dossier porte déjà la situation du bâtiment et ses choix */ }
+  if (d) { /* un dossier est ouvert : la conversation s'y tient, le bâtiment attendra */ }
   else if (b.works) {
     lines.push(`Le chantier (${b.label.toLowerCase()}) avance : ${Math.round(b.works.progress * 100)} %, fin prévue le ${b.works.end.split('-').reverse().join('/')}${b.works.delayed ? ', avec du retard' : ''}.`);
     choices.push({ label: 'Visiter le chantier', detail: 'Un rendez-vous ; le risque de retard du mois baisse.', command: { kind: 'visit', building: b.id } });
@@ -173,4 +201,26 @@ export function conversationOf(c: Career, role: StaffRole): Conversation | null 
   if (!lines.length) lines.push('Rien de particulier, président. Le travail suit son cours.');
   choices.push({ label: 'Prendre le temps de l’écouter', detail: 'Un rendez-vous de votre agenda. Il s’en souviendra (+3 de relation, une fois par mois).', command: { kind: 'meet', role } });
   return { person, lines, choices };
+}
+
+/** Conversation avec un joueur qui attend : ce qu'il réclame, son moral, et le dossier s'il y en a un. */
+export interface PlayerConversation { player: ScenePlayer; lines: string[]; choices: ConversationChoice[] }
+
+export function playerConversationOf(c: Career, playerId: string): PlayerConversation | null {
+  const player = sceneView(c).players.find((p) => p.id === playerId);
+  if (!player) return null;
+  const p = c.world.players[playerId]!;
+  const lines: string[] = [];
+  const choices: ConversationChoice[] = [];
+  const d = player.dossierId ? simOf(c).dossiers.find((x) => x.id === player.dossierId) : undefined;
+  if (d?.kind === 'jeune-temps-de-jeu') lines.push(`Président, je m’entraîne bien et je joue à peine. ${d.known[0] ?? ''}. Je veux une vraie chance ici, sinon il faudra en parler.`);
+  else if (d?.kind === 'jeune-veut-partir') lines.push('Je pense que c’est le moment pour moi de partir. Mon agent a des contacts.');
+  else lines.push(`Je voulais vous parler de ceci : ${lc(player.waiting)}.`);
+  if (player.mood < 45) lines.push('Je ne vais pas vous mentir, le moral n’est pas bon.');
+  else if (player.mood >= 70) lines.push('Je suis bien au club, je veux juste avancer.');
+  if (p.contract) lines.push(`Mon contrat court jusqu’au ${p.contract.end.split('-').reverse().join('/')}.`);
+  if (d) choices.push({ label: 'Voir le dossier', detail: `${d.options.length} options, échéance le ${d.deadline.split('-').reverse().join('/')}`, openDossier: d.id });
+  const coach = staffOf(c, 'COACH');
+  if (coach) choices.push({ label: `En parler à ${coach.firstName} ${coach.lastName}`, detail: 'L’entraîneur compose l’équipe : allez écouter sa position.', openPerson: 'COACH' });
+  return { player, lines, choices };
 }

@@ -58,4 +58,3 @@ signale le changement.
 
 - Intérieurs : bureau présidentiel et salle du conseil, même projection, mêmes personnages.
 - Foule et banderoles au stade, à partir de l'affluence réelle et de l'image auprès des supporters.
-- Joueurs qui demandent du temps de jeu, présents au centre d'entraînement (deuxième situation de la tranche).

@@ -34,7 +34,7 @@ import { CampusScene } from '../scene/CampusScene.tsx';
 /** Prototype de mesure (ADR scène) : chargé seulement avec ?scene=phaser. */
 const PhaserCampus = lazy(() => import('../scene/PhaserCampus.tsx'));
 const usePhaser = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scene') === 'phaser';
-import { BuildingSceneSheet, ConversationSheet } from '../scene/SceneSheets.tsx';
+import { BuildingSceneSheet, ConversationSheet, PlayerConversationSheet } from '../scene/SceneSheets.tsx';
 import type { BuildingId, StaffRole } from '@president-fc/engine';
 import { JournalPanel } from './Journal.tsx';
 import { Badge, Count, Form, Icon, Sparkline, cashSeries, compactEuros, lastResults } from '../ui.tsx';
@@ -186,7 +186,7 @@ export function CommandCenter(props: {
   const [picker, setPicker] = useState(false);
   const [date, setDate] = useState('');
   const [simOpen, setSimOpen] = useState<number | null>(null);
-  const [scene, setScene] = useState<{ kind: 'person'; role: StaffRole } | { kind: 'building'; id: BuildingId } | null>(null);
+  const [scene, setScene] = useState<{ kind: 'person'; role: StaffRole } | { kind: 'building'; id: BuildingId } | { kind: 'player'; id: string } | null>(null);
 
   // Dossiers : ce qui attend réellement une décision du président.
   const proposals = career.proposals.filter((p) => p.status === 'pending');
@@ -240,7 +240,7 @@ export function CommandCenter(props: {
         <Suspense fallback={<section className="cs" data-testid="campus-loading">Chargement du campus…</section>}>
           <PhaserCampus career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} />
         </Suspense>
-      ) : <CampusScene career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} />}
+      ) : <CampusScene career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} onPlayer={(id) => setScene({ kind: 'player', id })} />}
 
       <section className="p5-now" aria-label="Maintenant">
         <div className="p5-now-k">
@@ -342,7 +342,8 @@ export function CommandCenter(props: {
         <button className="link small" onClick={() => onGo('monde', 'calendar')}>Tout le calendrier</button>
       </section>
       </div>
-      {scene?.kind === 'person' && simOpen === null && <ConversationSheet career={career} role={scene.role} onClose={() => setScene(null)} onAct={props.onAct} onOpenDossier={setSimOpen} />}
+      {scene?.kind === 'person' && simOpen === null && <ConversationSheet career={career} role={scene.role} onClose={() => setScene(null)} onAct={props.onAct} onOpenDossier={setSimOpen} onPerson={(role) => setScene({ kind: 'person', role })} />}
+      {scene?.kind === 'player' && simOpen === null && <PlayerConversationSheet career={career} playerId={scene.id} onClose={() => setScene(null)} onOpenDossier={setSimOpen} onPerson={(role) => setScene({ kind: 'person', role })} />}
       {scene?.kind === 'building' && simOpen === null && <BuildingSceneSheet career={career} id={scene.id} onClose={() => setScene(null)} onPerson={(role) => setScene({ kind: 'person', role })} onOpenDossier={setSimOpen} onMore={() => { setScene(null); onGo('vie', 'campus'); }} />}
       {simOpen !== null && <SimDossierSheet career={career} id={simOpen} onClose={() => setSimOpen(null)} onAct={(fn) => { props.onAct(fn); }} />}
     </div>

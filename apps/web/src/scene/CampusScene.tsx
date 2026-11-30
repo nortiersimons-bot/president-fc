@@ -7,7 +7,7 @@
  * geste, ce qui a changé dans la scène est signalé (contour qui pulse, ligne « Ce qui vient de changer »).
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { sceneView, type BuildingId, type Career, type SceneBuilding, type ScenePerson, type SceneView, type StaffRole } from '@president-fc/engine';
+import { sceneView, type BuildingId, type Career, type SceneBuilding, type ScenePerson, type ScenePlayer, type SceneView, type StaffRole } from '@president-fc/engine';
 import {
   CAMPUS_VIEWBOX, buildingAnchor, buildingSvg, campusGround, depthOf, duskVeil, figureSvg, iso, LOTS, moodOf, skyOf, type Mood,
 } from './art.ts';
@@ -35,6 +35,8 @@ function diff(a: SceneView, b: SceneView): SceneChange[] {
     if (np.mood !== op.mood) out.push({ kind: 'person', key: np.role, text: `${np.name} : relation ${op.mood} → ${np.mood}` });
     if (op.waiting && !np.waiting) out.push({ kind: 'person', key: np.role, text: `${np.name} n’attend plus de réponse` });
   }
+  for (const op of a.players) if (!b.players.some((x) => x.id === op.id)) out.push({ kind: 'person', key: op.id, text: `${op.name} n’attend plus de réponse` });
+  for (const np of b.players) if (!a.players.some((x) => x.id === np.id)) out.push({ kind: 'person', key: np.id, text: `${np.name} vient vous voir` });
   return out;
 }
 
@@ -117,14 +119,36 @@ function Person({ p, x, y, colors, flash, onOpen }: { p: ScenePerson; x: number;
   );
 }
 
-export function CampusScene({ career, onBuilding, onPerson }: {
+/** Un joueur qui attend, debout au bord du terrain d'entraînement. */
+function PlayerFigure({ p, x, y, colors, flash, onOpen }: { p: ScenePlayer; x: number; y: number; colors: [string, string]; flash: boolean; onOpen: () => void }) {
+  const mood = moodOf(p.mood);
+  const svg = useMemo(() => figureSvg(p.id, p.age, 'player', mood, colors), [p.id, p.age, mood, colors]);
+  const w = 32 * FIG_SCALE, h = 72 * FIG_SCALE;
+  return (
+    <g className={`cs-person waiting${flash ? ' cs-flash' : ''}`} transform={`translate(${x - w / 2},${y - h + 1})`} role="button" tabIndex={0}
+      aria-label={`${p.name}, joueur (${p.position.toLowerCase()}), ${MOOD_LABEL[mood]}, attend une réponse : ${p.waiting}`} data-player={p.id}
+      onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}>
+      <rect x={-4} y={-12} width={w + 8} height={h + 16} className="cs-hit" />
+      <ellipse cx={w / 2} cy={h - 1} rx={8} ry={3} className="cs-ring" />
+      <g transform={`scale(${FIG_SCALE})`} dangerouslySetInnerHTML={{ __html: svg }} />
+      <circle cx={w - 1} cy={2} r={2.6} className={`cs-mood m-${mood}`} />
+      <g className="cs-bubble" transform={`translate(${w / 2},${-6})`}>
+        <path d="M-6 -11 h12 a3 3 0 0 1 3 3 v5 a3 3 0 0 1 -3 3 h-4 l-2 3 l-2 -3 h-4 a3 3 0 0 1 -3 -3 v-5 a3 3 0 0 1 3 -3z" />
+        <text y={-3.6} textAnchor="middle">…</text>
+      </g>
+    </g>
+  );
+}
+
+export function CampusScene({ career, onBuilding, onPerson, onPlayer }: {
   career: Career;
   onBuilding: (id: BuildingId) => void;
   onPerson: (role: StaffRole) => void;
+  onPlayer: (id: string) => void;
 }) {
   const view = sceneView(career);
   const uid = useId().replace(/:/g, '');
-  const sig = JSON.stringify([view.buildings.map((b) => [b.level, b.state, b.works?.kind, b.alert]), view.people.map((p) => [p.id, p.mood, p.waiting])]);
+  const sig = JSON.stringify([view.buildings.map((b) => [b.level, b.state, b.works?.kind, b.alert]), view.people.map((p) => [p.id, p.mood, p.waiting]), view.players.map((p) => [p.id, p.mood])]);
   const prev = useRef<SceneView | null>(null);
   const [changes, setChanges] = useState<SceneChange[]>([]);
   useEffect(() => {
@@ -151,7 +175,7 @@ export function CampusScene({ career, onBuilding, onPerson }: {
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollTo?.({ left, behavior: smooth && !reduce ? 'smooth' : 'auto' });
   };
-  useEffect(() => { focusOn(view.buildings.find((b) => b.alert === 'dossier')?.id, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { focusOn(view.buildings.find((b) => b.alert === 'dossier')?.id ?? view.players[0]?.at, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const b = changes.find((c) => c.kind === 'building');
     if (b) focusOn(b.key as BuildingId, true);
@@ -167,7 +191,9 @@ export function CampusScene({ career, onBuilding, onPerson }: {
   const flashB = new Set(changes.filter((c) => c.kind === 'building').map((c) => c.key));
   const flashP = new Set(changes.filter((c) => c.kind === 'person').map((c) => c.key));
   const people = placePeople(view.people);
-  const waiting = view.people.filter((p) => p.waiting).length;
+  const waiting = view.people.filter((p) => p.waiting).length + view.players.length;
+  const L = LOTS.entrainement;
+  const players = view.players.map((p, i) => { const [x, y] = iso(L.x + 26 + i * PERSON_GAP, L.y + L.d - 34); return { p, x, y }; });
   const vb = CAMPUS_VIEWBOX;
   return (
     <section className={`cs light-${view.light}`} aria-labelledby={`${uid}-h`} data-testid="campus-scene">
@@ -184,6 +210,7 @@ export function CampusScene({ career, onBuilding, onPerson }: {
           <g aria-hidden="true" dangerouslySetInnerHTML={{ __html: ground + art }} />
           {view.buildings.map((b) => <BuildingHotspot key={b.id} b={b} flash={flashB.has(b.id)} onOpen={() => onBuilding(b.id)} />)}
           {view.buildings.map((b) => <AlertPin key={b.id} b={b} />)}
+          {players.map(({ p, x, y }) => <PlayerFigure key={p.id} p={p} x={x} y={y} colors={view.colors} flash={flashP.has(p.id)} onOpen={() => onPlayer(p.id)} />)}
           {people.map(({ p, x, y }) => <Person key={p.id} p={p} x={x} y={y} colors={view.colors} flash={flashP.has(p.role)} onOpen={() => onPerson(p.role)} />)}
         </svg>
       </div>
@@ -191,6 +218,18 @@ export function CampusScene({ career, onBuilding, onPerson }: {
         {changes.length > 0 && <><b>Ce qui vient de changer</b> {changes.map((c) => c.text).join(' · ')}</>}
       </p>
       <ul className="cs-people" aria-label="Qui est là">
+        {view.players.map((p) => (
+          <li key={p.id}>
+            <button onClick={() => onPlayer(p.id)} data-player-card={p.id} className={`waiting${flashP.has(p.id) ? ' cs-flash' : ''}`}>
+              <svg viewBox="4 2 24 30" className="cs-face" aria-hidden="true" dangerouslySetInnerHTML={{ __html: figureSvg(p.id, p.age, 'player', moodOf(p.mood), view.colors) }} />
+              <span>
+                <strong>{p.name}</strong>
+                <small>Joueur, {p.position.toLowerCase()}, {p.age} ans · moral {p.mood}</small>
+                <em>Attend : {p.waiting}</em>
+              </span>
+            </button>
+          </li>
+        ))}
         {view.people.map((p) => (
           <li key={p.id}>
             <button onClick={() => onPerson(p.role)} data-person-card={p.role} className={`${p.waiting ? 'waiting' : ''}${flashP.has(p.role) ? ' cs-flash' : ''}`}>

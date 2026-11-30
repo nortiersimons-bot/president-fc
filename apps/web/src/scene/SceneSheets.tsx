@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import {
-  conversationOf, runCommand, sceneView,
+  conversationOf, playerConversationOf, runCommand, sceneView,
   type BuildingId, type Career, type JournalEntry, type SceneCommand, type StaffRole,
 } from '@president-fc/engine';
 import { figureSvg, moodOf } from './art.ts';
@@ -44,8 +44,8 @@ function useCommand(career: Career, onAct: Act) {
   return { result, run };
 }
 
-export function ConversationSheet({ career, role, onClose, onAct, onOpenDossier }: {
-  career: Career; role: StaffRole; onClose: () => void; onAct: Act; onOpenDossier: (id: number) => void;
+export function ConversationSheet({ career, role, onClose, onAct, onOpenDossier, onPerson }: {
+  career: Career; role: StaffRole; onClose: () => void; onAct: Act; onOpenDossier: (id: number) => void; onPerson: (r: StaffRole) => void;
 }) {
   const { result, run } = useCommand(career, onAct);
   const conv = conversationOf(career, role);
@@ -74,7 +74,7 @@ export function ConversationSheet({ career, role, onClose, onAct, onOpenDossier 
               <button
                 className={ch.openDossier ? 'primary' : 'secondary'}
                 data-choice={ch.command?.kind ?? 'dossier'}
-                onClick={() => (ch.openDossier ? onOpenDossier(ch.openDossier) : ch.command && run(ch.command))}
+                onClick={() => (ch.openDossier ? onOpenDossier(ch.openDossier) : ch.openPerson ? onPerson(ch.openPerson) : ch.command && run(ch.command))}
               >
                 <strong>{ch.label}</strong>
                 <small>{ch.detail}</small>
@@ -123,6 +123,43 @@ export function BuildingSceneSheet({ career, id, onClose, onPerson, onOpenDossie
           </ul>
         )}
         <p><button className="link small" onClick={onMore}>Dossiers et chiffres du campus</button></p>
+      </div>
+    </div>
+  );
+}
+
+export function PlayerConversationSheet({ career, playerId, onClose, onOpenDossier, onPerson }: {
+  career: Career; playerId: string; onClose: () => void; onOpenDossier: (id: number) => void; onPerson: (r: StaffRole) => void;
+}) {
+  const conv = playerConversationOf(career, playerId);
+  if (!conv) return null;
+  const { player } = conv;
+  const mood = moodOf(player.mood);
+  const colors = sceneView(career).colors;
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet cs-conv" role="dialog" aria-label={`Conversation : ${player.name}`} data-testid="player-conversation" onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <header className="cs-conv-head">
+          <svg viewBox="0 0 32 72" className="cs-conv-fig" aria-hidden="true" dangerouslySetInnerHTML={{ __html: figureSvg(player.id, player.age, 'player', mood, colors) }} />
+          <div>
+            <span className="p5-kicker">Joueur · {player.position} · {player.age} ans</span>
+            <h2>{player.name}</h2>
+            <span className={`cs-mood-tag m-${mood}`}>{MOOD_LABEL[mood]} · moral {player.mood}/100</span>
+          </div>
+        </header>
+        <div className="cs-lines">{conv.lines.map((l, i) => <p key={i} className="cs-line">« {l} »</p>)}</div>
+        <ul className="cs-choices">
+          {conv.choices.map((ch) => (
+            <li key={ch.label}>
+              <button className={ch.openDossier ? 'primary' : 'secondary'} data-choice={ch.openDossier ? 'dossier' : 'person'}
+                onClick={() => (ch.openDossier ? onOpenDossier(ch.openDossier) : ch.openPerson && onPerson(ch.openPerson))}>
+                <strong>{ch.label}</strong>
+                <small>{ch.detail}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

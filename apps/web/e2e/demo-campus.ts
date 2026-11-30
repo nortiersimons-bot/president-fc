@@ -31,3 +31,25 @@ const d = openSimDossier(c, draft);
 for (const m of c.inbox) m.blocking = false;
 writeFileSync('apps/web/e2e/demo/bel-campus.json', JSON.stringify(c));
 console.log(club, c.world.currentDate, d.title, d.owner);
+
+// Deuxième situation, sans rien poser à la main : début de saison à Genk, le moteur repère un jeune qui joue peu.
+{
+  const w2 = createCareerWorld('demo-jeune');
+  const c2 = newScenarioCareer({ world: w2, scenario: 'formateur', clubId: 'genk', name: 'Démo', now: '2026-11-30T09:00:00Z' });
+  let d2;
+  for (let g = 0; g < 90 && !d2; g++) {
+    for (const p of pendingProposals(c2)) {
+      if (p.kind === 'budget') decide(c2, p.id, { action: 'option', optionId: 'equilibre' });
+      else if (p.options.length) decide(c2, p.id, { action: 'option', optionId: p.options.at(-1)!.id });
+      else decide(c2, p.id, { action: 'refuse' });
+    }
+    for (const m of c2.inbox) m.blocking = false;
+    advance(c2, { kind: 'day' });
+    d2 = simOf(c2).dossiers.find((x) => x.kind === 'jeune-temps-de-jeu' && x.status === 'ouvert');
+    if (!d2) { const dr = detectAll(c2, (k) => k === 'jeune-temps-de-jeu')[0]; if (dr) { simOf(c2).pacing.shown = 0; d2 = openSimDossier(c2, dr); } }
+  }
+  if (!d2) throw new Error('pas de jeune');
+  for (const m of c2.inbox) m.blocking = false;
+  writeFileSync('apps/web/e2e/demo/bel-jeune.json', JSON.stringify(c2));
+  console.log('genk', c2.world.currentDate, d2.title);
+}
