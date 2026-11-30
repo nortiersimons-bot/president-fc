@@ -2,6 +2,7 @@
  * Mise en place des contrats et des comptes, et ouverture de chaque saison financière.
  */
 import { FX_DYNAMICS } from '../currency.ts';
+import { FOREIGN_DEMAND_BY_COUNTRY } from '../transfer/foreignDemand.ts';
 import { roundTo, u } from '../world/context.ts';
 import { applyRealDebt } from '../scenario.ts';
 import { staffWageBill } from '../staff/staff.ts';
@@ -185,7 +186,9 @@ export function adjustAiWageScale(world: World, club: Club, f: ClubFinance): voi
   if (bill > 0 && f.budget.wagesMonthly > bill * 1.05) {
     // Devise à forte inflation (peso argentin) : les clubs renégocient aussi l'inflation de l'année.
     const drift = world.currency ? FX_DYNAMICS[world.currency]?.drift ?? 0 : 0;
-    const k = Math.min(1.2 * Math.exp(drift), f.budget.wagesMonthly / bill);
+    // Première saison : les contrats de départ sont mis au niveau des moyens du club (jusqu'à +60 %).
+    const cap = f.history.length === 0 && (world.country ?? 'BEL') !== 'BEL' ? 1.6 : 1.2 * Math.exp(drift);
+    const k = Math.min(cap, f.budget.wagesMonthly / bill);
     for (const id of club.playerIds) {
       const p = world.players[id]!;
       if (p.contract) p.contract = { ...p.contract, wageMonthly: cents(roundTo(p.contract.wageMonthly * k, 10_000)) };
@@ -204,6 +207,19 @@ function lastTransferNet(f: ClubFinance): number {
   const h = f.history.at(-1)?.cashByCategory;
   if (!h) return 0;
   return (h['transfer-sale'] ?? 0) + (h['transfer-installment-received'] ?? 0) + (h['transfer-purchase'] ?? 0) + (h['transfer-installment-paid'] ?? 0);
+}
+
+/**
+ * Part des ventes annuelles à l'étranger qu'un club peut attendre (centimes) : volume du pays réparti
+ * selon le carré de la réputation, les divisions inférieures pesant quatre fois moins (estimation du jeu).
+ */
+export function expectedForeignSales(world: World, club: Club): number {
+  const d = FOREIGN_DEMAND_BY_COUNTRY[world.country ?? 'BEL'];
+  if (!d) return 0;
+  const weight = (c: Club) => c.reputation ** 2 * (divisionLevel(world, c) === 1 ? 1 : 0.25);
+  let total = 0;
+  for (const c of Object.values(world.clubs)) if (isSimulatedClub(world, c)) total += weight(c);
+  return total > 0 ? (u(d.year) * 100 * weight(club)) / total : 0;
 }
 
 /** Budget raisonnable : salaires selon les recettes attendues, transferts selon la trésorerie disponible. */
@@ -228,10 +244,17 @@ export function defaultBudget(world: World, club: Club): { transfers: Cents; wag
     const other = Object.entries(last).filter(([k, v]) => (v ?? 0) < 0 && !NON_OPERATING.has(k)).reduce((x, [, v]) => x - (v ?? 0), 0);
     wages = Math.max(0, Math.round(((earned + sales) * 0.97 - other + surplus * 0.1 - debtService) / 12));
   }
+  // Première saison hors Belgique (ni comptes calés ni historique) : le club compte aussi sur sa part des
+  // ventes attendues à l'étranger (volume réel du pays, réparti selon la réputation) (0.56). Sans cela,
+  // la première saison laissait un tiers des produits en trésorerie en France et en Argentine.
+  const firstAbroad = !f.calibration && !last && (world.country ?? 'BEL') !== 'BEL';
+  const expectedSales = firstAbroad ? expectedForeignSales(world, club) : 0;
+  if (firstAbroad) wages = Math.max(0, Math.round(((revenue + expectedSales) * 0.75 + surplus * 0.1 - debtService) / 12));
   // Club calé sur ses comptes : la masse salariale publiée est maintenue, les actionnaires comblant
   // les pertes comme ils le font dans la réalité (voir les apports en capital des comptes).
   if (f.calibration) wages = Math.max(wages, f.calibration.playerWagesMonthly * (divisionLevel(world, club) === 1 ? 1 : 0.6));
-  const transfers = Math.max(0, Math.round(surplus * 0.5));
+  // Un club vendeur réinvestit aussi une partie de ses ventes attendues en recrues (première saison hors Belgique).
+  const transfers = Math.max(0, Math.round(surplus * 0.5 + expectedSales * 0.5));
   return { transfers: cents(roundTo(transfers, 100_000)), wagesMonthly: cents(roundTo(wages, 10_000)) };
 }
 
