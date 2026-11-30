@@ -79,6 +79,29 @@ async function go(p, [place, section]) {
         if (over) { problems++; console.log(`✗ débordement : ${name} ${ui} ${w}x${h}`); }
         await p.screenshot({ path: path.join(OUT, `${name}__${save}__${ui}__${w}x${h}__${theme}.png`), fullPage: true });
       }
+      if (ONLY && ONLY.includes('dossier')) {
+        // Dossier de recrutement : ouvert depuis le bureau, puis rapport approfondi et négociation.
+        await p.click('.p5-nav button[data-place="bureau"]');
+        const row = p.locator('.p5-desk button:has-text("Recruter"), .p5-desk [role=button]:has-text("Recruter")');
+        if (await row.count()) {
+          await row.first().click();
+          await p.waitForSelector('[data-testid=recruit-dossier]');
+          const shotD = async (n) => {
+            const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+            if (over) { problems++; console.log(`✗ débordement : ${n} ${ui} ${w}x${h}`); }
+            await p.screenshot({ path: path.join(OUT, `${n}__${save}__${ui}__${w}x${h}__${theme}.png`) });
+          };
+          await shotD('dossier');
+          await p.locator('[data-testid=recruit-dossier]').evaluate((el) => el.closest('.sheet').scrollTo(0, 500));
+          await shotD('dossier-candidats');
+          const deep = p.locator('[data-testid=rd-cand] button:has-text("Rapport approfondi")');
+          if (await deep.count()) { await deep.first().click(); await p.waitForTimeout(300); }
+          await p.locator('[data-testid=rd-cand] button.primary').first().click();
+          await p.waitForTimeout(400);
+          await p.locator('[data-testid=recruit-dossier]').evaluate((el) => el.closest('.sheet').scrollTo(0, 99999));
+          await shotD('dossier-negociation');
+        } else { problems++; console.log(`✗ dossier introuvable (${ui} ${w}x${h})`); }
+      }
       if (!ONLY || ONLY.includes('match')) {
         // Jour de match : avance jusqu'au prochain match, affiche, direct, rapport.
         await p.click('.p5-nav button[data-place="bureau"]');
