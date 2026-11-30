@@ -62,3 +62,18 @@ describe('personnages vivants (phase 5)', () => {
     expect(agentsOf(copy).agents.star?.memory[0]?.text ?? '').toBe(agentsOf(c).agents.star?.memory[0]?.text ?? '');
   });
 });
+
+describe('décisions existantes reliées aux personnages (phase 5)', () => {
+  it('un budget ambitieux déplaît au DAF et plaît au DS', async () => {
+    const { pendingProposals: pend, decide: dec } = await import('../src/staff/president.ts');
+    const c = make();
+    for (let i = 0; i < 5 && !pend(c).some((p) => p.kind === 'budget'); i++) advance(c, { kind: 'day' });
+    const b = pend(c).find((p) => p.kind === 'budget')!;
+    const daf = staffOf(c, 'DAF')!, ds = staffOf(c, 'DS')!;
+    const [d0, s0] = [daf.relation, ds.relation];
+    dec(c, b.id, { action: 'option', optionId: 'ambitieux' });
+    expect(daf.relation).toBeLessThan(d0);
+    expect(ds.relation).toBeGreaterThan(s0);
+    expect(agentViews(c).find((a) => a.id === 'DAF')!.memory[0]!.text).toMatch(/ambitieux/);
+  });
+});
