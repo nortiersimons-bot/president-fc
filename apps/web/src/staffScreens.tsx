@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Fine } from './ui.tsx';
 import {
   counterSponsor,
+  dsPhilosophy,
   moodLabel,
   sponsorTalk,
   DOMAIN_LABEL,
@@ -61,6 +62,7 @@ export function StaffScreen({ career, onOpenStaff, onMarket }: { career: Career;
                     <span className="muted small">{ROLE_LABEL[role]}</span>
                     <strong>{name(s)}</strong>
                     <span className="small">Note {staffRating(s).toFixed(1)}/20 · {ageAt(s.birthDate, career.world.currentDate)} ans · contrat {s.contractEnd?.slice(0, 4)} · moral {Math.round(s.morale)}</span>
+                    {role === 'DS' && <span className="small muted-c">Profil de recrutement : {dsPhilosophy(career).label}</span>}
                   </button>
                 ) : (
                   <button className="staff-row vacant" onClick={() => onMarket(role)}>
@@ -280,6 +282,24 @@ export function MandatesScreen({ career, onUpdate, onInvolvement }: { career: Ca
       ))}
       <section className="card">
         <Fine>Le budget de la saison (écran Finances) s’ajoute aux mandats : un achat qui le dépasse vous est toujours soumis.</Fine>
+      </section>
+      <section className="card" data-testid="mandate-log">
+        <h2>Ce que le staff a fait sous mandat</h2>
+        {(() => {
+          const done = career.audit.filter((a) => a.mandate).slice(0, 20);
+          if (!done.length) return <p className="small">Aucune action autonome pour l’instant. Quand un responsable conclut seul, l’action, le mandat utilisé et ses plafonds s’affichent ici.</p>;
+          return (
+            <ul className="audit">
+              {done.map((a, i) => (
+                <li key={i}>
+                  <span className="muted small">{shortDate(a.date)} · {a.actor}</span><br />
+                  <strong>{a.action}</strong> : {a.detail}<br />
+                  <span className="small muted-c">Mandat : {a.mandate}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        })()}
       </section>
     </>
   );

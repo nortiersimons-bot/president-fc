@@ -92,6 +92,23 @@ export interface AuditEntry {
   actor: string;
   action: string;
   detail: string;
+  /** Mandat utilisé par le responsable (domaine, autonomie, plafonds), s'il a agi seul. */
+  mandate?: string;
+}
+
+/** Résumé lisible d'un mandat : domaine, autonomie et plafonds. */
+export function mandateSummary(m: Mandate): string {
+  const l = m.limits;
+  const eur = (v: number) => `${Math.round(v / 100).toLocaleString('fr-BE')} €`;
+  const caps = [
+    l.maxFee !== undefined ? `indemnité ≤ ${eur(l.maxFee)}` : '',
+    l.maxWageMonthly !== undefined ? `salaire ≤ ${eur(l.maxWageMonthly)}/mois` : '',
+    l.minFeePctOfValue !== undefined ? `prix ≥ ${l.minFeePctOfValue} % de la valeur` : '',
+    l.protectStarters ? 'titulaires réservés' : '',
+    `hausse de salaire ≤ ${l.maxWageRisePct} %`,
+    `${l.maxContractYears} saison(s) au plus`,
+  ].filter(Boolean);
+  return `${DOMAIN_LABEL[m.domain]} · ${m.autonomy === 'execute' ? 'conclut seul' : 'propose'} · ${caps.join(', ')}`;
 }
 
 /** Mandats par défaut d'une délégation « avec seuils ». */

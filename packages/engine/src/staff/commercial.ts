@@ -249,7 +249,7 @@ function route(c: Career, p: Proposal): void {
       const msg = decideSponsor(c, p, choice);
       p.status = 'auto-executed';
       p.decision = `Conclu par le directeur commercial : ${p.decision ?? ''}`;
-      audit(c, `${com.firstName} ${com.lastName}`, 'Partenariat conclu dans le mandat', msg);
+      audit(c, `${com.firstName} ${com.lastName}`, 'Partenariat conclu dans le mandat', msg, m);
       postMessage(c, { kind: 'staff', title: `${com.firstName} ${com.lastName} a signé un partenariat`, body: `${msg} Conclu dans les limites de son mandat.` });
       return;
     }

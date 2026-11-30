@@ -12,7 +12,7 @@ import type { Career } from '../career.ts';
 import { addDays, ageAt } from '../world/dates.ts';
 import type { Club, IsoDate } from '../world/types.ts';
 import { playerAbility } from '../world/positions.ts';
-import { checkRenewal, isMandateInForce, type AuditEntry, type Mandate, type Proposal, type ProposalOption } from './delegation.ts';
+import { checkRenewal, isMandateInForce, mandateSummary, type AuditEntry, type Mandate, type Proposal, type ProposalOption } from './delegation.ts';
 import {
   acceptanceProbability,
   askingWage,
@@ -57,8 +57,8 @@ export function instructor(c: Career, subjectRole: StaffRole): { member: StaffMe
   return { member: null, skills: BOARD, label: 'Le conseil d’administration' };
 }
 
-export function audit(c: Career, actor: string, action: string, detail: string): void {
-  const entry: AuditEntry = { date: c.world.currentDate, actor, action, detail };
+export function audit(c: Career, actor: string, action: string, detail: string, mandate?: Mandate | null): void {
+  const entry: AuditEntry = mandate ? { date: c.world.currentDate, actor, action, detail, mandate: mandateSummary(mandate) } : { date: c.world.currentDate, actor, action, detail };
   c.audit.unshift(entry);
   if (c.audit.length > 500) c.audit.length = 500;
 }
@@ -148,7 +148,7 @@ export function proposeRenewal(c: Career, s: StaffMember, note = ''): Proposal |
   if (within && mandate && mandate.autonomy === 'execute') {
     applyRenewal(c, s, terms);
     close(c, p, 'auto-executed', `Conclu par ${ins.label} dans le cadre du mandat`);
-    audit(c, ins.label, 'Prolongation conclue (mandat)', `${name(s)}, ${perMonth(wage)}, ${years} saison(s)`);
+    audit(c, ins.label, 'Prolongation conclue (mandat)', `${name(s)}, ${perMonth(wage)}, ${years} saison(s)`, mandate);
     postMessage(c, { kind: 'staff', title: `Prolongation conclue : ${name(s)}`, body: `${ins.label} a prolongé ${name(s)} de ${years} saison(s) à ${perMonth(wage)}, dans les limites de votre mandat.`, proposalId: p.id });
     return p;
   }

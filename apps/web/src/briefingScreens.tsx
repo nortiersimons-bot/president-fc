@@ -25,7 +25,7 @@ export function BriefingCard({ career, onGo }: { career: Career; onGo: (t: Brief
           <li key={i} className={`brief ${x.level}`}>
             <span className="brief-dot" aria-hidden="true" />
             <span className="brief-t"><span className="brief-k">{x.area} · {LEVEL[x.level]}</span>{x.text}</span>
-            {x.target && <button className="icon brief-go" aria-label={`Ouvrir : ${x.area}`} onClick={() => onGo(x.target!)}><Icon name="chevron" size={16} /></button>}
+            {x.target && x.target !== 'home' && <button className="icon brief-go" aria-label={`Ouvrir : ${x.area}`} onClick={() => onGo(x.target!)}><Icon name="chevron" size={16} /></button>}
           </li>
         ))}
       </ul>

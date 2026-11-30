@@ -198,6 +198,8 @@ async function run(width, height = 760) {
         await closeSheets(p);
       } else check(false, 'négociation : aucun joueur au mercato');
     }
+    if (t === 'Staff') check(await p.locator('text=Profil de recrutement').count() > 0, 'staff : philosophie de recrutement du DS affichée');
+    if (t === 'Mandats') check(await p.locator('[data-testid=mandate-log]').count() > 0, 'mandats : journal des actions du staff sous mandat');
     if (t === 'Territoire') {
       check(await p.locator('[data-testid=territory] .actor').count() === 7, 'territoire : sept acteurs locaux avec leur relation');
       check(await p.locator('[data-testid=tproject]').count() === 6, 'territoire : projets avec coût, durée et conditions');

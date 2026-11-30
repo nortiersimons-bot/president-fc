@@ -14,7 +14,7 @@ import { addDays, ageAt } from '../world/dates.ts';
 import { targetLevelForReputation } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position } from '../world/types.ts';
-import { checkPurchase, checkRenewal, checkSale, isMandateInForce, type Proposal, type ProposalOption } from '../staff/delegation.ts';
+import { checkPurchase, checkRenewal, checkSale, isMandateInForce, type Mandate, type Proposal, type ProposalOption } from '../staff/delegation.ts';
 import { promise } from '../commitments.ts';
 import { audit, close, fr, isCooling, mandateFor, newProposal, pendingProposals, rngFor, staffOf, type DecisionInput } from '../staff/president.ts';
 import {
@@ -165,7 +165,7 @@ function handleOffer(c: Career, o: IncomingOffer): void {
   const age = ageAt(p.birthDate, c.world.currentDate);
   if (breaches.length === 0 && mandate?.autonomy === 'execute') {
     sell(c, p, o.buyerClubId, o.buyerLabel, o.fee);
-    audit(c, dsLabel(c), 'Vente conclue (mandat)', `${pname(p)} à ${buyer} pour ${formatEuros(o.fee)}`);
+    audit(c, dsLabel(c), 'Vente conclue (mandat)', `${pname(p)} à ${buyer} pour ${formatEuros(o.fee)} (${pct} % de la valeur estimée)`, mandate);
     postMessage(c, { kind: 'transfer', title: `Vente conclue : ${pname(p)}`, body: `${dsLabel(c)} a vendu ${pname(p)} à ${buyer} pour ${formatEuros(o.fee)} (${pct} % de sa valeur estimée), dans le cadre de votre mandat. Paiement : moitié maintenant, moitié dans un an.` });
     return;
   }
@@ -238,7 +238,7 @@ function proposePlayerRenewals(c: Career): void {
     if (breaches.length === 0 && mandate?.autonomy === 'execute') {
       if (rollFor(c, 'renew', p.id) < prob) {
         applyPlayerRenewal(c, p, terms);
-        audit(c, dsLabel(c), 'Prolongation de joueur (mandat)', `${pname(p)}, ${perMonth(terms.wageMonthly)} jusqu’au ${fr(p.contract.end)}`);
+        audit(c, dsLabel(c), 'Prolongation de joueur (mandat)', `${pname(p)}, ${perMonth(terms.wageMonthly)} jusqu’au ${fr(p.contract.end)}`, mandate);
         postMessage(c, { kind: 'transfer', title: `Prolongation : ${pname(p)}`, body: `${dsLabel(c)} a prolongé ${pname(p)} jusqu’au ${fr(p.contract.end)} à ${perMonth(terms.wageMonthly)}, dans le cadre de votre mandat.` });
       } else {
         c.cooldowns[`renew-${p.id}`] = addDays(c.world.currentDate, 14);
@@ -337,7 +337,7 @@ export function offerOutlookForPlayer(c: Career, playerId: string, fee: Cents, w
 }
 
 /** Offre du président (ou du DS par mandat) pour un joueur d'un autre club, libre ou à l'étranger. */
-export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMonthly: Cents, years: number, actor = 'Président'): { accepted: boolean; message: string } {
+export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMonthly: Cents, years: number, actor = 'Président', mandate?: Mandate | null): { accepted: boolean; message: string } {
   const p = c.world.players[playerId];
   const cl = club(c);
   if (!p || p.left) throw new Error('Joueur introuvable');
@@ -359,7 +359,7 @@ export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMont
   const from = p.clubId ? c.world.clubs[p.clubId]!.name : p.abroadClub ?? 'libre';
   if (p.clubId) changeRelation(c, p.clubId, 4);
   executeTransfer(c.world, { playerId: p.id, toClubId: cl.id, fee, wageMonthly, years });
-  audit(c, actor, 'Recrutement', `${pname(p)} (${from}) : ${formatEuros(fee)}, ${perMonth(wageMonthly)}, ${years} saison(s)${overBudget ? ' — hors budget' : ''}`);
+  audit(c, actor, 'Recrutement', `${pname(p)} (${from}) : ${formatEuros(fee)}, ${perMonth(wageMonthly)}, ${years} saison(s)${overBudget ? ' — hors budget' : ''}`, mandate);
   postMessage(c, {
     kind: 'transfer',
     title: `Arrivée : ${pname(p)}`,
@@ -380,6 +380,50 @@ function profileRisk(age: number, wage: Cents, room: Cents): string {
 }
 
 /** Raisonnement du DS : le besoin chiffré, son choix, le degré de certitude de la cellule. */
+/**
+ * Philosophie de recrutement du directeur sportif, tirée de sa personnalité : deux DS de même niveau
+ * ne trient pas le marché de la même façon. Les poids entrent réellement dans le tri (dsScore).
+ */
+export interface DsPhilosophy {
+  id: 'prudent' | 'parieur' | 'formateur' | 'pragmatique';
+  label: string;
+  /** Poids du prix (part du budget), des chances d'accord, de la jeunesse et de l'expérience. */
+  price: number;
+  chance: number;
+  youth: number;
+  experience: number;
+  /** Chances d'accord minimales pour qu'un dossier soit retenu. */
+  minChance: number;
+}
+
+export function dsPhilosophy(c: Career): DsPhilosophy {
+  const ds = staffOf(c, 'DS');
+  const t = ds?.personality ?? { prudence: 10, riskTolerance: 10, patience: 10, audacity: 10 };
+  const price = Math.max(0, 1 + (t.prudence - 10) * 0.15);
+  const chance = Math.max(1, 3 + (t.prudence - t.riskTolerance) * 0.15);
+  const youth = Math.max(0, (t.patience - 10) * 0.12);
+  const experience = Math.max(0, (10 - t.patience) * 0.1);
+  const minChance = Math.min(0.35, Math.max(0.1, 0.2 + (t.prudence - t.riskTolerance) * 0.01));
+  const id = t.prudence >= 13 && t.prudence >= t.riskTolerance + 2 ? 'prudent'
+    : t.riskTolerance >= 13 || t.audacity >= 14 ? 'parieur'
+    : t.patience >= 13 ? 'formateur' : 'pragmatique';
+  const label = {
+    prudent: 'prudent, il regarde d’abord le prix et la certitude de conclure',
+    parieur: 'parieur, il accepte des dossiers incertains pour viser plus haut',
+    formateur: 'formateur, il préfère les jeunes qui progresseront',
+    pragmatique: 'pragmatique, il veut un joueur prêt tout de suite à un prix correct',
+  }[id];
+  return { id, label, price, chance, youth, experience, minChance };
+}
+
+export function dsScore(x: MarketView, ph: DsPhilosophy, budget: number): number {
+  const p = x.sellerProbability * x.playerProbability;
+  const priceShare = budget > 0 ? Math.min(2, x.ask / budget) : 1;
+  return x.perceived + ph.chance * p - ph.price * priceShare * 0.8
+    + (x.age <= 23 ? ph.youth * (24 - x.age) / 2 : 0)
+    + (x.age >= 26 && x.age <= 30 ? ph.experience : 0);
+}
+
 function dsShortlistReasoning(c: Career, need: { position: Position; minAbility: number }, pool: MarketView[]): string {
   const cl = club(c);
   const same = cl.playerIds.map((id) => c.world.players[id]!).filter((p) => p.position === need.position);
@@ -387,9 +431,21 @@ function dsShortlistReasoning(c: Career, need: { position: Position; minAbility:
   const scout = scoutingSkill(c);
   const sure = scout >= 15 ? 'élevée' : scout >= 10 ? 'moyenne' : 'faible';
   const top = pool[0]!;
+  const ph = dsPhilosophy(c);
+  // Un joueur mieux noté que le premier choix a été écarté : le DS dit pourquoi, selon ce qui a pesé dans son calcul.
+  const higher = pool.slice(1).find((x) => x.perceived > top.perceived + 0.2);
+  const why = (x: MarketView) => {
+    const chanceGap = top.sellerProbability * top.playerProbability - x.sellerProbability * x.playerProbability;
+    if (x.ask > top.ask * 1.3 && ph.price >= 1) return `trop cher pour un directeur ${ph.id} (${formatEuros(x.ask)})`;
+    if (chanceGap > 0.15) return `trop peu de chances d’aboutir (${Math.round(x.sellerProbability * x.playerProbability * 100)} %)`;
+    if (ph.youth > 0 && top.age < x.age) return `plus âgé (${x.age} ans), il mise sur la progression`;
+    return 'moins intéressant au total selon ses critères';
+  };
   return `${dsLabel(c)} : le club compte ${same.length} ${POSITION_LABEL[need.position]}(s)` +
     `${best !== undefined ? `, le meilleur est estimé à ${best.toFixed(1)}/20` : ''}. Il vise au moins ${need.minAbility.toFixed(1)}/20. ` +
-    `Son premier choix (★) : ${pname(top.player)}, parce qu’il offre le meilleur compromis entre niveau (${top.perceived.toFixed(1)}/20) et chances d’aboutir (${Math.round(top.sellerProbability * top.playerProbability * 100)} %). ` +
+    `Profil de recrutement : ${ph.label}. ` +
+    `Son premier choix (★) : ${pname(top.player)} (${top.age} ans, ${top.perceived.toFixed(1)}/20, ${Math.round(top.sellerProbability * top.playerProbability * 100)} % de chances d’accord). ` +
+    (higher ? `Il écarte ${pname(higher.player)}, pourtant mieux noté (${higher.perceived.toFixed(1)}/20) : ${why(higher)}. ` : '') +
     `Certitude de la cellule de recrutement : ${sure} (analyse ${scout}/20) ; les niveaux réels peuvent différer.`;
 }
 
@@ -403,10 +459,11 @@ function dsRecruitment(c: Career): void {
   const ambition = room > finance(c).budget.wagesMonthly * 0.2 ? 1 : 0;
   const need = weakestNeed(c.world, cl, ambition);
   if (!need) return;
+  const ph = dsPhilosophy(c);
   const pool = searchMarket(c, { position: need.position, minPerceived: need.minAbility - 0.3 }, 200)
-    .filter((x) => x.ask <= Math.max(0, budget) && x.wage <= Math.max(0, room) && x.sellerProbability * x.playerProbability >= 0.2)
-    // Le DS privilégie les dossiers qui ont de vraies chances d'aboutir (3 points de niveau pour 100 % de chances).
-    .sort((a, b) => b.perceived + 3 * b.sellerProbability * b.playerProbability - (a.perceived + 3 * a.sellerProbability * a.playerProbability) || a.ask - b.ask)
+    .filter((x) => x.ask <= Math.max(0, budget) && x.wage <= Math.max(0, room) && x.sellerProbability * x.playerProbability >= ph.minChance)
+    // Le tri dépend de la philosophie du DS : prix, certitude, jeunesse ou expérience ne pèsent pas pareil pour tous.
+    .sort((a, b) => dsScore(b, ph, budget) - dsScore(a, ph, budget) || a.ask - b.ask)
     .slice(0, 3);
   if (pool.length === 0) {
     // Une seule alerte par poste et par fenêtre : le DS ne répète pas le même constat toutes les deux semaines.
@@ -421,7 +478,7 @@ function dsRecruitment(c: Career): void {
   const years = best.age >= 30 ? 1 : 3;
   const breaches = checkPurchase(mandate, c.world.currentDate, { fee: best.ask, wageMonthly: best.wage, years }, budget);
   if (breaches.length === 0 && mandate && mandate.autonomy === 'execute' && isMandateInForce(mandate, c.world.currentDate)) {
-    const res = offerForPlayer(c, best.player.id, best.ask, best.wage, years, dsLabel(c));
+    const res = offerForPlayer(c, best.player.id, best.ask, best.wage, years, dsLabel(c), mandate);
     if (res.accepted) return;
   }
   const options: ProposalOption[] = pool.map((x, i) => ({
