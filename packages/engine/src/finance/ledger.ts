@@ -147,6 +147,8 @@ export interface ClubFinance {
   otherNetAssets?: Cents;
   /** Calage de l'économie du club sur ses comptes publiés (absent : économie estimée du jeu). */
   calibration?: Calibration;
+  /** Club géré par l'IA sans comptes publiés : barème salarial ajusté chaque été à ses moyens (1 par défaut). */
+  aiWageScale?: number;
   /** Contrats de partenariat en cours (absent dans les sauvegardes antérieures : créés à l'ouverture de saison). */
   partners?: PartnerContract[];
   partnersEnded?: EndedContract[];

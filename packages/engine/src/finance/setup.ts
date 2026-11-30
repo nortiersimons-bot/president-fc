@@ -37,7 +37,8 @@ export function isSimulatedClub(world: World, club: Club): boolean {
 export function wageFor(world: World, p: Player, club: Club): Cents {
   const base = playerWage(playerAbility(p), ageAt(p.birthDate, world.currentDate), club.reputation, divisionLevel(world, club));
   // Barème remis à l'échelle des rémunérations publiées du club, s'il y a lieu.
-  const scale = world.finance[club.id]?.calibration?.wageScale ?? 1;
+  const fin = world.finance[club.id];
+  const scale = fin?.calibration?.wageScale ?? fin?.aiWageScale ?? 1;
   return scale === 1 ? base : cents(Math.max(u(100_000), roundTo(base * scale, 10_000)));
 }
 
@@ -118,6 +119,7 @@ export function openFinancialSeason(world: World, humanClubId: string | null = n
       // Pas la première saison : la trésorerie de départ est celle des comptes publiés.
       if (f.history.length > 0) investSurplus(world, club, f);
       f.budget = defaultBudget(world, club);
+      adjustAiWageScale(world, club, f);
     }
   }
 }
@@ -160,6 +162,41 @@ function investSurplus(world: World, club: Club, f: ClubFinance): void {
   recordFlow(world, club.id, world.currentDate, 'investment', cents(-spend), label);
 }
 
+/**
+ * Club géré par l'IA sans comptes publiés : ses offres de salaire suivent ses moyens. Chaque été, le
+ * barème est rapproché (de moitié) de ce que le budget salarial permet pour l'effectif actuel, entre 0,6
+ * et 2,5 fois le barème de base, et les contrats en cours sont revalorisés si le budget le permet. Sans cela, un club qui encaisse des ventes à l'étranger accumule de la
+ * trésorerie sans jamais mieux payer ses joueurs, ce que ne font pas les clubs réels (règle du jeu).
+ */
+export function adjustAiWageScale(world: World, club: Club, f: ClubFinance): void {
+  if (f.calibration) return;
+  const level = divisionLevel(world, club);
+  const model = club.playerIds.reduce((s, id) => {
+    const p = world.players[id]!;
+    return s + playerWage(playerAbility(p), ageAt(p.birthDate, world.currentDate), club.reputation, level);
+  }, 0);
+  if (model <= 0 || f.budget.wagesMonthly <= 0) return;
+  const target = Math.min(2.5, Math.max(0.6, f.budget.wagesMonthly / model));
+  const prev = f.aiWageScale ?? 1;
+  f.aiWageScale = Math.round((prev + (target - prev) * 0.5) * 1000) / 1000;
+  // Contrats en cours : un club qui en a les moyens revalorise ses joueurs (prolongations, primes), de 20 % au plus par été.
+  const bill = playerWageBill(world, club);
+  if (bill > 0 && f.budget.wagesMonthly > bill * 1.05) {
+    const k = Math.min(1.2, f.budget.wagesMonthly / bill);
+    for (const id of club.playerIds) {
+      const p = world.players[id]!;
+      if (p.contract) p.contract = { ...p.contract, wageMonthly: cents(roundTo(p.contract.wageMonthly * k, 10_000)) };
+    }
+  }
+}
+
+/** Ventes moins achats de joueurs encaissés la saison passée (comptes de trésorerie). */
+function lastTransferNet(f: ClubFinance): number {
+  const h = f.history.at(-1)?.cashByCategory;
+  if (!h) return 0;
+  return (h['transfer-sale'] ?? 0) + (h['transfer-installment-received'] ?? 0) + (h['transfer-purchase'] ?? 0) + (h['transfer-installment-paid'] ?? 0);
+}
+
 /** Budget raisonnable : salaires selon les recettes attendues, transferts selon la trésorerie disponible. */
 export function defaultBudget(world: World, club: Club): { transfers: Cents; wagesMonthly: Cents } {
   const f = world.finance[club.id]!;
@@ -168,7 +205,9 @@ export function defaultBudget(world: World, club: Club): { transfers: Cents; wag
   const surplus = Math.max(0, f.cash - revenue * 0.4);
   // Les mensualités d'emprunt passent avant les salaires.
   const debtService = 12 * (f.loans ?? []).reduce((x, l) => x + l.monthlyPayment, 0);
-  let wages = Math.max(0, Math.round((revenue * 0.68 + surplus * 0.25 - debtService) / 12));
+  // Un club vendeur compte sur ses ventes : la moitié du solde des transferts de la saison passée finance les salaires.
+  const trading = Math.max(0, lastTransferNet(f)) * 0.5;
+  let wages = Math.max(0, Math.round((revenue * 0.68 + trading * 0.68 + surplus * 0.25 - debtService) / 12));
   // Club calé sur ses comptes : la masse salariale publiée est maintenue, les actionnaires comblant
   // les pertes comme ils le font dans la réalité (voir les apports en capital des comptes).
   if (f.calibration) wages = Math.max(wages, f.calibration.playerWagesMonthly * (divisionLevel(world, club) === 1 ? 1 : 0.6));

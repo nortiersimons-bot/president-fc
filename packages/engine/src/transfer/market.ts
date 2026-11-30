@@ -29,9 +29,33 @@ export const FOREIGN_INTEREST = 1;
  */
 export const FOREIGN_DEMAND_EUROS = { summer: 350_000_000, winter: 70_000_000 } as const;
 
+/**
+ * Ventes annuelles aux clubs étrangers des autres championnats jouables (euros, toutes fenêtres) et part
+ * de la fenêtre principale. Sources dans docs/sources/transferts-etrangers.md.
+ */
+export const FOREIGN_DEMAND_BY_COUNTRY: Record<string, { year: number; mainShare: number }> = {
+  BEL: { year: FOREIGN_DEMAND_EUROS.summer + FOREIGN_DEMAND_EUROS.winter, mainShare: FOREIGN_DEMAND_EUROS.summer / (FOREIGN_DEMAND_EUROS.summer + FOREIGN_DEMAND_EUROS.winter) },
+  // FIFA 2025 : 1,71 Md USD reçus par les clubs français (toutes divisions) ; 90 % pour la L1 (estimation) ; hiver 2026 : 215 M USD.
+  FRA: { year: 1_400_000_000, mainShare: 0.87 },
+  // FIFA 2025 : 220 M USD de ventes et prêts vers l'étranger ; part de la fenêtre européenne estimée.
+  ARG: { year: 200_000_000, mainShare: 0.75 },
+  // Été 2025 : 73,75 M€ de ventes en Liga MX (dont des ventes entre clubs mexicains : moitié retenue, estimation), hiver estimé.
+  MEX: { year: 60_000_000, mainShare: 0.62 },
+  // J1, exercice 2025 : 8 096 M¥ d'indemnités de transfert reçues (Japon et étranger) ; 60 % vers l'étranger (estimation).
+  JPN: { year: 27_600_000, mainShare: 0.7 },
+  // Maroc 2025 : environ 18 M USD de ventes (rapport Mercato Al Sharq).
+  MAR: { year: 16_400_000, mainShare: 0.7 },
+  // Nouvelle-Zélande : aucun total publié ; ventes rares des clubs semi-professionnels (estimation).
+  NZL: { year: 500_000, mainShare: 0.6 },
+};
+
+/** Plafond de la fenêtre : la grande fenêtre de chaque pays (été européen, ou hiver austral en Argentine). */
 function windowKey(date: IsoDate): { key: string; cap: number } {
   const winter = date.slice(5) < '06-01';
-  return { key: `${date.slice(0, 4)}-${winter ? 'hiver' : 'ete'}`, cap: u(winter ? FOREIGN_DEMAND_EUROS.winter : FOREIGN_DEMAND_EUROS.summer) * 100 };
+  const d = FOREIGN_DEMAND_BY_COUNTRY[worldCountry()] ?? FOREIGN_DEMAND_BY_COUNTRY.BEL!;
+  // Les acheteurs européens recrutent surtout l'été (juin-septembre) : c'est la grande fenêtre partout.
+  const euros = d.year * (winter ? 1 - d.mainShare : d.mainShare);
+  return { key: `${date.slice(0, 4)}-${winter ? 'hiver' : 'ete'}`, cap: u(euros) * 100 };
 }
 
 /**
