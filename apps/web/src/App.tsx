@@ -73,6 +73,7 @@ import { RecruitDossierSheet } from './p5/RecruitDossier.tsx';
 import { SaleDossierSheet } from './p5/SaleDossier.tsx';
 import { FinanceDesk } from './p5/FinanceDesk.tsx';
 import { StadiumLife } from './p5/StadiumLife.tsx';
+import { OwnerDesk } from './p5/OwnerDesk.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
@@ -593,6 +594,7 @@ export function App() {
                 <CommitmentsCard career={career} />
               </>
             )}
+            {clubTab === 'owner' && isOwnerMode(career) && p5 && <OwnerDesk career={career} />}
             {clubTab === 'owner' && isOwnerMode(career) && (
               <PropertyScreen
                 career={career}
