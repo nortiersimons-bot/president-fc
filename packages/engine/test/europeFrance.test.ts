@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCareerWorld } from '../src/career.ts';
 import { createSeason, endSeasonAndStartNext, simulateWholeSeason } from '../src/competition/season.ts';
 import { frenchEntries } from '../src/competition/europe.ts';
+import { homeTopSeason } from '../src/competition/uefaCoef.ts';
 import { bindWorld } from '../src/world/context.ts';
 
 describe('coupes d’Europe des clubs français (0.54)', () => {
@@ -24,8 +25,10 @@ describe('coupes d’Europe des clubs français (0.54)', () => {
     const { next, summary } = endSeasonAndStartNext(world, season);
     const table = summary.tables.D1!.map((r) => r.clubId);
     const runs = next.europe!.runs;
-    expect(runs.filter((r) => r.comp === 'UCL' && r.stage === 'league').map((r) => r.clubId).sort()).toEqual(table.slice(0, 3).sort());
-    expect(runs.find((r) => r.clubId === table[3])!.stage).toBe('Q3');
+    // Places du rang réel de la France (5e) ; une place de plus en C1 si la France a fini parmi les deux meilleures associations.
+    const extra = homeTopSeason(world, 2026) ? 1 : 0;
+    expect(runs.filter((r) => r.comp === 'UCL' && r.stage === 'league').map((r) => r.clubId).sort()).toEqual(table.slice(0, 3 + extra).sort());
+    expect(runs.find((r) => r.clubId === table[3 + extra])!.stage).toBe('Q3');
     expect(next.continental).toBeUndefined();
   });
 

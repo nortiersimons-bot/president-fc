@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COMP_NAME, STAGE_NAME, leagueTable, type Career, type EuroComp, type EuroMatch, type EuropeState } from '@president-fc/engine';
+import { COMP_NAME, STAGE_NAME, leagueTable, liveHomeStanding, type Career, type EuroComp, type EuroMatch, type EuropeState } from '@president-fc/engine';
 import { Fine } from './ui.tsx';
 
 const COMPS: EuroComp[] = ['UCL', 'UEL', 'UECL'];
@@ -41,6 +41,8 @@ export function EuropeView({ career }: { career: Career }) {
         </ul>
         <Fine>Primes UEFA de la saison. La part « valeur » est une estimation du jeu.</Fine>
       </section>
+
+      <UefaStandingCard career={career} eu={eu} />
 
       {myMatches.length > 0 && (
         <section className="card">
@@ -97,5 +99,21 @@ export function EuropeView({ career }: { career: Career }) {
         </section>
       )}
     </>
+  );
+}
+
+/** Indice UEFA du pays : points de la saison, coefficient sur 5 saisons et rang provisoire. */
+function UefaStandingCard({ career, eu }: { career: Career; eu: EuropeState }) {
+  const st = liveHomeStanding(career.world, eu);
+  const fr = (x: number) => x.toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+  const pays = career.world.country === 'FRA' ? 'La France' : 'La Belgique';
+  const mine = st.clubPoints[career.clubId];
+  return (
+    <section className="card" data-testid="uefa-standing">
+      <h2>Indice UEFA</h2>
+      <p>{pays} est <strong>{st.rank}{st.rank === 1 ? 're' : 'e'}</strong> du classement des associations ({fr(st.coefficient)} points sur cinq saisons).</p>
+      <p className="muted small">Cette saison : {fr(st.seasonPoints)} points par club engagé{mine !== undefined ? ` · votre club : ${fr(mine)} points` : ''}.</p>
+      <Fine>Le rang en fin de saison fixe les places européennes de {st.year + 2}-{String(st.year + 3).slice(2)}.</Fine>
+    </section>
   );
 }

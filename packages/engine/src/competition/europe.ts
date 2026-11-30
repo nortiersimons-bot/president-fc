@@ -20,6 +20,7 @@ import { selectLineup, matchReadiness } from '../match/lineup.ts';
 import { recordFlow } from '../finance/ledger.ts';
 import { cents } from '../money.ts';
 import { u } from '../world/context.ts';
+import { entriesForRank, homeClubCoefficient } from './uefaCoef.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import {
   BELGIAN_ENTRIES_2026, EURO_CALENDAR_2026, EURO_CLUBS_2026, QUALIFYING_OPPONENTS, QUALIFYING_PRIZES, UEFA_PRIZES, VALUE_PILLAR_EUROS,
@@ -140,6 +141,14 @@ function teamFrom(c: EuroClub): EuroTeam {
   return { id: slug(c.name), name: c.name, country: c.country, coefficient: c.coefficient, level: Math.round(levelFromSkill(skill) * 100) / 100, ...(c.skill === undefined ? { estimated: true } : {}) };
 }
 
+/**
+ * Écart d'échelle des clubs français en Europe (0.57) : le niveau de leur onze, sur l'échelle du pack France,
+ * dépasse de 2,1 points en moyenne celui que donne leur note footballtransfers réelle sur l'échelle belge
+ * (Lens 64,6, Lyon 66,0, Marseille 64,8 : +1,3, +2,5 et +2,5). Sans correction, les clubs français
+ * marquaient près de 29 points UEFA par club et par saison, contre 12,6 à 18,3 dans la réalité.
+ */
+export const FRENCH_EURO_OFFSET = 2.1;
+
 /** Coefficient plancher d'un club belge sans coefficient propre : 20 % de celui de l'association (12,45, comme Saint-Trond). */
 const BELGIAN_FLOOR_COEF = 12.45;
 
@@ -195,20 +204,7 @@ function leagueDrawDate(comp: EuroComp, year: number): IsoDate {
  * classement (simplification : les places du championnat glissent d'un cran).
  */
 export function belgianEntries(table: string[], cupWinnerId: string | null): { clubId: string; comp: EuroComp; stage: EuroStage }[] {
-  const slots: { comp: EuroComp; stage: EuroStage }[] = [
-    { comp: 'UCL', stage: 'league' }, { comp: 'UCL', stage: 'Q3' }, { comp: 'UEL', stage: 'Q2' }, { comp: 'UECL', stage: 'Q2' },
-  ];
-  const out: { clubId: string; comp: EuroComp; stage: EuroStage }[] = [];
-  const cupOutside = cupWinnerId && !table.slice(0, 4).includes(cupWinnerId);
-  if (cupOutside) out.push({ clubId: cupWinnerId!, comp: 'UEL', stage: 'PO' });
-  const league = table.filter((id) => id !== (cupOutside ? cupWinnerId : null));
-  slots.forEach((s, i) => { if (league[i]) out.push({ clubId: league[i]!, ...s }); });
-  if (!cupOutside && cupWinnerId) {
-    // Le vainqueur de la coupe déjà qualifié : le 5e prend le barrage de C3 à sa place.
-    const fifth = league[4];
-    if (fifth) out.push({ clubId: fifth, comp: 'UEL', stage: 'PO' });
-  }
-  return out;
+  return entriesForRank(8, table, cupWinnerId);
 }
 
 /**
@@ -237,18 +233,7 @@ export function frenchEntries2026(): { clubId: string; comp: EuroComp; stage: Eu
  * qualifié laisse sa place au club suivant du classement.
  */
 export function frenchEntries(table: string[], cupWinnerId: string | null): { clubId: string; comp: EuroComp; stage: EuroStage }[] {
-  const slots: { comp: EuroComp; stage: EuroStage }[] = [
-    { comp: 'UCL', stage: 'league' }, { comp: 'UCL', stage: 'league' }, { comp: 'UCL', stage: 'league' }, { comp: 'UCL', stage: 'Q3' },
-    { comp: 'UEL', stage: 'league' }, { comp: 'UECL', stage: 'PO' },
-  ];
-  const out: { clubId: string; comp: EuroComp; stage: EuroStage }[] = [];
-  const cupOutside = cupWinnerId && table.includes(cupWinnerId) && !table.slice(0, 5).includes(cupWinnerId);
-  if (cupOutside) out.push({ clubId: cupWinnerId!, comp: 'UEL', stage: 'league' });
-  const league = table.filter((id) => id !== (cupOutside ? cupWinnerId : null));
-  const n = cupOutside ? slots.length : slots.length + 1;
-  const all = cupOutside ? slots : [...slots.slice(0, 5), { comp: 'UEL' as EuroComp, stage: 'league' as EuroStage }, slots[5]!];
-  all.slice(0, n).forEach((sl, i) => { if (league[i]) out.push({ clubId: league[i]!, ...sl }); });
-  return out;
+  return entriesForRank(5, table, cupWinnerId);
 }
 
 // ——— Création ———
@@ -273,7 +258,7 @@ export function createEurope(world: World, year: number, entries?: { clubId: str
     if (!club) continue;
     const real = EURO_CLUBS_2026.find((c) => c.belgianId === e.clubId || FRENCH_IDS[c.name] === e.clubId);
     // Coefficient plancher : 20 % de celui de l'association (France : estimation à 14).
-    teams[e.clubId] = { id: e.clubId, name: club.name, country: home, coefficient: real?.coefficient ?? (home === 'France' ? 14 : BELGIAN_FLOOR_COEF), belgian: true };
+    teams[e.clubId] = { id: e.clubId, name: club.name, country: home, coefficient: world.uefa ? homeClubCoefficient(world, e.clubId) : real?.coefficient ?? (home === 'France' ? 14 : BELGIAN_FLOOR_COEF), belgian: true };
     const opponents: Partial<Record<QualRound, string>> = {};
     for (const [r, name] of Object.entries(e.opponents) as [QualRound, string][]) {
       const t = Object.values(teams).find((x) => x.name === name);
@@ -315,7 +300,7 @@ function scheduleQualifier(world: World, state: EuropeState, run: BelgianRun): v
 
 function levelOf(world: World, state: EuropeState, id: string, seed: string): number {
   const t = state.teams[id]!;
-  return t.belgian ? belgianLevel(world, id, seed) : t.level!;
+  return t.belgian ? belgianLevel(world, id, seed) - (world.country === 'FRA' ? FRENCH_EURO_OFFSET : 0) : t.level!;
 }
 
 function playMatch(world: World, state: EuropeState, m: EuroMatch, knockout: { first?: EuroMatch } | null): void {

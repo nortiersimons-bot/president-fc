@@ -3,6 +3,7 @@ import type { PublishedAccounts } from './accounts.ts';
 import type { StaffMember, StaffRole } from '../staff/staff.ts';
 import type { ClubFinance, Transaction } from '../finance/ledger.ts';
 import type { Cents } from '../money.ts';
+import type { UefaCoefState } from '../competition/uefaCoef.ts';
 import type { IntercontinentalState } from '../competition/intercontinental.ts';
 /**
  * Modèle de données du monde de jeu.
@@ -179,4 +180,6 @@ export interface World {
   leagueRecords?: Record<string, { year: number; points: number; played: number }[]>;
   /** Coupe intercontinentale en cours ou dernière jouée par un club du pack (phase 3F ; chevauche deux saisons). */
   intercontinental?: IntercontinentalState;
+  /** Coefficients UEFA du championnat simulé (0.57), après la première saison. */
+  uefa?: UefaCoefState;
 }

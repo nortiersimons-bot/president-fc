@@ -16,7 +16,8 @@ import { openFinancialSeason } from '../finance/setup.ts';
 import { payPartnerBonuses } from '../finance/partners.ts';
 import { aiMarketDaily, closeWindowCleanup, contractsRollover, isWindowOpen, graduateReserves, purgeDeparted, refreshAbroadPool, signUnsignedPlayers, type IncomingOffer } from '../transfer/market.ts';
 import type { IsoDate, World } from '../world/types.ts';
-import { belgianEntries, createEurope, frenchEntries, frenchEntries2026, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
+import { closeUefaSeason, entriesForRank, homeRank, homeTopSeason } from './uefaCoef.ts';
+import { createEurope, frenchEntries2026, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
 import type { EuroComp } from '../world/europeData.ts';
 import { icBusyDays, intercontinentalDaily, isIntercontinentalFinished } from './intercontinental.ts';
 import { continentalDaily, continentalEntries, createContinental, isContinentalFinished, type ContinentalState } from './continental.ts';
@@ -723,7 +724,12 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
   // Coupes d'Europe : clubs belges en Belgique, clubs français en France ; ailleurs, compétitions continentales des packs.
   const belgian = (world.country ?? 'BEL') === 'BEL';
   const contNext = belgian ? undefined : continentalEntries(world, d1Table, cupWinner, titles.map((t) => t.clubId));
-  const euroNext = belgian ? (d1Table.length ? belgianEntries(d1Table, cupWinner) : []) : world.country === 'FRA' ? frenchEntries(d1Table, cupWinner) : undefined;
+  // Coefficients UEFA : points de la saison, puis places selon le rang de l'association à la fin de la saison
+  // précédente (le classement de la saison N fixe les places de N+2) et place de plus en C1 pour les deux
+  // meilleures associations de la saison.
+  const european = belgian || world.country === 'FRA';
+  if (european && d1Table.length) closeUefaSeason(world, season.europe, season.year);
+  const euroNext = european ? (d1Table.length ? entriesForRank(homeRank(world, season.year - 1), d1Table, cupWinner, homeTopSeason(world, season.year)) : []) : undefined;
   const next = createSeason(world, euroNext, contNext);
   startPenalties(season, next);
   next.offers = season.offers.filter((o) => world.players[o.playerId]?.clubId === humanClubId);

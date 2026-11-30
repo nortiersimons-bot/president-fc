@@ -47,6 +47,7 @@ export * from './competition/europe.ts';
 export * from './world/europeData.ts';
 export * from './competition/continental.ts';
 export * from './competition/intercontinental.ts';
+export * from './competition/uefaCoef.ts';
 export * from './world/continentalData.ts';
 export * from './finance/partners.ts';
 export * from './world/partnersData.ts';

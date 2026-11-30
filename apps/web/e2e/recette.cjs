@@ -215,6 +215,7 @@ async function run(width, height = 760) {
   await p.click('.segmented >> text=Europe');
   await p.waitForTimeout(250);
   check(await p.locator('text=Clubs belges en Europe').count() > 0, 'coupes d’Europe : parcours des clubs belges');
+  check(/Belgique est \d+e du classement des associations/.test(await p.locator('[data-testid=uefa-standing]').innerText()), 'coupes d’Europe : indice UEFA et rang de la Belgique');
   check(await overflowFree(p), 'Classements / Europe sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `europe-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
@@ -582,6 +583,7 @@ async function runSaves(width, height = 760) {
     await p.waitForTimeout(300);
     const txt = await p.locator('main').textContent();
     check(/Clubs français en Europe/.test(txt) && /RC Lens/.test(txt) && /Paris Saint-Germain/.test(txt), 'France : clubs français en coupes d’Europe (Lens, PSG)');
+    check(/France est \d+e du classement/.test(txt), 'France : indice UEFA de la France');
     check(await overflowFree(p), 'France : Europe sans défilement horizontal');
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `europe-france-${width}.png`), fullPage: true });
     check(errors === 0, 'Europe France : aucune erreur');
