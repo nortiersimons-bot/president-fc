@@ -2,6 +2,7 @@
  * Partie du joueur : le club présidé, le temps qui avance, la boîte de réception.
  * Tout l'état est sérialisable en JSON (sauvegarde sur l'appareil, export fichier).
  */
+import { formatCompact } from './money.ts';
 import { ENGINE_VERSION_INTERNAL } from './version.ts';
 import { postMessage, type InboxMessage } from './inbox.ts';
 import { defaultMandates, type AuditEntry, type Mandate, type Proposal } from './staff/delegation.ts';
@@ -367,7 +368,7 @@ function europeReport(career: Career, known: Set<string>, historyBefore: number)
       body: stage === 'league' ? opps.map(name).join(', ') + '.' : `Premier match le ${first.date.split('-').reverse().join('/')}${first.neutral ? ', sur terrain neutre' : first.homeId === clubId ? ', à domicile' : ', à l’extérieur'}.`,
     });
   }
-  for (const h of run.history.slice(historyBefore)) postMessage(career, { kind: 'info', title: h, body: `Primes UEFA touchées cette saison : ${(run.prizeEuros / 1e6).toFixed(1).replace('.', ',')} M€.` });
+  for (const h of run.history.slice(historyBefore)) postMessage(career, { kind: 'info', title: h, body: `Primes UEFA touchées cette saison : ${formatCompact(run.prizeEuros)}.` });
   if (played) career.lastEuroMatchDay = world.currentDate;
   return played;
 }

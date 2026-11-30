@@ -150,7 +150,9 @@ export interface World {
   /** Pays de la ligue (code FIFA ; absent : Belgique). Phase 3C. */
   country?: string;
   /** Échelle économique de la ligue par rapport au modèle belge (absent : Belgique). */
-  economy?: { revenue: number; ticket: number; wage: number };
+  economy?: { revenue: number; ticket: number; wage: number; unit?: number };
+  /** Devise des comptes des clubs de la ligue (code ISO ; absent : EUR). Phase 3D. */
+  currency?: string;
   /** Décalage du calendrier interne pour un championnat sur l'année civile (jours, absent : 0). */
   calendarShift?: number;
   seed: string;

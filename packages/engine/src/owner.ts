@@ -18,7 +18,8 @@
  * immeuble revendu dans les 5 ans (16,5 %), frais d'acquisition (3 %), prime de contrôle (10 %).
  */
 import { cents, formatEuros } from './money.ts';
-import { clubCurrency, convert, money, type CurrencyCode } from './currency.ts';
+import { roundTo, step, u } from './world/context.ts';
+import { clubCurrency, convert, fromMajor, toMajor, type CurrencyCode } from './currency.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { annuity, balanceSheet, overdueDebts, record } from './finance/ledger.ts';
@@ -115,7 +116,8 @@ export interface OwnerState {
   route: AcquisitionRoute;
   difficulty: Difficulty;
   currency: CurrencyCode;
-  residence: 'BE';
+  /** Résidence fiscale : toujours le pays du club (choix de Simon, 30/11). Code FIFA ; 'BE' dans les sauvegardes 0.40-0.45. */
+  residence: string;
   cash: number;
   assets: PersonalAsset[];
   loans: PersonalLoan[];
@@ -213,7 +215,10 @@ export function ownerLoansToClub(c: Career): number {
 /** Montant des comptes du club (sa devise) exprimé dans la devise de référence du propriétaire, au taux du jour. */
 export function clubToOwner(c: Career, minor: number): number {
   const o = ownerState(c);
-  return convert(c.world, money(round(minor), clubCurrency(c.world, c.clubId)), o.currency).money.minor;
+  const from = clubCurrency(c.world, c.clubId);
+  if (from === o.currency) return round(minor);
+  // Les comptes du jeu comptent en centièmes de l'unité (même le yen) : conversion par unités majeures.
+  return round(toMajor(convert(c.world, fromMajor(minor / 100, from), o.currency).money) * 100);
 }
 
 export function wealth(c: Career): WealthView {
@@ -260,7 +265,7 @@ export function acquisitionPlan(c: Career, s: Pick<OwnerStart, 'route' | 'diffic
   const stake = ROUTES[s.route].stake;
   const price = s.route === 'heritage' ? 0 : round(equityValue * stake);
   const fees = round(price * OWNER_RULES.acquisitionFees);
-  const loan = round((price * DIFFICULTIES[s.difficulty].acquisitionLoan) / 100_000_00) * 100_000_00;
+  const loan = roundTo(price * DIFFICULTIES[s.difficulty].acquisitionLoan, 100_000_00);
   const ownFunds = price + fees - loan;
   const f = c.world.finance[c.clubId]!;
   const bs = balanceSheet(f);
@@ -270,7 +275,7 @@ export function acquisitionPlan(c: Career, s: Pick<OwnerStart, 'route' | 'diffic
   // pouvoir le recapitaliser. Base : la part achetée, 60 % des produits, ou les besoins de licence plus
   // une saison de pertes courantes (un quart des produits, ordre de grandeur des clubs belges).
   const scale = Math.max(equityValue * stake, v.revenueEuros * 100 * 0.6, clubNeeds * 1.2 + v.revenueEuros * 100 * 0.25);
-  const otherWealth = round((scale * DIFFICULTIES[s.difficulty].wealth) / 100_000_00) * 100_000_00;
+  const otherWealth = roundTo(scale * DIFFICULTIES[s.difficulty].wealth, 100_000_00);
   return { equityValue, stake, price, fees, netDebt: round(v.netDebtEuros * 100), loan, ownFunds, otherWealth, clubNeeds };
 }
 
@@ -291,9 +296,9 @@ export function becomeOwner(c: Career, s: OwnerStart): OwnerState {
     );
   } else if (mine < total) holders.push({ id: 'minoritaires', label: 'Supporters et anciens actionnaires', kind: 'minoritaires', shares: total - mine, costBasis: 0 });
   const o: OwnerState = {
-    name: s.name || 'Propriétaire', profile: s.profile, route: s.route, difficulty: s.difficulty, currency: 'EUR', residence: 'BE',
+    name: s.name || 'Propriétaire', profile: s.profile, route: s.route, difficulty: s.difficulty, currency: clubCurrency(c.world, c.clubId), residence: c.world.country ?? 'BEL',
     cash: 0, assets: [], loans: [], guarantees: [], tx: [], holders, acquiredOn: d,
-    livingMonthly: 0, salaryMonthly: 0, taxYear: Number(d.slice(0, 4)), dividendExemptLeft: BE_TAX.dividendExemption, gainsExemptLeft: BE_TAX.capitalGainsExemption,
+    livingMonthly: 0, salaryMonthly: 0, taxYear: Number(d.slice(0, 4)), dividendExemptLeft: round(u(BE_TAX.dividendExemption)), gainsExemptLeft: round(u(BE_TAX.capitalGainsExemption)),
     substantialGains: [], nextId: 1,
   };
   // Patrimoine hors club : 3 % en compte courant, le reste réparti selon le profil.
@@ -305,7 +310,7 @@ export function becomeOwner(c: Career, s: OwnerStart): OwnerState {
   const business = o.assets.find((a) => a.kind === 'entreprise')?.value ?? 0;
   o.salaryMonthly = round((business * p.salary) / 12);
   // Train de vie (estimation) : 0,4 % du patrimoine par an, au moins 8 000 € par mois.
-  o.livingMonthly = Math.max(8_000_00, round((plan.otherWealth * 0.004) / 12));
+  o.livingMonthly = Math.max(roundTo(u(8_000_00), 100_00), round((plan.otherWealth * 0.004) / 12));
   c.mode = 'owner';
   c.owner = o;
   if (plan.loan > 0) o.loans.push({ id: `l${o.nextId++}`, label: 'Crédit d’acquisition du club', kind: 'acquisition', outstanding: plan.loan, rate: OWNER_RULES.acquisitionRate, monthlyPayment: round(annuity(plan.loan, OWNER_RULES.acquisitionRate, 84)), startDate: d });
@@ -420,7 +425,7 @@ export function distributable(c: Career): { amount: number; reason: string } {
   const byEquity = Math.min(bs.equity - Math.max(0, f.capital), bs.equity - Math.max(0, reqEq));
   const amount = Math.max(0, Math.min(byEquity, f.cash));
   if (amount <= 0) return { amount: 0, reason: bs.equity <= 0 ? 'Fonds propres négatifs : pas de bénéfice distribuable.' : byEquity <= 0 ? 'Les réserves ne dépassent pas le capital et le minimum de la licence.' : 'La trésorerie du club ne permet pas de payer.' };
-  return { amount: Math.floor(amount / 100_00) * 100_00, reason: 'Bénéfice distribuable et trésorerie suffisante.' };
+  return { amount: Math.floor(amount / step(100_00)) * step(100_00), reason: 'Bénéfice distribuable et trésorerie suffisante.' };
 }
 
 /** Dividende voté par l'assemblée : tous les actionnaires reçoivent leur part, le club perd la trésorerie. */
@@ -464,7 +469,7 @@ export function buyShares(c: Career, holderId: string, shares: number): string {
 function resetTaxYear(c: Career): void {
   const o = ownerState(c);
   const y = Number(c.world.currentDate.slice(0, 4));
-  if (o.taxYear !== y) { o.taxYear = y; o.dividendExemptLeft = BE_TAX.dividendExemption; o.gainsExemptLeft = BE_TAX.capitalGainsExemption; }
+  if (o.taxYear !== y) { o.taxYear = y; o.dividendExemptLeft = round(u(BE_TAX.dividendExemption)); o.gainsExemptLeft = round(u(BE_TAX.capitalGainsExemption)); }
 }
 
 /** Impôt belge sur une plus-value de participation substantielle, tranches appliquées par paliers sur 5 ans. */
@@ -472,7 +477,8 @@ export function substantialTax(o: OwnerState, date: IsoDate, gain: number): numb
   if (gain <= 0) return 0;
   const before = o.substantialGains.filter((g) => yearsBetween(g.date, date) < 5).reduce((s, g) => s + g.amount, 0);
   let tax = 0, lo = 0;
-  for (const [hi, rate] of BE_TAX.substantial) {
+  for (const [h, rate] of BE_TAX.substantial) {
+    const hi = u(h);
     const from = Math.max(lo, before), to = Math.min(hi, before + gain);
     if (to > from) tax += (to - from) * rate;
     lo = hi;
@@ -548,7 +554,7 @@ export function borrowCapacity(c: Career, kind: 'lombard' | 'hypotheque'): numbe
   const o = ownerState(c);
   const base = o.assets.filter((a) => (kind === 'lombard' ? a.kind === 'actions' || a.kind === 'obligations' : a.kind === 'immobilier')).reduce((s, a) => s + a.value * ASSET_CLASSES[a.kind].ltv, 0);
   const used = o.loans.filter((l) => l.kind === kind).reduce((s, l) => s + l.outstanding, 0);
-  return Math.max(0, Math.floor((base - used) / 10_000_00) * 10_000_00);
+  return Math.max(0, Math.floor((base - used) / step(10_000_00)) * step(10_000_00));
 }
 
 export function borrow(c: Career, kind: 'lombard' | 'hypotheque', euros: number, years = kind === 'lombard' ? 3 : 15): string {

@@ -8,6 +8,7 @@
  * −70,6 M€ (Sporza, 11/02/2026). Au-delà de l'enveloppe, un club doit vendre, ou il accumule des dettes
  * échues et risque la licence, comme le RWDM en 2026.
  */
+import { step, u } from '../world/context.ts';
 import { cents, formatEuros } from '../money.ts';
 import { ownerOf } from '../world/owners.ts';
 import { record } from './ledger.ts';
@@ -18,8 +19,8 @@ export const MIN_ENVELOPE_EUROS = 1_000_000;
 export function envelopeFor(club: Club): { euros: number; basis: string } {
   const a = club.accounts;
   const owner = ownerOf(club.id, club.reserveOf);
-  let euros = MIN_ENVELOPE_EUROS;
-  let basis = 'Montant minimal retenu par le jeu (1 M€) : pas de comptes publiés exploitables.';
+  let euros = u(MIN_ENVELOPE_EUROS);
+  let basis = `Montant minimal retenu par le jeu (${formatEuros(cents(euros * 100))}) : pas de comptes publiés exploitables.`;
   if (a) {
     // La plus lourde perte des deux derniers exercices publiés : c'est ce que l'actionnaire a déjà couvert.
     const worst = a.previous && a.previous.netResult < a.netResult ? { loss: a.previous.netResult, end: a.previous.periodEnd } : { loss: a.netResult, end: a.periodEnd };
@@ -60,7 +61,8 @@ export function aiEnvelopeLeft(world: World, clubId: string): number {
  * Renvoie le montant réellement apporté (en euros).
  */
 export function aiOwnerFunds(world: World, clubId: string, wantedEuros: number, label: string): number {
-  const euros = Math.min(Math.ceil(wantedEuros / 100_000) * 100_000, Math.floor(aiEnvelopeLeft(world, clubId) / 100_000) * 100_000);
+  const s = step(100_000);
+  const euros = Math.min(Math.ceil(wantedEuros / s) * s, Math.floor(aiEnvelopeLeft(world, clubId) / s) * s);
   if (euros <= 0) return 0;
   const season = seasonOf(world.currentDate);
   world.ownerFunding ??= {};

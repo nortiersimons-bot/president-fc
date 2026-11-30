@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MAX_ROUNDS, moodLabel, negotiationOf, offerToAgent, offerToClub, offerValue, startNegotiation, startRenewal, leaveNegotiation, formatEuros, cents, type Career } from '@president-fc/engine';
+import { MAX_ROUNDS, moodLabel, negotiationOf, offerToAgent, offerToClub, offerValue, startNegotiation, startRenewal, leaveNegotiation, formatEuros, cents, type Career, u, step } from '@president-fc/engine';
 
 const eur = (e: number) => formatEuros(cents(Math.round(e) * 100));
 
@@ -50,7 +50,7 @@ export function NegotiationPanel({ career, playerId, run, mode = 'transfer' }: {
     );
   }
   const value = offerValue(n, fee, bonus, sellOn);
-  const maxFee = Math.max(n.clubAsk * 1.3, 100_000);
+  const maxFee = Math.max(n.clubAsk * 1.3, u(100_000));
   return (
     <div className="nego" data-testid="negotiation">
       <div className="nego-head">
@@ -68,8 +68,8 @@ export function NegotiationPanel({ career, playerId, run, mode = 'transfer' }: {
       </div>
       {n.stage === 'club' && (
         <>
-          <Slider label="Indemnité" value={fee} min={0} max={maxFee} step={10_000} onChange={setFee} format={eur} />
-          <Slider label="Bonus (si objectifs)" value={bonus} min={0} max={Math.max(n.clubAsk * 0.5, 50_000)} step={10_000} onChange={setBonus} format={eur} />
+          <Slider label="Indemnité" value={fee} min={0} max={maxFee} step={step(10_000)} onChange={setFee} format={eur} />
+          <Slider label="Bonus (si objectifs)" value={bonus} min={0} max={Math.max(n.clubAsk * 0.5, u(50_000))} step={step(10_000)} onChange={setBonus} format={eur} />
           <Slider label="Pourcentage à la revente" value={sellOn} min={0} max={30} step={5} onChange={setSellOn} format={(v) => `${v} %`} />
           <p className="small">Le club demande <strong>{eur(n.clubAsk)}</strong>. Votre offre vaut environ <strong>{eur(value)}</strong> à ses yeux (un bonus compte pour moitié).</p>
           <button className="primary block" onClick={() => run((c) => offerToClub(c, fee, bonus, sellOn))}>Envoyer l’offre au club</button>
@@ -77,9 +77,9 @@ export function NegotiationPanel({ career, playerId, run, mode = 'transfer' }: {
       )}
       {n.stage === 'agent' && (
         <>
-          <Slider label="Salaire mensuel brut" value={wage} min={0} max={Math.max(n.wageAsk * 1.5, 5_000)} step={500} onChange={setWage} format={eur} />
-          <Slider label={n.kind === 'renewal' ? 'Prime de prolongation' : 'Prime à la signature'} value={signing} min={0} max={Math.max(n.wageAsk * 24, 100_000)} step={10_000} onChange={setSigning} format={eur} />
-          <Slider label="Commission de l’agent" value={commission} min={0} max={Math.max(n.commissionAsk * 1.5, 50_000)} step={10_000} onChange={setCommission} format={eur} />
+          <Slider label="Salaire mensuel brut" value={wage} min={0} max={Math.max(n.wageAsk * 1.5, u(5_000))} step={step(500)} onChange={setWage} format={eur} />
+          <Slider label={n.kind === 'renewal' ? 'Prime de prolongation' : 'Prime à la signature'} value={signing} min={0} max={Math.max(n.wageAsk * 24, u(100_000))} step={step(10_000)} onChange={setSigning} format={eur} />
+          <Slider label="Commission de l’agent" value={commission} min={0} max={Math.max(n.commissionAsk * 1.5, u(50_000))} step={step(10_000)} onChange={setCommission} format={eur} />
           <Slider label={n.kind === 'renewal' ? 'Saisons ajoutées' : 'Durée du contrat'} value={years} min={1} max={5} step={1} onChange={setYears} format={(v) => `${v} saison${v > 1 ? 's' : ''}`} />
           <p className="small">L’agent demande <strong>{eur(n.wageAsk)}</strong> par mois et <strong>{eur(n.commissionAsk)}</strong> de commission. Une prime à la signature compense une partie du salaire.</p>
           <button className="primary block" onClick={() => run((c) => offerToAgent(c, wage, signing, commission, years))}>Envoyer l’offre à l’agent</button>

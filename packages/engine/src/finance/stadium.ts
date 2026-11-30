@@ -8,7 +8,7 @@
  * - Comptabilité : l'argent investi sort de la caisse et devient un actif (installations), amorti sur
  *   30 ans à partir de l'ouverture ; un emprunt bancaire entre en caisse au début des travaux.
  */
-import { frDate } from '../world/context.ts';
+import { frDate, step, u } from '../world/context.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { COMMUNE_SHARE, COST_PER_SEAT, REAL_STADIUMS_2026, STADIUM_DURATIONS } from '../world/stadiumData.ts';
 import type { Club, IsoDate, World } from '../world/types.ts';
@@ -129,10 +129,11 @@ export function stadiumOf(f: ClubFinance): StadiumState {
 
 /** Coût estimé d'un projet, en euros, d'après les chantiers belges réels. */
 export function estimateCost(kind: StadiumProjectKind, seats: number): { euros: number; perSeat: number; method: string } {
-  if (kind === 'stand') return { euros: seats * COST_PER_SEAT.stand.euros, perSeat: COST_PER_SEAT.stand.euros, method: COST_PER_SEAT.stand.source };
+  // Coûts belges en euros, exprimés dans la devise des comptes (3D).
+  if (kind === 'stand') { const ps = Math.round(u(COST_PER_SEAT.stand.euros)); return { euros: seats * ps, perSeat: ps, method: COST_PER_SEAT.stand.source }; }
   const { newSmall: a, newLarge: b } = COST_PER_SEAT;
   const t = Math.min(1, Math.max(0, (seats - a.seats) / (b.seats - a.seats)));
-  const perSeat = Math.round(a.euros + (b.euros - a.euros) * t);
+  const perSeat = Math.round(u(a.euros + (b.euros - a.euros) * t));
   return { euros: seats * perSeat, perSeat, method: `Interpolation entre ${a.source} et ${b.source}` };
 }
 
@@ -231,7 +232,7 @@ export function launchProject(world: World, club: Club, f: ClubFinance, req: Pro
   const communeText = !req.askCommune ? 'Pas de demande à la commune.' : commune > 0
     ? `La commune accepte de financer les abords : ${formatEuros(cents(commune * 100))} (${COMMUNE_SHARE.pct} %, comme à La Louvière).`
     : 'La commune refuse de participer au financement.';
-  project.log.push({ date: today, text: `Projet lancé : coût estimé ${formatEuros(cents(cost.euros * 100))} (${cost.perSeat.toLocaleString('fr-BE')} € par place, ${cost.method}). ${communeText} Demande de permis déposée ; décision attendue vers le ${fr(project.nextDate)}.` });
+  project.log.push({ date: today, text: `Projet lancé : coût estimé ${formatEuros(cents(cost.euros * 100))} (${formatEuros(cents(cost.perSeat * 100))} par place, ${cost.method}). ${communeText} Demande de permis déposée ; décision attendue vers le ${fr(project.nextDate)}.` });
   st.projects.push(project);
   return project;
 }
@@ -268,7 +269,7 @@ function startWorks(world: World, club: Club, f: ClubFinance, p: StadiumProject,
 function coverWithLoan(world: World, club: Club, f: ClubFinance, p: StadiumProject, payEuros: number, today: IsoDate): void {
   const short = payEuros * 100 - Math.max(0, f.cash);
   if (short <= 0) return;
-  const amount = cents(Math.ceil(short / 100_000) * 100_000);
+  const amount = cents(Math.ceil(short / step(100_000)) * step(100_000));
   const rate = loanRate(f);
   f.loans ??= [];
   let loan = f.loans.find((l) => l.id === `loan-${p.id}`);

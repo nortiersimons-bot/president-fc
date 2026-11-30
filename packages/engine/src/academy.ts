@@ -14,6 +14,7 @@
  * Ce qui est une règle du jeu : l'échelle de qualité tirée du rang, l'effet du budget, la fréquence
  * des approches étrangères.
  */
+import { roundTo, u } from './world/context.ts';
 import { cents, formatEuros } from './money.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
@@ -71,7 +72,8 @@ export const FIFA_TRAINING_COST: Record<1 | 2 | 3 | 4, number> = { 1: 90_000, 2:
 export function trainingCompensation(ageAtMove: number, newClubCategory: 1 | 2 | 3 | 4): number {
   let s = 0;
   for (let a = 12; a < Math.min(ageAtMove, 22); a++) s += a <= 15 ? FIFA_TRAINING_COST[4] : FIFA_TRAINING_COST[newClubCategory];
-  return s;
+  // Barème FIFA en euros (zone UEFA), exprimé dans la devise des comptes (3D).
+  return u(s);
 }
 
 /* ---------- Approches étrangères et budget ---------- */
@@ -102,8 +104,8 @@ export function academyOf(c: Career): AcademyState {
 }
 
 export function setAcademyBudget(c: Career, euros: number): string {
-  if (!(euros >= 0) || euros > 10_000_000) throw new Error('Budget invalide');
-  academyOf(c).extraBudgetEuros = Math.round(euros / 50_000) * 50_000;
+  if (!(euros >= 0) || euros > u(10_000_000)) throw new Error('Budget invalide');
+  academyOf(c).extraBudgetEuros = roundTo(euros, 50_000);
   return euros > 0 ? `Budget supplémentaire de la formation : ${formatEuros(cents(euros * 100))} par saison.` : 'Pas de budget supplémentaire pour la formation.';
 }
 
@@ -137,7 +139,7 @@ export function academyDaily(c: Career): void {
     // Un million d'euros de plus par saison fait gagner 0,5 point de qualité (au plus 1 par saison, 4 au total).
     c.world.academyBonus ??= {};
     const id = club.reserveOf ?? club.id;
-    const gain = Math.min(1, (a.extraBudgetEuros / 1_000_000) * 0.5);
+    const gain = Math.min(1, (a.extraBudgetEuros / u(1_000_000)) * 0.5);
     c.world.academyBonus[id] = Math.min(4, (c.world.academyBonus[id] ?? 0) + gain);
   }
   // Un grand club étranger approche le meilleur espoir avant la fin de son contrat de jeune.
@@ -156,7 +158,7 @@ export function academyDaily(c: Career): void {
       const ap: YouthApproach = {
         id: `ya${a.nextId++}`, date: d, playerId: pid, country: COUNTRIES[Math.floor(rng.next() * COUNTRIES.length)]!,
         compensation: trainingCompensation(Math.max(18, age + 1), 1),
-        wageAsked: Math.round((4_000 + p.potential * 600) / 500) * 500,
+        wageAsked: roundTo(u(4_000 + p.potential * 600), 500),
         status: 'pending', decideBy: plusDays(d, 14),
       };
       a.approaches.unshift(ap);

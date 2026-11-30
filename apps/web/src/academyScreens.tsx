@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ACADEMY_SOURCE, FIFA_TRAINING_COST, academyOf, academyQuality, ageAt, cents, formatEuros, leagueSituation, type Career } from '@president-fc/engine';
+import { ACADEMY_SOURCE, FIFA_TRAINING_COST, academyOf, academyQuality, ageAt, cents, formatEuros, leagueSituation, type Career, roundTo, u, step } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { InfoTip, Meter, Fine } from './ui.tsx';
 
@@ -35,7 +35,7 @@ export function AcademyCard({ career, onBudget, onAnswer }: { career: Career; on
         );
       })()}
       <label className="field"><span>Budget supplémentaire par saison : {eur(budget)}</span>
-        <input type="range" min={0} max={3_000_000} step={50_000} value={budget} onChange={(e) => setBudget(Number(e.target.value))} />
+        <input type="range" min={0} max={roundTo(u(3_000_000), 50_000)} step={step(50_000)} value={budget} onChange={(e) => setBudget(Number(e.target.value))} />
       </label>
       <button className="secondary block" disabled={ended || budget === a.extraBudgetEuros} onClick={() => onBudget(budget)}>Voter ce budget</button>
       <Fine>

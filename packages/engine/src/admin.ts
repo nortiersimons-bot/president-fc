@@ -11,6 +11,7 @@
  * Ce qui est une règle du jeu : la répartition de départ entre services, l'ancienneté moyenne de 5 ans,
  * et les effets de chaque service sur l'image et la formation.
  */
+import { roundTo, u } from './world/context.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
 import { applyImage } from './finance/image.ts';
@@ -74,7 +75,7 @@ export function adminOf(c: Career): AdminState {
   const others = Math.max(8, Math.round(fte - squad - 6));
   const monthly = (f.calibration?.otherStaffMonthly ?? 0) / 100;
   const peerCost = median(peers.map((id) => { const cal = c.world.finance[id]?.calibration; const n = Math.max(8, Math.round(REAL_FTE[id]! - c.world.clubs[id]!.playerIds.length - 6)); return cal ? cal.otherStaffMonthly / 100 / n : 0; }).filter((x) => x > 0));
-  const costPerFte = Math.round((monthly > 0 ? monthly / others : peerCost || 4_500 * Math.min(1.5, c.world.economy?.wage ?? 1)) / 10) * 10;
+  const costPerFte = roundTo(monthly > 0 ? monthly / others : peerCost || u(4_500) * Math.min(1.5, c.world.economy?.wage ?? 1), 10);
   const base = split(others);
   c.admin = {
     baseline: base, current: { ...base }, costPerFte,

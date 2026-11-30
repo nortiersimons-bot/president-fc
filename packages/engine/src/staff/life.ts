@@ -2,6 +2,7 @@
  * Vie du staff dans tout le monde simulé : salaires, négociations, licenciements
  * des clubs gérés par l'IA, fins de contrat, vieillissement et marché des libres.
  */
+import { roundTo } from '../world/context.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { recordFlow } from '../finance/ledger.ts';
@@ -70,7 +71,7 @@ export function askingWage(s: StaffMember, club: Club, renewal: boolean): Cents 
     const morale = 1 + (s.morale - 60) * 0.002;
     ask = Math.max(s.wageMonthly * 1.03 * morale, ask);
   }
-  return cents(Math.round(ask / 5000) * 5000);
+  return cents(roundTo(ask, 5000));
 }
 
 /** Probabilité qu'une offre soit acceptée (0 à 1). `negotiation` : compétence du négociateur du club. */

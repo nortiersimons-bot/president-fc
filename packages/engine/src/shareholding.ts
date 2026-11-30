@@ -12,7 +12,8 @@
  * Ce qui est une règle du jeu : la date de l'AG (mi-octobre), les probabilités d'accord de
  * l'actionnaire et le seuil de confiance au-dessus duquel un nouveau propriétaire garde le président.
  */
-import { cents, formatEuros } from './money.ts';
+import { roundTo, u } from './world/context.ts';
+import { cents, formatCompact, formatEuros } from './money.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { balanceSheet, record } from './finance/ledger.ts';
@@ -114,7 +115,7 @@ export function clubValuation(c: Career): Valuation {
     : (bs.loans + bs.payables - bs.cash - bs.receivables) / 100;
   const m = COMPARABLES.map(evMultiple).sort((a, b) => a - b);
   const multiples = { low: m[0]!, mid: m[Math.floor(m.length / 2)]!, high: m[m.length - 1]! };
-  const eq = (k: number) => Math.max(0, Math.round((rev.euros * k - netDebt) / 100_000) * 100_000);
+  const eq = (k: number) => Math.max(0, roundTo(rev.euros * k - netDebt, 100_000));
   return { revenueEuros: rev.euros, revenueBasis: rev.basis, netDebtEuros: netDebt, multiples, equity: { low: eq(multiples.low), mid: eq(multiples.mid), high: eq(multiples.high) } };
 }
 
@@ -183,7 +184,7 @@ function plusDays(d: IsoDate, n: number): IsoDate {
 }
 
 const fmt = (euros: number) => formatEuros(cents(Math.round(euros) * 100));
-const mEur = (euros: number) => `${(euros / 1e6).toFixed(1).replace('.', ',')} M€`;
+const mEur = (euros: number) => formatCompact(euros);
 
 /** Crée une offre (tirage du jeu ; exportée pour les tests). */
 export function makeInvestorOffer(c: Career, rng: Rng): InvestorOffer {
@@ -196,10 +197,10 @@ export function makeInvestorOffer(c: Career, rng: Rng): InvestorOffer {
   const buyout = rng.next() < (negative ? Math.min(0.9, p.buyout + 0.2) : p.buyout);
   let offer: InvestorOffer;
   if (buyout) {
-    const price = Math.max(0, Math.round((v.equity.mid * (0.8 + rng.next() * 0.3)) / 100_000) * 100_000);
+    const price = Math.max(0, roundTo(v.equity.mid * (0.8 + rng.next() * 0.3), 100_000));
     offer = { id: `inv${s.nextId++}`, date: c.world.currentDate, decisionDate: plusDays(c.world.currentDate, 30), profile, kind: 'rachat', euros: price, stake: 100, impliedEquity: price, advice: 'none', status: 'pending' };
   } else {
-    const fresh = Math.max(1_000_000, Math.round((v.revenueEuros * (0.1 + rng.next() * 0.2)) / 500_000) * 500_000);
+    const fresh = Math.max(u(1_000_000), roundTo(v.revenueEuros * (0.1 + rng.next() * 0.2), 500_000));
     const pre = Math.max(v.equity.mid, fresh);
     const stake = Math.round(Math.min(40, Math.max(10, (fresh / (pre + fresh)) * 100)) * 10) / 10;
     offer = { id: `inv${s.nextId++}`, date: c.world.currentDate, decisionDate: plusDays(c.world.currentDate, 30), profile, kind: 'minoritaire', euros: fresh, stake, impliedEquity: Math.round(fresh / (stake / 100)), advice: 'none', status: 'pending' };
@@ -212,10 +213,10 @@ export function makeInvestorOffer(c: Career, rng: Rng): InvestorOffer {
     title: offer.kind === 'rachat' ? `Offre de rachat du club : ${p.label}` : `Entrée au capital proposée : ${p.label}`,
     body: isOwnerMode(c)
       ? (offer.kind === 'rachat'
-        ? `${cap(p.label)} propose de racheter 100 % des actions pour ${offer.euros > 0 ? fmt(offer.euros) : '0 €, avec reprise des dettes'}. Vous recevriez votre part du prix, le club rien. Répondez avant le ${offer.decisionDate.split('-').reverse().join('/')} dans Club > Propriété.`
+        ? `${cap(p.label)} propose de racheter 100 % des actions pour ${offer.euros > 0 ? fmt(offer.euros) : `${formatEuros(cents(0))}, avec reprise des dettes`}. Vous recevriez votre part du prix, le club rien. Répondez avant le ${offer.decisionDate.split('-').reverse().join('/')} dans Club > Propriété.`
         : `${cap(p.label)} propose d’apporter ${fmt(offer.euros)} d’argent frais au club contre ${String(offer.stake).replace('.', ',')} % du capital : vous seriez dilué. Répondez avant le ${offer.decisionDate.split('-').reverse().join('/')} dans Club > Propriété.`)
       : offer.kind === 'rachat'
-      ? `${cap(p.label)} propose de racheter 100 % des actions pour ${offer.euros > 0 ? fmt(offer.euros) : '0 €, avec reprise des dettes'} (${p.model}). ${cap(b.ownerLabel)} décidera le ${offer.decisionDate.split('-').reverse().join('/')} : donnez votre avis dans Club > Actionnaire. Un nouveau propriétaire jugera votre bilan.`
+      ? `${cap(p.label)} propose de racheter 100 % des actions pour ${offer.euros > 0 ? fmt(offer.euros) : `${formatEuros(cents(0))}, avec reprise des dettes`} (${p.model}). ${cap(b.ownerLabel)} décidera le ${offer.decisionDate.split('-').reverse().join('/')} : donnez votre avis dans Club > Actionnaire. Un nouveau propriétaire jugera votre bilan.`
       : `${cap(p.label)} propose d’apporter ${fmt(offer.euros)} d’argent frais contre ${String(offer.stake).replace('.', ',')} % du capital (${p.model}). ${cap(b.ownerLabel)} décidera le ${offer.decisionDate.split('-').reverse().join('/')} : donnez votre avis dans Club > Actionnaire.`,
   });
   return offer;
@@ -270,7 +271,7 @@ function resolveOffer(c: Career, o: InvestorOffer): boolean {
   const score = before + (onTrack ? 10 : -10) + (c.world.finance[c.clubId]!.cash >= 0 ? 5 : -5);
   b.owner = { name: cap(p.label), kind: p.kind, country: p.country, since: c.world.currentDate.slice(0, 4), share: 100, details: `Rachat dans le jeu, ${p.model}.`, sources: ['Opération du jeu : profil tiré des rachats belges réels 2021-2026, sans nom'] };
   b.ownerLabel = `le nouveau propriétaire (${p.label})`;
-  b.envelopeEuros = Math.round((clubValuation(c).revenueEuros * p.envelope) / 100_000) * 100_000;
+  b.envelopeEuros = roundTo(clubValuation(c).revenueEuros * p.envelope, 100_000);
   b.envelopeBasis = `nouveau propriétaire : ${Math.round(p.envelope * 100)} % des produits du club par saison (règle du jeu)`;
   b.grantedThisSeason = 0;
   o.outcome = `Le club est vendu à ${p.label}${o.euros > 0 ? ` pour ${fmt(o.euros)}` : ', qui reprend les dettes'}.`;

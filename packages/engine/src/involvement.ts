@@ -8,6 +8,7 @@
  *
  * Choisir un niveau règle d'un coup les mandats ; chaque mandat reste ensuite modifiable un par un.
  */
+import { roundTo, u } from './world/context.ts';
 import { defaultMandates, type Mandate, type Proposal } from './staff/delegation.ts';
 import { audit, decide, pendingProposals, type DecisionInput } from './staff/president.ts';
 import { staffRating } from './staff/staff.ts';
@@ -47,7 +48,7 @@ function mandatesFor(level: Involvement, today: string, budgetTransfers: Cents):
     const limits = { ...m.limits };
     if (m.domain === 'staff-renewal') Object.assign(limits, { maxWageRisePct: 20, maxContractYears: 3 });
     if (m.domain === 'player-renewal') Object.assign(limits, { maxWageRisePct: 30, maxContractYears: 4 });
-    if (m.domain === 'player-purchase') Object.assign(limits, { maxContractYears: 4, maxFee: Math.max(limits.maxFee ?? 0, budgetTransfers) as Cents, maxWageMonthly: Math.max(limits.maxWageMonthly ?? 0, 5_000_000) as Cents });
+    if (m.domain === 'player-purchase') Object.assign(limits, { maxContractYears: 4, maxFee: Math.max(limits.maxFee ?? 0, budgetTransfers) as Cents, maxWageMonthly: Math.max(limits.maxWageMonthly ?? 0, roundTo(u(5_000_000), 1_000)) as Cents });
     if (m.domain === 'player-sale') Object.assign(limits, { minFeePctOfValue: 100 });
     if (m.domain === 'sponsorship') Object.assign(limits, { minFeePctOfValue: 90 });
     return { ...m, autonomy: 'execute' as const, limits, updatedOn: today };

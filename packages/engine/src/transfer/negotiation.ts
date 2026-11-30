@@ -8,6 +8,7 @@
  * joueur (88 à 97 % de sa demande), la commission attendue (7 % de l'indemnité ou 3 mois de salaire),
  * la valeur d'un bonus (moitié) et d'un pourcentage à la revente.
  */
+import { roundTo, u } from '../world/context.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { record } from '../finance/ledger.ts';
 import { Rng, deriveSeed } from '../rng.ts';
@@ -51,8 +52,8 @@ export interface Negotiation {
 
 export const MAX_ROUNDS = 3;
 const eur = (e: number) => formatEuros(cents(Math.round(e) * 100));
-const round10k = (e: number) => Math.round(e / 10_000) * 10_000;
-const round500 = (e: number) => Math.round(e / 500) * 500;
+const round10k = (e: number) => roundTo(e, 10_000);
+const round500 = (e: number) => roundTo(e, 500);
 const pname = (p: Player) => `${p.firstName} ${p.lastName}`.trim();
 function addDays(d: IsoDate, n: number): IsoDate {
   const t = new Date(`${d}T00:00:00Z`);
@@ -97,7 +98,7 @@ export function startNegotiation(c: Career, playerId: string): Negotiation {
   const n: Negotiation = {
     playerId, date: w.currentDate, stage: ask > 0 ? 'club' : 'agent', round: 0, mood: 75,
     clubAsk: ask, clubFloor: floor, wageAsk: round500(demand * 1.1), wageFloor,
-    commissionAsk: round10k(commission) || 10_000, commissionFloor: round10k(commission * 0.6),
+    commissionAsk: round10k(commission) || round10k(u(10_000)), commissionFloor: round10k(commission * 0.6),
     fee: 0, bonus: 0, sellOnPct: 0, history: [],
   };
   const seller = p.clubId ? w.clubs[p.clubId]!.name : p.abroadClub ?? null;
@@ -119,7 +120,7 @@ export function startRenewal(c: Career, playerId: string): Negotiation {
   const n: Negotiation = {
     playerId, kind: 'renewal', date: w.currentDate, stage: 'agent', round: 0, mood: 75,
     clubAsk: 0, clubFloor: 0, wageAsk: round500(demand * 1.1), wageFloor: round500(demand * (0.88 + rng.next() * 0.09)),
-    commissionAsk: round10k(Math.max(demand * 2, 10_000)), commissionFloor: round10k(Math.max(demand * 1.2, 5_000)),
+    commissionAsk: round10k(Math.max(demand * 2, u(10_000))), commissionFloor: round10k(Math.max(demand * 1.2, u(5_000))),
     fee: 0, bonus: 0, sellOnPct: 0, history: [],
   };
   n.history.push({ who: 'agent', text: `L’agent de ${pname(p)} : « Pour prolonger, mon joueur demande ${eur(n.wageAsk)} par mois. Ma commission : ${eur(n.commissionAsk)}. »` });

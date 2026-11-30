@@ -1,29 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  CATEGORY_LABEL,
-  PARTNER_KIND_LABEL,
-  SHARE_METHOD,
-  effectiveAnnual,
-  ageAt,
-  balanceSheet,
-  cents,
-  formatEuros,
-  isWindowOpen,
-  offerOutlookForPlayer,
-  perceivedAbility,
-  playerWageBill,
-  releasePlayerCost,
-  renewalOutlook,
-  searchMarket,
-  transferBudgetLeft,
-  valueOf,
-  wageRoom,
-  windowLabel,
-  type Career,
-  type MarketCriteria,
-  type Position,
-  type TransactionCategory,
-} from '@president-fc/engine';
+import { CATEGORY_LABEL, PARTNER_KIND_LABEL, SHARE_METHOD, effectiveAnnual, ageAt, balanceSheet, cents, formatEuros, isWindowOpen, offerOutlookForPlayer, perceivedAbility, playerWageBill, releasePlayerCost, renewalOutlook, searchMarket, transferBudgetLeft, valueOf, wageRoom, windowLabel, type Career, type MarketCriteria, type Position, type TransactionCategory, currencySymbol, step, ticketBounds, roundTo, u, formatCompact } from '@president-fc/engine';
 import { POSITION_LABEL, POSITION_SHORT, shortDate, thousands } from './format.ts';
 import { NegotiationPanel } from './negotiationScreens.tsx';
 import { MoneySplit } from './charts.tsx';
@@ -88,11 +64,11 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
               <div><strong>{eur(transferBudgetLeft(career))}</strong><span>transferts restants</span></div>
               <div><strong>{eur(playerWageBill(career.world, club))}</strong><span>salaires joueurs / mois</span></div>
             </div>
-            <label className="field"><span>Enveloppe transferts (€)</span>
-              <input type="number" inputMode="numeric" min={0} step={50_000} value={bt} onChange={(e) => setBt(Number(e.target.value))} />
+            <label className="field"><span>Enveloppe transferts ({currencySymbol()})</span>
+              <input type="number" inputMode="numeric" min={0} step={step(50_000)} value={bt} onChange={(e) => setBt(Number(e.target.value))} />
             </label>
-            <label className="field"><span>Masse salariale maximale des joueurs, par mois (€)</span>
-              <input type="number" inputMode="numeric" min={0} step={10_000} value={bw} onChange={(e) => setBw(Number(e.target.value))} />
+            <label className="field"><span>Masse salariale maximale des joueurs, par mois ({currencySymbol()})</span>
+              <input type="number" inputMode="numeric" min={0} step={step(10_000)} value={bw} onChange={(e) => setBw(Number(e.target.value))} />
             </label>
             <button className="secondary block" onClick={() => onBudget(bt * 100, bw * 100)}>Modifier le budget</button>
             <Fine>Le budget encadre le staff : au-delà, le directeur sportif doit vous consulter.</Fine>
@@ -150,11 +126,11 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
           <section className="card">
             <h2>Billetterie</h2>
             <p className="small">{thousands(f.seasonTicketHolders)} abonnés · {club.stadiumName ?? 'stade'} : {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}.</p>
-            <label className="field"><span>Prix moyen d’une place au match (€)</span>
-              <input type="number" inputMode="numeric" min={5} max={150} value={match} onChange={(e) => setMatch(Number(e.target.value))} />
+            <label className="field"><span>Prix moyen d’une place au match ({currencySymbol()})</span>
+              <input type="number" inputMode="numeric" min={ticketBounds().matchday[0] / 100} max={ticketBounds().matchday[1] / 100} value={match} onChange={(e) => setMatch(Number(e.target.value))} />
             </label>
-            <label className="field"><span>Prix moyen de l’abonnement (€), appliqué à la prochaine campagne (1er juillet)</span>
-              <input type="number" inputMode="numeric" min={50} max={2000} value={season} onChange={(e) => setSeason(Number(e.target.value))} />
+            <label className="field"><span>Prix moyen de l’abonnement ({currencySymbol()}), appliqué à la prochaine campagne (1er juillet)</span>
+              <input type="number" inputMode="numeric" min={ticketBounds().seasonTicket[0] / 100} max={ticketBounds().seasonTicket[1] / 100} value={season} onChange={(e) => setSeason(Number(e.target.value))} />
             </label>
             <button className="secondary block" onClick={() => onPrices(match * 100, season * 100)}>Appliquer les prix</button>
             <Fine>Plus cher, le public vient moins nombreux : l’affluence dépend aussi de l’adversaire et de la forme de l’équipe.</Fine>
@@ -260,7 +236,7 @@ export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpen
           <label className="field"><span>Indemnité maximale</span>
             <select value={maxFee} onChange={(e) => setMaxFee(Number(e.target.value))}>
               <option value={0}>Indifférente</option>
-              {[0.25, 0.5, 1, 2, 5, 10].map((m) => <option key={m} value={m * 1_000_000}>{m < 1 ? `${m * 1000} k€` : `${m} M€`}</option>)}
+              {[0.25, 0.5, 1, 2, 5, 10].map((m) => <option key={m} value={roundTo(u(m * 1_000_000), 10_000)}>{formatCompact(roundTo(u(m * 1_000_000), 10_000))}</option>)}
             </select>
           </label>
           <label className="toggle"><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /><span>Joueurs libres seulement</span></label>

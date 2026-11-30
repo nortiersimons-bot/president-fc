@@ -1,29 +1,6 @@
 import { useState } from 'react';
 import { Fine } from './ui.tsx';
-import {
-  counterSponsor,
-  dsPhilosophy,
-  moodLabel,
-  sponsorTalk,
-  DOMAIN_LABEL,
-  ROLE_LABEL,
-  STAFF_ROLES,
-  ageAt,
-  cents,
-  dismissalCost,
-  formatEuros,
-  offerOutlook,
-  staffRating,
-  staffWageBill,
-  totalBy,
-  type Career,
-  type Mandate,
-  type Involvement,
-  involvementOf,
-  type Proposal,
-  type StaffMember,
-  type StaffRole,
-} from '@president-fc/engine';
+import { counterSponsor, dsPhilosophy, moodLabel, sponsorTalk, DOMAIN_LABEL, ROLE_LABEL, STAFF_ROLES, ageAt, cents, dismissalCost, formatEuros, offerOutlook, staffRating, staffWageBill, totalBy, type Career, type Mandate, type Involvement, involvementOf, type Proposal, type StaffMember, type StaffRole, currencySymbol, step } from '@president-fc/engine';
 import { longDate, shortDate } from './format.ts';
 import { InvolvementPicker } from './InvolvementPicker.tsx';
 
@@ -165,8 +142,8 @@ function OfferForm({ career, s, onCancel, onSubmit }: { career: Career; s: Staff
   return (
     <div className="offer">
       <h3>Votre offre</h3>
-      <label className="field"><span>Salaire mensuel brut (€)</span>
-        <input type="number" inputMode="numeric" min={0} step={500} value={euros} onChange={(e) => setEuros(Number(e.target.value))} />
+      <label className="field"><span>Salaire mensuel brut ({currencySymbol()})</span>
+        <input type="number" inputMode="numeric" min={0} step={step(500)} value={euros} onChange={(e) => setEuros(Number(e.target.value))} />
       </label>
       <label className="field"><span>Durée</span>
         <select value={years} onChange={(e) => setYears(Number(e.target.value))}>

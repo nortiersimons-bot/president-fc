@@ -2,7 +2,7 @@
  * Le staff vu du bureau du président : dossiers préparés par les responsables,
  * contrôle des mandats, décisions et historique.
  */
-import { frDate } from '../world/context.ts';
+import { frDate, roundTo } from '../world/context.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { recordFlow } from '../finance/ledger.ts';
@@ -111,7 +111,7 @@ export function proposeRenewal(c: Career, s: StaffMember, note = ''): Proposal |
     return null;
   }
   const ask = askingWage(s, cl, true);
-  const wage = cents(Math.max(s.wageMonthly, Math.round((ask * (1 - (ins.skills.negotiation - 10) * 0.01)) / 5000) * 5000));
+  const wage = cents(Math.max(s.wageMonthly, roundTo((ask * (1 - (ins.skills.negotiation - 10) * 0.01)), 5000)));
   const rating = staffRating(s);
   const age = ageAt(s.birthDate, c.world.currentDate);
   const years = age >= 60 ? 1 : rating >= 14 ? 3 : 2;
@@ -183,7 +183,7 @@ function applyRenewal(c: Career, s: StaffMember, terms: { wageMonthly: Cents; ye
 function proposePoach(c: Career, s: StaffMember, suitor: Club): Proposal {
   const ins = instructor(c, s.role);
   const comp = dismissalCost(s, c.world.currentDate);
-  const raised = cents(Math.round((s.wageMonthly * 1.15) / 5000) * 5000);
+  const raised = cents(roundTo((s.wageMonthly * 1.15), 5000));
   const options: ProposalOption[] = [
     { id: 'let-go', label: 'Le laisser partir', detail: `Indemnité reçue : ${formatEuros(comp)}. Le poste devient vacant.` },
     { id: 'refuse', label: 'Refuser', detail: 'Il reste sous contrat, mais son moral et sa relation avec vous baisseront.' },
@@ -236,7 +236,7 @@ export function evaluateCandidates(c: Career, role: StaffRole): CandidateView[] 
     .filter((s) => !s.clubId && s.role === role && ageAt(s.birthDate, c.world.currentDate) < 67)
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((s) => {
-      const ask = cents(Math.round((askingWage(s, cl, false) * (1 - (ins.skills.negotiation - 10) * 0.01)) / 5000) * 5000);
+      const ask = cents(roundTo((askingWage(s, cl, false) * (1 - (ins.skills.negotiation - 10) * 0.01)), 5000));
       const years = 2;
       return {
         staff: s,
@@ -326,7 +326,7 @@ export function decide(c: Career, proposalId: string, input: DecisionInput): str
     if (input.action === 'modify') {
       close(c, p, 'modification-requested', 'Renégociation demandée');
       const ins = instructor(c, s.role);
-      const lower = cents(Math.max(s.wageMonthly, Math.round((p.terms!.wageMonthly * 0.93) / 5000) * 5000));
+      const lower = cents(Math.max(s.wageMonthly, roundTo((p.terms!.wageMonthly * 0.93), 5000)));
       const prob = acceptanceProbability(s, cl, lower, p.terms!.years, true, ins.skills.negotiation);
       const ok = offerAccepted(c.world, s, prob, `${p.id}-modify`);
       audit(c, 'Président', 'Renégociation demandée', `${name(s)} : ${ok ? 'accepte' : 'refuse'} de revoir ses prétentions`);
@@ -437,7 +437,7 @@ function transferStaff(c: Career, s: StaffMember, to: Club): void {
   releaseStaff(c.world, from, s.role);
   releaseStaff(c.world, to, s.role);
   const years = 3;
-  assignStaff(c.world, to, s, cents(Math.round((s.wageMonthly * 1.25) / 5000) * 5000), contractEndFor(c.season.year, years));
+  assignStaff(c.world, to, s, cents(roundTo((s.wageMonthly * 1.25), 5000)), contractEndFor(c.season.year, years));
 }
 
 /** Licenciement décidé par le président. */

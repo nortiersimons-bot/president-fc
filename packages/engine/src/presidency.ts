@@ -3,6 +3,7 @@
  * Le bilan juge la saison sur plusieurs plans, toujours par rapport au contexte (objectif, effectif, point de départ),
  * pas sur le seul classement. Le livre garde les records et les moments qui ont marqué le mandat.
  */
+import { u } from './world/context.ts';
 import { boardOf } from './board.ts';
 import { expectedPosition, myLeagueCompetitionId, type Career } from './career.ts';
 import { standingsFor, type SeasonSummary } from './competition/season.ts';
@@ -203,7 +204,7 @@ export function presidencySeasonReview(c: Career): PresidencyReview {
 
   // Transferts marquants et records.
   const sales = ledger.filter((t) => t.category === 'transfer-sale' && t.label.startsWith('Vente de ')).map((t) => {
-    const m = /\(([\d\s\u202f\u00a0.]+) €\)$/.exec(t.label);
+    const m = /\(([\d\s\u202f\u00a0.]+)[^\d)]*\)$/.exec(t.label);
     return { who: t.label.replace(/^Vente de /, '').replace(/\s*\([^)]*\)$/, ''), euros: m ? Number(m[1]!.replace(/\D/g, '')) : t.cash / 100 };
   }).sort((a, b2) => b2.euros - a.euros);
   const buys = Object.values(w.finance[id]!.registrations).filter((r) => r.startDate >= from && w.players[r.playerId]).map((r) => {
@@ -211,8 +212,8 @@ export function presidencySeasonReview(c: Career): PresidencyReview {
     return { who: `${pl.firstName} ${pl.lastName}`, euros: r.cost / 100 };
   }).sort((a, b2) => b2.euros - a.euros);
   const sale = sales[0], buy = buys[0];
-  if (sale && sale.euros >= 100_000) highlights.push(`Plus grosse vente : ${sale.who} (${eur(sale.euros)}).`);
-  if (buy && buy.euros >= 100_000) highlights.push(`Plus gros achat : ${buy.who} (${eur(buy.euros)}).`);
+  if (sale && sale.euros >= u(100_000)) highlights.push(`Plus grosse vente : ${sale.who} (${eur(sale.euros)}).`);
+  if (buy && buy.euros >= u(100_000)) highlights.push(`Plus gros achat : ${buy.who} (${eur(buy.euros)}).`);
   if (sale) beat(c, 'sale', sale.euros, `${sale.who}, ${eur(sale.euros)} (${season(c.season.year)})`);
   if (buy) beat(c, 'purchase', buy.euros, `${buy.who}, ${eur(buy.euros)} (${season(c.season.year)})`);
   if (position) {

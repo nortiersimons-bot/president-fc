@@ -8,6 +8,7 @@
  * avec sursis ; suspension d'un dirigeant en cas de récidive), rendues environ deux semaines après le match.
  * Rien de ces cas réels n'est affiché : ils calibrent les montants.
  */
+import { roundTo, u } from './world/context.ts';
 import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
@@ -110,7 +111,7 @@ export function reactionOptions(c: Career, f: Fixture): PostMatchOption[] {
     out.push(o('recadrer', 'Recadrer les joueurs dans le vestiaire', { morale: -3, image: { official: 2, ultras: 2 } }));
   }
   if (contested(c, f)) {
-    const fine = s.offences === 0 ? 2_500 : 5_000;
+    const fine = roundTo(u(s.offences === 0 ? 2_500 : 5_000), 100);
     const risk = s.offences === 0
       ? ` Comité disciplinaire : amende probable d’environ ${eur(fine)} pour le club.`
       : ` Récidive : amende d’environ ${eur(fine)} (dont la moitié avec sursis), sursis précédent révoqué, et une suspension pour vous.`;
@@ -156,14 +157,15 @@ export function postMatchDaily(c: Career): void {
   for (const k of due) {
     let pay: number, text: string;
     if (k.offence === 1) {
-      pay = 2_500;
+      pay = roundTo(u(2_500), 100);
       text = `Le Comité disciplinaire inflige au club une amende de ${eur(pay)} pour vos propos sur l’arbitrage. Le club accepte la sanction.`;
       s.suspended = 0;
     } else {
       const revoked = s.suspended;
-      pay = 2_500 + revoked;
-      s.suspended = 2_500;
-      text = `Récidive : amende de ${eur(5_000)} dont ${eur(2_500)} avec sursis${revoked ? `, et le sursis précédent de ${eur(revoked)} tombe` : ''}. Vous êtes suspendu de toute fonction officielle pour le prochain match.`;
+      const half = roundTo(u(2_500), 100);
+      pay = half + revoked;
+      s.suspended = half;
+      text = `Récidive : amende de ${eur(half * 2)} dont ${eur(half)} avec sursis${revoked ? `, et le sursis précédent de ${eur(revoked)} tombe` : ''}. Vous êtes suspendu de toute fonction officielle pour le prochain match.`;
     }
     record(c.world, c.clubId, { date: d, category: 'operations', cash: cents(-pay * 100), pnl: cents(-pay * 100), label: 'Amende du Comité disciplinaire (propos sur l’arbitrage)' });
     applyImage(imageOf(c), d, 'Sanction disciplinaire', { media: -1 });

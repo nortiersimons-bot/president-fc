@@ -1,8 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  CONFEDERATIONS, DIFFICULTIES, OWNER_PROFILES, PACKS, ROUTES, acquisitionPlan, bindWorld, countriesOf, createCareerWorld, isPackCountry, expectationLabel, importSquads, newCareer, newOwnerCareer, selectableClubs,
-  type AcquisitionRoute, type Career, type ConfederationId, type Difficulty, type Involvement, type SquadImportReport, type WealthProfile,
-} from '@president-fc/engine';
+import { CONFEDERATIONS, DIFFICULTIES, OWNER_PROFILES, PACKS, ROUTES, acquisitionPlan, bindWorld, countriesOf, createCareerWorld, isPackCountry, expectationLabel, importSquads, newCareer, newOwnerCareer, selectableClubs, type AcquisitionRoute, type Career, type ConfederationId, type Difficulty, type Involvement, type SquadImportReport, type WealthProfile, formatEuros, cents } from '@president-fc/engine';
 import { InvolvementPicker } from './InvolvementPicker.tsx';
 import { seasonLabel, thousands } from './format.ts';
 import { SlotList } from './SavesMenu.tsx';
@@ -254,7 +251,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
                 {plan.price > 0 && <li><span>Prix de {Math.round(plan.stake * 100)} % des actions, payé aux vendeurs</span><strong>{k(plan.price)}</strong></li>}
                 {plan.fees > 0 && <li><span>Frais (avocats, audit)</span><strong>{k(plan.fees)}</strong></li>}
                 {plan.loan > 0 && <li><span>dont crédit d’acquisition personnel</span><strong>{k(plan.loan)}</strong></li>}
-                {plan.price === 0 && <li><span>Héritage de {Math.round(plan.stake * 100)} % des actions</span><strong>0 €</strong></li>}
+                {plan.price === 0 && <li><span>Héritage de {Math.round(plan.stake * 100)} % des actions</span><strong>{formatEuros(cents(0))}</strong></li>}
                 <li><span>Votre patrimoine hors club au départ</span><strong>{k(plan.otherWealth)}</strong></li>
                 {plan.clubNeeds > 0 && <li><span>Besoins du club à couvrir bientôt (dettes, licence)</span><strong className="neg">{k(plan.clubNeeds)}</strong></li>}
               </ul>

@@ -43,7 +43,15 @@ async function waitForServer() {
 }
 
 async function overflowFree(p) {
-  return p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  const ok = await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  if (!ok && process.env.E2E_DEBUG) {
+    const wide = await p.evaluate(() => {
+      const w = document.documentElement.clientWidth;
+      return [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 1).slice(-6).map((e) => `${e.tagName}.${e.className} « ${(e.textContent || '').slice(0, 60)} »`);
+    });
+    console.log('  débordement :', wide.join(' | '));
+  }
+  return ok;
 }
 
 let sawMonthly = false;
@@ -461,6 +469,13 @@ async function runPack(width, height = 760) {
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-classement-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
   check(!(await hasClubSection(p, 'Territoire')), 'Argentine : modules belges masqués (territoire)');
+  // Phase 3D : comptes du club en pesos argentins.
+  await clubSection(p, 'Finances');
+  await p.waitForTimeout(200);
+  const fin = await p.locator('main').textContent();
+  check(/ARS/.test(fin) && !/\d\s?€/.test(fin), 'Argentine : comptes du club en pesos (ARS), aucun montant en euros');
+  check(await overflowFree(p), 'Argentine : finances sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-finances-${width}.png`), fullPage: true });
   await ctx.close();
   fs.rmSync(dir, { recursive: true, force: true });
 }
@@ -500,7 +515,14 @@ async function runSaves(width, height = 760) {
   try {
     await waitForServer();
     const sizes = (process.env.E2E_SIZES || '360,412').split(',').map((x) => x.split('x').map(Number));
-    for (const [w, h] of sizes) { await run(w, h || 760); await runOwner(w, h || 760); await runPack(w, h || 760); await runSaves(w, h || 760); }
+    const only = process.env.E2E_ONLY ? process.env.E2E_ONLY.split(',') : null;
+    const want = (k) => !only || only.includes(k);
+    for (const [w, h] of sizes) {
+      if (want('base')) await run(w, h || 760);
+      if (want('owner')) await runOwner(w, h || 760);
+      if (want('pack')) await runPack(w, h || 760);
+      if (want('saves')) await runSaves(w, h || 760);
+    }
   } finally {
     server.kill();
   }

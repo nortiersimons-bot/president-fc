@@ -8,6 +8,7 @@
  * Ce qui est une règle du jeu, faute de donnée publique : l'enveloppe annuelle, la confiance de
  * l'actionnaire (0 à 100) et ses seuils de décision.
  */
+import { roundTo, step } from './world/context.ts';
 import { cents, formatEuros, type Cents } from './money.ts';
 import { postMessage } from './inbox.ts';
 import { record, balanceSheet, overdueDebts, overdraftTolerance, totalBy } from './finance/ledger.ts';
@@ -188,7 +189,7 @@ export function requestFunding(c: Career, purpose: FundingPurpose, euros: number
   if (purpose === 'recrutement') {
     if (b.confidence < BOARD_RULES.investment) answer = `${cap(b.ownerLabel)} refuse : sa confiance (${b.confidence}/100) ne suffit pas pour financer des recrues.`;
     else {
-      granted = Math.min(euros, Math.round(left * 0.5 / 10_000) * 10_000);
+      granted = Math.min(euros, roundTo(left * 0.5, 10_000));
       answer = granted > 0 ? `${cap(b.ownerLabel)} accepte d’apporter ${formatEuros(cents(granted * 100))} pour le recrutement.` : `${cap(b.ownerLabel)} a déjà épuisé l’enveloppe de la saison.`;
     }
   } else {
@@ -198,7 +199,7 @@ export function requestFunding(c: Career, purpose: FundingPurpose, euros: number
     else {
       // Pour sauver la licence, l'actionnaire peut dépasser l'enveloppe si sa confiance le permet.
       const ceiling = b.confidence >= 60 ? left + b.envelopeEuros * 0.5 : left;
-      granted = Math.min(euros, justified, Math.max(0, Math.floor(ceiling / 10_000) * 10_000));
+      granted = Math.min(euros, justified, Math.max(0, Math.floor(ceiling / step(10_000)) * step(10_000)));
       answer = granted > 0
         ? `${cap(b.ownerLabel)} apporte ${formatEuros(cents(granted * 100))} pour ${purpose === 'dettes' ? 'régler les dettes échues' : 'renforcer les fonds propres'}.${granted < Math.min(euros, justified) ? ' C’est moins que demandé : l’enveloppe de la saison est atteinte.' : ''}`
         : `${cap(b.ownerLabel)} a atteint l’enveloppe de la saison et refuse d’aller plus loin.`;
@@ -236,8 +237,8 @@ export function financeDirectorRequests(c: Career): void {
   const need = fundingNeed(c);
   // En mode propriétaire, le DAF alerte ; il ne prend jamais l'argent du propriétaire de lui-même.
   if (isOwnerMode(c)) { if (day.endsWith('-25') || day === '06-15') ownerFinanceAlert(c, need.debts, need.equity); return; }
-  if (day.endsWith('-25') && need.debts > 0) requestFunding(c, 'dettes', Math.ceil(need.debts * 1.1 / 10_000) * 10_000);
-  if (day === '06-15' && need.equity > 0) requestFunding(c, 'fonds-propres', Math.ceil(need.equity * 1.05 / 10_000) * 10_000);
+  if (day.endsWith('-25') && need.debts > 0) requestFunding(c, 'dettes', Math.ceil(need.debts * 1.1 / step(10_000)) * step(10_000));
+  if (day === '06-15' && need.equity > 0) requestFunding(c, 'fonds-propres', Math.ceil(need.equity * 1.05 / step(10_000)) * step(10_000));
 }
 
 export function boardMonthly(c: Career): boolean {

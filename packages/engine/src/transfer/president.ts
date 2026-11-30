@@ -3,6 +3,7 @@
  * directeur sportif, prolongations des joueurs, budget proposé par le directeur financier,
  * prix des places et apports en capital. Les mandats fixent ce que le staff conclut seul.
  */
+import { roundTo, u, unit } from '../world/context.ts';
 import { seasonName } from '../world/context.ts';
 import { changeRelation, relationFeeFactor } from '../press.ts';
 import { Rng, deriveSeed } from '../rng.ts';
@@ -116,7 +117,7 @@ function sell(c: Career, p: Player, buyerClubId: string | null, buyerLabel: stri
     ...(buyer ? {} : { abroadBuyer: buyerLabel }),
   });
   // Comme les clubs belges formateurs, la moitié de la vente revient au budget de recrutement de la saison.
-  const add = cents(Math.round((fee * SALE_REINVESTMENT) / 100_000) * 100_000);
+  const add = cents(roundTo(fee * SALE_REINVESTMENT, 100_000));
   if (add > 0) {
     const f = finance(c);
     f.budget = { ...f.budget, transfers: cents(f.budget.transfers + add) };
@@ -170,7 +171,7 @@ function handleOffer(c: Career, o: IncomingOffer): void {
     postMessage(c, { kind: 'transfer', title: `Vente conclue : ${pname(p)}`, body: `${dsLabel(c)} a vendu ${pname(p)} à ${buyer} pour ${formatEuros(o.fee)} (${pct} % de sa valeur estimée), dans le cadre de votre mandat. Paiement : moitié maintenant, moitié dans un an.` });
     return;
   }
-  const counter = cents(Math.round(Math.max(o.fee * 1.2, askingFee(c.world, p)) / 1_000_000) * 1_000_000);
+  const counter = cents(roundTo(Math.max(o.fee * 1.2, askingFee(c.world, p)), 1_000_000));
   const options: ProposalOption[] = [
     { id: 'accept', label: 'Accepter', detail: `${formatEuros(o.fee)}, dont la moitié à la signature et le solde dans un an.` },
     { id: 'counter', label: `Demander ${formatEuros(counter)}`, detail: 'L’acheteur peut accepter, ou se retirer.' },
@@ -207,7 +208,7 @@ function handleOffer(c: Career, o: IncomingOffer): void {
 export function renewalTerms(c: Career, p: Player): { wageMonthly: Cents; years: number } {
   const age = ageAt(p.birthDate, c.world.currentDate);
   const demand = wageDemand(c.world, p, club(c));
-  const wage = cents(Math.round((demand * (1 - (negotiationSkill(c) - 10) * 0.008)) / 10_000) * 10_000);
+  const wage = cents(roundTo(demand * (1 - (negotiationSkill(c) - 10) * 0.008), 10_000));
   return { wageMonthly: cents(Math.max(p.contract?.wageMonthly ?? 0, wage)), years: age >= 31 ? 1 : age >= 28 ? 2 : 3 };
 }
 
@@ -351,7 +352,7 @@ export function offerForPlayer(c: Career, playerId: string, fee: Cents, wageMont
   const upfront = Math.round(fee * 0.5);
   if (f.cash - upfront < -overdraftLimit(c)) return { accepted: false, message: `${dafLabel(c)} bloque l’opération : la trésorerie dépasserait le découvert autorisé par la banque (${formatEuros(overdraftLimit(c))}).` };
   const prob = sellerAcceptance(c.world, p, cents(fee * relationFeeFactor(c, p.clubId))) * playerAcceptance(c.world, p, cl, wageMonthly, years);
-  if (rollFor(c, 'buy', p.id, fee, wageMonthly, years) >= prob) {
+  if (rollFor(c, 'buy', p.id, fee / unit(), wageMonthly / unit(), years) >= prob) {
     c.cooldowns[`buy-${p.id}`] = addDays(c.world.currentDate, 7);
     audit(c, actor, 'Offre refusée', `${pname(p)} : ${formatEuros(fee)}, ${perMonth(wageMonthly)}, ${years} saison(s)`);
     return { accepted: false, message: `L’offre pour ${pname(p)} est refusée. Pas de nouvelle discussion avant une semaine.` };
@@ -526,11 +527,11 @@ function dafRecommendation(c: Career, cash: Cents): string {
 function proposeBudget(c: Career): void {
   const cl = club(c);
   const base = defaultBudget(c.world, cl);
-  const round = (v: number, step: number) => cents(Math.round(v / step) * step);
+  const round = (v: number, s: number) => cents(roundTo(v, s));
   const variants = [
     { id: 'prudent', label: 'Prudent', t: round(base.transfers * 0.5, 10_000_000), w: round(base.wagesMonthly * 0.95, 1_000_000) },
     { id: 'equilibre', label: 'Équilibré', t: round(base.transfers, 10_000_000), w: round(base.wagesMonthly, 1_000_000) },
-    { id: 'ambitieux', label: 'Ambitieux', t: round(base.transfers * 1.6 + 50_000_000, 10_000_000), w: round(base.wagesMonthly * 1.12, 1_000_000) },
+    { id: 'ambitieux', label: 'Ambitieux', t: round(base.transfers * 1.6 + u(50_000_000), 10_000_000), w: round(base.wagesMonthly * 1.12, 1_000_000) },
   ];
   const f = finance(c);
   const bill = playerWageBill(c.world, cl);
@@ -573,10 +574,17 @@ export function setBudget(c: Career, transfers: Cents, wagesMonthly: Cents): voi
   audit(c, 'Président', 'Budget modifié', `${before} → ${formatEuros(transfers)} / ${perMonth(wagesMonthly)}`);
 }
 
+/** Bornes des prix des places, en centièmes de la devise des comptes (5 à 150 € et 50 à 2 000 € en euros). */
+export function ticketBounds(): { matchday: [Cents, Cents]; seasonTicket: [Cents, Cents] } {
+  const r = (x: number) => cents(Math.round(u(x)));
+  return { matchday: [r(500), r(15_000)], seasonTicket: [r(5_000), r(200_000)] };
+}
+
 /** Prix des places : le prix au match s'applique dès le prochain match, l'abonnement à la prochaine campagne. */
 export function setTicketPrices(c: Career, matchday: Cents, seasonTicket: Cents): void {
-  if (matchday < 500 || matchday > 15_000) throw new Error('Prix au match entre 5 et 150 €');
-  if (seasonTicket < 5_000 || seasonTicket > 200_000) throw new Error('Abonnement entre 50 et 2 000 €');
+  const b = ticketBounds();
+  if (matchday < b.matchday[0] || matchday > b.matchday[1]) throw new Error(`Prix au match entre ${formatEuros(b.matchday[0])} et ${formatEuros(b.matchday[1])}`);
+  if (seasonTicket < b.seasonTicket[0] || seasonTicket > b.seasonTicket[1]) throw new Error(`Abonnement entre ${formatEuros(b.seasonTicket[0])} et ${formatEuros(b.seasonTicket[1])}`);
   const f = finance(c);
   audit(c, 'Président', 'Prix des places', `Match ${formatEuros(f.prices.matchday)} → ${formatEuros(matchday)} ; abonnement ${formatEuros(f.prices.seasonTicket)} → ${formatEuros(seasonTicket)}`);
   f.prices = { matchday, seasonTicket };
@@ -587,7 +595,7 @@ export function capitalCap(c: Career): Cents {
   const last = finance(c).history.at(-1);
   let revenue = 0;
   if (last) for (const [k, v] of Object.entries(last.pnlByCategory)) if (v > 0 && k !== 'capital' && k !== 'transfer-sale') revenue += v;
-  return cents(Math.max(100_000_000, Math.round(revenue * 0.2)));
+  return cents(Math.max(u(100_000_000), Math.round(revenue * 0.2)));
 }
 
 export function capitalLeft(c: Career): Cents {
@@ -623,7 +631,7 @@ export function renewPlayer(c: Career, playerId: string, wageMonthly: Cents, yea
   if (years < 1 || years > 5) throw new Error('Durée de contrat invalide (1 à 5 saisons)');
   if (isCooling(c, `renew-${p.id}`)) return { accepted: false, message: `${pname(p)} ne veut pas rediscuter tout de suite.` };
   const prob = playerAcceptance(c.world, p, club(c), wageMonthly, years);
-  if (rollFor(c, 'renew-direct', p.id, wageMonthly, years) >= prob) {
+  if (rollFor(c, 'renew-direct', p.id, wageMonthly / unit(), years) >= prob) {
     c.cooldowns[`renew-${p.id}`] = addDays(c.world.currentDate, 14);
     audit(c, 'Président', 'Prolongation refusée par le joueur', `${pname(p)} : ${perMonth(wageMonthly)}, ${years} saison(s)`);
     return { accepted: false, message: `${pname(p)} refuse. Pas de nouvelle discussion avant deux semaines.` };

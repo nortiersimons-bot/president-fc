@@ -17,3 +17,17 @@
 - Volatilités et dérives : estimations du jeu, signalées comme telles dans le code.
 - Une devise sans taux réel n'a pas de taux : la conversion lève une erreur.
 - Migration 4 → 5 : clubs `country: 'BEL'`, `currency: 'EUR'` ; état des taux créé à la date de la partie.
+
+## Livré en 0.46 (phase 3D) : comptes en devise locale
+- Une nouvelle partie hors zone euro tient ses comptes dans la devise du pays : ARS (Argentine), MXN (Mexique), MAD (Maroc), JPY (Japon), NZD (Nouvelle-Zélande). La Belgique et la France restent en EUR. `World.currency` porte la devise ; chaque club a `currency`.
+- **Unité de compte** : les barèmes du moteur restent écrits en euros du modèle. `World.economy.unit` (unités de la devise pour 1 € du modèle) vaut le taux réel du début de partie (BCE, Bank Al-Maghrib, cotation ARS). `world/context.ts` expose `unit()`, `u(x)` (barème en devise locale), `step(x)` et `roundTo(x, pas)` (pas ronds dans la devise : 10 000 € → 2 000 000 ¥). Tous les seuils, plafonds, coûts et arrondis du moteur actif hors Belgique passent par ces fonctions.
+- **Centièmes** : la comptabilité du jeu compte en centièmes de l'unité, y compris pour le yen (le type `Cents` désigne des centièmes de la devise des comptes). Les conversions `Money` (unités mineures ISO) se font par unités majeures (`fromMajor(minor / 100, devise)`), à l'affichage et entre devises.
+- **Inflation** : au 1er juillet, `indexMoneyUnit` multiplie l'unité par la dérive estimée de la devise (peso argentin : +25 % par an, estimation). Les nouveaux salaires, droits TV et prix suivent ; les contrats en cours et la trésorerie restent nominaux. Les devises sans dérive ne bougent pas.
+- **Propriétaire** : la résidence fiscale est le pays du club (choix de Simon) ; son patrimoine est tenu dans la même devise. `clubToOwner` convertit si les devises diffèrent (anciennes parties).
+- **Affichage** : `formatEuros` et `formatCompact` utilisent la devise du monde actif (« 12,4 M ARS », « 850 k¥ »). Les champs de saisie indiquent la devise.
+- **Linéarité vérifiée** : `test/currencyUnit.test.ts` joue la même saison avec une unité de 1 et de 1 000 ; trésorerie, budgets, emprunts et patrimoine doivent être exactement 1 000 fois plus grands, avec les mêmes résultats et les mêmes transferts. Un barème oublié casse ce test.
+- **Anciennes sauvegardes** : sans `currency` ni `unit`, une partie reste en euros (aucun montant historique n'est réinterprété).
+
+## Limites
+- Les barèmes fiscaux personnels restent belges (convertis) jusqu'à la 3E.
+- Les seuils réels belges (amendes, coûts de stade, indemnités FIFA en euros) sont convertis au taux de départ, faute de barème local.

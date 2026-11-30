@@ -99,7 +99,7 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
               <input type="checkbox" checked={commune} onChange={(e) => setCommune(e.target.checked)} />
               <span>Demander à la commune de financer les abords (environ {COMMUNE_SHARE.pct} %)</span>
             </label>
-            <p className="small">Coût estimé : <strong>{eur(cost.euros)}</strong> ({thousands(cost.perSeat)} € par place). Permis : environ un an. Travaux : {months} mois{kind === 'stand' ? ', avec environ 15 % des places fermées' : ', le club joue dans son stade actuel en attendant'}.</p>
+            <p className="small">Coût estimé : <strong>{eur(cost.euros)}</strong> ({eur(cost.perSeat)} par place). Permis : environ un an. Travaux : {months} mois{kind === 'stand' ? ', avec environ 15 % des places fermées' : ', le club joue dans son stade actuel en attendant'}.</p>
             <Fine>Coût par place estimé d’après des stades belges récents. La commune peut financer une petite part des abords. {PERMIT_ODDS.method}</Fine>
             <button className="primary block" onClick={() => onLaunch({ kind, seats: effSeats, loanShare: loan / 100, askCommune: commune })}>Lancer le projet</button>
           </>

@@ -2,6 +2,8 @@
  * Mandats, propositions et historique des décisions.
  * Règle centrale : aucune opération qui dépasse un mandat n'est exécutée sans le président.
  */
+import { cents, formatEuros } from '../money.ts';
+import { roundTo, u } from '../world/context.ts';
 import type { Cents } from '../money.ts';
 import type { IsoDate } from '../world/types.ts';
 import type { StaffRole } from './staff.ts';
@@ -99,7 +101,6 @@ export interface AuditEntry {
 /** Résumé lisible d'un mandat : domaine, autonomie et plafonds. */
 export function mandateSummary(m: Mandate): string {
   const l = m.limits;
-  const eur = (v: number) => `${Math.round(v / 100).toLocaleString('fr-BE')} €`;
   const caps = [
     l.maxFee !== undefined ? `indemnité ≤ ${eur(l.maxFee)}` : '',
     l.maxWageMonthly !== undefined ? `salaire ≤ ${eur(l.maxWageMonthly)}/mois` : '',
@@ -165,7 +166,7 @@ export function playerMandates(today: IsoDate): Mandate[] {
       domain: 'player-purchase',
       active: true,
       autonomy: 'execute',
-      limits: { maxWageRisePct: 0, maxContractYears: 3, maxFee: 50_000_000 as Cents, maxWageMonthly: 2_500_000 as Cents },
+      limits: { maxWageRisePct: 0, maxContractYears: 3, maxFee: roundTo(u(50_000_000), 100_000) as Cents, maxWageMonthly: roundTo(u(2_500_000), 1_000) as Cents },
       expires: null,
       updatedOn: today,
     },
@@ -201,7 +202,7 @@ export function checkRenewal(m: Mandate | undefined, today: IsoDate, currentWage
   return breaches;
 }
 
-const eur = (c: number) => `${Math.round(c / 100).toLocaleString('fr-BE')} €`;
+const eur = (c: number) => formatEuros(cents(Math.round(c)));
 
 /** Contrôle d'un achat : indemnité, salaire, durée, budget restant. */
 export function checkPurchase(m: Mandate | undefined, today: IsoDate, deal: { fee: Cents; wageMonthly: Cents; years: number }, budgetLeft: Cents): string[] {

@@ -7,6 +7,7 @@ import { bindWorld, displayIso, frDate, seasonName } from '../src/world/context.
 import { modelledRevenueEuros } from '../src/finance/calibrate.ts';
 import { daysBetween } from '../src/world/dates.ts';
 import { COUNTRIES } from '../src/world/geo.ts';
+import { cents, currencySymbol, formatEuros } from '../src/money.ts';
 
 const COUNTRY_CODES = Object.keys(PACKS) as PackCountry[];
 
@@ -56,7 +57,10 @@ describe('Packs de ligue (3C)', () => {
       // Produits modélisés de la ligue : en moyenne la cible du pack (à 10 % près).
       const rev = d1.clubIds.map((id) => { const c = world.clubs[id]!; const m = modelledRevenueEuros(1, c.reputation, c.stadiumCapacity); return m.tv + m.sponsor + m.tickets + m.extras; });
       const avg = rev.reduce((s, x) => s + x, 0) / rev.length;
-      expect(Math.abs(avg / p.revenuePerClub.euros - 1)).toBeLessThan(0.1);
+      // Comptes en devise locale (3D) : la cible en euros convertie au taux réel du début de partie.
+      expect(world.currency ?? 'EUR').toBe(COUNTRIES[country]!.currency);
+      expect(Math.abs(avg / (p.revenuePerClub.euros * (world.economy?.unit ?? 1)) - 1)).toBeLessThan(0.1);
+      expect(formatEuros(cents(100_000_00))).toContain(currencySymbol(COUNTRIES[country]!.currency));
       // Première journée affichée : la date réelle (au plus tard le samedi suivant).
       const c = newCareer({ world, clubId: selectableClubs(world)[0]!.club.id, presidentName: 'Test', now: '2026-11-30T00:00:00Z' });
       const first = c.season.fixtures.map((f) => f.date).sort()[0]!;

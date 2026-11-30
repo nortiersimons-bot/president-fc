@@ -1,6 +1,7 @@
 /**
  * Éléments visuels du tableau de bord : icônes dessinées, pastille du club, forme récente, mini-graphiques.
  */
+import { formatCompact } from '@president-fc/engine';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Career, Club, Fixture } from '@president-fc/engine';
 import { reducedMotion } from './theme.ts';
@@ -150,11 +151,8 @@ export function Meter({ value, max = 100, label }: { value: number; max?: number
 
 /** Montant compact : 12,4 M€, 850 k€, 420 €. */
 export function compactEuros(euros: number): string {
-  const a = Math.abs(euros);
-  const s = euros < 0 ? '−' : '';
-  if (a >= 1e6) return `${s}${(a / 1e6).toLocaleString('fr-BE', { maximumFractionDigits: a >= 1e8 ? 0 : 1 })} M€`;
-  if (a >= 1e3) return `${s}${Math.round(a / 1e3).toLocaleString('fr-BE')} k€`;
-  return `${s}${Math.round(a).toLocaleString('fr-BE')} €`;
+  // Devise des comptes du monde actif (euro, peso, yen…), phase 3D.
+  return formatCompact(euros);
 }
 
 /** Trésorerie de fin de journée sur les derniers jours, reconstituée à partir du grand livre (en euros). */

@@ -6,6 +6,7 @@
  * Fréquence : environ un tous les 7 jours au quotidien, 10 avec seuils, 20 en stratège. Aucun fait prêté à
  * une personne réelle : les situations sont génériques et leurs effets sont des règles du jeu.
  */
+import { roundTo, u } from './world/context.ts';
 import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
@@ -72,7 +73,11 @@ function fxText(fx: SurpriseFx): string {
   const t = parts.join(', ');
   return t ? `${t[0]!.toUpperCase()}${t.slice(1)}.` : 'Aucun effet immédiat.';
 }
-const opt = (id: string, label: string, fx: SurpriseFx): SurpriseOption => ({ id, label, fx, effect: fxText(fx) });
+const opt = (id: string, label: string, fx0: SurpriseFx): SurpriseOption => {
+  // Coûts du modèle en euros, exprimés dans la devise des comptes (3D).
+  const fx = fx0.cost ? { ...fx0, cost: roundTo(u(fx0.cost), 10) } : fx0;
+  return { id, label, fx, effect: fxText(fx) };
+};
 
 export function surprisesOf(c: Career): SurpriseState {
   c.surprises ??= { pending: null, last: null, nextId: 1, log: [] };

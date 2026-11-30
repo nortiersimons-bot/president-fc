@@ -8,7 +8,7 @@ import { Rng, deriveSeed } from '../rng.ts';
 import { cents, type Cents } from '../money.ts';
 import { addDays } from '../world/dates.ts';
 import { namePoolsFor } from '../world/countryNames.ts';
-import { econ, worldCountry } from '../world/context.ts';
+import { econ, roundTo, worldCountry } from '../world/context.ts';
 import type { Club, CoachProfile, IsoDate, World } from '../world/types.ts';
 
 export type StaffRole = 'DS' | 'DAF' | 'COACH' | 'SCOUT' | 'DG' | 'COM';
@@ -114,7 +114,7 @@ export function marketWageEuros(role: StaffRole, reputation: number, rating: num
 }
 
 export function marketWage(role: StaffRole, reputation: number, rating: number): Cents {
-  return cents(Math.round(marketWageEuros(role, reputation, rating) / 50) * 5000);
+  return cents(roundTo(marketWageEuros(role, reputation, rating) * 100, 5000));
 }
 
 function clamp20(v: number): number {

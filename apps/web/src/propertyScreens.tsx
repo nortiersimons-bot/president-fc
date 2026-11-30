@@ -1,31 +1,6 @@
 /** Mode propriétaire : « Mon patrimoine » (fortune privée) et « Propriété » (actions du club, opérations avec le club). */
 import { useState } from 'react';
-import {
-  ASSET_CLASSES,
-  CONTROL_TEXT,
-  INVESTOR_PROFILES,
-  OWNER_RULES,
-  borrowCapacity,
-  cents,
-  clubEquityValue,
-  controlLevel,
-  distributable,
-  formatEuros,
-  fxOf,
-  perEur,
-  fundingNeed,
-  guaranteeCapacity,
-  me,
-  ownerLoansToClub,
-  ownerState,
-  pendingOffer,
-  sharePrice,
-  stakePct,
-  totalShares,
-  wealth,
-  type AssetKind,
-  type Career,
-} from '@president-fc/engine';
+import { ASSET_CLASSES, CONTROL_TEXT, INVESTOR_PROFILES, OWNER_RULES, borrowCapacity, cents, clubEquityValue, controlLevel, distributable, formatEuros, fxOf, perEur, fundingNeed, guaranteeCapacity, me, ownerLoansToClub, ownerState, pendingOffer, sharePrice, stakePct, totalShares, wealth, type AssetKind, type Career, currencySymbol, step } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { compactEuros } from './ui.tsx';
 import { LicenceCard } from './ownerScreens.tsx';
@@ -38,7 +13,7 @@ function Amount({ label, value, onChange, max }: { label: string; value: number;
   return (
     <label className="field">
       <span>{label}{max !== undefined ? ` (au plus ${k(max)})` : ''}</span>
-      <input type="number" inputMode="numeric" min={0} step={50_000} value={value || ''} placeholder="0" onChange={(e) => onChange(Math.max(0, Number(e.target.value)))} />
+      <input type="number" inputMode="numeric" min={0} step={step(50_000)} value={value || ''} placeholder="0" onChange={(e) => onChange(Math.max(0, Number(e.target.value)))} />
     </label>
   );
 }
@@ -118,7 +93,7 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
           </select>
         </label>
         <p className="muted small">Rendement attendu {pct(ASSET_CLASSES[kind].growth + ASSET_CLASSES[kind].income)} par an, {ASSET_CLASSES[kind].vol ? `variation typique ±${Math.round(ASSET_CLASSES[kind].vol * 100)} %` : 'sans variation'}.</p>
-        <Amount label="Montant (€)" value={amount} onChange={setAmount} max={Math.max(0, o.cash)} />
+        <Amount label={`Montant (${currencySymbol()})`} value={amount} onChange={setAmount} max={Math.max(0, o.cash)} />
         <button className="secondary block" disabled={ended || amount <= 0} onClick={() => actions.onBuy(kind, amount)}>Investir</button>
       </section>
 
@@ -136,7 +111,7 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
         <div className="segmented wrap">
           {(['lombard', 'hypotheque'] as const).map((x) => <button key={x} className={loanKind === x ? 'on' : ''} onClick={() => setLoanKind(x)}>{x === 'lombard' ? 'Sur le portefeuille' : 'Sur l’immobilier'}</button>)}
         </div>
-        <Amount label="Emprunter (€)" value={loanAmount} onChange={setLoanAmount} max={cap} />
+        <Amount label={`Emprunter (${currencySymbol()})`} value={loanAmount} onChange={setLoanAmount} max={cap} />
         <button className="secondary block" disabled={ended || loanAmount <= 0 || loanAmount * 100 > cap} onClick={() => actions.onBorrow(loanKind, loanAmount)}>Emprunter à {pct(loanKind === 'lombard' ? OWNER_RULES.lombardRate : OWNER_RULES.mortgageRate)}</button>
       </section>
 
@@ -266,7 +241,7 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
         </div>
         <p className="small">{OPS[op].text}</p>
         {op === 'dividende' && dist.amount <= 0 && <p className="small warn-text">{dist.reason}</p>}
-        <Amount label="Montant (€)" value={amount} onChange={setAmount} max={max} />
+        <Amount label={`Montant (${currencySymbol()})`} value={amount} onChange={setAmount} max={max} />
         {op === 'pret' && (
           <label className="field"><span>Durée</span>
             <select value={years} onChange={(e) => setYears(Number(e.target.value))}>{[2, 3, 5, 7, 10].map((y) => <option key={y} value={y}>{y} ans</option>)}</select>

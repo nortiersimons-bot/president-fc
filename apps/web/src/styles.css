@@ -362,8 +362,8 @@ button.tile:hover { border-color: var(--line-strong); background: var(--surface-
 .tile-spark { position: absolute; right: 0; bottom: 20px; opacity: 0.85; pointer-events: none; }
 .tile .meter { margin: 4px 0 2px; }
 .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); text-align: center; margin: 4px 0 var(--sp-2); }
-.kpis div { background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 4px; display: flex; flex-direction: column; }
-.kpis strong { font-size: var(--fs-lg); }
+.kpis div { background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 4px; display: flex; flex-direction: column; min-width: 0; }
+.kpis strong { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 .kpis span { color: var(--text-2); font-size: var(--fs-xs); }
 .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .stat { background: var(--surface); padding: 10px var(--sp-3); display: flex; flex-direction: column; gap: 2px; min-width: 0; }

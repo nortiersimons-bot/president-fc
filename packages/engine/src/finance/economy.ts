@@ -14,13 +14,15 @@
  * officielle par club. Les valeurs exactes de chaque club restent fictives.
  */
 import { cents, type Cents } from '../money.ts';
-import { econ } from '../world/context.ts';
+import { econ, step as moneyStep, u, unit } from '../world/context.ts';
 
 // Hors Belgique (phase 3C), chaque barème est multiplié par l'échelle de la ligue (world/context.ts).
 
 /** Arrondit un montant en euros au multiple de `step` euros, en centimes. */
 export function roundEuros(eurosValue: number, step = 100): Cents {
-  return cents(Math.max(0, Math.round(eurosValue / step)) * step * 100);
+  // Le pas est un pas du modèle en euros : il devient un pas rond dans la devise des comptes (3D).
+  const s = moneyStep(step);
+  return cents(Math.max(0, Math.round(eurosValue / s)) * s * 100);
 }
 
 /** Facteur de « richesse » d'un club selon sa réputation (0,35 à 1,25 environ). */
@@ -39,7 +41,7 @@ export function playerWageEuros(ability: number, age: number, clubReputation: nu
   // Hors D1, sans les droits TV de la première division, les salaires sont bien plus bas.
   const division = level === 1 ? 1.55 : level === 2 ? 0.5 : 0.22;
   const w = econ().wage;
-  return Math.max(1_800 * Math.min(1, w), base * youth * wealthFactor(clubReputation) * division * w);
+  return Math.max(u(1_800) * Math.min(1, w / unit()), base * youth * wealthFactor(clubReputation) * division * w);
 }
 
 export function playerWage(ability: number, age: number, clubReputation: number, level: number): Cents {
@@ -65,12 +67,13 @@ export function marketValueEuros(ability: number, potential: number, age: number
   // Un contrat qui s'achève fait chuter le prix (le joueur peut partir libre).
   if (monthsLeft <= 6) v *= 0.35;
   else if (monthsLeft <= 12) v *= 0.65;
-  return Math.max(25_000, v);
+  return u(Math.max(25_000, v));
 }
 
 export function marketValue(ability: number, potential: number, age: number, monthsLeft: number): Cents {
   const v = marketValueEuros(ability, potential, age, monthsLeft);
-  const step = v >= 1_000_000 ? 50_000 : v >= 100_000 ? 5_000 : 1_000;
+  const e = v / unit();
+  const step = e >= 1_000_000 ? 50_000 : e >= 100_000 ? 5_000 : 1_000;
   return roundEuros(v, step);
 }
 
@@ -131,7 +134,7 @@ export function initialCashEuros(level: number, reputation: number): number {
   return econ().revenue * (level === 1 ? 1_500_000 : level === 2 ? 300_000 : 100_000) * Math.exp(reputation * 0.025);
 }
 
-/** Primes de coupe par tour atteint (estimations). */
+/** Primes de coupe par tour atteint (estimations, en euros du modèle : multiplier par `unit()`). */
 export const CUP_PRIZE_EUROS = [20_000, 40_000, 75_000, 150_000, 300_000, 600_000, 1_000_000];
 
 /** Taux annuel des intérêts sur un découvert de trésorerie. */

@@ -1,3 +1,4 @@
+import { worldCurrency } from './world/context.ts';
 /**
  * Montants en centimes d'euro, toujours entiers.
  * Aucun nombre à virgule n'entre dans la comptabilité : pas d'erreur d'arrondi.
@@ -43,13 +44,36 @@ export function splitCents(total: Cents, parts: number): Cents[] {
   return out;
 }
 
-const formatter = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-});
+const formatters = new Map<string, Intl.NumberFormat>();
 
-/** Affichage lisible, arrondi à l'euro : « 1 234 567 € ». */
-export function formatEuros(value: Cents): string {
-  return formatter.format(Math.round(value / 100));
+/** Symbole court de chaque devise des comptes (affichage compact : « 12,4 M ARS »). */
+export const CURRENCY_SYMBOL: Record<string, string> = { EUR: '€', ARS: 'ARS', MXN: 'MXN', MAD: 'MAD', JPY: '¥', NZD: 'NZ$', USD: 'USD' };
+export const currencySymbol = (c = worldCurrency()) => CURRENCY_SYMBOL[c] ?? c;
+
+/**
+ * Affichage lisible, arrondi à l'unité : « 1 234 567 € ». Les montants des comptes sont des centièmes
+ * de la devise des comptes du monde actif (euros en Belgique, pesos en Argentine…).
+ */
+export function formatEuros(value: Cents | number, currency = worldCurrency()): string {
+  let f = formatters.get(currency);
+  if (!f) {
+    f = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+    formatters.set(currency, f);
+  }
+  return `${f.format(Math.round(value / 100))}\u00a0${currencySymbol(currency)}`;
+}
+
+/**
+ * Montant compact en unités de la devise des comptes : « 12,4 M€ », « 850 k€ », « 1,3 Md ARS », « 420 € ».
+ * Le symbole collé (« M€ ») reste pour l'euro ; les autres devises sont séparées (« 12,4 M MXN »).
+ */
+export function formatCompact(major: number, currency = worldCurrency()): string {
+  const sym = currencySymbol(currency);
+  const glue = sym === '€' ? '' : ' ';
+  const s = major < 0 ? '−' : '';
+  const a = Math.abs(major);
+  if (a >= 1e9) return `${s}${(a / 1e9).toLocaleString('fr-BE', { maximumFractionDigits: a >= 1e11 ? 0 : 1 })} Md${glue}${sym}`;
+  if (a >= 1e6) return `${s}${(a / 1e6).toLocaleString('fr-BE', { maximumFractionDigits: a >= 1e8 ? 0 : 1 })} M${glue}${sym}`;
+  if (a >= 1e3) return `${s}${Math.round(a / 1e3).toLocaleString('fr-BE')} k${glue}${sym}`;
+  return `${s}${Math.round(a).toLocaleString('fr-BE')} ${sym}`;
 }

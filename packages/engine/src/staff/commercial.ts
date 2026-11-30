@@ -7,6 +7,7 @@
  * Les partenaires proposés sont des entreprises anonymes décrites par leur secteur : le jeu ne prête
  * pas de contrat inventé à une vraie marque.
  */
+import { roundTo, step as moneyStep, u } from '../world/context.ts';
 import { frDate } from '../world/context.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { sponsorshipEuros } from '../finance/economy.ts';
@@ -70,7 +71,7 @@ function buildOffers(c: Career, kind: SlotKind, current: PartnerContract | undef
   const cl = club(c);
   const rng = rngFor(c, 'sponsor', kind, startOn);
   const market = marketAnnual(c.world, cl, kind, commercialModel(c));
-  const round = (v: number) => cents(Math.round(v / 100_000) * 100_000);
+  const round = (v: number) => cents(roundTo(v, 100_000));
   const offers: Offer[] = [];
   const renewable = current?.partner && !current.gamblingLinked;
   if (renewable) {
@@ -302,7 +303,7 @@ export function counterSponsor(c: Career, proposalId: string, optionId: string, 
   // Le sponsor lâche toujours au moins 2 % sur sa première offre ; une mauvaise image ou un commercial faible ne réduisent que sa marge au-delà.
   const ceiling = Math.round(firstOffer * Math.max(1.02, 1.03 + rng.next() * 0.12 + ((img?.sponsors ?? 60) - 60) * 0.001 + ((com ? staffRating(com, 'COM') : 8) - 10) * 0.004));
   // Arrondi à 1 000 € pour les petits contrats (sinon +2 % sur 59 000 € devenait 60 000 €), à 10 000 € au-delà de 200 000 €.
-  const step = askedEuros < 200_000 ? 1_000 : 10_000;
+  const step = moneyStep(askedEuros < u(200_000) ? 1_000 : 10_000);
   const ask = Math.round(askedEuros / step) * step;
   t.round++;
   const who = offer.partner ?? `L’entreprise (${offer.sector.toLowerCase()})`;

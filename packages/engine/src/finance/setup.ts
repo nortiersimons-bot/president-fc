@@ -1,6 +1,7 @@
 /**
  * Mise en place des contrats et des comptes, et ouverture de chaque saison financière.
  */
+import { roundTo, u } from '../world/context.ts';
 import { applyRealDebt } from '../scenario.ts';
 import { staffWageBill } from '../staff/staff.ts';
 import { calibrateFromAccounts, realAttendanceMultiplier } from './calibrate.ts';
@@ -37,7 +38,7 @@ export function wageFor(world: World, p: Player, club: Club): Cents {
   const base = playerWage(playerAbility(p), ageAt(p.birthDate, world.currentDate), club.reputation, divisionLevel(world, club));
   // Barème remis à l'échelle des rémunérations publiées du club, s'il y a lieu.
   const scale = world.finance[club.id]?.calibration?.wageScale ?? 1;
-  return scale === 1 ? base : cents(Math.max(100_000, Math.round((base * scale) / 10_000) * 10_000));
+  return scale === 1 ? base : cents(Math.max(u(100_000), roundTo(base * scale, 10_000)));
 }
 
 export function newFinance(world: World, club: Club): ClubFinance {
@@ -149,11 +150,11 @@ function investSurplus(world: World, club: Club, f: ClubFinance): void {
   const revenue = f.tvAnnual + f.sponsorAnnual + f.seasonTicketHolders * f.prices.seasonTicket * 2;
   // Réserve gardée : les clubs de D1 détiennent environ 15 % de leur chiffre d'affaires en trésorerie
   // (74 M€ pour 491 M€ dans les derniers comptes publiés de 17 clubs) ; le jeu garde 25 %, au moins 1 M€.
-  const excess = f.cash - Math.max(revenue * 0.25, 100_000_000);
+  const excess = f.cash - Math.max(revenue * 0.25, u(100_000_000));
   if (excess <= 0) return;
   const spend = roundEuros((excess * 0.5) / 100, 100_000);
   if (spend <= 0) return;
-  const seats = Math.min(Math.max(0, 45_000 - club.stadiumCapacity), Math.floor(spend / 100 / 6_000 / 500) * 500);
+  const seats = Math.min(Math.max(0, 45_000 - club.stadiumCapacity), Math.floor(spend / 100 / u(6_000) / 500) * 500);
   club.stadiumCapacity += seats;
   const label = seats > 0 ? `Investissements : agrandissement du stade (+${seats} places) et infrastructures` : 'Investissements : centre d’entraînement et infrastructures';
   recordFlow(world, club.id, world.currentDate, 'investment', cents(-spend), label);
@@ -172,7 +173,7 @@ export function defaultBudget(world: World, club: Club): { transfers: Cents; wag
   // les pertes comme ils le font dans la réalité (voir les apports en capital des comptes).
   if (f.calibration) wages = Math.max(wages, f.calibration.playerWagesMonthly * (divisionLevel(world, club) === 1 ? 1 : 0.6));
   const transfers = Math.max(0, Math.round(surplus * 0.5));
-  return { transfers: cents(Math.round(transfers / 100_000) * 100_000), wagesMonthly: cents(Math.round(wages / 10_000) * 10_000) };
+  return { transfers: cents(roundTo(transfers, 100_000)), wagesMonthly: cents(roundTo(wages, 10_000)) };
 }
 
 export function playerWageBill(world: World, club: Club): Cents {

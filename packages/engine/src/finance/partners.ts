@@ -13,6 +13,7 @@
  *   offres de son directeur commercial (voir staff/commercial.ts) ;
  * - les contrats liés aux jeux de hasard s'arrêtent au 01/01/2028 (interdiction légale belge).
  */
+import { roundTo, u } from '../world/context.ts';
 import { cents, type Cents } from '../money.ts';
 import { addDays } from '../world/dates.ts';
 import { GAMBLING_BAN_PRO_CLUBS, REAL_PARTNERS_2026, type RealDeal } from '../world/partnersData.ts';
@@ -86,7 +87,7 @@ export const BONUS_PCT = 10;
 /** Part minimale gardée pour les partenaires locaux et les autres ventes. */
 const LOCAL_FLOOR = 0.4;
 
-const roundK = (euros: number) => cents(Math.round(euros / 1_000) * 100_000);
+const roundK = (euros: number) => cents(roundTo(euros, 1_000) * 100);
 const seasonEnd = (year: number): IsoDate => `${year + 1}-06-30`;
 const GAMBLING_LAST_DAY = addDays(GAMBLING_BAN_PRO_CLUBS, -1);
 
@@ -113,7 +114,7 @@ function makeContract(world: World, club: Club, kind: Exclude<PartnerKind, 'loca
   const year = world.seasonYear;
   const today = world.currentDate;
   const known = deal?.amountEuros;
-  const annual = known !== undefined ? cents(known * 100) : roundK(Math.min(KIND_CAP_EUROS[kind], (total / 100) * KIND_SHARE[kind]));
+  const annual = known !== undefined ? cents(known * 100) : roundK(Math.min(u(KIND_CAP_EUROS[kind]), (total / 100) * KIND_SHARE[kind]));
   // Durée inconnue : échéance répartie de façon déterministe sur 1 à 3 saisons.
   const untilSeason = deal?.untilSeason ?? year + (hash(`${club.id}-${kind}`) % 3);
   let end = seasonEnd(Math.max(year, untilSeason));
@@ -191,7 +192,7 @@ export function initPartners(world: World, club: Club, f: ClubFinance, total: Ce
 
 /** Valeur de marché d'un contrat (euros… en centimes) pour un total commercial donné. */
 export function marketAnnual(world: World, club: Club, kind: Exclude<PartnerKind, 'local'>, modelTotal: Cents): Cents {
-  return roundK(Math.min(KIND_CAP_EUROS[kind] * 1.1, (modelTotal / 100) * KIND_SHARE[kind]) * commercialSkillFactor(world, club) * sponsorFactor(world.finance[club.id]?.image));
+  return roundK(Math.min(u(KIND_CAP_EUROS[kind]) * 1.1, (modelTotal / 100) * KIND_SHARE[kind]) * commercialSkillFactor(world, club) * sponsorFactor(world.finance[club.id]?.image));
 }
 
 /**

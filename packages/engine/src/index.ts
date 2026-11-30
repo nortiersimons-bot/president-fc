@@ -1,7 +1,7 @@
 export { ENGINE_VERSION_INTERNAL as ENGINE_VERSION } from './version.ts';
 export { Rng, hashSeed, deriveSeed } from './rng.ts';
 export type { RngState } from './rng.ts';
-export { cents, euros, addCents, subCents, splitCents, formatEuros } from './money.ts';
+export { cents, euros, addCents, subCents, splitCents, formatEuros, formatCompact, currencySymbol, CURRENCY_SYMBOL } from './money.ts';
 export type { Cents } from './money.ts';
 export * from './world/types.ts';
 export * from './world/dates.ts';

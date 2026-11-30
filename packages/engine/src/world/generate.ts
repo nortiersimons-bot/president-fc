@@ -1,4 +1,5 @@
-import { initFx } from '../currency.ts';
+import { initFx, perEur } from '../currency.ts';
+import { COUNTRIES } from './geo.ts';
 /**
  * Génération de l'univers fictif : divisions, clubs et effectifs.
  * Entièrement déterministe à partir de la graine de la carrière.
@@ -40,6 +41,10 @@ export interface WorldSpec {
   country?: string;
   /** Décalage du calendrier interne (championnat sur l'année civile), en jours. */
   calendarShift?: number;
+  /** Devise des comptes (par défaut : celle du pays). */
+  currency?: string;
+  /** Unités de la devise pour 1 € du modèle (par défaut : le taux réel du jour). Sert aux tests. */
+  unit?: number;
   /** Échelle économique, calculée après la génération des effectifs (packs de ligue). */
   economy?: (world: World) => NonNullable<World['economy']>;
 }
@@ -301,13 +306,19 @@ export function generateWorld(spec: WorldSpec): World {
     ledger: {},
     finance: {},
   };
-  // Comptes tenus en euros en 3C (ADR 0008) ; la devise locale des comptes viendra en 3D.
-  for (const c of Object.values(world.clubs)) { c.country = country; c.currency = 'EUR'; }
+  // Comptes tenus dans la devise du pays (phase 3D, ADR 0004) ; en euros en Belgique et en France.
+  const currency = spec.currency ?? (country === 'BEL' ? 'EUR' : COUNTRIES[country]?.currency ?? 'EUR');
+  for (const c of Object.values(world.clubs)) { c.country = country; c.currency = currency; }
   if (country !== 'BEL') world.country = country;
   if (spec.calendarShift) world.calendarShift = spec.calendarShift;
-  if (spec.economy) world.economy = spec.economy(world);
-  bindWorld(world);
   world.fx = initFx(world.currentDate);
+  if (spec.economy) world.economy = spec.economy(world);
+  if (currency !== 'EUR') world.currency = currency;
+  // Unité : le taux réel du jour (unités de la devise pour 1 €).
+  const unit = spec.unit ?? (currency === 'EUR' ? 1 : perEur(world, currency));
+  if (unit === null) throw new Error(`Pas de taux réel connu pour ${currency}`);
+  if (unit !== 1) world.economy = { ...(world.economy ?? { revenue: 1, ticket: 1, wage: 1 }), unit };
+  bindWorld(world);
   generateWorldStaff(world);
   initFinances(world);
   refreshAbroadPool(world);

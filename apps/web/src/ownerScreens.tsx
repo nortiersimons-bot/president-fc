@@ -1,24 +1,5 @@
 import { useState } from 'react';
-import {
-  BOARD_RULES,
-  LICENCE_CALENDAR,
-  boardOf,
-  cents,
-  formatEuros,
-  fundingLeft,
-  fundingNeed,
-  leagueSituation,
-  licenceStatus,
-  INVESTOR_PROFILES,
-  SHAREHOLDING_RULES,
-  acceptanceChance,
-  clubValuation,
-  pendingOffer,
-  shareholdingOf,
-  type Career,
-  type FundingPurpose,
-  solarOf,
-} from '@president-fc/engine';
+import { BOARD_RULES, LICENCE_CALENDAR, boardOf, cents, formatEuros, fundingLeft, fundingNeed, leagueSituation, licenceStatus, INVESTOR_PROFILES, SHAREHOLDING_RULES, acceptanceChance, clubValuation, pendingOffer, shareholdingOf, type Career, type FundingPurpose, solarOf, currencySymbol, formatCompact, step } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { InfoTip, Fine } from './ui.tsx';
 
@@ -93,8 +74,8 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
             {(Object.keys(PURPOSE_LABEL) as FundingPurpose[]).map((k) => <option key={k} value={k}>{PURPOSE_LABEL[k]}</option>)}
           </select>
         </label>
-        <label className="field"><span>Montant demandé (€)</span>
-          <input type="number" inputMode="numeric" min={0} step={50_000} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+        <label className="field"><span>Montant demandé ({currencySymbol()})</span>
+          <input type="number" inputMode="numeric" min={0} step={step(50_000)} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
         </label>
         <button className="secondary block" disabled={ended || amount <= 0} onClick={() => onRequest(purpose, amount)}>Demander l’apport</button>
         <Fine>
@@ -128,7 +109,7 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
   );
 }
 
-const mEur = (euros: number) => `${(euros / 1e6).toFixed(1).replace('.', ',')} M€`;
+const mEur = (euros: number) => formatCompact(euros);
 
 /** Valeur estimée des actions, par les transactions belges réelles. */
 function ValuationCard({ career }: { career: Career }) {
@@ -163,7 +144,7 @@ function OffersCard({ career, onAdvise }: { career: Career; onAdvise: (offerId: 
           <h3>{o.kind === 'rachat' ? 'Offre de rachat' : 'Entrée au capital'} : {INVESTOR_PROFILES[o.profile].label}</h3>
           <p className="small">
             {o.kind === 'rachat'
-              ? <>Rachat de 100 % des actions pour <strong>{o.euros > 0 ? mEur(o.euros) : '0 €, avec reprise des dettes'}</strong>.</>
+              ? <>Rachat de 100 % des actions pour <strong>{o.euros > 0 ? mEur(o.euros) : `${formatEuros(cents(0))}, avec reprise des dettes`}</strong>.</>
               : <>Apport de <strong>{mEur(o.euros)}</strong> d’argent frais contre <strong>{String(o.stake).replace('.', ',')} %</strong> du capital (valeur supposée : {mEur(o.impliedEquity)}).</>}
           </p>
           <p className="small">L’actionnaire tranche le {shortDate(o.decisionDate)}. Chances d’accord avec votre avis actuel : <strong>{Math.round(acceptanceChance(career, o) * 100)} %</strong>.</p>

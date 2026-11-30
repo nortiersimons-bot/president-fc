@@ -2,6 +2,7 @@
  * Déroulement d'une saison, jour par jour, puis passage à la saison suivante.
  * L'ordre de traitement d'une journée est fixe pour rester reproductible.
  */
+import { indexMoneyUnit } from '../currency.ts';
 import { bumpMorale } from '../morale.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
@@ -497,6 +498,8 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
 
   world.seasonYear = nextYear;
   world.currentDate = `${nextYear}-07-01`;
+  // Inflation : barèmes de la nouvelle saison indexés dans les devises à forte dérive (3D).
+  indexMoneyUnit(world);
   staffSeasonRollover(world, humanClubId, staffResults);
   graduateReserves(world);
   const { leftHuman } = contractsRollover(world, humanClubId);

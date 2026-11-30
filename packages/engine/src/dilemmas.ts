@@ -8,7 +8,7 @@
  * Chaque choix a un effet immédiat, puis un rappel plus tard (« votre décision du … a donné ceci »).
  * Sans réponse sous 7 jours, la dernière option (ne rien faire) s'applique.
  */
-import { frDate } from './world/context.ts';
+import { frDate, roundTo, u } from './world/context.ts';
 import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
@@ -147,7 +147,9 @@ function fxText(fx: DilemmaEffect): string {
   if (fx.slot) parts.push('un créneau de l’agenda');
   return parts.length ? parts.join(', ') : 'aucun effet immédiat';
 }
-function opt(id: string, label: string, fx: DilemmaEffect, extra = ''): DilemmaOption {
+function opt(id: string, label: string, fx0: DilemmaEffect, extra = ''): DilemmaOption {
+  // Coûts du modèle en euros, exprimés dans la devise des comptes (3D).
+  const fx = fx0.cost ? { ...fx0, cost: roundTo(u(fx0.cost), 10) } : fx0;
   const base = fxText(fx);
   return { id, label, fx, effect: extra ? `${base[0]!.toUpperCase()}${base.slice(1)}. ${extra}` : `${base[0]!.toUpperCase()}${base.slice(1)}.` };
 }
@@ -178,7 +180,7 @@ function detect(c: Career): Draft[] {
     const comp = c.season.competitions.find((x) => x.id === next.competitionId);
     const why = isDerby(c.clubId, oppId) ? 'un derby' : comp && comp.kind !== 'league' ? 'un match de coupe' : rank > 0 && rank <= 4 && table.some((r) => r.played > 0) ? `un choc contre le ${rank}e` : null;
     if (opp && why) {
-      const cost = PRIME_PER_PLAYER * squad;
+      const cost = roundTo(u(PRIME_PER_PLAYER), 10) * squad;
       out.push({
         kind: 'prime', fixtureId: next.id,
         title: `Prime de victoire contre ${opp.name} ?`,
@@ -256,7 +258,7 @@ function detect(c: Career): Draft[] {
 
   // Trésorerie dans le rouge.
   if (f.cash < 0) {
-    const need = Math.round(-f.cash / 100 / 10_000) * 10_000 || 10_000;
+    const need = roundTo(-f.cash / 100, 10_000) || roundTo(u(10_000), 10_000);
     out.push({
       kind: 'tresorerie', before: f.cash / 100,
       title: 'La trésorerie est dans le rouge',
@@ -383,7 +385,7 @@ export function chooseDilemma(c: Career, id: string, optionId: string, auto = fa
   if (dl.kind === 'moral' && o.id === 'vente' && player) player.transferListed = true;
   if (dl.kind === 'serie' && o.id === 'objectif') { const b = boardOf(c); b.objective = { ...b.objective, position: Math.max(1, b.objective.position - 1) }; }
   if (dl.kind === 'tresorerie' && o.id === 'apport') {
-    const need = Math.round(Math.max(0, -w.finance[c.clubId]!.cash) / 100 / 10_000) * 10_000 || 10_000;
+    const need = roundTo(Math.max(0, -w.finance[c.clubId]!.cash) / 100, 10_000) || roundTo(u(10_000), 10_000);
     notes.push(requestFunding(c, 'dettes', need).answer);
   }
   if (dl.kind === 'tresorerie' && o.id === 'vente') {
@@ -416,7 +418,7 @@ function followUp(c: Career, o: DilemmaOutcome): void {
       const home = fx!.homeId === c.clubId;
       const score = home ? `${fx!.result!.homeGoals}-${fx!.result!.awayGoals}` : `${fx!.result!.awayGoals}-${fx!.result!.homeGoals}`;
       if (o.optionId === 'prime' && r === 'W') {
-        const cost = PRIME_PER_PLAYER * w.clubs[c.clubId]!.playerIds.length;
+        const cost = roundTo(u(PRIME_PER_PLAYER), 10) * w.clubs[c.clubId]!.playerIds.length;
         record(w, c.clubId, { date: w.currentDate, category: 'player-wages', cash: cents(-cost * 100), pnl: cents(-cost * 100), label: 'Prime exceptionnelle de victoire' });
         text = `${res} ${score}. La prime promise est versée : ${eur(cost)}.`;
       } else text = `${res} ${score}.${o.optionId === 'prime' ? ' Pas de victoire, pas de prime.' : ''}`;

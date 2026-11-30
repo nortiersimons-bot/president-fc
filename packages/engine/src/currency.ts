@@ -17,6 +17,7 @@
  * Une devise sans taux réel connu n'a pas de taux : la convertir lève une erreur (pas de taux inventé).
  */
 import { Rng, deriveSeed } from './rng.ts';
+import { bindWorld } from './world/context.ts';
 import type { IsoDate, World } from './world/types.ts';
 
 export type CurrencyCode = string;
@@ -182,4 +183,19 @@ export function fxMonthly(world: World): void {
 /** Devise fonctionnelle des comptes d'un club (EUR pour les clubs belges et les sauvegardes antérieures). */
 export function clubCurrency(world: World, clubId: string): CurrencyCode {
   return world.clubs[clubId]?.currency ?? 'EUR';
+}
+
+/**
+ * Indexation annuelle (1er juillet) des barèmes d'une ligue tenue dans une devise à forte dérive
+ * (inflation : peso argentin) : l'unité de compte suit la dérive estimée de la devise, pour que les
+ * nouveaux salaires, droits TV et prix suivent les prix locaux. Les contrats en cours et la trésorerie
+ * restent nominaux : l'inflation les érode, comme dans la réalité. Sans dérive (yen, peso mexicain,
+ * dirham, dollar néo-zélandais), rien ne change.
+ */
+export function indexMoneyUnit(world: World): void {
+  const c = world.currency;
+  const drift = c ? FX_DYNAMICS[c]?.drift ?? 0 : 0;
+  if (!drift || !world.economy?.unit) return;
+  world.economy.unit = Math.round(world.economy.unit * Math.exp(drift) * 1e6) / 1e6;
+  bindWorld(world);
 }

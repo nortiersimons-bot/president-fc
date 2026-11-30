@@ -1,6 +1,7 @@
 /**
  * Mouvements financiers quotidiens de tous les clubs simulés.
  */
+import { u } from '../world/context.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents } from '../money.ts';
 import { roundTies, tieWinner, type CupState } from '../competition/cup.ts';
@@ -63,7 +64,7 @@ export function cupPrizes(world: World, cup: CupState, fixtures: Fixture[], play
     if (!w) continue;
     const prize = CUP_PRIZE_EUROS[Math.min(CUP_PRIZE_EUROS.length - 1, f.round)] ?? 0;
     const label = f.round === cup.rounds.length ? `${cup.name} : prime du vainqueur` : `${cup.name} : prime de qualification (${cup.rounds[f.round - 1]!.name})`;
-    recordFlow(world, w, world.currentDate, 'cup-prize', roundEuros(prize), label);
+    recordFlow(world, w, world.currentDate, 'cup-prize', roundEuros(u(prize)), label);
   }
 }
 
@@ -127,7 +128,7 @@ export function financeDaily(world: World, humanClubId: string | null): void {
     amortize(world, club.id, f, today);
     if (f.cash < 0) recordFlow(world, club.id, today, 'interest', cents(-Math.round((-f.cash * OVERDRAFT_RATE) / 12)), 'Intérêts sur découvert');
     // L'actionnaire d'un club de l'ordinateur comble le découvert, dans la limite de son enveloppe de la saison.
-    if (club.id !== humanClubId && f.cash < 0) aiOwnerFunds(world, club.id, -f.cash / 100 + 500_000, 'Apport des actionnaires');
+    if (club.id !== humanClubId && f.cash < 0) aiOwnerFunds(world, club.id, -f.cash / 100 + u(500_000), 'Apport des actionnaires');
   }
 }
 
