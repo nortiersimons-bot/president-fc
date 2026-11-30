@@ -64,10 +64,11 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
   return (
     <>
       <section className="card" data-testid="wealth">
+        <span className="side-tag private">Argent personnel</span>
         <h2>Mon patrimoine</h2>
         <div className="kpis">
           <div><span>valeur nette</span><strong>{k(w.net)}</strong></div>
-          <div><span>liquidités</span><strong style={{ color: w.cash < 0 ? 'var(--loss)' : undefined }}>{k(w.cash)}</strong></div>
+          <div><span>liquidités</span><strong style={{ color: w.cash < 0 ? 'var(--danger-text)' : undefined }}>{k(w.cash)}</strong></div>
           <div><span>dettes</span><strong>{k(w.debts)}</strong></div>
         </div>
         <ul className="wealth-bars" aria-label="Composition du patrimoine">
@@ -90,6 +91,7 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
       </section>
 
       <section className="card" data-testid="assets">
+        <span className="side-tag private">Argent personnel</span>
         <h2>Actifs</h2>
         <ul className="ledger small">
           {o.assets.map((a) => {
@@ -121,6 +123,7 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
       </section>
 
       <section className="card" data-testid="personal-loans">
+        <span className="side-tag private">Argent personnel</span>
         <h2>Crédits personnels</h2>
         {o.loans.length ? (
           <ul className="ledger small">
@@ -140,9 +143,10 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
       <FxCard career={career} />
 
       <section className="card" data-testid="wealth-journal">
+        <span className="side-tag private">Argent personnel</span>
         <h2>Journal personnel</h2>
         <ul className="ledger small">
-          {o.tx.slice(0, 20).map((t, i) => <li key={i}><span>{shortDate(t.date)} · {t.label}</span><strong style={{ color: t.amount > 0 ? 'var(--win)' : t.amount < 0 ? 'var(--loss)' : undefined }}>{t.amount ? `${t.amount > 0 ? '+' : ''}${k(t.amount)}` : '–'}</strong></li>)}
+          {o.tx.slice(0, 20).map((t, i) => <li key={i}><span>{shortDate(t.date)} · {t.label}</span><strong style={{ color: t.amount > 0 ? 'var(--ok-text)' : t.amount < 0 ? 'var(--danger-text)' : undefined }}>{t.amount ? `${t.amount > 0 ? '+' : ''}${k(t.amount)}` : '–'}</strong></li>)}
         </ul>
       </section>
     </>
@@ -161,6 +165,7 @@ function FxCard({ career }: { career: Career }) {
   });
   return (
     <section className="card" data-testid="fx">
+      <span className="side-tag private">Argent personnel</span>
       <h2>Devises</h2>
       <p className="small">Votre patrimoine est tenu en {o.currency}. Pour 1 € aujourd’hui :</p>
       <ul className="ledger small">
@@ -168,7 +173,7 @@ function FxCard({ career }: { career: Career }) {
           <li key={r.c}>
             <span>{r.c}</span>
             <strong>{r.now.toLocaleString('fr-FR', { maximumFractionDigits: r.now >= 100 ? 0 : 3 })}</strong>
-            <span style={{ color: Math.abs(r.change) < 0.005 ? undefined : r.change > 0 ? 'var(--win)' : 'var(--loss)', minWidth: 64, textAlign: 'right' }}>
+            <span style={{ color: Math.abs(r.change) < 0.005 ? undefined : r.change > 0 ? 'var(--ok-text)' : 'var(--danger-text)', minWidth: 64, textAlign: 'right' }}>
               {Math.abs(r.change) < 0.0005 ? '=' : `${r.change > 0 ? '+' : ''}${(r.change * 100).toFixed(1).replace('.', ',')} %`}
             </span>
           </li>
@@ -225,6 +230,7 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
   return (
     <>
       <section className="card" data-testid="property">
+        <span className="side-tag club">Club · vos actions</span>
         <h2>Propriété du club</h2>
         <div className="kpis">
           <div><span>votre part</span><strong>{pct(stakePct(o))}</strong></div>
@@ -234,7 +240,7 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
         <ul className="captable" aria-label="Actionnaires">
           {o.holders.map((h) => (
             <li key={h.id}>
-              <span className="ct-bar" style={{ width: `${(h.shares / total) * 100}%`, background: h.kind === 'proprietaire' ? 'var(--accent)' : h.kind === 'associe' ? '#5b8def' : '#7a8696' }} />
+              <span className="ct-bar" style={{ width: `${(h.shares / total) * 100}%`, background: h.kind === 'proprietaire' ? 'var(--brand-text)' : h.kind === 'associe' ? 'var(--info)' : 'var(--neutral)' }} />
               <span className="ct-label">{h.kind === 'proprietaire' ? 'Vous' : h.label}</span>
               <b>{pct(h.shares / total)}</b>
               {h.kind !== 'proprietaire' && !ended && (
@@ -250,6 +256,7 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
       </section>
 
       <section className="card" data-testid="owner-ops">
+        <span className="side-tag private">Personnel</span> <span className="side-tag club">→ Club</span>
         <h2>Financer le club, ou en tirer un revenu</h2>
         {need.debts + need.equity > 0
           ? <p className="small warn-text">Le directeur financier chiffre les besoins : {need.debts > 0 ? `${k(need.debts * 100)} de dettes échues ou prévues` : ''}{need.debts > 0 && need.equity > 0 ? ' et ' : ''}{need.equity > 0 ? `${k(need.equity * 100)} de fonds propres pour la licence` : ''}.</p>
@@ -272,6 +279,7 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
       </section>
 
       <section className="card" data-testid="owner-offers">
+        <span className="side-tag club">Club · capital</span>
         <h2>Investisseurs</h2>
         {offer ? (
           <div className="offer">

@@ -355,7 +355,7 @@ function SponsorTalkBox({ career, proposalId, optionId, run }: { career: Career;
     <div className="nego" data-testid="sponsor-talk">
       <div className="mood">
         <span className="small">Humeur de l’entreprise : <strong>{moodLabel(t.mood)}</strong> · tour {Math.min(t.round + 1, 3)}/3</span>
-        <div className="meter"><span style={{ width: `${Math.max(3, t.mood)}%`, background: t.mood >= 45 ? 'var(--win)' : t.mood >= 20 ? 'var(--accent)' : 'var(--loss)' }} /></div>
+        <div className="meter"><span style={{ width: `${Math.max(3, t.mood)}%`, background: t.mood >= 45 ? 'var(--ok-text)' : t.mood >= 20 ? 'var(--brand-text)' : 'var(--danger-text)' }} /></div>
       </div>
       {t.lines.length > 0 && <div className="chat">{t.lines.map((l, i) => <div key={i} className={`bubble ${l.who === 'vous' ? 'vous' : 'club'}`}>{l.text}</div>)}</div>}
       <label className="field slider">

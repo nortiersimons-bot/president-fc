@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { EuropeView } from './europeScreens.tsx';
 import { PositionChart } from './charts.tsx';
 import {
+  isWindowOpen,
   ageAt,
   boardOf,
   competitionName,
@@ -248,26 +249,54 @@ function NextMatchPanel({ career, fixture }: { career: Career; fixture: Fixture 
 
 /* ---------- Messages ---------- */
 
+type InboxCat = 'all' | 'unread' | 'action' | 'sport' | 'club' | 'news';
+const INBOX_CATS: [InboxCat, string][] = [['all', 'Tous'], ['unread', 'Non lus'], ['action', 'À traiter'], ['sport', 'Sport'], ['club', 'Club'], ['news', 'Actualités']];
+const CAT_OF: Record<string, InboxCat> = {
+  decision: 'action', result: 'sport', 'cup-draw': 'sport', 'cup-out': 'sport', injury: 'sport', suspension: 'sport', 'season-end': 'sport',
+  staff: 'club', report: 'club', finance: 'club', welcome: 'club', info: 'club', news: 'news', transfer: 'news',
+};
+const inCat = (m: Career['inbox'][number], c: InboxCat) =>
+  c === 'all' || (c === 'unread' ? !m.read : c === 'action' ? !!(m.blocking || m.proposalId || m.dilemmaId) || CAT_OF[m.kind] === 'action' : CAT_OF[m.kind] === c);
+
 export function InboxScreen({ career, onOpenMatch, onRead, onOpenProposal }: { career: Career; onOpenMatch: Open; onRead: (id: string | 'all') => void; onOpenProposal: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [cat, setCat] = useState<InboxCat>('all');
+  const unread = career.inbox.filter((m) => !m.read).length;
+  const list = career.inbox.filter((m) => inCat(m, cat));
   return (
-    <section className="card">
-      <div className="row-between">
-        <h2>Boîte de réception</h2>
-        <button className="link" onClick={() => onRead('all')}>Tout marquer comme lu</button>
+    <section className="card" data-testid="inbox">
+      <div className="page-head">
+        <div>
+          <h2>Messages</h2>
+          <p>{unread ? `${unread} non lu${unread > 1 ? 's' : ''} sur ${career.inbox.length}` : `${career.inbox.length} messages, tous lus`}</p>
+        </div>
+        {unread > 0 && <button className="link" onClick={() => onRead('all')}>Tout marquer comme lu</button>}
       </div>
+      <div className="segmented" role="tablist" aria-label="Catégories de messages">
+        {INBOX_CATS.map(([id, label]) => {
+          const n = career.inbox.filter((m) => inCat(m, id) && !m.read).length;
+          return <button key={id} role="tab" aria-selected={cat === id} className={cat === id ? 'on' : ''} onClick={() => setCat(id)}>{label}{id !== 'all' && n > 0 ? ` (${n})` : ''}</button>;
+        })}
+      </div>
+      {list.length === 0 && <p className="empty small">Aucun message dans cette catégorie.</p>}
       <ul className="inbox">
-        {career.inbox.map((m) => (
-          <li key={m.id} className={m.read ? 'read' : ''}>
+        {list.map((m) => (
+          <li key={m.id} className={m.read ? 'read' : 'unread'}>
             <button
               className="inbox-item"
+              aria-expanded={open === m.id}
               onClick={() => {
                 setOpen(open === m.id ? null : m.id);
                 if (!m.read) onRead(m.id);
               }}
             >
-              <span className="muted small">{shortDate(m.date)}</span>
-              <span>{m.blocking ? '⚠️ ' : ''}{m.title}</span>
+              <span className="inbox-meta">
+                <Icon name={INBOX_ICON[m.kind] ?? 'info'} size={15} />
+                <span className="muted small">{shortDate(m.date)}</span>
+                {!m.read && <span className="pill info">nouveau</span>}
+                {m.blocking && <span className="pill warn">bloque le temps</span>}
+              </span>
+              <span>{m.title}</span>
             </button>
             {open === m.id && (
               <div className="inbox-body">
@@ -308,13 +337,14 @@ function MonthGrid({ career, month, fixtures, onOpenMatch }: { career: Career; m
         const f = list[0];
         const isToday = iso === world.currentDate;
         const past = iso < world.currentDate;
-        if (!f) return <span key={i} className={`mg-cell ${isToday ? 'today' : ''} ${past ? 'past' : ''}`}><span className="mg-d">{d}</span></span>;
+        const win = isWindowOpen(iso) ? ' window' : '';
+        if (!f) return <span key={i} className={`mg-cell ${isToday ? 'today' : ''} ${past ? 'past' : ''}${win}`}><span className="mg-d">{d}</span></span>;
         const home = f.homeId === clubId;
         const opp = world.clubs[home ? f.awayId : f.homeId]!;
         const isCup = f.competitionId === career.season.cup.id;
         const isLeague = f.competitionId === myLeagueCompetitionId(career);
         return (
-          <button key={i} className={`mg-cell match ${outcomeClass(career, f)} ${isToday ? 'today' : ''} ${home ? 'home' : 'away'}`} onClick={() => f.result && onOpenMatch(f.id)} title={`${opp.name} (${home ? 'domicile' : 'extérieur'})`}>
+          <button key={i} className={`mg-cell match ${outcomeClass(career, f)} ${isToday ? 'today' : ''} ${home ? 'home' : 'away'}${win}`} onClick={() => f.result && onOpenMatch(f.id)} title={`${opp.name} (${home ? 'domicile' : 'extérieur'})`}>
             <span className="mg-d">{d}</span>
             <Badge club={opp} size={20} />
             <span className="mg-sub">{f.result ? scoreText(f).split(' ')[0] : isCup ? 'Coupe' : isLeague ? (home ? 'Dom.' : 'Ext.') : 'Europe'}</span>
@@ -376,6 +406,10 @@ export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpen
             <button className="ghost" disabled={idx < 0 || idx >= months.length - 1} onClick={() => setMonth(months[idx + 1]!)} aria-label="Mois suivant">›</button>
           </div>
           <MonthGrid career={career} month={month} fixtures={fixtures} onOpenMatch={onOpenMatch} />
+          <p className="cal-legend" data-testid="cal-legend">
+            <span><i className="lg lg-win" />victoire</span><span><i className="lg lg-draw" />nul</span><span><i className="lg lg-loss" />défaite</span>
+            <span><i className="lg" />domicile</span><span><i className="lg lg-away" />extérieur</span><span><i className="lg lg-window" />mercato ouvert</span><span><i className="lg lg-today" />aujourd’hui</span>
+          </p>
           {(byMonth.get(month) ?? []).map(row)}
         </>
       ) : (
@@ -458,8 +492,16 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
           ))}
         </tbody>
       </table>
+      {(hasUpper || hasLower) && (
+        <p className="zone-legend" data-testid="zone-legend">
+          {hasUpper && <span><i style={{ background: 'var(--ok)' }} />montée directe</span>}
+          {hasUpper && <span><i style={{ background: 'var(--warn)' }} />barrages de montée</span>}
+          {hasLower && <span><i style={{ background: 'var(--danger)' }} />relégation ({comp.rules.relegatedCount})</span>}
+          <span><i style={{ background: 'var(--club)' }} />votre club</span>
+        </p>
+      )}
       <Fine>
-        {hasUpper && 'Le premier club éligible monte, les quatre suivants jouent les barrages ; les équipes U23 ne peuvent pas monter. '}
+        {hasUpper && `Le premier club éligible monte, les quatre suivants jouent les barrages${eligible.length < rows.length ? ' ; les équipes U23 ne peuvent pas monter' : ''}. `}
         {hasLower && `Les ${comp.rules.relegatedCount} derniers descendent. `}
         Départage : victoires, différence de buts, buts marqués, buts à l’extérieur.
       </Fine>

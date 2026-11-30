@@ -4,7 +4,7 @@ import { ACTORS, TEMPERAMENT, cents, formatEuros, grudge, territoryOf, territory
 import { shortDate } from './format.ts';
 
 const eur = (e: number) => formatEuros(cents(Math.round(e) * 100));
-const tone = (v: number) => (v >= 60 ? 'var(--win)' : v >= 40 ? 'var(--accent)' : 'var(--loss)');
+const tone = (v: number) => (v >= 60 ? 'var(--ok-text)' : v >= 40 ? 'var(--brand-text)' : 'var(--danger-text)');
 const mood = (v: number) => (v >= 75 ? 'allié' : v >= 60 ? 'bienveillant' : v >= 40 ? 'neutre' : v >= 30 ? 'méfiant' : 'hostile');
 const SHORT: Record<ActorId, string> = { commune: 'Commune', riverains: 'Riverains', commercants: 'Commerçants', police: 'Police', amateur: 'Club amateur', ecole: 'Écoles', media: 'Média local' };
 
@@ -68,7 +68,7 @@ export function TerritoryScreen({ career, onStart, onUpkeep }: { career: Career;
                   <div className="small actor-more">
                     <p>Attend {ACTORS[id].wants}. Tempérament : {TEMPERAMENT[who.temperament].text}.</p>
                     {t.memory[id].length ? (
-                      <ul>{t.memory[id].slice(0, 5).map((m, i) => <li key={i}>{shortDate(m.date)} · {m.text} {m.delta !== 0 && <b style={{ color: m.delta >= 0 ? 'var(--win)' : 'var(--loss)' }}>{m.delta > 0 ? '+' : ''}{m.delta}</b>}</li>)}</ul>
+                      <ul>{t.memory[id].slice(0, 5).map((m, i) => <li key={i}>{shortDate(m.date)} · {m.text} {m.delta !== 0 && <b style={{ color: m.delta >= 0 ? 'var(--ok-text)' : 'var(--danger-text)' }}>{m.delta > 0 ? '+' : ''}{m.delta}</b>}</li>)}</ul>
                     ) : <p>Aucun contact pour l’instant.</p>}
                   </div>
                 )}

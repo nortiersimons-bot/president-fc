@@ -33,18 +33,19 @@ async function measure(p) {
     const targets = [...document.querySelectorAll('button, a, input, select, [role=button], summary')].filter(vis);
     const small = targets.filter((el) => { const r = el.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length;
     let tiny = 0;
+    let tinyContent = 0; // hors pastilles décoratives et textes de graphiques SVG
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const seen = new Set();
     while (walker.nextNode()) {
       const el = walker.currentNode.parentElement;
       if (!el || seen.has(el) || !walker.currentNode.textContent.trim() || !vis(el)) continue;
       seen.add(el);
-      if (parseFloat(getComputedStyle(el).fontSize) < 12) tiny++;
+      if (parseFloat(getComputedStyle(el).fontSize) < 12) { tiny++; if (!el.closest('[aria-hidden=true], svg, .badge-club')) tinyContent++; }
     }
     return {
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       height: document.documentElement.scrollHeight,
-      targets: targets.length, smallTargets: small, textEls: seen.size, tinyText: tiny,
+      targets: targets.length, smallTargets: small, textEls: seen.size, tinyText: tiny, tinyContent,
       cards: document.querySelectorAll('.card').length,
       // Règle du projet : aucune source ni référence documentaire à l'écran.
       sources: (document.body.innerText.match(/(Sources? ?:|\([A-Z][^()]{1,40}, \d{2}\/\d{2}\/\d{4}\)|https?:\/\/|www\.|\b\w+\.(?:com|be|org)\b)/g) || []).slice(0, 5),
@@ -56,7 +57,8 @@ async function shot(p, name, ctx) {
   await p.waitForTimeout(350);
   const m = await measure(p);
   const file = `${name}__${ctx.save}__${ctx.w}x${ctx.h}${THEME ? '__' + THEME : ''}.png`;
-  await p.screenshot({ path: path.join(OUT, file), fullPage: true });
+  const overlay = (await p.locator('.sheet').count()) > 0; // une fenêtre fixe se capture à l'écran, pas en pleine page
+  await p.screenshot({ path: path.join(OUT, file), fullPage: !overlay });
   metrics.push({ screen: name, save: ctx.save, width: ctx.w, height: ctx.h, file, ...m });
 }
 
@@ -153,11 +155,8 @@ async function captureNewGame(browser, sizes) {
   const browser = await chromium.launch();
   try {
     await waitForServer();
-    if (process.env.ONLY) { await captureSave(browser, process.env.ONLY, SIZES, true); return; }
-    await captureNewGame(browser, SIZES);
-    await captureSave(browser, 'bel-proprietaire', SIZES, true);
-    await captureSave(browser, 'bel-president-dossier', SIZES.filter(([w]) => [360, 412, 1280].includes(w)), true);
-    for (const s of ['arg', 'fra', 'jpn', 'mex', 'mar', 'nzl']) await captureSave(browser, `${s}-proprietaire`, SIZES.filter(([w]) => [360, 1280].includes(w)), s === 'arg');
+    if (process.env.ONLY) await captureSave(browser, process.env.ONLY, SIZES, true);
+    else await runAll(browser);
   } finally {
     await browser.close();
     server.kill();
@@ -165,3 +164,10 @@ async function captureNewGame(browser, sizes) {
   fs.writeFileSync(path.join(OUT, `mesures-${LABEL}.json`), JSON.stringify(metrics, null, 1));
   console.log(`${metrics.length} captures dans ${OUT}`);
 })();
+
+async function runAll(browser) {
+    await captureNewGame(browser, SIZES);
+    await captureSave(browser, 'bel-proprietaire', SIZES, true);
+    await captureSave(browser, 'bel-president-dossier', SIZES.filter(([w]) => [360, 412, 1280].includes(w)), true);
+    for (const s of ['arg', 'fra', 'jpn', 'mex', 'mar', 'nzl']) await captureSave(browser, `${s}-proprietaire`, SIZES.filter(([w]) => [360, 1280].includes(w)), s === 'arg');
+}

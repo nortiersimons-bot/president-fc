@@ -57,7 +57,7 @@ export function Badge({ club, size = 28 }: { club: Club; size?: number }) {
   const [a, b] = club.colors;
   return (
     <span className="badge-club" style={{ width: size, height: size, fontSize: size * 0.34, background: `linear-gradient(135deg, ${a} 0 50%, ${b} 50% 100%)` }} title={club.name}>
-      <b>{initials(club.name)}</b>
+      <b aria-hidden="true">{initials(club.name)}</b>
     </span>
   );
 }

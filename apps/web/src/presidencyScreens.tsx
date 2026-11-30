@@ -1,7 +1,7 @@
 /** Bilan de présidence (fin de saison) et livre d'histoire du club. */
 import { presidencyOf, RECORD_LABELS, type Career, type PresidencyReview, type RecordKey } from '@president-fc/engine';
 
-const tone = (v: number) => (v >= 65 ? 'var(--win)' : v >= 45 ? 'var(--accent)' : 'var(--loss)');
+const tone = (v: number) => (v >= 65 ? 'var(--ok-text)' : v >= 45 ? 'var(--brand-text)' : 'var(--danger-text)');
 const season = (y: number) => `${y}-${String(y + 1).slice(2)}`;
 
 export function ReviewCard({ review }: { review: PresidencyReview }) {

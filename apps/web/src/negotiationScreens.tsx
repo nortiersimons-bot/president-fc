@@ -60,7 +60,7 @@ export function NegotiationPanel({ career, playerId, run, mode = 'transfer' }: {
       {(n.stage === 'club' || n.stage === 'agent') && (
         <div className="mood">
           <span className="small">Humeur en face : <strong>{moodLabel(n.mood)}</strong></span>
-          <div className="meter"><span style={{ width: `${Math.max(3, n.mood)}%`, background: n.mood >= 45 ? 'var(--win)' : n.mood >= 20 ? 'var(--accent)' : 'var(--loss)' }} /></div>
+          <div className="meter"><span style={{ width: `${Math.max(3, n.mood)}%`, background: n.mood >= 45 ? 'var(--ok-text)' : n.mood >= 20 ? 'var(--brand-text)' : 'var(--danger-text)' }} /></div>
         </div>
       )}
       <div className="chat">
