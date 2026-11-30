@@ -164,6 +164,10 @@ export interface SimState {
   campus?: import('../campus.ts').CampusState;
   kits?: import('../kits.ts').KitsState;
   gazette?: import('../gazette.ts').GazetteState;
+  /** Lot 5 : approches refusées par membre du staff ; saison de la dernière réaction de chaque rival. */
+  rivalApproaches?: Record<string, number>;
+  rivalApproachSeason?: number;
+  rivalReactions?: Record<string, number>;
 }
 
 /** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */

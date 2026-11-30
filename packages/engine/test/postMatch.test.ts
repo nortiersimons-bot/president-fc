@@ -25,7 +25,12 @@ describe('réaction d’après-match', () => {
     expect(reacted).toBeGreaterThan(3);
     expect(criticised).toBe(2);
     const fines = () => (c.world.ledger[c.clubId] ?? []).filter((t) => t.label.startsWith('Amende du Comité'));
-    advance(c, { kind: 'date', date: addDays(c.world.currentDate, 15) }, 30);
+    // Des offres de transfert peuvent arriver pendant ces deux semaines : on les tranche et on continue.
+    const target = addDays(c.world.currentDate, 15);
+    for (let i = 0; i < 10 && c.world.currentDate < target; i++) {
+      for (const p of pendingProposals(c)) decide(c, p.id, p.options.length ? { action: 'option', optionId: p.options[0]!.id } : { action: 'accept' });
+      advance(c, { kind: 'date', date: target }, 30);
+    }
     expect(postMatchOf(c).cases.length).toBe(0);
     expect(fines().length).toBe(2);
     expect(-fines()[0]!.cash).toBe(250_000);

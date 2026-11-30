@@ -77,6 +77,13 @@ function settleInstallments(world: World, clubId: string, f: ClubFinance, today:
     f.receivables = f.receivables.filter((i) => i.date > today);
     for (const i of dueIn) record(world, clubId, { date: today, category: 'transfer-installment-received', cash: i.amount, pnl: cents(0), label: i.label });
   }
+  const bonus = (f.addOns ?? []).filter((i) => i.date <= today);
+  if (bonus.length) {
+    f.addOns = f.addOns!.filter((i) => i.date > today);
+    for (const i of bonus) {
+      if (Rng.fromSeed(deriveSeed(world.seed, 'bonus', clubId, i.label, today)).next() < i.chance) record(world, clubId, { date: today, category: 'transfer-sale', cash: i.amount, pnl: i.amount, label: `Bonus atteint : ${i.label}` });
+    }
+  }
   const dueOut = f.payables.filter((i) => i.date <= today);
   if (dueOut.length) {
     f.payables = f.payables.filter((i) => i.date > today);

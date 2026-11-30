@@ -79,6 +79,7 @@ import { CampusPanel, KitsPanel } from './p5/Campus.tsx';
 import { GazettePanel } from './p5/Gazette.tsx';
 import { OwnerDesk } from './p5/OwnerDesk.tsx';
 import { RaceView } from './p5/RaceView.tsx';
+import { ClubModelsPanel } from './p5/ClubModels.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
@@ -562,6 +563,7 @@ export function App() {
         )}
         {tab === 'standings' && p5 && <RaceView career={career} />}
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}
+        {tab === 'standings' && p5 && <ClubModelsPanel career={career} />}
         {tab === 'club' && (
           <>
             {!p5 && <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />}

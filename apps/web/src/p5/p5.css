@@ -792,3 +792,13 @@
 .gz-box ul { margin: 0; padding-left: 1.1em; }
 .gz-archive ul { list-style: none; padding: 0; }
 .gz h3, .gz h4 { text-transform: none; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0; color: var(--text); }
+
+/* Lot 5 : modèles des clubs */
+.cm-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.cm-list li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 2px var(--sp-2); align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.cm-list li > .muted-c { grid-column: 2 / -1; }
+.cm-list li.me .cm-name { font-weight: 700; }
+.cm-pos { color: var(--text-2); text-align: right; }
+.pill.cm-vendeur { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+.pill.cm-acheteur { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.pill.cm-formateur { background: color-mix(in srgb, var(--ok) 22%, transparent); }

@@ -40,6 +40,8 @@ export * from './sim/association.ts';
 export * from './campus.ts';
 export * from './kits.ts';
 export * from './gazette.ts';
+export * from './clubModels.ts';
+export * from './sim/rivals.ts';
 export * from './sim/careerProfile.ts';
 export * from './portrait.ts';
 export * from './world/accounts.ts';

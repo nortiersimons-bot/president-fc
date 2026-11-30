@@ -130,6 +130,8 @@ export interface ClubFinance {
   capital: Cents;
   retained: Cents;
   receivables: Installment[];
+  /** Lot 5 : bonus conditionnels des ventes à l'étranger (payés à l'échéance si la condition est remplie). */
+  addOns?: { date: IsoDate; amount: Cents; chance: number; label: string }[];
   payables: Installment[];
   registrations: Record<string, Registration>;
   prices: { matchday: Cents; seasonTicket: Cents };

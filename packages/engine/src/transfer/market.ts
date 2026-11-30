@@ -22,6 +22,7 @@ export const FOREIGN_INTEREST = 1;
 
 export { FOREIGN_DEMAND_EUROS, FOREIGN_DEMAND_BY_COUNTRY } from './foreignDemand.ts';
 import { FOREIGN_DEMAND_BY_COUNTRY } from './foreignDemand.ts';
+import { clubModelOf, isSellingModel, setClubModel } from '../clubModels.ts';
 
 /** Plafond de la fenêtre : la grande fenêtre de chaque pays (été européen, ou hiver austral en Argentine). */
 function windowKey(date: IsoDate): { key: string; cap: number } {
@@ -203,6 +204,13 @@ export function executeTransfer(world: World, deal: TransferDeal): void {
     const dest = to ? to.name : deal.abroadBuyer ?? 'l’étranger';
     record(world, from.id, { date: today, category: 'transfer-sale', cash: pay.now, pnl: cents(deal.fee - nbv), label: `Vente de ${name} à ${dest} (${formatEuros(deal.fee)})` });
     if (pay.later) f.receivables.push({ date: pay.later.date, amount: pay.later.amount, label: `Solde de la vente de ${name}` });
+    // Lot 5 : une vente à l'étranger d'au moins 1 M€ comporte des bonus conditionnels (10 à 25 % du montant),
+    // payés un an plus tard si la condition (matchs joués, objectifs de l'acheteur) est remplie, une fois sur deux.
+    if (!to && deal.fee >= u(100_000_000)) {
+      const r = Rng.fromSeed(deriveSeed(world.seed, 'bonus-vente', p.id, today));
+      const amount = cents(roundEuros((deal.fee / 100) * (0.1 + r.next() * 0.15), 50_000));
+      (f.addOns ??= []).push({ date: addDays(today, 365), amount, chance: 0.5, label: `vente de ${name} (${formatEuros(amount)})` });
+    }
     from.playerIds = from.playerIds.filter((id) => id !== p.id);
     // Pourcentage à la revente promis à l'ancien club.
     if (p.sellOn && deal.fee > 0 && p.sellOn.clubId !== from.id) {
@@ -368,8 +376,51 @@ const CODE74 = Object.values(PUBLISHED_ACCOUNTS).map((a) => a.otherOperatingInco
 const CODE74_MEAN = CODE74.reduce((a, b) => a + b, 0) / Math.max(1, CODE74.length);
 export function sellingWeight(clubId: string): number {
   const x = PUBLISHED_ACCOUNTS[clubId]?.otherOperatingIncome;
-  if (typeof x !== 'number' || x <= 0) return 1;
+  // Comptes publiés sans produits de transferts (club promu, petit club) : peu de sollicitations, pas la moyenne.
+  if (typeof x !== 'number' || x <= 0) return PUBLISHED_ACCOUNTS[clubId] ? 0.3 : 1;
   return Math.max(0.3, Math.min(3, x / CODE74_MEAN));
+}
+
+/**
+ * Reprise 0.67 · lot 5 : intérêt des acheteurs étrangers pour les joueurs d'un club, par joueur.
+ *
+ * Cause de l'écart mesuré (Antwerp, OHL, Genk, Cercle sous leurs ventes réelles) : `sellingWeight` mesure les
+ * ventes réelles en valeur absolue, alors que la probabilité s'applique joueur par joueur. Un grand club cumulait
+ * donc un poids élevé et beaucoup de joueurs cotés ; un petit club qui vit de ses ventes cumulait l'inverse.
+ * Le poids retenu est le taux de rotation réel de l'effectif : ventes publiées (codes 74 et non récurrents) rapportées à la valeur
+ * de l'effectif au départ de la partie, divisé par la moyenne des clubs publiés, borné entre 0,3 et 3.
+ * Calculé une fois, au premier mercato, et gardé dans la sauvegarde.
+ */
+export function foreignInterestWeight(world: World, clubId: string): number {
+  if (!world.foreignWeights) {
+    const rot: Record<string, number> = {};
+    for (const club of Object.values(world.clubs)) {
+      const acc = PUBLISHED_ACCOUNTS[club.id];
+      // Produits de transferts publiés : autres produits d'exploitation (code 74) et produits non récurrents.
+      const x = (acc?.otherOperatingIncome ?? 0) + (acc?.nonRecurringIncome ?? 0);
+      if (x <= 0) continue;
+      const squad = club.playerIds.reduce((t, id) => t + valueOf(world, world.players[id]!), 0);
+      if (squad > 0) rot[club.id] = x / squad;
+    }
+    const vals = Object.values(rot);
+    const mean = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
+    world.foreignWeights = Object.fromEntries(Object.entries(rot).map(([k, v]) => [k, Math.round(Math.max(0.3, Math.min(3, v / mean)) * 100) / 100]));
+  }
+  const w = world.foreignWeights[clubId];
+  if (w !== undefined) return w;
+  return PUBLISHED_ACCOUNTS[clubId] ? 0.3 : 1;
+}
+
+/**
+ * Part de la demande étrangère de la fenêtre déjà disponible : les acheteurs ne dépensent pas tout la première
+ * semaine. 30 % à l'ouverture, puis le reste au fil de la fenêtre (règle du jeu ; en Belgique, une bonne part des
+ * ventes d'été se conclut en août).
+ */
+function paceShare(date: IsoDate): number {
+  const w = currentWindow(date);
+  if (!w) return 1;
+  const len = daysBetween(`2026-${w[0]}`, `2026-${w[1]}`) || 1;
+  return Math.min(1, 0.3 + 0.7 * Math.max(0, windowDay(date)) / len);
 }
 
 export function aiMarketDaily(world: World, humanClubId: string | null): IncomingOffer[] {
@@ -389,6 +440,13 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
       // D'ici au 30 juin, la trésorerie et l'apport possible de l'actionnaire ne couvriront pas les charges : il faut vendre.
       const short = aiCashForecast(world, club.id) < -overdraftTolerance(f);
       const listed = club.playerIds.filter((id) => world.players[id]!.transferListed).length;
+      if (short) setClubModel(world, club.id, 'vendeur', 'crise de trésorerie : il faut vendre');
+      // Lot 5 : un club vendeur ou formateur propose chaque été ses meilleurs éléments de moins de 26 ans.
+      const summer = windowKey(today).key.endsWith('ete');
+      if (!short && summer && isSellingModel(world, club.id) && listed === 0) {
+        const young = club.playerIds.map((id) => world.players[id]!).filter((p) => !p.loan && ageAt(p.birthDate, today) <= 25 && valueOf(world, p) / MARKET_VALUE_SCALE >= u(50_000_000)).sort((a, b) => valueOf(world, b) - valueOf(world, a) || a.id.localeCompare(b.id));
+        for (const p of young.slice(0, 1)) p.transferListed = true;
+      }
       if (!short || listed >= 3) continue;
       const best = club.playerIds.map((id) => world.players[id]!).filter((p) => !p.transferListed && !p.loan).sort((a, b) => valueOf(world, b) - valueOf(world, a) || a.id.localeCompare(b.id));
       for (const p of best.slice(0, 3 - listed)) p.transferListed = true;
@@ -407,17 +465,20 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
         const v = valueOf(world, p);
         // Les acheteurs étrangers visent les joueurs les plus cotés (seuil et intérêt exprimés à l'échelle du jeu).
         const vRef = v / MARKET_VALUE_SCALE;
-        if (vRef < u(p.transferListed ? 50_000_000 : 150_000_000)) continue;
+        // Lot 5 : les acheteurs étrangers prospectent plus bas dans les clubs connus pour revendre (vendeurs, formateurs).
+        const model = clubModelOf(world, club.id).model;
+        const selling = model === 'vendeur' || model === 'formateur';
+        if (vRef < u(p.transferListed || selling ? 50_000_000 : 150_000_000)) continue;
         const age = ageAt(p.birthDate, today);
         // Un joueur placé sur la liste des transferts est proposé activement aux clubs étrangers.
-        const pr = sellingWeight(club.id) * (p.transferListed ? LISTED_INTEREST : 1) * FOREIGN_INTEREST * (0.025 + (age <= 23 && p.potential >= 15 ? 0.03 : 0) + Math.max(0, Math.min(0.04, (vRef - u(150_000_000)) / u(3_000_000_000))));
+        const pr = foreignInterestWeight(world, club.id) * (p.transferListed ? LISTED_INTEREST : 1) * FOREIGN_INTEREST * (0.025 + (age <= 23 && p.potential >= 15 ? 0.03 : 0) + Math.max(0, Math.min(0.04, (vRef - u(150_000_000)) / u(3_000_000_000))));
         if (!rng.chance(pr)) continue;
         // Un vendeur déclaré négocie en position de faiblesse : l'offre part de la valeur, sans prime.
         const fee = roundEuros((v / 100) * (p.transferListed ? 0.85 + rng.next() * 0.35 : 1.05 + rng.next() * 0.55), 50_000);
-        if (world.foreignSales!.total + fee > win.cap) continue;
+        if (world.foreignSales!.total + fee > win.cap * paceShare(today)) continue;
         const buyer = rng.pick(FOREIGN_BUYERS);
         if (club.id === humanClubId) offers.push({ playerId: p.id, buyerClubId: null, buyerLabel: buyer, fee });
-        else if (p.transferListed || fee >= askingFee(world, p) * 0.95 || age >= 28) {
+        else if (p.transferListed || fee >= askingFee(world, p) * (selling ? 0.8 : model === 'acheteur' ? 1.05 : 0.95) || (age >= 28 && model !== 'acheteur')) {
           executeTransfer(world, { playerId: p.id, toClubId: null, fee, wageMonthly: cents(0), years: 0, abroadBuyer: buyer });
           reinvest(world, club.id, fee);
         }
@@ -427,7 +488,7 @@ export function aiMarketDaily(world: World, humanClubId: string | null): Incomin
 
   // 2. Achats des clubs IA selon leurs besoins et leur budget.
   for (const club of clubs) {
-    if (club.id === humanClubId || club.reserveOf || !rng.chance(0.2)) continue;
+    if (club.id === humanClubId || club.reserveOf || !rng.chance(clubModelOf(world, club.id).model === 'acheteur' ? 0.3 : 0.2)) continue;
     const f = world.finance[club.id]!;
     const budgetLeft = f.budget.transfers - f.transferSpent;
     // Un club qui a les moyens cherche à monter en gamme, pas seulement à boucher les trous.

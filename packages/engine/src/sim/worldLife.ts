@@ -25,6 +25,7 @@ import { Rng, deriveSeed } from '../rng.ts';
 import { staffOf } from '../staff/president.ts';
 import { ROLE_LABEL, type StaffRole } from '../staff/staff.ts';
 import { valueOf } from '../transfer/market.ts';
+import { setClubModel } from '../clubModels.ts';
 import { roundTo, u } from '../world/context.ts';
 import type { Club, World } from '../world/types.ts';
 import { journalRecord, schedule, simAddDays, simOf, type DossierActor, type EffectNote } from './core.ts';
@@ -103,6 +104,7 @@ function maybeTakeover(c: Career): void {
     injectionEuros: injection, budgetFactor: P.factor, envelopeEuros: roundTo(u(P.envelope * scale) * 100, 100_000) / 100, until: addYears(w.currentDate, QUIET_YEARS),
   };
   (w.takeovers ??= []).push(t);
+  setClubModel(w, club.id, profile === 'ambitieux' ? 'acheteur' : profile === 'multiclub' ? 'vendeur' : 'stable', `rachat par ${t.buyer}`);
   record(w, club.id, { date: w.currentDate, category: 'capital', cash: cents(injection * 100), pnl: cents(0), label: `Augmentation de capital du nouveau propriétaire (${t.buyer})` });
   boostBudget(w, club, t, injection);
   t.appliedSeason = c.season.year;

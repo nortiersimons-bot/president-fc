@@ -219,6 +219,15 @@ async function waitForServer() {
     check(await overflowFree(), '3 quater. gazette sans défilement horizontal');
     await shot('gazette');
 
+    // 3 quinquies. Lot 5 : les clubs de la division et leur modèle économique.
+    await closeSheets();
+    await goPlace('monde');
+    const st = p.locator('.p5-sections button[data-section="standings"]');
+    if (await st.count()) { await st.click(); await p.waitForTimeout(250); }
+    check(await p.locator('[data-testid=club-models] li').count() >= 10, '3 quinquies. modèle économique de chaque club de la division');
+    await p.locator('[data-testid=club-models]').scrollIntoViewIfNeeded();
+    await shot('clubs');
+
     // 4. Rechargement : la partie reprend au même jour.
     await p.waitForTimeout(1500);
     await p.reload();

@@ -189,6 +189,10 @@ export interface World {
    * Reconstruction · lot E : rachats de clubs de l'ordinateur pendant la partie. Le repreneur est décrit par son
    * type (jamais nommé). Ses moyens remplacent l'enveloppe publiée de l'ancien actionnaire pendant `until`.
    */
+  /** Reprise 0.67 · lot 5 : modèle économique de chaque club, quand il a changé depuis le départ. */
+  clubModels?: Record<string, import('../clubModels.ts').ClubModelInfo>;
+  /** Lot 5 : intérêt des acheteurs étrangers par club (taux de rotation réel de l'effectif), calculé au premier mercato. */
+  foreignWeights?: Record<string, number>;
   takeovers?: { clubId: string; date: IsoDate; buyer: string; profile: 'ambitieux' | 'multiclub' | 'prudent'; injectionEuros: number; budgetFactor: number; envelopeEuros: number; until: IsoDate; appliedSeason?: number }[];
   /** Points et matchs en première division par saison (moyennes argentines, phase 3D). */
   leagueRecords?: Record<string, { year: number; points: number; played: number }[]>;

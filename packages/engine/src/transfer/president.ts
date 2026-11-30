@@ -129,6 +129,8 @@ function sell(c: Career, p: Player, buyerClubId: string | null, buyerLabel: stri
 
 /** Effectif minimum : sous ce seuil, le directeur sportif refuse de vendre tant qu'aucun renfort n'arrive. */
 export const MIN_SQUAD = 18;
+/** Probabilité qu'une vente acceptée échoue avant la signature (visite médicale, financement) : règle du jeu. */
+export const SALE_COLLAPSE = 0.06;
 
 /** Avis argumentés du directeur sportif et de l'entraîneur sur une offre reçue. */
 function saleAdvice(c: Career, p: Player, fee: Cents): { ds: string; coach: string; coachAgainst: boolean } {
@@ -709,6 +711,15 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
     }
     if (optionId === 'accept') {
       const fee = cents(Number(prop.data.fee));
+      // Lot 5 : une vente acceptée peut encore échouer (visite médicale, financement de l'acheteur).
+      if (rollFor(c, 'echec', prop.id) < SALE_COLLAPSE) {
+        close(c, prop, 'withdrawn', 'La vente a échoué');
+        c.cooldowns[`offer-${p.id}`] = addDays(c.world.currentDate, 21);
+        p.morale = Math.max(0, p.morale - 8);
+        audit(c, 'Président', 'Vente échouée', `${pname(p)} : ${buyer} se retire après accord`);
+        postMessage(c, { kind: 'transfer', title: `La vente de ${pname(p)} a échoué`, body: `Après votre accord, ${buyer} s’est retiré (visite médicale ou financement). ${pname(p)} reste au club, déçu.` });
+        return `${buyer} se retire après la visite médicale : ${pname(p)} reste au club.`;
+      }
       react(c, 'COACH', -2, `Vente de ${pname(p)} acceptée.`, 'sell');
       react(c, 'DAF', 2, `Vente de ${pname(p)} acceptée.`);
       saleConsequences(c, p, fee);

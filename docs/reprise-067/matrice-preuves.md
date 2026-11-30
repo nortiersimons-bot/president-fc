@@ -12,7 +12,7 @@ Chaque exigence du cahier y est reliée à un fichier, un test, une capture et u
 | B · Portraits illustrés | `packages/engine/src/portrait.ts`, `apps/web/src/p5/Avatar.tsx` | `test/ambitions.test.ts` (portraits : déterminisme, variété, âge) | `23-fiche-joueur.png` | Fait en 0.69.0 |
 | C · Association vivante | `packages/engine/src/sim/association.ts`, `apps/web/src/p5/AssociationPanel.tsx` | `test/association.test.ts` (9 cas), `rc-parcours.cjs` 3 ter | `25-supporters.png` | Fait en 0.70.0 (`lot3-association.md`) ; pas encore de manifestation ni de boycott organisés |
 | D · Campus interactif, maillots, gazette | `packages/engine/src/campus.ts`, `kits.ts`, `gazette.ts`, `stadiumLife.ts` (secteurs), `apps/web/src/p5/Campus.tsx`, `Gazette.tsx` | `test/campus.test.ts` (9 cas), `rc-parcours.cjs` 3 quater | `26-batiment.png`, `27-campus.png`, `28-gazette.png` | Fait en 0.71.0 (`lot4-campus.md`) ; pas de fiche visuelle détaillée du stade en 3D, pas de couverture illustrée |
-| E · Rivaux acteurs, ventes par club | — | — | — | À faire (lot 5) |
+| E · Rivaux acteurs, ventes par club | `packages/engine/src/clubModels.ts`, `sim/rivals.ts`, `transfer/market.ts` (`foreignInterestWeight`, rythme de la demande, bonus), `transfer/president.ts` (échec), `apps/web/src/p5/ClubModels.tsx` | `test/rivals.test.ts` (6 cas), `scripts/ventes-par-club.ts`, `rc-parcours.cjs` 3 quinquies | `capture clubs` | Fait en 0.72.0 (`lot5-monde.md`) ; Cercle à la moitié du réel, OHL au-dessus |
 | F · Saison de grâce exacte | `packages/engine/src/board.ts` | `test/board.test.ts` (2 cas) | — | Partiel (lot 6) |
 | G · Délégation désavouable, journal relié | — | — | — | À faire (lot 6) |
 | H · Accessibilité, tablette, desktop | — | — | — | À faire (lot 6) |
