@@ -26,6 +26,7 @@ import {
   type Fixture,
   type PostMatchOption,
   agentViews,
+  currentMeeting,
   type AgentKind,
 } from '@president-fc/engine';
 import { Badge, Count, Form, Icon, Sparkline, cashSeries, compactEuros, lastResults } from '../ui.tsx';
@@ -199,6 +200,7 @@ export function CommandCenter(props: {
   onOpenStaff: (id: string) => void;
   onOpenPlayer: (id: string) => void;
   onOpenAgent: (id: AgentKind) => void;
+  onOpenBoardroom: () => void;
   onReact: (fixtureId: string, optionId: PostMatchOption['id']) => string | undefined;
   /** Rendu détaillé des dilemmes et des propositions (composant existant). */
   decisions: ReactNode;
@@ -217,7 +219,9 @@ export function CommandCenter(props: {
   const proposals = career.proposals.filter((p) => p.status === 'pending');
   const dilemmas = pendingDilemmas(career);
   const requests = career.phase === 'season' ? meetingRequests(career).filter((r) => r.status === 'pending') : [];
+  const meeting = currentMeeting(career);
   const dossiers: Dossier[] = [
+    ...(meeting ? [{ id: meeting.id, tag: 'Direction', hot: meeting.status === 'open', title: `Réunion de direction : ${meeting.items.length} sujet${meeting.items.length > 1 ? 's' : ''}`, who: meeting.status === 'open' ? 'convoquée par le DG' : 'en cours', due: meeting.deadline, open: props.onOpenBoardroom }] : []),
     ...proposals.map((p) => ({ id: p.id, tag: p.kind === 'player-shortlist' ? 'Recrutement' : p.reserved ? 'Domaine réservé' : 'Dossier', hot: true, title: p.title, who: p.fromRole ? `préparé par ${p.fromRole}` : 'à votre initiative', open: () => props.onOpenProposal(p.id) })),
     ...requests.slice(0, 4).map((r) => ({ id: r.id, tag: 'Rendez-vous', title: r.title, who: r.from, ...(r.deadline ? { due: r.deadline } : {}), open: () => onGo('bureau', 'agenda') })),
   ];

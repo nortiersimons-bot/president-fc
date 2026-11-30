@@ -1,5 +1,6 @@
 import { agentsDaily, type AgentsState } from './agents.ts';
 import { recruitDaily, type RecruitState } from './recruitment.ts';
+import { boardroomDaily, type BoardroomState } from './boardroom.ts';
 /**
  * Partie du joueur : le club présidé, le temps qui avance, la boîte de réception.
  * Tout l'état est sérialisable en JSON (sauvegarde sur l'appareil, export fichier).
@@ -137,6 +138,8 @@ export interface Career {
   agents?: AgentsState;
   /** Phase 5 : rapports approfondis et suivi des recrues arbitrées. */
   recruit?: RecruitState;
+  /** Phase 5 : réunions de direction mensuelles. */
+  boardroom?: BoardroomState;
 }
 
 export interface SelectableClub {
@@ -501,6 +504,7 @@ function stepDay(career: Career): Fixture[] {
   delegateDaily(career);
   agentsDaily(career);
   recruitDaily(career);
+  boardroomDaily(career);
   return mine;
 }
 

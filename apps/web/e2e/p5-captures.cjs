@@ -79,6 +79,27 @@ async function go(p, [place, section]) {
         if (over) { problems++; console.log(`✗ débordement : ${name} ${ui} ${w}x${h}`); }
         await p.screenshot({ path: path.join(OUT, `${name}__${save}__${ui}__${w}x${h}__${theme}.png`), fullPage: true });
       }
+      if (ONLY && ONLY.includes('reunion')) {
+        await p.click('.p5-nav button[data-place="bureau"]');
+        const row = p.locator('.p5-desk button:has-text("Réunion de direction")');
+        if (await row.count()) {
+          await row.first().click();
+          await p.waitForSelector('[data-testid=boardroom]');
+          const shotR = async (n) => {
+            const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+            if (over) { problems++; console.log(`✗ débordement : ${n} ${ui} ${w}x${h}`); }
+            await p.screenshot({ path: path.join(OUT, `${n}__${save}__${ui}__${w}x${h}__${theme}.png`) });
+          };
+          await shotR('reunion');
+          await p.click('[data-testid=br-hold]');
+          await p.waitForTimeout(300);
+          await shotR('reunion-ouverte');
+          await p.locator('[data-testid=br-item] .br-opts > button').first().click();
+          await p.waitForTimeout(300);
+          await p.locator('[data-testid=boardroom]').evaluate((el) => el.closest('.sheet').scrollTo(0, 99999));
+          await shotR('reunion-decision');
+        } else { problems++; console.log(`✗ réunion introuvable (${ui} ${w}x${h})`); }
+      }
       if (ONLY && ONLY.includes('dossier')) {
         // Dossier de recrutement : ouvert depuis le bureau, puis rapport approfondi et négociation.
         await p.click('.p5-nav button[data-place="bureau"]');
