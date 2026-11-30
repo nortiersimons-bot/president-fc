@@ -254,10 +254,11 @@ export function generateWorldStaff(world: World): void {
  * Directeurs commerciaux (ajoutés avec le module partenariats) : tirage séparé, pour que le reste
  * du monde reste identique. Sert aussi à compléter les sauvegardes antérieures.
  */
-export function generateCommercialDirectors(world: World): void {
+export function generateCommercialDirectors(world: World, onlyMissing = false): void {
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'staff-com'));
   for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
-    if (club.staffIds.COM !== undefined && club.staffIds.COM !== null) continue;
+    // Pour une ancienne sauvegarde, un poste vacant (null) reste vacant : seul un poste absent (undefined) est créé.
+    if (onlyMissing ? club.staffIds.COM !== undefined : club.staffIds.COM != null) continue;
     const id = nextStaffId(world);
     world.staff[id] = generateStaff(rng, id, { role: 'COM', level: staffLevelForReputation(club.reputation), reputation: club.reputation, clubId: club.id, seasonYear: world.seasonYear });
     club.staffIds.COM = id;

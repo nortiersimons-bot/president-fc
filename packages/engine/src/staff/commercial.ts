@@ -298,8 +298,11 @@ export function counterSponsor(c: Career, proposalId: string, optionId: string, 
   const base = Math.round(offer.annual / 100);
   const firstOffer = Number(p.data[`first-${optionId}`] ?? base);
   p.data[`first-${optionId}`] = firstOffer;
-  const ceiling = Math.round(firstOffer * (1.03 + rng.next() * 0.12 + ((img?.sponsors ?? 60) - 60) * 0.001 + ((com ? staffRating(com, 'COM') : 8) - 10) * 0.004));
-  const ask = Math.round(askedEuros / 10_000) * 10_000;
+  // Le sponsor lâche toujours au moins 2 % sur sa première offre ; une mauvaise image ou un commercial faible ne réduisent que sa marge au-delà.
+  const ceiling = Math.round(firstOffer * Math.max(1.02, 1.03 + rng.next() * 0.12 + ((img?.sponsors ?? 60) - 60) * 0.001 + ((com ? staffRating(com, 'COM') : 8) - 10) * 0.004));
+  // Arrondi à 1 000 € pour les petits contrats (sinon +2 % sur 59 000 € devenait 60 000 €), à 10 000 € au-delà de 200 000 €.
+  const step = askedEuros < 200_000 ? 1_000 : 10_000;
+  const ask = Math.round(askedEuros / step) * step;
   t.round++;
   const who = offer.partner ?? `L’entreprise (${offer.sector.toLowerCase()})`;
   t.lines.push({ who: 'vous', text: `${formatEuros(cents(ask * 100))} par saison.` });
@@ -323,7 +326,7 @@ export function counterSponsor(c: Career, proposalId: string, optionId: string, 
     audit(c, 'Président', 'Négociation de partenariat rompue', `${who} : demande de ${formatEuros(cents(ask * 100))}`);
     return `${who} se retire.`;
   }
-  t.current = Math.min(ceiling, Math.round((t.current + (Math.min(ask, ceiling) - t.current) * (ratio > 1.4 ? 0.2 : 0.5)) / 10_000) * 10_000);
+  t.current = Math.min(ceiling, Math.round((t.current + (Math.min(ask, ceiling) - t.current) * (ratio > 1.4 ? 0.2 : 0.5)) / step) * step);
   offer.annual = cents(t.current * 100);
   p.data[optionId] = JSON.stringify(offer);
   const opt = p.options.find((x) => x.id === optionId);

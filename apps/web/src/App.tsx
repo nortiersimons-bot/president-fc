@@ -68,6 +68,7 @@ import { AdminCard } from './adminScreens.tsx';
 import { SolarCard } from './solarScreens.tsx';
 import { TerritoryScreen } from './territoryScreens.tsx';
 import { CommitmentsCard } from './commitmentScreens.tsx';
+import { BriefingCard } from './briefingScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'territory' | 'staff' | 'mandates' | 'audit';
@@ -453,6 +454,7 @@ export function App() {
         {errorBox}
         {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
         {tab === 'home' && career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
+        {tab === 'home' && career.phase !== 'ended' && <BriefingCard career={career} onGo={(t) => { if (t.startsWith('club:')) { setClubTab(t.slice(5) as ClubTab); setTab('club'); } else setTab(t as Tab); window.scrollTo(0, 0); }} />}
         {tab === 'home' && career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} onAnswer={(id, ok) => void act((c) => answerRequest(c, id, ok))} />}
         {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}

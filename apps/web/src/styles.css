@@ -625,3 +625,13 @@ button.tile:active { background: var(--surface2); }
 .commit-list li { display: flex; flex-direction: column; gap: 2px; }
 .commit-list li .pill { align-self: flex-start; }
 .commit-list small { color: var(--muted, #94a3b8); }
+.brief-list { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 6px; }
+.brief { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: start; }
+.brief-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--win); }
+.brief.watch .brief-dot { background: var(--accent); }
+.brief.urgent .brief-dot { background: var(--loss); }
+.brief-t { font-size: 0.9rem; display: flex; flex-direction: column; }
+.brief-k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #94a3b8); }
+.brief.urgent .brief-k { color: var(--loss); }
+.brief-go { min-width: 36px; min-height: 36px; }
+.linkish { background: none; border: 0; color: var(--accent); padding: 6px 0; font: inherit; font-size: 0.85rem; cursor: pointer; }

@@ -84,9 +84,9 @@ export const promise = {
       check: { kind: 'wins', count: 1, matches: 3 }, kept: { sponsors: 2 }, broken: { sponsors: -3 },
     });
   },
-  replace(c: Career, position: Position, count: number): void {
+  replace(c: Career, position: Position, count: number, label: string = position): void {
     addCommitment(c, {
-      dueOn: addDays(c.world.currentDate, 45), to: 'L’entraîneur', text: `Remplacer le joueur vendu (${count} joueur${count > 1 ? 's' : ''} à ce poste)`,
+      dueOn: addDays(c.world.currentDate, 45), to: 'L’entraîneur', text: `Remplacer le ${label} vendu (revenir à ${count} joueur${count > 1 ? 's' : ''} à ce poste)`,
       check: { kind: 'squadAt', position, count }, brokenMorale: -4, broken: { official: -1 },
     });
   },

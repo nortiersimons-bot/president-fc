@@ -149,6 +149,12 @@ async function run(width, height = 760) {
   }
   check(sawMonthly, 'bilan animé de fin de mois affiché');
   sawMonthly = false;
+  await p.click('.tabbar >> text=Accueil');
+  await p.waitForTimeout(200);
+  check(await p.locator('[data-testid=briefing] .brief').count() > 0, 'briefing de la semaine classé par urgence');
+  if (process.env.SHOTS) await p.locator('[data-testid=briefing]').screenshot({ path: path.join(process.env.SHOTS, `briefing-${width}.png`) });
+  const go = p.locator('[data-testid=briefing] .brief-go').first();
+  if (await go.count()) { await go.click(); await p.waitForTimeout(200); check(await p.locator('[data-testid=briefing]').count() === 0, 'briefing : un point ouvre l’écran où agir'); await p.click('.tabbar >> text=Accueil'); }
   before = await p.locator('.topbar .small').textContent();
   await p.click('.tabbar >> text=Classements');
   await p.waitForTimeout(250);

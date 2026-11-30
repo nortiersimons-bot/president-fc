@@ -20,6 +20,7 @@ import { playerAbility } from './world/positions.ts';
 import type { Career } from './career.ts';
 import type { IsoDate, Player } from './world/types.ts';
 import { territoryFromRequest } from './territory.ts';
+import { briefingMessage } from './briefing.ts';
 
 export const SLOTS_BY_INVOLVEMENT = { quotidien: 5, seuils: 3, stratege: 2 } as const;
 /** Demandes reçues chaque semaine : toujours plus que les créneaux. */
@@ -305,7 +306,7 @@ function closeRequests(c: Career): void {
   a.requests = [];
 }
 
-/** Rapport hebdomadaire du directeur général, chaque lundi pendant la saison. */
+/** Briefing du lundi pendant la saison : une synthèse classée par urgence (voir briefing.ts). */
 export function agendaDaily(c: Career): void {
   if (c.phase !== 'season') return;
   const d = c.world.currentDate;
@@ -317,24 +318,6 @@ export function agendaDaily(c: Career): void {
   const from = start.toISOString().slice(0, 10);
   const played = c.season.fixtures.filter((f) => f.result && f.date >= from && f.date < d && (f.homeId === id || f.awayId === id));
   if (!played.length && c.history.length === 0 && d < '2026-07-20') return;
-  const res = played.map((f) => {
-    const gf = f.homeId === id ? f.result!.homeGoals : f.result!.awayGoals;
-    const ga = f.homeId === id ? f.result!.awayGoals : f.result!.homeGoals;
-    const opp = c.world.clubs[f.homeId === id ? f.awayId : f.homeId]?.name ?? '';
-    return `${gf > ga ? 'V' : gf < ga ? 'D' : 'N'} ${gf}-${ga} contre ${opp}`;
-  });
-  const f = c.world.finance[id]!;
-  const img = f.image;
-  const pending = c.proposals.filter((p) => p.status === 'pending').length;
-  postMessage(c, {
-    kind: 'info',
-    title: 'Rapport hebdomadaire du directeur général',
-    body: [
-      res.length ? `Matchs : ${res.join(' ; ')}.` : 'Pas de match la semaine passée.',
-      `Trésorerie : ${formatEuros(f.cash)}.`,
-      img ? `Image : public ${Math.round(img.public)}/100, médias ${Math.round(img.media)}/100, ultras ${Math.round(img.groups.ultras)}/100.` : '',
-      pending ? `${pending} dossier(s) attendent votre décision.` : 'Aucun dossier en attente.',
-      `Agenda : ${weeklySlots(c)} créneaux, ${meetingRequests(c).length} demandes de rendez-vous cette semaine.`,
-    ].filter(Boolean).join(' '),
-  });
+  const msg = briefingMessage(c);
+  postMessage(c, { kind: 'report', title: msg.title, body: msg.body });
 }

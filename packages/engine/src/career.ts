@@ -106,6 +106,8 @@ export interface Career {
   commitments?: CommitmentState;
   /** Un titulaire vient d'être vendu : le DS refait le point sur le recrutement dès le lendemain. */
   pendingDsReview?: boolean;
+  /** Dernière alerte « aucun profil abordable » (fenêtre et poste), pour ne pas la répéter. */
+  dsNoTarget?: string;
   /** Négociation de transfert en cours (une à la fois). */
   negotiation?: Negotiation | null;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
@@ -513,7 +515,7 @@ export function validateCareer(data: unknown): Career {
   if (c.schemaVersion !== CAREER_SCHEMA_VERSION) throw new Error(`Version de sauvegarde non prise en charge (${String(c.schemaVersion)})`);
   if (!c.world || !c.season || !c.clubId || !c.world.clubs?.[c.clubId]) throw new Error('Sauvegarde incomplète ou corrompue');
   // Sauvegardes antérieures au module partenariats : directeurs commerciaux et contrats.
-  if (Object.values(c.world.clubs).some((cl) => !cl.staffIds?.COM && cl.staffIds)) generateCommercialDirectors(c.world);
+  if (Object.values(c.world.clubs).some((cl) => cl.staffIds && cl.staffIds.COM === undefined)) generateCommercialDirectors(c.world, true);
   for (const cl of Object.values(c.world.clubs)) {
     const f = c.world.finance?.[cl.id];
     if (f && !f.partners && f.sponsorAnnual > 0) initPartners(c.world, cl, f, f.sponsorAnnual);

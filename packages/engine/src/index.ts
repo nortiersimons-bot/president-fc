@@ -66,3 +66,4 @@ export * from './world/friendlies.ts';
 export * from './postMatch.ts';
 export * from './territory.ts';
 export * from './commitments.ts';
+export * from './briefing.ts';

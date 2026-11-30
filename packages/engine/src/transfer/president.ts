@@ -409,6 +409,10 @@ function dsRecruitment(c: Career): void {
     .sort((a, b) => b.perceived + 3 * b.sellerProbability * b.playerProbability - (a.perceived + 3 * a.sellerProbability * a.playerProbability) || a.ask - b.ask)
     .slice(0, 3);
   if (pool.length === 0) {
+    // Une seule alerte par poste et par fenêtre : le DS ne répète pas le même constat toutes les deux semaines.
+    const key = `${c.world.currentDate.slice(0, 4)}-${c.world.currentDate.slice(5, 7) <= '03' ? 'hiver' : 'ete'}-${need.position}`;
+    if (c.dsNoTarget === key) return;
+    c.dsNoTarget = key;
     postMessage(c, { kind: 'report', title: `Recrutement : pas de ${POSITION_LABEL[need.position]} abordable`, body: `${dsLabel(c)} cherche un ${POSITION_LABEL[need.position]}, mais aucun profil intéressant ne rentre dans le budget restant (${formatEuros(cents(Math.max(0, budget)))}, marge salariale ${perMonth(cents(Math.max(0, room)))}). Vous pouvez relever le budget ou chercher vous-même dans l’écran Mercato.` });
     return;
   }
@@ -606,7 +610,7 @@ function saleConsequences(c: Career, p: Player, fee: Cents): void {
   const adv = saleAdvice(c, p, fee);
   if (!adv.coachAgainst) return;
   const left = club(c).playerIds.filter((id) => id !== p.id && c.world.players[id]?.position === p.position).length;
-  promise.replace(c, p.position, left + 1);
+  promise.replace(c, p.position, left + 1, POSITION_LABEL[p.position]);
   for (const id of club(c).playerIds) if (id !== p.id) { const x = c.world.players[id]!; x.morale = Math.max(0, x.morale - 2); }
   c.pendingDsReview = true;
 }
