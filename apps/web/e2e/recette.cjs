@@ -195,6 +195,7 @@ async function run(width) {
     }
     if (t === 'Stade') {
       check(await p.locator('[data-testid=stadium] >> text=Projet en cours').count() > 0, 'stade : projet en cours affiché');
+      check(await p.locator('[data-testid=stadium-plan]').count() > 0, 'stade : plan dessiné vu du dessus');
       check(await p.locator('[data-testid=occupancy] >> text=Remplissage').count() > 0, 'stade : carte de remplissage affichée');
       check(await p.locator('[data-testid=waitlist]').count() > 0, 'stade : liste d’attente d’abonnés affichée');
       check(await p.locator('[data-testid=attendance-ranking] >> text=Club Brugge').count() > 0, 'stade : classement des affluences avec repère réel');

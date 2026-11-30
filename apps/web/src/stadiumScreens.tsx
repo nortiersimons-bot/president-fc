@@ -25,6 +25,7 @@ import {
 } from '@president-fc/engine';
 import { thousands } from './format.ts';
 import { InfoTip, Fine } from './ui.tsx';
+import { StadiumPlan } from './stadiumPlan.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros * 100)));
 const dmy = (d: string) => d.split('-').reverse().join('/');
@@ -50,12 +51,12 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
     <>
       <section className="card" data-testid="stadium">
         <h2>{club.stadiumName ?? 'Stade'}</h2>
+        <StadiumPlan career={career} />
         <p className="small">{thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}{info?.opened ? ` · ouvert en ${info.opened}` : ''}.</p>
         <Fine>{SYNTHETIC_RULE}</Fine>
         {info?.projects.map((p) => (
           <div key={p.label} className="small" style={{ marginTop: 8 }}>
             <strong>Projet en cours : {p.label}</strong>
-            <div>{p.status}</div>
           </div>
         ))}
         {info && info.sources.filter((x) => !info.projects.some((p) => p.source === x)).length ? <Fine>Sources : {info.sources.filter((x) => !info.projects.some((p) => p.source === x)).join(' ; ')}.</Fine> : null}
@@ -193,7 +194,7 @@ function AttendanceRankingCard({ career }: { career: Career }) {
               <td>{i + 1}</td>
               <td className="club">{career.world.clubs[r.clubId]!.name}</td>
               <td className="num">{r.matches ? thousands(r.average) : '–'}</td>
-              <td className="num">{r.matches ? `${Math.round(r.fillPct)} %` : '–'}</td>
+              <td className="num" style={{ whiteSpace: 'nowrap' }}>{r.matches ? `${Math.round(r.fillPct)} %` : '–'}</td>
             </tr>
           ))}
         </tbody>

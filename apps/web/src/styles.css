@@ -561,3 +561,9 @@ button.tile:active { background: var(--surface2); }
 .slider-top { display: flex; justify-content: space-between; }
 .slider input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
 .surprise-backdrop { z-index: 40; }
+
+/* Plan du stade */
+.stadium-plan { margin: 8px 0 0; }
+.stadium-plan svg { width: 100%; height: auto; display: block; }
+.plan-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; color: var(--muted); }
+.plan-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
