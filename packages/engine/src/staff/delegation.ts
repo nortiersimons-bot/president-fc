@@ -96,6 +96,10 @@ export interface AuditEntry {
   detail: string;
   /** Mandat utilisé par le responsable (domaine, autonomie, plafonds), s'il a agi seul. */
   mandate?: string;
+  /** Reprise 0.67 (lot 6) : mandat et fonction du responsable, pour la fenêtre de désaveu. */
+  mandateId?: string;
+  role?: StaffRole;
+  disavowed?: boolean;
 }
 
 /** Résumé lisible d'un mandat : domaine, autonomie et plafonds. */

@@ -24,7 +24,7 @@ import { depthRank } from '../transfer/market.ts';
 import { setTransferListed } from '../transfer/president.ts';
 import { roundTo } from '../world/context.ts';
 import type { Player } from '../world/types.ts';
-import { journalRecord, schedule, simAddDays, simOf, type DossierActor, type DossierOption, type EffectNote } from './core.ts';
+import { financeKey, journalRecord, schedule, simAddDays, simOf, type DossierActor, type DossierOption, type EffectNote } from './core.ts';
 import type { Detector } from './detectors.ts';
 
 const pname = (p: Player) => `${p.firstName} ${p.lastName}`;
@@ -147,8 +147,8 @@ const seasonGapDossier: Detector = {
       actor(c, 'COACH', left > 0 ? 'apport' : 'plan', 'Ne touchez pas à mes titulaires.', 55),
     ].filter((x): x is DossierActor => x !== null);
     return [{
-      kind: 'trou-budget', key: `trou:${c.clubId}`, deadline: simAddDays(c.world.currentDate, 14), owner: 'DAF',
-      title: `Il manquera ${formatEuros(gap)} d’ici au 30 juin`,
+      kind: 'trou-budget', key: financeKey(c.clubId), deadline: simAddDays(c.world.currentDate, 14), owner: 'DAF',
+      title: `Trésorerie : il manquera ${formatEuros(gap)} d’ici au 30 juin`,
       situation: `Le directeur financier a refait le calcul : au rythme actuel des recettes et des charges, la trésorerie passera sous le découvert toléré avant la fin de la saison, de ${formatEuros(gap)}, sans vente de joueur${owner ? '' : ' ni apport de l’actionnaire'}.`,
       stakes: ['finances', 'licence', 'effectif'],
       actors,

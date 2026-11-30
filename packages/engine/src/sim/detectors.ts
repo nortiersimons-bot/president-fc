@@ -35,7 +35,7 @@ import { findBorrower, LOT_C_DETECTORS, loanOut, minutesSince } from './careers.
 import { personaOf, shiftLoyalty } from './people.ts';
 import { ambitionDetector } from './ambitions.ts';
 import {
-  simAddDays, journalRecord, schedule, simOf,
+  financeKey, simAddDays, journalRecord, schedule, simOf,
   type Dossier, type DossierActor, type DossierOption, type EffectNote, type JournalEntry, type ScheduledEffect, type SystemTag,
 } from './core.ts';
 
@@ -456,8 +456,6 @@ const treasury: Detector = {
   detect(c) {
     // Crise déjà ouverte (dettes échues) : c'est le dossier de crise qui porte le sujet (lot D).
     if (simOf(c).crisis) return [];
-    const frozen = simOf(c).lastOpened[`daf-gel:${c.clubId}`];
-    if (frozen && c.world.currentDate < simAddDays(frozen, 45)) return [];
     const fc = cashForecast(c, 4);
     const low = fc.months.slice(0, 3).find((m) => m.end < -fc.tolerance);
     if (!low) return [];
@@ -473,8 +471,8 @@ const treasury: Detector = {
       { id: 'attendre', label: 'Surveiller sans agir', summary: 'Le DAF suit la situation semaine après semaine.', cost: 0, gains: [], losers: ['Directeur financier'], risk: 'Des dettes échues menacent la licence.', later: ['Dans 45 jours : si le découvert dépasse la tolérance, le conseil s’en mêle.'], actions: [{ kind: 'wait' }] },
     ];
     return [{
-      kind: 'tresorerie', key: `treso:${club.id}`, deadline: simAddDays(today, 7), owner: 'DAF',
-      title: 'La trésorerie ne tiendra pas',
+      kind: 'tresorerie', key: financeKey(club.id), deadline: simAddDays(today, 7), owner: 'DAF',
+      title: `Trésorerie : découvert au-delà de la tolérance fin ${low.label}`,
       situation: `Le directeur financier prévoit un découvert de ${formatEuros(cents(-low.end))} fin ${low.label}, au-delà de ce que la banque tolère (${formatEuros(fc.tolerance)}).`,
       stakes: ['finances', 'conseil', 'mercato'],
       actors: compact([

@@ -14,7 +14,7 @@ import { staffOf } from '../staff/president.ts';
 import { ROLE_LABEL } from '../staff/staff.ts';
 import { takeSlot } from '../agenda.ts';
 import {
-  attentionLeft, spendAttention, COOLDOWN_FACTOR, CRITICAL_PRESSURE, DOSSIER_HISTORY_LIMIT, simAddDays, journalRecord, simOf,
+  attentionLeft, spendAttention, COOLDOWN_FACTOR, CRITICAL_PRESSURE, DOSSIER_HISTORY_LIMIT, priorFacts, simAddDays, journalRecord, simOf,
   type Dossier, type DossierOption, type EffectNote, type ScheduledEffect, type SystemTag,
 } from './core.ts';
 import { DETECTORS, type Draft } from './detectors.ts';
@@ -96,7 +96,7 @@ function systemOf(fx: ScheduledEffect): SystemTag {
 export function openSimDossier(c: Career, draft: Draft): Dossier {
   const s = simOf(c);
   const today = c.world.currentDate;
-  const cause = draft.causeId ?? journalRecord(c, { kind: 'signal', title: draft.causeTitle, detail: draft.causeDetail, actors: draft.causeActors ?? [], causes: [], systems: draft.stakes, effects: [], certainty: 'fait', by: draft.causeBy ?? 'monde' });
+  const cause = draft.causeId ?? journalRecord(c, { kind: 'signal', title: draft.causeTitle, detail: draft.causeDetail, actors: draft.causeActors ?? [], causes: priorFacts(c, draft.causeActors ?? []), systems: draft.stakes, effects: [], certainty: 'fait', by: draft.causeBy ?? 'monde' });
   const routed = attentionLeft(c) <= 0 && draft.pressure < CRITICAL_PRESSURE;
   const { causeTitle: _t, causeDetail: _d, causeActors: _a, causeBy: _b, causeId: _i, ...rest } = draft;
   const d: Dossier = { ...rest, id: s.nextDossierId++, opened: today, cause, status: 'ouvert', ...(routed ? { routedToStaff: true } : {}) };
@@ -119,6 +119,16 @@ export function staffPick(_c: Career, d: Dossier): string {
   return own?.optionId ?? d.options.at(-1)!.id;
 }
 
+/**
+ * Titre lisible d'une décision (reprise 0.67, lot 6) : qui a tranché et ce qui a été retenu, sans accoler le titre
+ * du dossier (gardé dans le détail). « Vous retenez : geler le recrutement. »
+ */
+export function decisionTitle(who: string, label: string): string {
+  const verb = who === 'Vous' ? 'Vous retenez' : `${who} retient`;
+  const l = /^[A-ZÀÂÉÈÊÎÔÛ][a-zàâçéèêëîïôûùüÿœ’' ]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+  return `${verb} : ${l}`;
+}
+
 function resolve(c: Career, d: Dossier, optionId: string, by: 'president' | 'delegue' | 'expire'): number {
   const o = d.options.find((x) => x.id === optionId);
   if (!o) throw new Error('Option inconnue');
@@ -128,7 +138,8 @@ function resolve(c: Career, d: Dossier, optionId: string, by: 'president' | 'del
   const today = c.world.currentDate;
   const who = by === 'president' ? 'Le président' : ownerName(c, d);
   const outcome = journalRecord(c, {
-    kind: 'decision', title: `${d.title} : ${o.label}`, detail: by === 'president' ? undefined : by === 'expire' ? `Sans décision du président à l'échéance, ${who} a tranché.` : `Budget d'attention du mois atteint : ${who} a tranché dans son domaine.`,
+    kind: 'decision', title: decisionTitle(by === 'president' ? 'Vous' : who, o.label),
+    detail: `${d.title}.${by === 'president' ? '' : by === 'expire' ? ` Sans décision du président à l'échéance, ${who} a tranché.` : ` Budget d'attention du mois atteint : ${who} a tranché dans son domaine.`}`,
     actors: [who, ...d.actors.map((a) => a.who)], causes: [d.cause], systems: d.stakes, effects: [], certainty: 'fait', major: true, dossierId: d.id,
     by: by === 'president' ? 'president' : 'delegue',
   });

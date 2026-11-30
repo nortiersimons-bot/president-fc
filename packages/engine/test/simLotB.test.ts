@@ -37,6 +37,9 @@ describe('Reconstruction · lot B', () => {
     // La masse salariale dépasse le budget voté : le DAF prudent agit dès ce signal.
     f.budget = { transfers: (f.transferSpent + 300_000_00) as never, wagesMonthly: Math.round(playerWageBill(c.world, c.world.clubs[c.clubId]!) * 0.9) as never };
     const tieBefore = tieOf(c, 'DS', 'DAF');
+    // Lot 6 : un seul sujet trésorerie. Le trou de la saison, présenté en juillet, a déjà ouvert le sujet ; on
+    // teste le gel hors de ce délai.
+    delete simOf(c).lastOpened[`tresorerie:${c.clubId}`];
     let opened = false;
     for (let n = 0; n < 8 && !opened; n++) {
       simOf(c).pacing.shown = 0; // budget d'attention libre : on teste le gel, pas le rythme (lot 2 ajoute des demandes)

@@ -726,6 +726,7 @@
 .rc-entry-h { display: flex; gap: var(--sp-2); align-items: baseline; flex-wrap: wrap; }
 .rc-entry-t { overflow-wrap: anywhere; }
 .rc-entry-fx { color: var(--text-2); overflow-wrap: anywhere; }
+.rc-entry-ctx { color: var(--text-2); font-style: italic; overflow-wrap: anywhere; }
 .rc-review { list-style: none; margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); display: grid; gap: var(--sp-2); background: color-mix(in srgb, var(--brand) 10%, var(--surface)); border-radius: calc(var(--p5-radius) - 2px); font-size: var(--fs-sm); }
 .rc-review li { display: grid; gap: var(--sp-1); }
 .rc-review-a { display: flex; gap: var(--sp-3); }

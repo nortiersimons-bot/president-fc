@@ -24,7 +24,7 @@ import { valueOf } from '../transfer/market.ts';
 import { ageAt } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player } from '../world/types.ts';
-import { journalRecord, schedule, simAddDays, simOf, type DossierActor, type EffectNote } from './core.ts';
+import { financeKey, journalRecord, schedule, simAddDays, simOf, type DossierActor, type EffectNote } from './core.ts';
 import type { Detector, Draft } from './detectors.ts';
 import { personaOf, shiftLoyalty } from './people.ts';
 
@@ -60,7 +60,7 @@ export const dafFreeze: Detector & { initiative(c: Career): void } = {
     const ds = staffOf(c, 'DS');
     if (!daf || !ds || c.phase !== 'season') return;
     const s = simOf(c);
-    const last = s.lastOpened[`daf-gel:${c.clubId}`];
+    const last = s.lastOpened[financeKey(c.clubId)];
     if (last && c.world.currentDate < simAddDays(last, 75)) return;
     const f = c.world.finance[c.clubId]!;
     const left = f.budget.transfers - f.transferSpent;
@@ -88,8 +88,8 @@ export const dafFreeze: Detector & { initiative(c: Career): void } = {
       if (!daf || !ds) continue;
       const left = Number(fu.ref);
       out.push({
-        kind: 'daf-gel', key: `daf-gel:${c.clubId}`, deadline: simAddDays(c.world.currentDate, 7), owner: 'DAF',
-        title: 'Le DAF a gelé le recrutement, le DS conteste',
+        kind: 'daf-gel', key: financeKey(c.clubId), deadline: simAddDays(c.world.currentDate, 7), owner: 'DAF',
+        title: 'Trésorerie : le DAF a gelé le recrutement, le DS conteste',
         situation: `${sname(daf)} a retiré de lui-même les ${formatEuros(cents(left))} qui restaient au budget de transferts. ${sname(ds)} estime que l’équipe en a besoin et vous demande d’arbitrer.`,
         stakes: ['finances', 'mercato', 'staff'],
         actors: compact([

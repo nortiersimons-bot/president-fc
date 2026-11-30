@@ -28,7 +28,7 @@ import { valueOf } from '../transfer/market.ts';
 import { setClubModel } from '../clubModels.ts';
 import { roundTo, u } from '../world/context.ts';
 import type { Club, World } from '../world/types.ts';
-import { journalRecord, schedule, simAddDays, simOf, type DossierActor, type EffectNote } from './core.ts';
+import { journalRecord, priorFacts, schedule, simAddDays, simOf, type DossierActor, type EffectNote } from './core.ts';
 import type { Detector, Draft } from './detectors.ts';
 
 type Takeover = NonNullable<World['takeovers']>[number];
@@ -132,6 +132,12 @@ function seasonBoosts(c: Career): void {
   }
 }
 
+/** Faits récents (un an) qui expliquent un mouvement dans un club : son rachat, sa réaction budgétaire à vos succès. */
+function clubCauses(c: Career, clubNames: string[]): number[] {
+  const from = simAddDays(c.world.currentDate, -365);
+  return simOf(c).journal.filter((e) => e.date >= from && (e.kind === 'rachat' || e.kind === 'rival-reaction') && e.actors.some((a) => clubNames.includes(a))).slice(-2).map((e) => e.id);
+}
+
 /** Chaque lundi : ce qui a bougé dans la division (entraîneurs, meilleurs joueurs). */
 function watchDivision(c: Career): void {
   const s = simOf(c);
@@ -146,13 +152,13 @@ function watchDivision(c: Career): void {
     if (!prev) continue;
     const derby = isDerby(cl.id, c.clubId);
     if (prev.coaches[cl.id] !== undefined && prev.coaches[cl.id] !== next.coaches[cl.id]) {
-      journalRecord(c, { kind: 'entraineur-ailleurs', title: `${cl.name} change d’entraîneur`, actors: [cl.name], causes: [], systems: ['monde'], effects: [], certainty: 'fait', major: derby, by: 'monde' });
+      journalRecord(c, { kind: 'entraineur-ailleurs', title: `${cl.name} change d’entraîneur`, actors: [cl.name], causes: clubCauses(c, [cl.name]), systems: ['monde'], effects: [], certainty: 'fait', major: derby, by: 'monde' });
     }
     for (const pid of prev.stars[cl.id] ?? []) {
       const p = w.players[pid];
       if (!p || p.clubId === cl.id) continue;
       const dest = p.clubId ? w.clubs[p.clubId]?.name ?? 'un autre club' : p.abroadClub ?? 'l’étranger';
-      journalRecord(c, { kind: 'transfert-ailleurs', title: `${p.firstName} ${p.lastName} quitte ${cl.name} pour ${dest}`, actors: [cl.name], causes: [], systems: ['monde', 'mercato'], effects: [], certainty: 'fait', major: p.clubId === c.clubId || derby, by: 'monde' });
+      journalRecord(c, { kind: 'transfert-ailleurs', title: `${p.firstName} ${p.lastName} quitte ${cl.name} pour ${dest}`, actors: [cl.name, `${p.firstName} ${p.lastName}`], causes: [...clubCauses(c, [cl.name, dest]), ...priorFacts(c, [`${p.firstName} ${p.lastName}`])].slice(-2), systems: ['monde', 'mercato'], effects: [], certainty: 'fait', major: p.clubId === c.clubId || derby, by: 'monde' });
     }
   }
   s.watch = next;

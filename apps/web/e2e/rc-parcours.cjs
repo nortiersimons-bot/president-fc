@@ -228,6 +228,29 @@ async function waitForServer() {
     await p.locator('[data-testid=club-models]').scrollIntoViewIfNeeded();
     await shot('clubs');
 
+    // 3 sexies. Lot 6 : au clavier, une fiche s'ouvre avec le focus dedans, Échap la ferme et rend le focus ;
+    // le journal distingue la nature de chaque entrée.
+    await goPlace('sport');
+    const sq2 = p.locator('.p5-sections button[data-section="squad"]');
+    if (await sq2.count()) { await sq2.click(); await p.waitForTimeout(250); }
+    const card = p.locator('[data-testid=sq-card]').first();
+    await card.focus();
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('[data-testid=player-sheet]');
+    await p.waitForTimeout(150);
+    check(await p.evaluate(() => !!document.activeElement && !!document.activeElement.closest('.sheet')), '3 sexies. au clavier : le focus entre dans la fiche ouverte');
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(250);
+    check(await p.locator('[data-testid=player-sheet]').count() === 0, '3 sexies. Échap ferme la fiche');
+    check(await p.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'sq-card'), '3 sexies. le focus revient à la carte du joueur');
+    await goPlace('bureau');
+    const jr = p.locator('[data-testid=sim-journal]');
+    if (await jr.count()) {
+      check(await jr.locator('.rc-cert').count() >= 1, '3 sexies. le journal affiche la nature des entrées');
+      await jr.scrollIntoViewIfNeeded();
+      await shot('journal-nature');
+    }
+
     // 4. Rechargement : la partie reprend au même jour.
     await p.waitForTimeout(1500);
     await p.reload();

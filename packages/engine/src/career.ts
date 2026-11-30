@@ -719,6 +719,8 @@ export function validateCareer(data: unknown): Career {
   }
   if (c.world.finance && !Object.values(c.world.finance).some((f) => f.stadium)) initRealStadiumProjects(c.world);
   if (c.world.finance?.[c.clubId]) c.world.finance[c.clubId]!.image ??= newImage();
+  // Reprise 0.67 (lot 6) : une partie d'avant la saison de grâce reçoit sa première saison de mandat.
+  if (c.board && c.board.since === undefined && Array.isArray(c.history)) c.board.since = c.season.year - c.history.length;
   if (!Array.isArray(c.inbox) || !Array.isArray(c.history)) throw new Error('Sauvegarde incomplète ou corrompue');
   return c as Career;
 }

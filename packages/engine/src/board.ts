@@ -49,7 +49,12 @@ export interface BoardState {
    * valeur de l'effectif (club historique, ambitieux, riche sous pression). Absent : 0.
    */
   ambition?: number;
-  /** Première saison du mandat (absente des sauvegardes d'avant 0.67 : pas de saison de grâce). */
+  /**
+   * Première saison COMPLÈTE du mandat : celle qui commence au premier 1er juillet passé en fonction (reprise 0.67,
+   * lot 6). Un président arrivé en cours de saison n'est pas jugé sur cette saison entamée. Remise à zéro quand un
+   * nouveau propriétaire confirme le président. Les sauvegardes d'avant 0.67 la reçoivent au chargement (première
+   * saison de la carrière).
+   */
   since?: number;
   objective: { position: number; label: string };
   warned: boolean;
@@ -113,7 +118,7 @@ export function boardOf(c: Career): BoardState {
     envelopeBasis: env.basis,
     grantedThisSeason: 0,
     year: c.season.year,
-    since: c.season.year,
+    since: firstFullSeason(c.world.currentDate),
     objective: objectiveFor(c),
     warned: false,
     requests: [],
@@ -316,13 +321,26 @@ export function boardMonthly(c: Career): boolean {
   return checkConfidence(c, b, inGrace(c, b, false));
 }
 
+/** Saison qui commence au premier 1er juillet à partir de cette date (le jour même compte). */
+export function firstFullSeason(date: IsoDate): number {
+  const y = Number(date.slice(0, 4));
+  return date.slice(5) <= '07-01' ? y : y + 1;
+}
+
+/** Dernière saison protégée : le président est jugé à la fin de sa deuxième saison complète. */
+export function graceUntil(c: Career): number {
+  const b = boardOf(c);
+  b.since ??= c.season.year - c.history.length;
+  return b.since + 1;
+}
+
 /**
  * Saison de grâce (choix de Simon, lot H) : un président qui arrive n'est pas démis avant la fin de sa deuxième
  * saison, sauf relégation sportive ou licence perdue. La confiance ne descend pas sous le seuil de renvoi pendant
  * ce temps ; l'avertissement reste envoyé.
  */
 export function inGrace(c: Career, b: BoardState, seasonEnd: boolean): boolean {
-  if (b.since === undefined) return false;
+  b.since ??= c.season.year - c.history.length;
   return seasonEnd ? c.season.year < b.since + 1 : c.season.year < b.since + 2;
 }
 

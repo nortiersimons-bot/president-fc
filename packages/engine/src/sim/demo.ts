@@ -30,7 +30,7 @@ export interface DemoReport {
   story: JournalEntry[];
 }
 
-const RIVAL_KINDS = new Set(['rachat', 'entraineur-ailleurs', 'transfert-ailleurs']);
+const RIVAL_KINDS = new Set(['rachat', 'entraineur-ailleurs', 'transfert-ailleurs', 'rival-reaction']);
 
 export function playDemo(c: Career, days = 90): DemoReport {
   const from = c.world.currentDate;

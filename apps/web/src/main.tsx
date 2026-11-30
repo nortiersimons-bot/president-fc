@@ -7,12 +7,14 @@ import '@fontsource/barlow-condensed/latin-800.css';
 import './styles.css';
 import './p5/p5.css';
 import { initTheme } from './theme.ts';
+import { initA11y } from './a11y.ts';
 import { registerSW } from 'virtual:pwa-register';
 
 // Mise à jour automatique : dès qu'une nouvelle version est publiée, elle est installée
 // et la page se recharge (la partie est déjà enregistrée après chaque action).
 registerSW({ immediate: true });
 initTheme();
+initA11y();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');

@@ -9,6 +9,7 @@ import { recordFlow } from '../finance/ledger.ts';
 import { decideTransfer } from '../transfer/president.ts';
 import { decideSponsor } from './commercial.ts';
 import { postMessage } from '../inbox.ts';
+import { journalRecord } from '../sim/core.ts';
 import type { Career } from '../career.ts';
 import { addDays, ageAt } from '../world/dates.ts';
 import type { Club, IsoDate } from '../world/types.ts';
@@ -59,9 +60,36 @@ export function instructor(c: Career, subjectRole: StaffRole): { member: StaffMe
 }
 
 export function audit(c: Career, actor: string, action: string, detail: string, mandate?: Mandate | null): void {
-  const entry: AuditEntry = mandate ? { date: c.world.currentDate, actor, action, detail, mandate: mandateSummary(mandate) } : { date: c.world.currentDate, actor, action, detail };
+  const entry: AuditEntry = mandate ? { date: c.world.currentDate, actor, action, detail, mandate: mandateSummary(mandate), mandateId: mandate.id, role: mandate.role } : { date: c.world.currentDate, actor, action, detail };
   c.audit.unshift(entry);
   if (c.audit.length > 500) c.audit.length = 500;
+}
+
+/**
+ * Reprise 0.67 (lot 6) : actes conclus seuls par un responsable dans son mandat, encore désavouables (7 jours,
+ * comme les dossiers délégués).
+ */
+export function reviewableActs(c: Career): AuditEntry[] {
+  const from = addDays(c.world.currentDate, -ACT_REVIEW_DAYS);
+  return c.audit.filter((a) => a.mandateId && !a.disavowed && a.date >= from);
+}
+export const ACT_REVIEW_DAYS = 7;
+
+/**
+ * Désavouer un acte du mandat : l'acte reste conclu (un contrat signé ne se défait pas), mais le responsable perd
+ * 8 points de relation et le mandat repasse en « il propose, vous validez ». Renvoie un message d'erreur ou null.
+ */
+export function disavowAct(c: Career, act: AuditEntry): string | null {
+  if (!act.mandateId || act.disavowed) return 'Rien à désavouer.';
+  if (act.date < addDays(c.world.currentDate, -ACT_REVIEW_DAYS)) return 'Le délai de contrôle est passé.';
+  act.disavowed = true;
+  const s = act.role ? staffOf(c, act.role) : null;
+  if (s) s.relation = Math.max(0, s.relation - 8);
+  const m = c.mandates.find((x) => x.id === act.mandateId);
+  if (m && m.autonomy === 'execute') { m.autonomy = 'propose'; m.updatedOn = c.world.currentDate; }
+  audit(c, 'Le président', 'Désaveu', `${act.action} (${act.detail}) : le mandat repasse en validation par le président`);
+  journalRecord(c, { kind: 'desaveu', title: `Vous désavouez ${act.actor} : ${act.action.toLowerCase()}`, detail: act.detail, actors: [act.actor], causes: [], systems: ['staff'], effects: [{ system: 'staff', label: 'Relation avec le responsable', delta: -8 }, { system: 'staff', label: 'Mandat : validation par le président' }], certainty: 'fait', major: true, by: 'president' });
+  return null;
 }
 
 export function newProposal(c: Career, p: Omit<Proposal, 'id' | 'createdOn' | 'status' | 'decidedOn' | 'decision'>): Proposal {

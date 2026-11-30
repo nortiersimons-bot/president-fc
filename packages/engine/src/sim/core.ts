@@ -17,6 +17,12 @@ import type { AgentKind } from '../agents.ts';
 import type { ImageGauge, SupporterGroup } from '../finance/image.ts';
 import type { Involvement } from '../involvement.ts';
 
+/**
+ * Reprise 0.67 (lot 6) : un seul sujet « trésorerie ». Le trou de la saison, le découvert à trois mois et le gel
+ * décidé par le DAF partagent cette clé : un seul dossier ouvert à la fois, un seul délai avant le suivant.
+ */
+export const financeKey = (clubId: string) => `tresorerie:${clubId}`;
+
 export type Certainty = 'fait' | 'estimation' | 'rumeur' | 'projection';
 export type SystemTag = 'sport' | 'effectif' | 'finances' | 'staff' | 'conseil' | 'supporters' | 'image' | 'mercato' | 'formation' | 'monde' | 'stade' | 'presse' | 'ville' | 'licence';
 
@@ -236,7 +242,9 @@ export function simDaysBetween(a: IsoDate, b: IsoDate): number {
 /** Inscrit un fait au journal et renvoie son id. */
 export function journalRecord(c: Career, e: Omit<JournalEntry, 'id' | 'date'> & { date?: IsoDate }): number {
   const s = simOf(c);
-  const entry: JournalEntry = { id: s.nextJournalId++, date: e.date ?? c.world.currentDate, ...e };
+  // Une initiative ou un geste sans cause déclarée se rattache à l'histoire récente des mêmes personnes (lot 6).
+  const causes = e.causes.length || e.by === 'monde' ? e.causes : priorFacts(c, e.actors);
+  const entry: JournalEntry = { id: s.nextJournalId++, date: e.date ?? c.world.currentDate, ...e, causes };
   s.journal.push(entry);
   const minors = s.journal.filter((x) => !x.major);
   if (minors.length > JOURNAL_MINOR_LIMIT) {
@@ -244,6 +252,43 @@ export function journalRecord(c: Career, e: Omit<JournalEntry, 'id' | 'date'> & 
     s.journal = s.journal.filter((x) => !drop.has(x.id));
   }
   return entry.id;
+}
+
+/**
+ * Reprise 0.67 (lot 6) : antécédents d'un fait. Entrées récentes (180 jours) qui concernent la même personne : une
+ * demande d'agent suit un refus, une approche suit une promesse rompue. Les noms de clubs et les fonctions ne
+ * suffisent pas à relier deux faits ; seules les personnes nommées comptent. Deux antécédents au plus.
+ */
+export function priorFacts(c: Career, actors: string[], days = 180): number[] {
+  const clubs = new Set(Object.values(c.world.clubs).flatMap((cl) => [cl.name, cl.shortName ?? cl.name]));
+  const people = actors.filter((a) => a.includes(' ') && !clubs.has(a) && !/^(Le |La |L’|Directeur|Directrice|Entraîneur)/.test(a));
+  if (!people.length) return [];
+  const from = simAddDays(c.world.currentDate, -days);
+  return simOf(c).journal.filter((e) => e.date >= from && e.actors.some((a) => people.includes(a))).slice(-2).map((e) => e.id);
+}
+
+/** Nature d'une entrée (reprise 0.67, lot 6), dérivée de ce qu'elle porte : jamais saisie à la main. */
+export type JournalNature = 'fait' | 'hypothese' | 'rumeur' | 'decision' | 'action' | 'consequence';
+export const JOURNAL_NATURE_LABEL: Record<JournalNature, string> = { fait: 'Fait', hypothese: 'Hypothèse', rumeur: 'Rumeur', decision: 'Décision', action: 'Action autonome', consequence: 'Conséquence' };
+export function journalNature(e: JournalEntry): JournalNature {
+  if (e.certainty === 'rumeur') return 'rumeur';
+  if (e.certainty === 'estimation' || e.certainty === 'projection') return 'hypothese';
+  if (e.kind === 'decision' || e.by === 'president') return 'decision';
+  if (e.by === 'initiative') return 'action';
+  return e.causes.length ? 'consequence' : 'fait';
+}
+
+/**
+ * Entrées qui sont des points de départ par nature : nouvelles des autres clubs, situations qui ouvrent un dossier,
+ * rendez-vous statutaires (assemblées annuelles). Elles n'entrent pas dans la mesure des faits reliés du club.
+ */
+export const ORIGIN_KINDS = new Set(['transfert-ailleurs', 'entraineur-ailleurs', 'rachat', 'rival-reaction', 'signal', 'association-assemblee']);
+
+/** Part des entrées reliées à au moins une cause (mesure du journal). `clubOnly` : hors points de départ. */
+export function journalLinkage(c: Career, clubOnly = false): { total: number; linked: number; share: number } {
+  const j = simOf(c).journal.filter((e) => !clubOnly || !ORIGIN_KINDS.has(e.kind));
+  const linked = j.filter((e) => e.causes.length > 0).length;
+  return { total: j.length, linked, share: j.length ? linked / j.length : 1 };
 }
 
 export function journalEntry(c: Career, id: number): JournalEntry | undefined {

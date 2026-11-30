@@ -18,7 +18,7 @@ import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { balanceSheet, record } from './finance/ledger.ts';
 import { leagueSituation } from './competition/season.ts';
-import { boardOf, fundingNeed, softConfidence } from './board.ts';
+import { boardOf, firstFullSeason, fundingNeed, softConfidence } from './board.ts';
 import { expireOffer, isOwnerMode } from './owner.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
@@ -289,7 +289,9 @@ function resolveOffer(c: Career, o: InvestorOffer): boolean {
   }
   b.confidence = 50;
   b.warned = false;
-  postMessage(c, { kind: 'info', title: 'Le club change de propriétaire', body: `${o.outcome} Après examen de votre bilan, il vous maintient comme président. Sa confiance de départ : 50/100. Enveloppe d’apports : ${fmt(b.envelopeEuros)} par saison.` });
+  // Confirmé par le nouveau propriétaire : la grâce repart de sa première saison complète (reprise 0.67, lot 6).
+  b.since = firstFullSeason(c.world.currentDate);
+  postMessage(c, { kind: 'info', title: 'Le club change de propriétaire', body: `${o.outcome} Après examen de votre bilan, il vous maintient comme président et ne jugera pas votre bilan avant la fin de la saison ${b.since + 1}-${String((b.since + 2) % 100).padStart(2, '0')}, sauf relégation ou licence perdue. Sa confiance de départ : 50/100. Enveloppe d’apports : ${fmt(b.envelopeEuros)} par saison.` });
   return false;
 }
 
