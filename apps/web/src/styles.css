@@ -645,3 +645,13 @@ button.tile:active { background: var(--surface2); }
 .terr-busy { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .actor-head .actor-who { grid-column: 1 / -1; }
 .toggle { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.review-score { font-size: 1.4rem; font-weight: 700; }
+.review-list { list-style: none; padding: 0; margin: 8px 0; }
+.review-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.review-row .meter, .review-row .review-t { grid-column: 1 / -1; }
+.review-k { font-weight: 600; }
+.review-v { font-weight: 700; }
+.records { margin: 4px 0 8px; }
+.records div { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 8px; padding: 3px 0; }
+.records dt { color: var(--muted, #9aa3ad); font-size: 0.85rem; }
+.records dd { margin: 0; font-size: 0.9rem; }

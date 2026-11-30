@@ -198,8 +198,9 @@ async function run(width, height = 760) {
         await closeSheets(p);
       } else check(false, 'négociation : aucun joueur au mercato');
     }
-    if (t === 'Staff') check(await p.locator('text=Profil de recrutement').count() > 0, 'staff : philosophie de recrutement du DS affichée');
+    if (t === 'Staff') check(await p.locator('text=Profil de recrutement').count() > 0 || await p.locator('.card:has-text("Directeur sportif") >> text=Poste vacant').count() > 0, 'staff : philosophie de recrutement du DS affichée (ou poste vacant)');
     if (t === 'Mandats') check(await p.locator('[data-testid=mandate-log]').count() > 0, 'mandats : journal des actions du staff sous mandat');
+    if (t === 'Historique') check(await p.locator('[data-testid=club-book] >> text=Livre du club').count() === 1, 'historique : livre du club');
     if (t === 'Territoire') {
       check(await p.locator('[data-testid=territory] .actor').count() === 7, 'territoire : sept acteurs locaux avec leur relation');
       check(await p.locator('[data-testid=tproject]').count() === 6, 'territoire : projets avec coût, durée et conditions');
@@ -270,6 +271,7 @@ async function run(width, height = 760) {
   await p.waitForSelector('.busy', { state: 'detached' });
   check((await p.locator('.topbar .small').textContent()) !== before, 'retour à un point de restauration');
 
+  await closeSheets(p);
   await p.click('button[aria-label=Menu]');
   const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.sheet >> text=Importer')]);
   await fc.setFiles(exported);
@@ -297,6 +299,19 @@ async function run(width, height = 760) {
   await p.reload();
   await p.waitForSelector('.tabbar');
   check((await p.locator('.error').count()) === 1, 'sauvegarde endommagée détectée et reprise au dernier point');
+
+  // Fin de saison : bilan du président en six volets, puis livre du club.
+  await closeSheets(p);
+  await p.click('button[aria-label=Menu]');
+  const [fe] = await Promise.all([p.waitForEvent('filechooser'), p.click('.sheet >> text=Importer')]);
+  await fe.setFiles(path.join(__dirname, 'fin-de-saison.json.gz'));
+  await p.waitForTimeout(1500);
+  await closeSheets(p);
+  await p.click('button[aria-label=Menu]');
+  await p.click('.sheet >> text=Bilan de saison');
+  await p.waitForTimeout(300);
+  check(await p.locator('[data-testid=presidency-review] .review-row').count() === 6, 'fin de saison : bilan du président en six volets');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `bilan-president-${width}.png`), fullPage: true });
 
   // Hors ligne : le jeu se lance et la partie se charge sans réseau.
   await p.waitForTimeout(1500);

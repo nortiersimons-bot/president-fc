@@ -68,6 +68,7 @@ import { SurpriseSheet } from './surpriseScreens.tsx';
 import { AdminCard } from './adminScreens.tsx';
 import { SolarCard } from './solarScreens.tsx';
 import { TerritoryScreen } from './territoryScreens.tsx';
+import { ClubBook, ReviewCard } from './presidencyScreens.tsx';
 import { CommitmentsCard } from './commitmentScreens.tsx';
 import { BriefingCard } from './briefingScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
@@ -510,9 +511,15 @@ export function App() {
               </>
             )}
             {clubTab === 'mandates' && <MandatesScreen career={career} onUpdate={onUpdateMandate} onInvolvement={(l) => void act((c) => setInvolvement(c, l), 'changement d’implication')} />}
-            {clubTab === 'audit' && <AuditScreen career={career} onOpenProposal={setProposal} />}
+            {clubTab === 'audit' && (
+              <>
+                <ClubBook career={career} />
+                <AuditScreen career={career} onOpenProposal={setProposal} />
+              </>
+            )}
           </>
         )}
+        {tab === 'bilan' && career.presidency?.reviews[0] && <ReviewCard review={career.presidency.reviews[0]} />}
         {tab === 'bilan' && <SeasonEndScreen career={career} lastSummary={lastSummary} onClose={() => void onCloseSeason()} />}
       </main>
 

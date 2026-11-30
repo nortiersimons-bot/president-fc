@@ -49,6 +49,7 @@ import { surprisesDaily, surpriseToday, type SurpriseState } from './surprises.t
 import { postMatchDaily, type PostMatchState } from './postMatch.ts';
 import { territoryDaily, type TerritoryState } from './territory.ts';
 import { commitmentsDaily, type CommitmentState } from './commitments.ts';
+import { presidencyDaily, presidencySeasonClosed, presidencySeasonReview, type PresidencyState } from './presidency.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
@@ -104,6 +105,8 @@ export interface Career {
   postMatch?: PostMatchState;
   territory?: TerritoryState;
   commitments?: CommitmentState;
+  /** Bilans de saison du président, records et livre d'histoire du club. */
+  presidency?: PresidencyState;
   /** Un titulaire vient d'être vendu : le DS refait le point sur le recrutement dès le lendemain. */
   pendingDsReview?: boolean;
   /** Dernière alerte « aucun profil abordable » (fenêtre et poste), pour ne pas la répéter. */
@@ -401,6 +404,7 @@ function stepDay(career: Career): Fixture[] {
   postMatchDaily(career);
   territoryDaily(career);
   commitmentsDaily(career);
+  presidencyDaily(career);
   monthlyDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);
@@ -456,10 +460,11 @@ function enterSeasonEnd(career: Career): void {
   pressSeasonEnd(career);
   const pos = myLeaguePosition(career);
   const club = career.world.clubs[career.clubId]!;
+  const review = presidencySeasonReview(career);
   postMessage(career, {
     kind: 'season-end',
     title: `Fin de saison : ${club.name} termine ${pos}${pos === 1 ? 'er' : 'e'}`,
-    body: 'Le bilan de la saison est prêt. Validez-le pour lancer l’intersaison et la saison suivante.',
+    body: `Votre bilan de président : ${review.verdict.toLowerCase()} (${review.overall}/100). Il est détaillé dans l’onglet Bilan. Validez-le pour lancer l’intersaison et la saison suivante.`,
     blocking: true,
   });
 }
@@ -472,6 +477,7 @@ export function closeSeason(career: Career): SeasonSummary {
   const { summary, next } = endSeasonAndStartNext(career.world, career.season, career.clubId);
   for (const e of prev.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });
   career.history.push(summary);
+  presidencySeasonClosed(career, summary);
   imageSeasonEnd(career, summary);
   career.season = next;
   career.phase = 'season';
