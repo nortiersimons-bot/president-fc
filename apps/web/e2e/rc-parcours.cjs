@@ -171,6 +171,23 @@ async function waitForServer() {
       await closeSheets();
     }
 
+    // 3 ter. Lot 3 : organisations de supporters (responsables, revendications, gestes du président).
+    await closeSheets();
+    await goPlace('vie');
+    const imTab = p.locator('.p5-sections button[data-section="image"]');
+    if (await imTab.count()) { await imTab.click(); await p.waitForTimeout(250); }
+    await p.waitForSelector('[data-testid=association-panel]');
+    check(await p.locator('[data-testid=org-card]').count() >= 6, '3 ter. six organisations de supporters au moins');
+    check(await p.locator('[data-testid=org-card] svg.p5-avatar').count() >= 6, '3 ter. chaque responsable a un portrait');
+    const memBefore = await p.locator('[data-testid=org-card]').first().locator('details').count();
+    await p.locator('[data-testid=org-meet]').first().click();
+    await p.waitForTimeout(400);
+    const memAfter = await p.locator('[data-testid=org-card]').first().locator('details').count();
+    const full = await p.locator('text=/Agenda plein|Plus aucun moment libre/').count();
+    check((memAfter >= 1 && memAfter >= memBefore) || full > 0, '3 ter. rencontrer un responsable laisse une trace dans sa mémoire');
+    check(await overflowFree(), '3 ter. supporters sans défilement horizontal');
+    await shot('supporters');
+
     // 4. Rechargement : la partie reprend au même jour.
     await p.waitForTimeout(1500);
     await p.reload();

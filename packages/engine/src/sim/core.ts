@@ -158,6 +158,8 @@ export interface SimState {
   /** Reprise 0.67 · lot 2 : objectifs poursuivis par les personnes du club (sim/ambitions.ts). */
   ambitions?: import('./ambitions.ts').Ambition[];
   nextAmbitionId?: number;
+  /** Reprise 0.67 · lot 3 : organisations de supporters et de la communauté. */
+  association?: import('./association.ts').AssociationState;
 }
 
 /** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */

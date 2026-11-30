@@ -5,7 +5,7 @@
  */
 import { Rng, deriveSeed } from './rng.ts';
 
-export type PortraitKind = 'player' | 'staff' | 'owner' | 'partner';
+export type PortraitKind = 'player' | 'staff' | 'owner' | 'partner' | 'supporter';
 
 export interface Portrait {
   skin: string;

@@ -18,6 +18,7 @@ import { softConfidence } from '../board.ts';
 import { applyImage, type ImageGauge, type SupporterGroup } from '../finance/image.ts';
 import { record } from '../finance/ledger.ts';
 import { imageOf } from '../imagePresident.ts';
+import { associationIncidentFactor } from './association.ts';
 import { cents, formatEuros } from '../money.ts';
 import { isOwnerMode } from '../owner.ts';
 import { Rng, deriveSeed } from '../rng.ts';
@@ -173,7 +174,7 @@ function matchdayIncidents(c: Career): void {
   const g = imageOf(c).groups;
   if (g.ultras >= 32) return;
   const risk = s.incidentRisk && s.incidentRisk.until >= today ? s.incidentRisk : undefined;
-  const p = Math.min(0.6, (32 - g.ultras) / 32 * 0.45 * (risk?.factor ?? 1));
+  const p = Math.min(0.6, (32 - g.ultras) / 32 * 0.45 * (risk?.factor ?? 1) * associationIncidentFactor(c));
   const rng = Rng.fromSeed(deriveSeed(c.world.seed, 'incident', c.clubId, today));
   if (!rng.chance(p)) return;
   const stopped = rng.chance(0.3);

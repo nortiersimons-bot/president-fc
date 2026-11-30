@@ -21,6 +21,7 @@ import { DETECTORS, type Draft } from './detectors.ts';
 import { careersDaily, DAILY_KINDS } from './careers.ts';
 import { worldLifeDaily } from './worldLife.ts';
 import { communityDaily } from './community.ts';
+import { associationDaily } from './association.ts';
 import { ambitionBlocks, ambitionOnOpen, ambitionOnResolve, ambitionsDaily } from './ambitions.ts';
 
 const clamp = (x: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
@@ -241,6 +242,7 @@ export function simDaily(c: Career): number {
   worldLifeDaily(c);
   communityDaily(c);
   ambitionsDaily(c);
+  associationDaily(c);
   for (const fx of s.effects.filter((e) => !e.done && e.due <= today).sort((a, b) => a.id - b.id)) applyEffect(c, fx);
   for (const d of s.dossiers.filter((x) => x.status === 'ouvert' && x.deadline < today)) resolve(c, d, staffPick(c, d), 'expire');
   let shown = 0;

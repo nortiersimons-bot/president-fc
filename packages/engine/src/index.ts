@@ -36,6 +36,7 @@ export * from './competition/playoff.ts';
 export * from './scenario.ts';
 export * from './startScenarios.ts';
 export * from './sim/ambitions.ts';
+export * from './sim/association.ts';
 export * from './sim/careerProfile.ts';
 export * from './portrait.ts';
 export * from './world/accounts.ts';

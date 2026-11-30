@@ -10,7 +10,7 @@ Chaque exigence du cahier y est reliée à un fichier, un test, une capture et u
 | A · Scénarios de départ distincts | `packages/engine/src/startScenarios.ts`, `apps/web/src/NewGame.tsx`, `scripts/banc-scenarios.ts` | `test/scenarios.test.ts` (6 cas), `e2e/recette.cjs` (scénario, 8 vérifications) | `apps/web/e2e/captures-reprise/scenarios-390.png`, `scenario-apercu-390.png` | Fait en 0.68.0 : 8 archétypes, aperçu, banc 8 × 10 × 3 distinct (`lot1-scenarios.md`) ; reconstruction trop dure pour le président automatique |
 | B · Personnages à objectifs | `packages/engine/src/sim/ambitions.ts`, `sim/careerProfile.ts`, `apps/web/src/p5/PersonCareer.tsx` | `test/ambitions.test.ts` (8 cas), `rc-parcours.cjs` 3 bis | `21-fiche-joueur.png`, `22-fiche-personnage.png` | Fait en 0.69.0 (`lot2-personnes.md`) ; DS et actionnaire sans objectif propre |
 | B · Portraits illustrés | `packages/engine/src/portrait.ts`, `apps/web/src/p5/Avatar.tsx` | `test/ambitions.test.ts` (portraits : déterminisme, variété, âge) | `21-fiche-joueur.png` | Fait en 0.69.0 |
-| C · Association vivante | — | — | — | À faire (lot 3) |
+| C · Association vivante | `packages/engine/src/sim/association.ts`, `apps/web/src/p5/AssociationPanel.tsx` | `test/association.test.ts` (9 cas), `rc-parcours.cjs` 3 ter | `23-supporters.png` | Fait en 0.70.0 (`lot3-association.md`) ; pas encore de manifestation ni de boycott organisés |
 | D · Campus interactif, maillots, gazette | — | — | — | À faire (lot 4) |
 | E · Rivaux acteurs, ventes par club | — | — | — | À faire (lot 5) |
 | F · Saison de grâce exacte | `packages/engine/src/board.ts` | `test/board.test.ts` (2 cas) | — | Partiel (lot 6) |

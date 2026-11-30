@@ -2,7 +2,8 @@
  * Portraits illustrés (reprise 0.67, lot 2 ; choix de Simon du 30/11, qui remplace les silhouettes sans visage).
  * Le visage est généré par le moteur (`portraitOf`) à partir de l'identifiant, de l'âge et de la fonction, dans un
  * style unique : aplats, traits simples. Joueur : maillot aux couleurs du club. Dirigeant : costume et cravate aux
- * couleurs du club. Partenaire ou actionnaire : costume neutre. Aucune personne réelle n'est représentée.
+ * couleurs du club. Partenaire ou actionnaire : costume neutre. Responsable de supporters : blouson et écharpe aux
+ * couleurs du club. Aucune personne réelle n'est représentée.
  */
 import { ageAt, portraitOf, type Career, type Portrait } from '@president-fc/engine';
 
@@ -13,7 +14,7 @@ export function faceOf(career: Career, id: string | null | undefined): { seed?: 
   return x ? { seed: id, age: ageAt(x.birthDate, career.world.currentDate) } : { seed: id };
 }
 
-export type AvatarKind = 'player' | 'staff' | 'owner' | 'partner';
+export type AvatarKind = 'player' | 'staff' | 'owner' | 'partner' | 'supporter';
 
 function Hair({ p }: { p: Portrait }) {
   const c = p.hairColor;
@@ -82,6 +83,13 @@ export function Avatar({ kind, colors, label, size = 48, mood, seed, age }: {
             <path d="M6 48c0-10 6-16 12-17l6 3 6-3c6 1 12 7 12 17Z" fill={a} />
             <path d="M18 31l6 3 6-3 2 2-8 4-8-4Z" fill={b} />
             <path d="M21 34h6v14h-6Z" fill={b} opacity="0.55" />
+          </>
+        ) : kind === 'supporter' ? (
+          <>
+            <path d="M6 48c0-10 6-16 12-17l6 3 6-3c6 1 12 7 12 17Z" fill="var(--p5-jacket, #2c3440)" />
+            <path d="M17.5 30.5c3 2.6 10 2.6 13 0l1.4 2.6c-4 3.4-11.8 3.4-15.8 0Z" fill={a} />
+            <path d="M25.5 33.2h3.2l1 11h-3.2Z" fill={a} />
+            <path d="M25.9 36.4h3.1M26.2 39.6h3.1" stroke={b} strokeWidth="1.1" />
           </>
         ) : (
           <>

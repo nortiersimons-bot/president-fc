@@ -74,6 +74,7 @@ import { RecruitDossierSheet } from './p5/RecruitDossier.tsx';
 import { SaleDossierSheet } from './p5/SaleDossier.tsx';
 import { FinanceDesk } from './p5/FinanceDesk.tsx';
 import { StadiumLife } from './p5/StadiumLife.tsx';
+import { AssociationPanel } from './p5/AssociationPanel.tsx';
 import { OwnerDesk } from './p5/OwnerDesk.tsx';
 import { RaceView } from './p5/RaceView.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
@@ -594,6 +595,7 @@ export function App() {
             {clubTab === 'stadium' && (career.world.country ?? 'BEL') === 'BEL' && <SolarCard career={career} onSign={(sup) => void act((c) => signSolar(c, sup), 'panneaux solaires')} />}
             {clubTab === 'image' && (
               <>
+                <AssociationPanel career={career} run={(fn) => void act(fn)} />
                 <ImageScreen career={career} />
                 <PressCard career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />
                 <RelationsCard career={career} onLunch={(id) => void act((c) => lunchWith(c, id))} />
