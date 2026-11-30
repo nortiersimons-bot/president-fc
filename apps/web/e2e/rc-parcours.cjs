@@ -24,7 +24,7 @@ const PLACES = [
   ['mercato', ['mercato']],
   ['monde', ['standings', 'calendar']],
   ['finances', ['finances']],
-  ['vie', ['stadium', 'image', 'territory']],
+  ['vie', ['stadium', 'campus', 'image', 'gazette', 'territory']],
   ['propriete', ['owner', 'wealth', 'audit']],
 ];
 const MOBILE_MAIN = ['bureau', 'sport', 'mercato', 'monde'];
@@ -187,6 +187,37 @@ async function waitForServer() {
     check((memAfter >= 1 && memAfter >= memBefore) || full > 0, '3 ter. rencontrer un responsable laisse une trace dans sa mémoire');
     check(await overflowFree(), '3 ter. supporters sans défilement horizontal');
     await shot('supporters');
+
+    // 3 quater. Lot 4 : tribunes par secteur, campus (fiche d'un bâtiment, étude), tenues, gazette.
+    await closeSheets();
+    await goPlace('vie');
+    const section = async (id) => { const t = p.locator(`.p5-sections button[data-section="${id}"]`); if (await t.count()) { await t.click(); await p.waitForTimeout(250); } };
+    await section('stadium');
+    check(await p.locator('[data-testid=stadium-sectors] .sl-sectors li').count() === 4, '3 quater. stade : quatre tribunes avec remplissage et ambiance');
+    await section('campus');
+    await p.waitForSelector('[data-testid=campus-panel]');
+    check(await p.locator('[data-testid=campus-panel] [data-building]').count() === 6, '3 quater. campus : six bâtiments dessinés');
+    await p.locator('[data-testid=building-open]').nth(1).click();
+    await p.waitForSelector('[data-testid=building-sheet]');
+    check(await overflowFree(), '3 quater. fiche d’un bâtiment sans défilement horizontal');
+    const study = p.locator('[data-testid=building-study]').first();
+    if (await study.count()) {
+      await study.click();
+      await p.waitForTimeout(400);
+      const funded = await p.locator('[data-testid=building-fund]').count();
+      const full = await p.locator('text=/Agenda plein|Plus aucun moment libre/').count();
+      check(funded > 0 || full > 0, '3 quater. une étude donne un devis à financer (ou l’agenda est plein)');
+    }
+    await shot('batiment');
+    await closeSheets();
+    check(await p.locator('[data-testid=kits-panel] .kit-svg').count() === 3, '3 quater. trois tenues de la saison');
+    check(await overflowFree(), '3 quater. campus et maillots sans défilement horizontal');
+    await shot('campus');
+    await section('gazette');
+    await p.waitForSelector('[data-testid=gazette]');
+    check(await p.locator('[data-testid=gazette] .gz-art').count() > 0, '3 quater. la gazette a paru, avec des articles tirés du journal');
+    check(await overflowFree(), '3 quater. gazette sans défilement horizontal');
+    await shot('gazette');
 
     // 4. Rechargement : la partie reprend au même jour.
     await p.waitForTimeout(1500);

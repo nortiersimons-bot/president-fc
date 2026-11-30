@@ -75,6 +75,8 @@ import { SaleDossierSheet } from './p5/SaleDossier.tsx';
 import { FinanceDesk } from './p5/FinanceDesk.tsx';
 import { StadiumLife } from './p5/StadiumLife.tsx';
 import { AssociationPanel } from './p5/AssociationPanel.tsx';
+import { CampusPanel, KitsPanel } from './p5/Campus.tsx';
+import { GazettePanel } from './p5/Gazette.tsx';
 import { OwnerDesk } from './p5/OwnerDesk.tsx';
 import { RaceView } from './p5/RaceView.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
@@ -111,7 +113,7 @@ import { AgentSheet } from './p5/AgentSheet.tsx';
 import type { AgentKind } from '@president-fc/engine';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'campus' | 'image' | 'gazette' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -593,6 +595,13 @@ export function App() {
               />
             )}
             {clubTab === 'stadium' && (career.world.country ?? 'BEL') === 'BEL' && <SolarCard career={career} onSign={(sup) => void act((c) => signSolar(c, sup), 'panneaux solaires')} />}
+            {clubTab === 'campus' && (
+              <>
+                <CampusPanel career={career} run={(fn) => void act(fn)} />
+                <KitsPanel career={career} run={(fn) => void act(fn)} />
+              </>
+            )}
+            {clubTab === 'gazette' && <GazettePanel career={career} />}
             {clubTab === 'image' && (
               <>
                 <AssociationPanel career={career} run={(fn) => void act(fn)} />

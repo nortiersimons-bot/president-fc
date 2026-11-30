@@ -734,3 +734,61 @@
 .rc-coming li { display: flex; gap: var(--sp-2); align-items: baseline; }
 .p5-traits { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--text-2); }
 .rc-loans { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
+
+/* Reprise 0.67 · lot 4 : tribunes par secteur */
+[data-testid="stadium-sectors"] { grid-column: 1 / -1; }
+.sl-sectors { list-style: none; margin: 0; padding: var(--sp-3); display: grid; gap: var(--sp-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); }
+.sl-sectors li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) auto; gap: 4px var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+.sl-sectors li > span { display: flex; flex-direction: column; min-width: 0; }
+.sl-sectors li > span small, .sl-sectors li > small:last-child { color: var(--text-2); }
+.sl-sectors li > small:last-child { grid-column: 1 / -1; }
+.sl-sectors i { display: block; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.sl-sectors i b { display: block; height: 100%; background: var(--accent, var(--ok)); }
+
+/* Campus */
+.cp-map { width: 100%; height: auto; display: block; max-width: 640px; margin: 0 auto var(--sp-3); }
+.cp-ground { fill: color-mix(in srgb, var(--ok) 10%, var(--surface-2)); }
+.cp-road { stroke: var(--line-strong); stroke-width: 6; fill: none; opacity: .5; }
+.cp-lot { fill: var(--surface); stroke: var(--line); }
+.cp-roof { fill: var(--surface-3); stroke: var(--line-strong); }
+.cp-b.warn .cp-roof { fill: color-mix(in srgb, var(--warn) 25%, var(--surface-3)); }
+.cp-b.bad .cp-roof { fill: color-mix(in srgb, var(--danger) 28%, var(--surface-3)); }
+.cp-grass { fill: color-mix(in srgb, var(--ok) 55%, var(--surface)); stroke: rgba(255,255,255,.5); }
+.cp-floor { stroke: var(--line-strong); stroke-width: .8; }
+.cp-works { fill: none; stroke: var(--warn); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.cp-label { font-size: 8.5px; fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 2.5px; }
+.cp-b { cursor: pointer; }
+.cp-b:focus-visible .cp-lot, .cp-b:hover .cp-lot { stroke: var(--accent, var(--ok)); stroke-width: 2; }
+.cp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.cp-list li { display: grid; grid-template-columns: minmax(0, 1.3fr) auto auto minmax(0, 1.4fr); gap: var(--sp-2); align-items: center; }
+.cp-list li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-works-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2); align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.cp-works-row > div { min-width: 0; flex: 1 1 200px; }
+.cp-works-box .gauge-track { height: 8px; margin: 6px 0; }
+.cp-works-box .gauge-fill { height: 100%; background: var(--warn); }
+
+/* Tenues */
+.kit-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.kit { margin: 0; text-align: center; }
+.kit-svg { width: 100%; max-width: 120px; height: auto; }
+.kit-sponsor { font-size: 5.5px; font-weight: 700; letter-spacing: .02em; }
+.kit-archive { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: var(--sp-2) 0; }
+.kit-archive .on, .kits .secondary.on { font-weight: 700; text-decoration: underline; }
+
+/* Gazette */
+.gz { font-family: Georgia, 'Times New Roman', serif; }
+.gz-mast { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; border-bottom: 3px double var(--text); padding-bottom: 6px; margin-bottom: var(--sp-3); }
+.gz-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; }
+.gz-kicker { font-family: var(--font-ui, system-ui); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--accent, var(--text-2)); }
+.gz-cover h3 { font-size: 1.35rem; line-height: 1.2; margin: 2px 0 6px; }
+.gz-art { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.gz-art h4 { margin: 2px 0 4px; font-size: 1rem; }
+.gz-art p { margin: 0 0 4px; font-size: var(--fs-sm); }
+.gz-why { color: var(--text-2); font-style: italic; }
+.gz-cols { display: grid; gap: var(--sp-3); }
+@media (min-width: 760px) { .gz-cols { grid-template-columns: 2fr 1fr; } }
+.gz-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md, 8px); padding: 8px 10px; margin-bottom: var(--sp-2); font-size: var(--fs-sm); }
+.gz-box h4 { margin: 0 0 4px; }
+.gz-box ul { margin: 0; padding-left: 1.1em; }
+.gz-archive ul { list-style: none; padding: 0; }
+.gz h3, .gz h4 { text-transform: none; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0; color: var(--text); }

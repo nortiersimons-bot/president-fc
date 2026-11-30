@@ -22,6 +22,7 @@ import type { IsoDate, Player } from './world/types.ts';
 import { territoryFromRequest } from './territory.ts';
 import { briefingMessage } from './briefing.ts';
 import { isDerby } from './press.ts';
+import { campusSlotBonus } from './campus.ts';
 import { ROLE_LABEL, type StaffRole } from './staff/staff.ts';
 
 export const SLOTS_BY_INVOLVEMENT = { quotidien: 5, seuils: 3, stratege: 2 } as const;
@@ -145,7 +146,7 @@ export function agendaOf(c: Career): AgendaState {
 }
 
 export function weeklySlots(c: Career): number {
-  return SLOTS_BY_INVOLVEMENT[c.involvement ?? 'seuils'];
+  return SLOTS_BY_INVOLVEMENT[c.involvement ?? 'seuils'] + campusSlotBonus(c);
 }
 
 export function slotsLeft(c: Career): number {

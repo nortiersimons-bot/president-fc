@@ -160,6 +160,10 @@ export interface SimState {
   nextAmbitionId?: number;
   /** Reprise 0.67 · lot 3 : organisations de supporters et de la communauté. */
   association?: import('./association.ts').AssociationState;
+  /** Reprise 0.67 · lot 4 : campus, tenues, gazette. */
+  campus?: import('../campus.ts').CampusState;
+  kits?: import('../kits.ts').KitsState;
+  gazette?: import('../gazette.ts').GazetteState;
 }
 
 /** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */

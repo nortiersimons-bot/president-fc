@@ -2,7 +2,7 @@
 import { boardOf, currentOccupancy, isOwnerMode, ownerState, stakePct, territoryOf, wealth, type Career } from '@president-fc/engine';
 import { compactEuros } from './ui.tsx';
 
-export type ClubTabId = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
+export type ClubTabId = 'squad' | 'mercato' | 'finances' | 'stadium' | 'campus' | 'image' | 'gazette' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
 
 export function ClubTiles({ career, current, onPick }: { career: Career; current: ClubTabId; onPick: (id: ClubTabId) => void }) {
   const { world, clubId } = career;

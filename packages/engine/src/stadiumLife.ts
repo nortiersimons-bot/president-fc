@@ -71,3 +71,58 @@ export function stadiumLife(c: Career, n = 8): StadiumLife {
     next: nx && opp ? { date: nx.date, opponent: opp.name, opponentReputation: opp.reputation } : null,
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Reprise 0.67 · lot 4 : tribunes par secteur                         */
+/* ------------------------------------------------------------------ */
+
+export type SectorId = 'principale' | 'opposee' | 'virage' | 'visiteurs';
+export interface Sector {
+  id: SectorId;
+  label: string;
+  capacity: number;
+  /** Spectateurs du dernier match à domicile dans ce secteur. */
+  present: number;
+  fill: number;
+  /** Ambiance (0-100) : humeur des groupes qui occupent la tribune. */
+  mood: number;
+  who: string;
+  /** Incidents de la saison attribués à ce secteur (journal). */
+  incidents: number;
+}
+
+/**
+ * Le dernier match à domicile vu tribune par tribune. La répartition suit l'état de la partie : les abonnés et les
+ * familles en tribune principale, le groupe ultra dans son virage (rempli d'abord), les visiteurs selon la
+ * réputation de l'adversaire ; l'ambiance vient des organisations de supporters et des jauges d'image ; les incidents
+ * de la saison sont ceux du journal.
+ */
+export function stadiumSectors(c: Career): Sector[] {
+  const club = c.world.clubs[c.clubId]!;
+  const cap = club.stadiumCapacity;
+  const caps: Record<SectorId, number> = {
+    principale: Math.round(cap * 0.34), opposee: Math.round(cap * 0.3), virage: Math.round(cap * 0.2), visiteurs: 0,
+  };
+  caps.visiteurs = cap - caps.principale - caps.opposee - caps.virage;
+  const last = myFixtures(c).filter((x) => x.result && x.homeId === c.clubId && !x.neutral && x.attendance !== undefined).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const att = last?.attendance ?? 0;
+  const opp = last ? c.world.clubs[last.awayId] : undefined;
+  const img = imageOf(c);
+  const away = Math.min(caps.visiteurs, Math.round(att * 0.03 + (opp?.reputation ?? 0) * 6));
+  let home = att - away;
+  const ultraFill = Math.min(1, 0.55 + img.groups.ultras / 200);
+  const virage = Math.min(caps.virage, Math.round(caps.virage * ultraFill), home); home -= virage;
+  const principale = Math.min(caps.principale, home); home -= principale;
+  const opposee = Math.min(caps.opposee, home);
+  const assoc = c.sim?.association;
+  const trustOf = (k: string, fallback: number) => assoc?.orgs.find((o) => o.kind === k)?.trust ?? fallback;
+  const seasonStart = c.season.fixtures.reduce((m, f) => (f.date < m ? f.date : m), c.world.currentDate);
+  const incidents = (c.sim?.journal ?? []).filter((e) => e.kind === 'incident' && e.date >= seasonStart).length;
+  const mk = (id: SectorId, label: string, present: number, mood: number, who: string, inc = 0): Sector => ({ id, label, capacity: caps[id], present, fill: caps[id] ? present / caps[id] : 0, mood: Math.round(mood), who, incidents: inc });
+  return [
+    mk('principale', 'Tribune principale', principale, (img.groups.subscribers + trustOf('familles', img.public)) / 2, 'Abonnés, familles, loges'),
+    mk('opposee', 'Tribune opposée', opposee, (img.groups.official + trustOf('federation', img.groups.official)) / 2, 'Clubs de supporters, billets'),
+    mk('virage', 'Virage', virage, (img.groups.ultras + trustOf('ultras', img.groups.ultras)) / 2, 'Groupe ultra', incidents),
+    mk('visiteurs', 'Parcage visiteurs', away, 50, opp ? `Supporters de ${opp.shortName ?? opp.name}` : 'Visiteurs'),
+  ];
+}

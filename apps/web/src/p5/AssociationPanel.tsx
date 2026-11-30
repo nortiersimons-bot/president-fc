@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import {
-  CLAIM_TEXT, LINE_LABEL, arbitrateOrgs, associationOf, consultOrg, formatEuros, fundOrgProject, meetOrg, refuseOrgClaim,
+  CLAIM_TEXT, LINE_LABEL, cents, arbitrateOrgs, associationOf, consultOrg, formatEuros, fundOrgProject, meetOrg, refuseOrgClaim,
   tieLabel, type Career, type ClaimTopic, type Org,
 } from '@president-fc/engine';
 import { Avatar } from './Avatar.tsx';
@@ -35,7 +35,7 @@ function OrgCard({ career, o, run }: { career: Career; o: Org; run: (fn: (c: Car
         <div>
           <strong>{o.name}</strong>
           <div className="small muted-c">{o.leader.name}, {o.leader.age} ans · {LINE_LABEL[o.leader.line]} · responsable depuis le {shortDate(o.leader.since)}</div>
-          <div className="small">{o.members.toLocaleString('fr-BE')} membres · caisse {formatEuros(o.treasury as never)}{o.splitFrom ? ' · issu d’une scission' : ''}</div>
+          <div className="small">{o.members.toLocaleString('fr-BE')} membres · caisse {formatEuros(cents(o.treasury))}{o.splitFrom ? ' · issu d’une scission' : ''}</div>
         </div>
       </header>
       <Meter label="Confiance envers vous" v={o.trust} />

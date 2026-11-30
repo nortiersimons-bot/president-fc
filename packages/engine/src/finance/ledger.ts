@@ -116,6 +116,10 @@ export interface ClubFinance {
   territoryAttendance?: number;
   /** Effet des organisations de supporters sur la demande (lot 3, ±4 %). */
   communityAttendance?: number;
+  /** Lot 4 : état du stade (affluence), boutique (ventes), collection de maillots (ventes). */
+  campusAttendance?: number;
+  campusExtras?: number;
+  kitExtras?: number;
   territoryExtras?: number;
   /** Public réel d'un club sans comptes publiés (sinon dans calibration). */
   attendanceMultiplier?: number;

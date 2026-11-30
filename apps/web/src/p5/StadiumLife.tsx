@@ -4,7 +4,7 @@
  * du président (1 créneau chacun). Lecture de stadiumLife.ts (moteur), actions de l'agenda existant.
  */
 import { useState } from 'react';
-import { ACTIVITIES, activityAvailable, activityEffect, doActivity, formatEuros, GROUP_LABEL, stadiumLife, type Career, type HomeGate } from '@president-fc/engine';
+import { ACTIVITIES, activityAvailable, activityEffect, doActivity, formatEuros, GROUP_LABEL, stadiumLife, stadiumSectors, type Career, type HomeGate } from '@president-fc/engine';
 import { compactEuros } from '../ui.tsx';
 import { shortDate } from '../format.ts';
 
@@ -93,6 +93,19 @@ export function StadiumLife({ career, run }: { career: Career; run: (fn: (c: Car
         <div>
           <h3>Derniers matchs à domicile</h3>
           <Gates gates={s.gates} capacity={s.capacity} />
+        </div>
+        <div data-testid="stadium-sectors">
+          <h3>Tribune par tribune</h3>
+          <ul className="sl-sectors">
+            {stadiumSectors(career).map((x) => (
+              <li key={x.id}>
+                <span><b>{x.label}</b><small>{x.who}</small></span>
+                <i><b style={{ width: `${Math.round(x.fill * 100)}%` }} /></i>
+                <small>{x.present.toLocaleString('fr-BE')} / {x.capacity.toLocaleString('fr-BE')}</small>
+                <small>{x.id === 'visiteurs' ? '' : `ambiance : ${mood(x.mood).toLowerCase()}`}{x.incidents ? ` · ${x.incidents} incident${x.incidents > 1 ? 's' : ''} cette saison` : ''}</small>
+              </li>
+            ))}
+          </ul>
         </div>
         <div>
           <h3>Humeur des tribunes</h3>

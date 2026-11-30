@@ -153,6 +153,8 @@ export interface World {
   academyStaffBonus?: Record<string, number>;
   /** Bonus de qualité de formation venu des projets locaux (terrain partagé, écoles), selon leur état. */
   academyTerritoryBonus?: Record<string, number>;
+  /** Lot 4 : travaux (ou usure) de l'académie du campus. */
+  academyCampusBonus?: Record<string, number>;
   /** Paiements du club au propriétaire (prêts d'actionnaire) en attente d'écriture dans son patrimoine. */
   ownerReceipts?: { date: IsoDate; loanId: string; interest: number; principal: number; holding?: boolean }[];
   /** Taux de change (phase 3B). */
