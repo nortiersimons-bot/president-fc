@@ -26,7 +26,7 @@ import {
   type TransactionCategory,
 } from '@president-fc/engine';
 import { POSITION_LABEL, shortDate, thousands } from './format.ts';
-import { InfoTip, Radar, Section, Sparkline, compactEuros } from './ui.tsx';
+import { InfoTip, Radar, Section, Sparkline, compactEuros, Fine } from './ui.tsx';
 import { playerAbility } from '@president-fc/engine';
 
 const eur = (c: number) => formatEuros(cents(Math.round(c)));
@@ -69,7 +69,7 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
           <div><strong className={f.cash < 0 ? 'neg' : ''}>{eur(f.cash)}</strong><span>en caisse</span></div>
           <div><strong className={result < 0 ? 'neg' : ''}>{eur(result)}</strong><span>résultat de la saison</span></div>
         </div>
-        <p className="muted small">Exercice du 1er juillet au 30 juin. La trésorerie et le résultat diffèrent : un achat de joueur sort de la caisse (en deux fois) mais pèse sur le résultat par l’amortissement, mois après mois, sur la durée du contrat.</p>
+        <Fine>Exercice du 1er juillet au 30 juin. La trésorerie et le résultat diffèrent : un achat de joueur sort de la caisse (en deux fois) mais pèse sur le résultat par l’amortissement, mois après mois, sur la durée du contrat.</Fine>
       </section>
 
       <section className="card">
@@ -98,7 +98,7 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
             <tr><th>Capitaux propres</th><th>{eur(bs.equity)}</th></tr>
           </tbody>
         </table>
-        <p className="muted small">Contrôle : actif − dettes − capitaux propres = {eur(bs.check)} (toujours 0).</p>
+        <Fine>Contrôle : actif − dettes − capitaux propres = {eur(bs.check)} (toujours 0).</Fine>
         {(f.loans ?? []).map((l) => (
           <p key={l.id} className="small">
             {l.label} : {eur(l.outstanding)} restant dus, mensualité de {eur(l.monthlyPayment)} le 1er de chaque mois (taux {(l.rate * 100).toLocaleString('fr-BE')} %).
@@ -127,7 +127,7 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
           <input type="number" inputMode="numeric" min={0} step={10_000} value={bw} onChange={(e) => setBw(Number(e.target.value))} />
         </label>
         <button className="secondary block" onClick={() => onBudget(bt * 100, bw * 100)}>Modifier le budget</button>
-        <p className="muted small">Le budget encadre le staff : au-delà, le directeur sportif doit vous consulter.</p>
+        <Fine>Le budget encadre le staff : au-delà, le directeur sportif doit vous consulter.</Fine>
       </section>
 
       <PartnersCard career={career} />
@@ -142,7 +142,7 @@ export function FinancesScreen({ career, onPrices, onBudget }: {
           <input type="number" inputMode="numeric" min={50} max={2000} value={season} onChange={(e) => setSeason(Number(e.target.value))} />
         </label>
         <button className="secondary block" onClick={() => onPrices(match * 100, season * 100)}>Appliquer les prix</button>
-        <p className="muted small">Plus cher, le public vient moins nombreux : l’affluence dépend aussi de l’adversaire et de la forme de l’équipe.</p>
+        <Fine>Plus cher, le public vient moins nombreux : l’affluence dépend aussi de l’adversaire et de la forme de l’équipe.</Fine>
       </section>
 
       <section className="card">
@@ -193,7 +193,7 @@ function PartnersCard({ career }: { career: Career }) {
       {ended.length > 0 && (
         <p className="muted small">Contrats terminés : {ended.map((e) => `${e.partner ?? PARTNER_KIND_LABEL[e.kind]} (${dmy(e.date)}, ${e.reason.toLowerCase()})`).join(' ; ')}.</p>
       )}
-      <p className="muted small">Montants non publiés : {SHARE_METHOD}. Le total reste celui des comptes publiés du club. Votre directeur commercial apporte les offres environ quatre mois avant chaque échéance ; ses limites se règlent dans Club, puis Mandats.</p>
+      <Fine>Montants non publiés : {SHARE_METHOD}. Le total reste celui des comptes publiés du club. Votre directeur commercial apporte les offres environ quatre mois avant chaque échéance ; ses limites se règlent dans Club, puis Mandats.</Fine>
     </section>
   );
 }
@@ -222,7 +222,7 @@ export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpen
           <div><strong>{eur(transferBudgetLeft(career))}</strong><span>budget transferts</span></div>
           <div><strong>{eur(wageRoom(career))}</strong><span>marge salariale / mois</span></div>
         </div>
-        <p className="muted small">Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février. Hors fenêtre, seuls les joueurs libres peuvent signer. Les niveaux affichés sont des estimations de votre cellule de recrutement.</p>
+        <Fine>Fenêtres belges : 15 juin – 6 septembre et 7 janvier – 3 février. Hors fenêtre, seuls les joueurs libres peuvent signer. Les niveaux affichés sont des estimations de votre cellule de recrutement.</Fine>
       </section>
       <section className="card">
         <div className="filters">
@@ -433,7 +433,7 @@ function PublishedAccountsCard({ club }: { club: Career['world']['clubs'][string
         </tbody>
       </table>
       {a.previous && <p className="muted small">Exercice précédent (clos le {dmy(a.previous.periodEnd)}) : résultat {m(a.previous.netResult)}.</p>}
-      <p className="muted small">Source : {accountsSource(a)}. La répartition des recettes entre droits TV, billetterie et partenaires, la part des joueurs dans les rémunérations et l’échéancier des dettes ne sont pas publiés : ce sont des estimations du jeu.</p>
+      <Fine>Source : {accountsSource(a)}. La répartition des recettes entre droits TV, billetterie et partenaires, la part des joueurs dans les rémunérations et l’échéancier des dettes ne sont pas publiés : ce sont des estimations du jeu.</Fine>
     </section>
   );
 }

@@ -22,7 +22,7 @@ import {
   solarOf,
 } from '@president-fc/engine';
 import { shortDate } from './format.ts';
-import { InfoTip } from './ui.tsx';
+import { InfoTip, Fine } from './ui.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros * 100)));
 const eurCents = (c: number) => formatEuros(cents(Math.round(c)));
@@ -71,7 +71,7 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
               {o.share !== undefined ? `, ${o.share} % des actions` : ''}.
             </p>
             {o.details && <p className="small">{o.details}</p>}
-            <p className="muted small">Sources : {o.sources.join(' ; ')}.</p>
+            <Fine>Sources : {o.sources.join(' ; ')}.</Fine>
           </>
         ) : (
           <p className="small">L’actionnariat de ce club n’est pas publié. Le jeu n’invente pas d’actionnaire : le conseil d’administration joue ce rôle.</p>
@@ -83,16 +83,16 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
         <p className="small">Confiance : <strong>{b.confidence}/100</strong></p>
         <span className="bar" aria-hidden="true"><span style={{ width: `${b.confidence}%`, background: b.confidence < BOARD_RULES.warning ? 'var(--danger, #e5484d)' : undefined }} /></span>
         <p className="small">Objectif de la saison : <strong>{b.objective.label}</strong> ({b.objective.position}e place au plus).{sit && sit.played > 0 ? ` Aujourd’hui : ${sit.position}e.` : ''}</p>
-        <p className="muted small">
+        <Fine>
           Sous {BOARD_RULES.warning}, l’actionnaire vous avertit ; sous {BOARD_RULES.dismissal}, il met fin à votre mandat. La confiance bouge chaque mois selon le classement,
           les dettes échues et les points retirés par la Commission des licences, puis à la fin de la saison. L’objectif suit la valeur de l’effectif.
-        </p>
+        </Fine>
       </section>
 
       <section className="card">
         <h2>Apports de l’actionnaire</h2>
         <p className="small">Enveloppe de la saison : <strong>{eur(b.envelopeEuros)}</strong>, dont {eur(b.grantedThisSeason)} déjà apportés. Reste : <strong>{eur(left)}</strong>.</p>
-        <p className="muted small">{b.envelopeBasis}</p>
+        <Fine>{b.envelopeBasis}</Fine>
         <p className="small">
           Besoins chiffrés par le directeur financier : dettes à couvrir {eur(need.debts)}, fonds propres à compléter {eur(need.equity)}.
         </p>
@@ -105,10 +105,10 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
           <input type="number" inputMode="numeric" min={0} step={50_000} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
         </label>
         <button className="secondary block" disabled={ended || amount <= 0} onClick={() => onRequest(purpose, amount)}>Demander l’apport</button>
-        <p className="muted small">
+        <Fine>
           L’actionnaire couvre les dettes et les fonds propres exigés tant que sa confiance dépasse {BOARD_RULES.rescue}. Il ne finance des recrues qu’au-dessus de {BOARD_RULES.investment}.
           Chaque apport entame sa patience.
-        </p>
+        </Fine>
         <label className="toggle">
           <input type="checkbox" checked={career.autoFunding !== false} disabled={ended} onChange={(e) => onAutoFunding(e.target.checked)} />
           <span>Le directeur financier demande lui-même les apports nécessaires (le 25 du mois pour les dettes, mi-juin pour les fonds propres)</span>
@@ -198,10 +198,10 @@ function OffersCard({ career, onAdvise }: { career: Career; onAdvise: (offerId: 
           {past.map((x) => <li key={x.id}><span>{shortDate(x.date)} · {INVESTOR_PROFILES[x.profile].label}</span><strong>{x.status === 'accepted' ? 'acceptée' : 'refusée'}</strong></li>)}
         </ul>
       )}
-      <p className="muted small">
+      <Fine>
         Profils sans nom, tirés des opérations belges réelles de 2021 à 2026 (fonds américains, groupes multiclubs, entrepreneurs belges, investisseurs du Golfe).
         Fréquence : une dizaine d’opérations en cinq ans pour environ 34 clubs professionnels, soit environ 6 % par club et par saison, davantage si les fonds propres sont négatifs.
-      </p>
+      </Fine>
     </section>
   );
 }
@@ -217,7 +217,7 @@ function AgCard({ career }: { career: Career }) {
           {ags.map((a) => <li key={a.date}><span>{shortDate(a.date)} · exercice {a.fiscalYear} : résultat {mEur(a.resultEuros)}, fonds propres {mEur(a.equityEuros)}</span><strong>{a.discharge ? 'décharge' : 'refus'}</strong></li>)}
         </ul>
       ) : <p className="muted small">Pas encore d’assemblée tenue sous votre présidence.</p>}
-      <p className="muted small">Délais légaux : AG dans les 6 mois de la clôture, dépôt des comptes à la BNB dans les 7 mois (Jubel.be, 13/05/2026). La date du 15 octobre est une règle du jeu.</p>
+      <Fine>Délais légaux : AG dans les 6 mois de la clôture, dépôt des comptes à la BNB dans les 7 mois (Jubel.be, 13/05/2026). La date du 15 octobre est une règle du jeu.</Fine>
     </section>
   );
 }
@@ -263,7 +263,7 @@ export function LicenceCard({ career }: { career: Career }) {
           return <li key={md} className={career.world.currentDate >= date ? 'muted' : ''}>{dm(md)} : {label}</li>;
         })}
       </ul>
-      <p className="muted small">Règles : LexGO (24/03/2026), décision RFC Liège du 24/04/2026 (rbfa.be), Sporza (03/03, 10/04, 22/05/2026). Stade D1 : 8 000 places dont 5 000 assises.</p>
+      <Fine>Règles : LexGO (24/03/2026), décision RFC Liège du 24/04/2026 (rbfa.be), Sporza (03/03, 10/04, 22/05/2026). Stade D1 : 8 000 places dont 5 000 assises.</Fine>
     </section>
   );
 }

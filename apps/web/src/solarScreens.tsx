@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DISCOUNT, GRID_PRICE_EUR_MWH, KWH_PER_PANEL, SOLAR_SOURCES, cents, formatEuros, proposedPanels, solarOf, yearlySavingEuros, type Career } from '@president-fc/engine';
 import { shortDate } from './format.ts';
-import { InfoTip } from './ui.tsx';
+import { InfoTip, Fine } from './ui.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros) * 100));
 
@@ -24,10 +24,10 @@ export function SolarCard({ career, onSign }: { career: Career; onSign: (support
           <button className="primary block" disabled={career.phase === 'ended'} onClick={() => onSign(supporters)}>Signer avec une coopérative</button>
         </>
       )}
-      <p className="muted small">
+      <Fine>
         Prix du réseau retenu : {GRID_PRICE_EUR_MWH} €/MWh hors TVA ; {KWH_PER_PANEL} kWh par panneau et par an (rapport réel d’Ostende). Mise en service : médias +3, sponsors +2 ; supporters invités : officiels +3, abonnés +2.
         <InfoTip>Sources : {SOLAR_SOURCES}. Taille du projet (0,11 panneau par place, entre 300 et 2 000), remise de 20 %, 4 mois de travaux et effets sur l’image : règles du jeu. Les économies des installations réelles sont déjà dans les comptes publiés du club.</InfoTip>
-      </p>
+      </Fine>
     </section>
   );
 }

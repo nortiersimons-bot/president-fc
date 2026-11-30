@@ -4,7 +4,7 @@ import {
   relationLabel, relationWith, type Career, type FreeTopic,
 } from '@president-fc/engine';
 import { shortDate } from './format.ts';
-import { InfoTip } from './ui.tsx';
+import { InfoTip, Fine } from './ui.tsx';
 
 /** Presse : interview en attente, interview libre et revue de presse. */
 export function PressCard({ career, onAnswer, onFree }: { career: Career; onAnswer: (id: string, answerId: string) => void; onFree: (topic: FreeTopic) => void }) {
@@ -44,10 +44,10 @@ export function PressCard({ career, onAnswer, onFree }: { career: Career; onAnsw
           {s.review.slice(0, 10).map((r, i) => <li key={i}><span>{shortDate(r.date)} · <em>{r.outlet}</em> · {r.text}</span></li>)}
         </ul>
       )}
-      <p className="muted small">
+      <Fine>
         Médias génériques : aucun vrai titre de presse, aucune déclaration prêtée à une personne réelle. Les rumeurs viennent seulement des vraies offres reçues.
         <InfoTip>{INTERVIEW_METHOD}</InfoTip>
-      </p>
+      </Fine>
     </section>
   );
 }
@@ -71,10 +71,10 @@ export function RelationsCard({ career, onLunch }: { career: Career; onLunch: (c
           </li>
         ))}
       </ul>
-      <p className="muted small">
+      <Fine>
         Les présidents restent anonymes. Une affaire conclue ensemble rapproche (+4), un déjeuner aussi (+6, une fois par mois, jusqu’à 75), une provocation avant un derby éloigne (−10). Une bonne relation fait juger vos offres de transfert jusqu’à 10 % plus favorablement (règle du jeu).
         <InfoTip>Derbies : {DERBIES_SOURCE}. Une relation part de 50, ou de 35 avec un rival historique.</InfoTip>
-      </p>
+      </Fine>
     </section>
   );
 }

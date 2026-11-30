@@ -24,7 +24,7 @@ import {
   type StadiumProjectKind,
 } from '@president-fc/engine';
 import { thousands } from './format.ts';
-import { InfoTip } from './ui.tsx';
+import { InfoTip, Fine } from './ui.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros * 100)));
 const dmy = (d: string) => d.split('-').reverse().join('/');
@@ -53,7 +53,7 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
         <p className="small">{thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}{info?.opened ? ` · ouvert en ${info.opened}` : ''}{info?.lastWorks ? ` · travaux : ${info.lastWorks}` : ''}.</p>
         <p className="small">Propriétaire : {info?.owner ?? 'non trouvé dans les sources'}{info?.use ? ` · ${info.use}` : ''}.</p>
         <p className="small">Pelouse : {info?.pitch ? `${info.pitch} (${info.pitchSource})` : 'type non trouvé dans les sources'}.</p>
-        <p className="muted small">{SYNTHETIC_RULE}</p>
+        <Fine>{SYNTHETIC_RULE}</Fine>
         {info?.projects.map((p) => (
           <div key={p.label} className="small" style={{ marginTop: 8 }}>
             <strong>Projet réel : {p.label}</strong>
@@ -61,7 +61,7 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
             <div className="muted">Source : {p.source}</div>
           </div>
         ))}
-        {info && info.sources.filter((x) => !info.projects.some((p) => p.source === x)).length ? <p className="muted small">Sources : {info.sources.filter((x) => !info.projects.some((p) => p.source === x)).join(' ; ')}.</p> : null}
+        {info && info.sources.filter((x) => !info.projects.some((p) => p.source === x)).length ? <Fine>Sources : {info.sources.filter((x) => !info.projects.some((p) => p.source === x)).join(' ; ')}.</Fine> : null}
       </section>
 
       <OccupancyCard current={currentOccupancy(career)} history={f.stadium?.occupancyHistory ?? []} waitlist={f.seasonTicketWaitlist ?? 0} />
@@ -105,7 +105,7 @@ export function StadiumScreen({ career, onLaunch, onAbandon }: {
               <span>Demander à la commune de financer les abords (environ {COMMUNE_SHARE.pct} %)</span>
             </label>
             <p className="small">Coût estimé : <strong>{eur(cost.euros)}</strong> ({thousands(cost.perSeat)} € par place). Permis : environ un an. Travaux : {months} mois{kind === 'stand' ? ', avec environ 15 % des places fermées' : ', le club joue dans son stade actuel en attendant'}.</p>
-            <p className="muted small">Coûts : {cost.method}. Commune : {COMMUNE_SHARE.source}. {PERMIT_ODDS.method}</p>
+            <Fine>Coûts : {cost.method}. Commune : {COMMUNE_SHARE.source}. {PERMIT_ODDS.method}</Fine>
             <button className="block" onClick={() => onLaunch({ kind, seats: effSeats, loanShare: loan / 100, askCommune: commune })}>Lancer le projet</button>
           </>
         )}
@@ -128,12 +128,12 @@ export function ImageScreen({ career }: { career: Career }) {
       <section className="card" data-testid="image">
         <h2>Image du club</h2>
         {(['public', 'sponsors', 'media'] as const).map((g) => bar(GAUGE_LABEL[g], img[g]))}
-        <p className="muted small">Effets : le public pèse sur l’affluence ({Math.round((attendanceFactor(img) - 1) * 100)} % aujourd’hui), la jauge sponsors sur les offres des entreprises ({Math.round((sponsorFactor(img) - 1) * 100)} %).</p>
+        <Fine>Effets : le public pèse sur l’affluence ({Math.round((attendanceFactor(img) - 1) * 100)} % aujourd’hui), la jauge sponsors sur les offres des entreprises ({Math.round((sponsorFactor(img) - 1) * 100)} %).</Fine>
       </section>
       <section className="card">
         <h2>Supporters</h2>
         {(['ultras', 'official', 'subscribers'] as const).map((g) => bar(GROUP_LABEL[g], img.groups[g]))}
-        <p className="muted small">{IMAGE_METHOD}</p>
+        <Fine>{IMAGE_METHOD}</Fine>
       </section>
       <section className="card">
         <h2>Ce qui a fait bouger l’image</h2>
@@ -178,7 +178,7 @@ function OccupancyCard({ current, history, waitlist }: { current: Occupancy; his
       <p className="small" data-testid="waitlist">Liste d’attente d’abonnés : <strong>{waitlist > 0 ? `${thousands(waitlist)} demandes` : 'aucune'}</strong>.{waitlist > 0 ? ' Les abonnements sont plafonnés à 85 % des places (parcage visiteurs et vente au match) : cette liste mesure la demande que le stade ne peut pas servir.' : ''}</p>
       <p className="small"><strong>{occupancyVerdict(current)}</strong></p>
       {history.length > 0 && <ul className="ledger small">{history.map(row)}</ul>}
-      <p className="muted small">Calcul : spectateurs présents à chaque match à domicile, simulés par le jeu à partir de la demande (réputation, prix, adversaire, forme, image). Environ 15 % des abonnés ne viennent pas, et leurs places ne sont pas revendues : un stade peut afficher guichets fermés sans être rempli à 100 %. Les matchs européens ne sont pas comptés.</p>
+      <Fine>Calcul : spectateurs présents à chaque match à domicile, simulés par le jeu à partir de la demande (réputation, prix, adversaire, forme, image). Environ 15 % des abonnés ne viennent pas, et leurs places ne sont pas revendues : un stade peut afficher guichets fermés sans être rempli à 100 %. Les matchs européens ne sont pas comptés.</Fine>
     </section>
   );
 }
@@ -203,10 +203,10 @@ function AttendanceRankingCard({ career }: { career: Career }) {
           ))}
         </tbody>
       </table>
-      <p className="muted small">
+      <Fine>
         Moy. : affluence simulée cette saison (championnat, à domicile). Réel : moyenne publiée de la saison 2026-27 après 7 journées.
         <InfoTip>Source du repère réel : {REAL_ATTENDANCE_SOURCE}. Le public de chaque club de D1 est réglé sur ce chiffre au début de la partie ; ensuite il évolue avec les résultats, les prix, l’affiche et l’image du club. Pour la D2, aucune moyenne par club n’a été trouvée : le public suit le modèle, corrigé par les comptes publiés. Repère 2025-26 : Club Brugge 20 805, Dender 2 155 de moyenne (FootyStats).</InfoTip>
-      </p>
+      </Fine>
     </section>
   );
 }

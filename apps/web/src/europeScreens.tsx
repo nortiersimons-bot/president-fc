@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { COMP_NAME, STAGE_NAME, leagueTable, type Career, type EuroComp, type EuroMatch, type EuropeState } from '@president-fc/engine';
+import { Fine } from './ui.tsx';
 
 const COMPS: EuroComp[] = ['UCL', 'UEL', 'UECL'];
 const SHORT: Record<EuroComp, string> = { UCL: 'C1', UEL: 'C3', UECL: 'C4' };
@@ -38,7 +39,7 @@ export function EuropeView({ career }: { career: Career }) {
             </li>
           ))}
         </ul>
-        <p className="muted small">Primes UEFA 2026-27 de la circulaire 48/2026. La part « valeur » est une estimation du jeu, tirée des montants publiés pour les clubs belges.</p>
+        <Fine>Primes UEFA 2026-27 de la circulaire 48/2026. La part « valeur » est une estimation du jeu, tirée des montants publiés pour les clubs belges.</Fine>
       </section>
 
       {myMatches.length > 0 && (
@@ -79,7 +80,7 @@ export function EuropeView({ career }: { career: Career }) {
             </tbody>
           </table>
         )}
-        <p className="muted small">1er à 8e : huitièmes de finale. 9e à 24e : barrages. Départage simplifié : points, différence de buts, buts marqués. * Niveau estimé d'après le coefficient UEFA, faute de note publiée.</p>
+        <Fine>1er à 8e : huitièmes de finale. 9e à 24e : barrages. Départage simplifié : points, différence de buts, buts marqués. * Niveau estimé d'après le coefficient UEFA, faute de note publiée.</Fine>
       </section>
       {ko.length > 0 && (
         <section className="card">

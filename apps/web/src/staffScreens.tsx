@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Fine } from './ui.tsx';
 import {
   DOMAIN_LABEL,
   ROLE_LABEL,
@@ -74,7 +75,7 @@ export function StaffScreen({ career, onOpenStaff, onMarket }: { career: Career;
           <div><strong>{formatEuros(cents(spentSeason))}</strong><span>dépensé cette saison</span></div>
           <div><strong>{career.proposals.filter((p) => p.status === 'pending').length}</strong><span>dossiers en attente</span></div>
         </div>
-        <p className="muted small">Salaires bruts mensuels estimés. La trésorerie complète du club arrive avec les finances (jalon 4).</p>
+        <Fine>Salaires bruts mensuels estimés. La trésorerie complète du club arrive avec les finances (jalon 4).</Fine>
       </section>
       <section className="card">
         <h2>Marché des responsables libres</h2>
@@ -210,7 +211,7 @@ export function MandatesScreen({ career, onUpdate, onInvolvement }: { career: Ca
       <section className="card">
         <h2>Votre implication</h2>
         <InvolvementPicker value={involvementOf(career)} onChange={(l) => { if (l !== involvementOf(career) && confirm('Les mandats ci-dessous seront remis au réglage de ce niveau. Continuer ?')) onInvolvement(l); }} />
-        <p className="muted small">Choisir un niveau règle tous les mandats d’un coup. Vous pouvez ensuite les ajuster un par un ci-dessous.</p>
+        <Fine>Choisir un niveau règle tous les mandats d’un coup. Vous pouvez ensuite les ajuster un par un ci-dessous.</Fine>
       </section>
       {career.mandates.map((m) => (
         <section className="card" key={m.id}>
@@ -271,11 +272,11 @@ export function MandatesScreen({ career, onUpdate, onInvolvement }: { career: Ca
           <label className="field"><span>Fin du mandat (vide : sans limite)</span>
             <input type="date" value={m.expires ?? ''} onChange={(e) => onUpdate(m.id, { expires: e.target.value || null })} />
           </label>
-          <p className="muted small">Au-delà de ces limites, le dossier vous est toujours soumis. Le contrat du DG, les recrutements, départs et licenciements de responsables vous sont réservés.</p>
+          <Fine>Au-delà de ces limites, le dossier vous est toujours soumis. Le contrat du DG, les recrutements, départs et licenciements de responsables vous sont réservés.</Fine>
         </section>
       ))}
       <section className="card">
-        <p className="muted small">Le budget de la saison (écran Finances) s’ajoute aux mandats : un achat qui le dépasse vous est toujours soumis.</p>
+        <Fine>Le budget de la saison (écran Finances) s’ajoute aux mandats : un achat qui le dépasse vous est toujours soumis.</Fine>
       </section>
     </>
   );

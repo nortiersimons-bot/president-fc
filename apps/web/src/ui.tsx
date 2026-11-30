@@ -266,3 +266,13 @@ export function InfoTip({ children, label = 'Méthode et sources' }: { children:
     </span>
   );
 }
+
+/** Méthode, règles et sources : repliées derrière ⓘ pour garder l'écran lisible. */
+export function Fine({ children, label = 'Détails et sources' }: { children: ReactNode; label?: string }) {
+  return (
+    <details className="fine">
+      <summary><span className="fine-i">ⓘ</span> {label}</summary>
+      <div className="muted small">{children}</div>
+    </details>
+  );
+}

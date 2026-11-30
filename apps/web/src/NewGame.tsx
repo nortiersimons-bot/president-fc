@@ -4,6 +4,7 @@ import { InvolvementPicker } from './InvolvementPicker.tsx';
 import { seasonLabel, thousands } from './format.ts';
 import { SlotList } from './SavesMenu.tsx';
 import type { SlotMeta } from './storage.ts';
+import { Fine } from './ui.tsx';
 
 function randomSeed(): string {
   const a = new Uint32Array(2);
@@ -68,7 +69,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
 
       <section className="card" data-testid="squad-import">
         <h2>Vrais effectifs (facultatif)</h2>
-        <p className="muted small">Importez votre propre fichier CSV de joueurs : il reste sur votre téléphone, dans votre partie. En-tête : club;prenom;nom;poste;naissance;note;potentiel (poste G, DC, DL, MD, MC, MO, AI ou BU ; note sur 20 ou sur 100). Chaque ligne remplace un joueur inventé du club, contrat gardé.</p>
+        <Fine>Importez votre propre fichier CSV de joueurs : il reste sur votre téléphone, dans votre partie. En-tête : club;prenom;nom;poste;naissance;note;potentiel (poste G, DC, DL, MD, MC, MO, AI ou BU ; note sur 20 ou sur 100). Chaque ligne remplace un joueur inventé du club, contrat gardé.</Fine>
         <label className="secondary block file-btn">
           Choisir un fichier CSV
           <input type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => void onCsv(e.target.files?.[0])} />

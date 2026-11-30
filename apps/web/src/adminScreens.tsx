@@ -1,5 +1,5 @@
 import { DEPARTMENTS, HEADCOUNT_SOURCE, NOTICE_WEEKS, adminOf, adminTotals, deptRatio, severanceEuros, cents, formatEuros, type Career, type Department } from '@president-fc/engine';
-import { InfoTip } from './ui.tsx';
+import { InfoTip, Fine } from './ui.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros) * 100));
 
@@ -26,10 +26,10 @@ export function AdminCard({ career, onSet }: { career: Career; onSet: (d: Depart
           );
         })}
       </ul>
-      <p className="muted small">
+      <Fine>
         Une embauche coûte {eur(a.costPerFte)} par mois ; un départ coûte {eur(severanceEuros(career, 1))} d’indemnité de préavis ({NOTICE_WEEKS} semaines, statut unique, ancienneté moyenne supposée de 5 ans).
         <InfoTip>Effectif : {HEADCOUNT_SOURCE}. Coût : rémunérations publiées (code 62) moins joueurs et responsables du staff. Préavis : loi du 26/12/2013 sur le statut unique. Répartition entre services et effets : règles du jeu.</InfoTip>
-      </p>
+      </Fine>
     </section>
   );
 }

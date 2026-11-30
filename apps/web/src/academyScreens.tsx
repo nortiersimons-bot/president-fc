@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ACADEMY_SOURCE, FIFA_TRAINING_COST, academyOf, academyQuality, ageAt, cents, formatEuros, leagueSituation, type Career } from '@president-fc/engine';
 import { shortDate } from './format.ts';
-import { InfoTip, Meter } from './ui.tsx';
+import { InfoTip, Meter, Fine } from './ui.tsx';
 
 const eur = (euros: number) => formatEuros(cents(Math.round(euros) * 100));
 
@@ -38,13 +38,13 @@ export function AcademyCard({ career, onBudget, onAnswer }: { career: Career; on
         <input type="range" min={0} max={3_000_000} step={50_000} value={budget} onChange={(e) => setBudget(Number(e.target.value))} />
       </label>
       <button className="secondary block" disabled={ended || budget === a.extraBudgetEuros} onClick={() => onBudget(budget)}>Voter ce budget</button>
-      <p className="muted small">
+      <Fine>
         Chaque million d’euros par saison fait gagner 0,5 point de qualité au 1er juillet (au plus 1 point par saison, 4 au total : règle du jeu). Un meilleur centre sort de meilleurs jeunes, mais attire aussi les grands clubs étrangers.
         <InfoTip>
           Qualité : {ACADEMY_SOURCE}. Le classement note trois piliers : infrastructures, staff et encadrement, passage en équipe première. Le jeu en tire une note de 18 (1er) à 8 (27e).
           Indemnités de formation (annexe 4 du règlement FIFA du statut et du transfert des joueurs, circulaire n° 1936 du 16/07/2025) : {eur(FIFA_TRAINING_COST[4])} par an de 12 à 15 ans, puis selon la catégorie du nouveau club ({eur(FIFA_TRAINING_COST[1])} en catégorie I, {eur(FIFA_TRAINING_COST[2])} en catégorie II, celle des clubs belges selon Inside World Football). Un mineur ne peut signer à l’étranger qu’à 18 ans, sauf exceptions.
         </InfoTip>
-      </p>
+      </Fine>
       {a.approaches.filter((x) => x.status !== 'pending').length > 0 && (
         <ul className="ledger small">
           {a.approaches.filter((x) => x.status !== 'pending').slice(0, 5).map((x) => {

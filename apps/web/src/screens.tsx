@@ -22,7 +22,7 @@ import {
   type Position,
   type SeasonSummary,
 } from '@president-fc/engine';
-import { Badge, Count, Form, INBOX_ICON, Icon, Meter, Section, Sparkline, cashSeries, compactEuros, lastResults } from './ui.tsx';
+import { Badge, Count, Form, INBOX_ICON, Icon, Meter, Section, Sparkline, cashSeries, compactEuros, lastResults, Fine } from './ui.tsx';
 import { POSITION_LABEL, POSITION_SHORT, longDate, monthLabel, ordinal, seasonLabel, shortDate, thousands } from './format.ts';
 
 type Open = (fixtureId: string) => void;
@@ -397,11 +397,11 @@ export function CalendarScreen({ career, onOpenMatch }: { career: Career; onOpen
           <ul className="ledger small">
             {friendlies.map((f) => <li key={f.date}><span>{shortDate(f.date)} · {f.home ? 'contre' : 'chez'} {f.opponent} ({f.venue})</span><strong>non simulé</strong></li>)}
           </ul>
-          <p className="muted small">Programme publié par le club ({friendlies[0]!.source}). Pas de résultat ni de recette inventés.</p>
+          <Fine>Programme publié par le club ({friendlies[0]!.source}). Pas de résultat ni de recette inventés.</Fine>
         </div>
       )}
       {cupDrawPending && <p className="muted small">Le prochain tour de coupe sera tiré au sort dès que le tour en cours sera terminé.</p>}
-      <p className="muted small">Pastille : adversaire. Vert : victoire, gris : nul, rouge : défaite. D : à domicile, E : à l’extérieur. Touchez un match joué pour voir son rapport.</p>
+      <Fine>Pastille : adversaire. Vert : victoire, gris : nul, rouge : défaite. D : à domicile, E : à l’extérieur. Touchez un match joué pour voir son rapport.</Fine>
     </section>
   );
 }
@@ -462,11 +462,11 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
           ))}
         </tbody>
       </table>
-      <p className="muted small">
+      <Fine>
         {hasUpper && 'Le premier club éligible monte, les quatre suivants jouent les barrages ; les équipes U23 ne peuvent pas monter. '}
         {hasLower && `Les ${comp.rules.relegatedCount} derniers descendent. `}
         Départage : victoires, différence de buts, buts marqués, buts à l’extérieur.
-      </p>
+      </Fine>
     </section>
   );
 }
@@ -541,7 +541,7 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
           <div><strong>{thousands(club.stadiumCapacity)}</strong><span>places{club.estimated?.includes('capacity') ? ' (estimation)' : ''}</span></div>
           <div><strong>{players.length}</strong><span>joueurs</span></div>
         </div>
-        <p className="muted small">La composition et les matchs relèvent de l’entraîneur. Le président agit sur l’effectif par le mercato, les contrats et le staff. Touchez un joueur pour voir son contrat.</p>
+        <Fine>La composition et les matchs relèvent de l’entraîneur. Le président agit sur l’effectif par le mercato, les contrats et le staff. Touchez un joueur pour voir son contrat.</Fine>
       </section>
       <section className="card">
         <h2>Effectif</h2>
@@ -568,7 +568,7 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
             })}
           </tbody>
         </table>
-        <p className="muted small">Note : niveau au poste évalué par le staff, sur 100. MJ : matchs joués cette saison. B : buts.</p>
+        <Fine>Note : niveau au poste évalué par le staff, sur 100. MJ : matchs joués cette saison. B : buts.</Fine>
       </section>
       {career.history.length > 0 && (
         <section className="card">

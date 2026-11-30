@@ -1,6 +1,6 @@
 import { ACTIVITIES, activityAvailable, agendaOf, slotsLeft, weeklySlots, INVOLVEMENT_LABEL, type ActivityId, type Career } from '@president-fc/engine';
 import { shortDate } from './format.ts';
-import { Section } from './ui.tsx';
+import { Section, Fine } from './ui.tsx';
 
 /** Agenda de la semaine : créneaux libres selon l'implication et rendez-vous à placer. */
 export function AgendaCard({ career, onActivity }: { career: Career; onActivity: (id: ActivityId) => void }) {
@@ -27,7 +27,7 @@ export function AgendaCard({ career, onActivity }: { career: Career; onActivity:
             {a.log.slice(0, 4).map((e, i) => <li key={i}><span>{shortDate(e.date)} · {e.label}</span></li>)}
           </ul>
         )}
-        <p className="muted small">Nombre de créneaux et effets : règles du jeu.</p>
+        <Fine>Nombre de créneaux et effets : règles du jeu.</Fine>
       </div>
     </Section>
   );
