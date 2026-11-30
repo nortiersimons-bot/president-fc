@@ -31,7 +31,9 @@ async function measure(p) {
   return p.evaluate(() => {
     const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
     const targets = [...document.querySelectorAll('button, a, input, select, [role=button], summary')].filter(vis);
-    const small = targets.filter((el) => { const r = el.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length;
+    // Une case ou un curseur dans un <label> se touche par tout le label : on mesure le label.
+    const box = (el) => ((el.tagName === 'INPUT' && el.closest('label')) || el).getBoundingClientRect();
+    const small = targets.filter((el) => { const r = box(el); return r.height < 44 || r.width < 44; }).length;
     let tiny = 0;
     let tinyContent = 0; // hors pastilles décoratives et textes de graphiques SVG
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -47,6 +49,7 @@ async function measure(p) {
       height: document.documentElement.scrollHeight,
       targets: targets.length, smallTargets: small, textEls: seen.size, tinyText: tiny, tinyContent,
       cards: document.querySelectorAll('.card').length,
+      smallList: targets.filter((el) => { const r = box(el); return r.height < 44 || r.width < 44; }).map((el) => { const r = el.getBoundingClientRect(); return `${el.tagName.toLowerCase()}.${el.className}|${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}|${Math.round(r.width)}x${Math.round(r.height)}`; }),
       // Règle du projet : aucune source ni référence documentaire à l'écran.
       sources: (document.body.textContent.match(/(Sources? ?:|\([A-Z][^()]{1,40}, \d{2}\/\d{2}\/\d{4}\)|https?:\/\/|www\.|\b\w+\.(?:com|be|org)\b)/g) || []).slice(0, 5),
     };

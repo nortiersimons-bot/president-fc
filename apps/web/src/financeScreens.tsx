@@ -24,7 +24,7 @@ import {
   type Position,
   type TransactionCategory,
 } from '@president-fc/engine';
-import { POSITION_LABEL, shortDate, thousands } from './format.ts';
+import { POSITION_LABEL, POSITION_SHORT, shortDate, thousands } from './format.ts';
 import { NegotiationPanel } from './negotiationScreens.tsx';
 import { MoneySplit } from './charts.tsx';
 import { ChartRead, InfoTip, Radar, Section, Sparkline, compactEuros, Fine } from './ui.tsx';
@@ -372,23 +372,55 @@ export function PlayerSheet({ career, playerId, onClose: onCloseRaw, run, onRele
   const onClose = () => { if (nego && nego.stage !== 'club' && nego.stage !== 'agent') run((c) => { c.negotiation = null; return ''; }); onCloseRaw(); };
   if (!p || (p.clubId !== career.clubId && !nego)) return null;
   const age = ageAt(p.birthDate, career.world.currentDate);
+  const level = perceivedAbility(career, p).toFixed(1).replace('.', ',');
+  const daysLeft = p.contract ? Math.round((Date.parse(p.contract.end) - Date.parse(career.world.currentDate)) / 86_400_000) : 0;
+  const ending = !!p.contract && daysLeft <= 183;
+  const status = p.injuryDays > 0 ? { cls: 'danger', t: `Blessé, ${p.injuryDays} j` } : p.suspensionMatches > 0 ? { cls: 'warn', t: `Suspendu, ${p.suspensionMatches} m.` } : { cls: 'ok', t: 'Disponible' };
+  const cost = releasePlayerCost(career.world, p.id);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet player-sheet" role="dialog" aria-label={`Fiche de ${p.firstName} ${p.lastName}`} onClick={(e) => e.stopPropagation()} data-testid="player-sheet">
         <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
-        <h2>{p.firstName} {p.lastName}</h2>
-        <p className="small">{POSITION_LABEL[p.position]}, {age} ans, {p.nationality}. Niveau estimé par le staff : <strong>{perceivedAbility(career, p).toFixed(1).replace('.', ',')}/20</strong>.</p>
-        <PlayerProfile career={career} p={p} />
-        <p className="small">Contrat : {p.contract ? `jusqu’au ${shortDate(p.contract.end)}, ${eur(p.contract.wageMonthly)}/mois` : 'aucun'}. Valeur marchande estimée : {eur(valueOf(career.world, p))}.</p>
-        {p.contract && <NegotiationPanel career={career} playerId={p.id} run={run} mode="renewal" />}
-        <div className="offer">
-          <h3>Liste des transferts</h3>
-          <p className="small">{p.transferListed ? 'Ce joueur est proposé aux autres clubs. Les acheteurs le savent : leurs offres partent de sa valeur, sans prime.' : 'Proposer ce joueur aux autres clubs attire davantage d’offres pendant le mercato, à un prix moins élevé.'}</p>
-          <button className="secondary block" onClick={() => onList(p.id, !p.transferListed)}>{p.transferListed ? 'Retirer de la liste des transferts' : 'Mettre sur la liste des transferts'}</button>
+        <header className="ps-head">
+          <span className={`pos-chip pos-${p.position}`} aria-hidden="true">{POSITION_SHORT[p.position]}</span>
+          <div>
+            <h2>{p.firstName} {p.lastName}</h2>
+            <p className="small">{POSITION_LABEL[p.position]} · {age} ans · {p.nationality}</p>
+          </div>
+        </header>
+        <div className="ps-tags">
+          <span className={`pill ${status.cls}`}>{status.t}</span>
+          {ending && <span className="pill warn">Fin de contrat proche</span>}
+          {p.transferListed && <span className="pill info">Sur la liste des transferts</span>}
         </div>
-        <button className="danger block" onClick={() => { if (confirm(`Mettre fin au contrat de ${p.firstName} ${p.lastName} ? Indemnité : ${eur(releasePlayerCost(career.world, p.id))}.`)) onRelease(p.id); }}>
-          Mettre fin au contrat ({eur(releasePlayerCost(career.world, p.id))})
-        </button>
+        <div className="kpis ps-kpis">
+          <div><strong>{level}<small>/20</small></strong><span>niveau estimé</span></div>
+          <div><strong>{compactEuros(valueOf(career.world, p) / 100)}</strong><span>valeur estimée</span></div>
+          <div><strong>{p.contract ? compactEuros(p.contract.wageMonthly / 100) : '–'}</strong><span>salaire / mois</span></div>
+          <div><strong>{p.contract ? `${MONTHS[Number(p.contract.end.slice(5, 7)) - 1]} ${p.contract.end.slice(0, 4)}` : 'aucun'}</strong><span>fin de contrat</span></div>
+        </div>
+        <h3>Rapport du staff</h3>
+        <PlayerProfile career={career} p={p} />
+        {p.contract && (
+          <>
+            <h3>Contrat</h3>
+            <p className="small">Jusqu’au {shortDate(p.contract.end)} {p.contract.end.slice(0, 4)} ({daysLeft > 0 ? `${Math.max(1, Math.round(daysLeft / 30))} mois restants` : 'échu'}), {eur(p.contract.wageMonthly)} par mois.</p>
+            <NegotiationPanel career={career} playerId={p.id} run={run} mode="renewal" />
+          </>
+        )}
+        <h3>Avenir au club</h3>
+        <div className="ps-actions">
+          <div className="ps-card">
+            <strong>{p.transferListed ? 'Proposé aux autres clubs' : 'Pas sur la liste des transferts'}</strong>
+            <span className="small">{p.transferListed ? 'Les acheteurs le savent : leurs offres partent de sa valeur, sans prime.' : 'Le proposer attire davantage d’offres pendant le mercato, à un prix moins élevé.'}</span>
+            <button className="secondary block" onClick={() => onList(p.id, !p.transferListed)}>{p.transferListed ? 'Retirer de la liste' : 'Mettre sur la liste'}</button>
+          </div>
+          <div className="ps-card">
+            <strong>Mettre fin au contrat</strong>
+            <span className="small">Indemnité à payer : {eur(cost)}. Le joueur quitte le club tout de suite.</span>
+            <button className="danger block" onClick={() => { if (confirm(`Mettre fin au contrat de ${p.firstName} ${p.lastName} ? Indemnité : ${eur(cost)}.`)) onRelease(p.id); }}>Résilier ({eur(cost)})</button>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -918,3 +918,30 @@ table { border-collapse: collapse; }
   .agenda-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; }
   .wg-row { grid-template-columns: 64px repeat(3, minmax(0, 1fr)); }
 }
+
+/* Fiche joueur (phase 4, restes) */
+.ps-head { display: flex; align-items: center; gap: var(--sp-3); padding-right: 48px; }
+.ps-head h2 { margin: 0; }
+.ps-head p { margin: 2px 0 0; color: var(--text-2); }
+.ps-head .pos-chip { min-width: 44px; padding: 10px 4px; font-size: var(--fs-md); border-radius: var(--r-sm); }
+.ps-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--sp-3) 0; }
+.ps-kpis { grid-template-columns: repeat(2, 1fr); }
+.ps-kpis strong small { font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; }
+@media (min-width: 480px) { .ps-kpis { grid-template-columns: repeat(4, 1fr); } }
+.ps-actions { display: grid; gap: var(--sp-2); }
+@media (min-width: 600px) { .ps-actions { grid-template-columns: 1fr 1fr; } }
+.ps-card { display: flex; flex-direction: column; gap: 4px; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
+.ps-card .small { color: var(--text-2); flex: 1; }
+.ps-card button { margin-top: var(--sp-2); }
+
+/* En-têtes de tri de l'effectif : toute la cellule est la cible */
+.squad th { padding: 0; }
+.squad th button { width: 100%; min-width: var(--tap); padding: 0 4px 0 6px; text-align: inherit; }
+.terr-hit { fill: transparent; }
+.terr-node:hover .terr-hit, .terr-node:focus-visible .terr-hit { fill: var(--surface-3); }
+
+/* Dernières petites cibles */
+button.link.small { min-width: var(--tap); }
+.segmented button { min-width: var(--tap); }
+input[type='range'] { height: var(--tap); min-height: var(--tap); }
+@media (max-width: 359px) { .squad th button { min-width: 0; padding: 0 2px; } }

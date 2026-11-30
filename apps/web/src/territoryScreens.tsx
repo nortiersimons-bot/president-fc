@@ -29,6 +29,7 @@ function TerritoryMap({ career, onPick }: { career: Career; onPick: (id: ActorId
         const v = Math.round(t.relations[k]);
         return (
           <g key={k} className="terr-node" role="button" tabIndex={0} aria-label={`${ACTORS[k].label} : ${v} sur 100`} onClick={() => onPick(k)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onPick(k); }}>
+            <rect className="terr-hit" x={p.x - 32} y={p.y > cy ? p.y - 26 : p.y - 38} width={64} height={64} rx={8} />
             <circle cx={p.x} cy={p.y} r={7 + ACTORS[k].influence * 2} fill={tone(v)} />
             {running.has(k) && <circle cx={p.x} cy={p.y} r={14 + ACTORS[k].influence * 2} className="terr-busy" />}
             <text x={p.x} y={p.y + (p.y > cy ? 26 : -16)} textAnchor="middle" className="terr-label">{SHORT[k]} {v}</text>
