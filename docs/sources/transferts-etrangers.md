@@ -12,3 +12,20 @@ Conversion au taux BCE du 19/11/2026 (1 € = 1,0992 USD ; 175,84 JPY).
 | Japon | 8 096 M¥ d'indemnités de transfert reçues par 18 clubs de J1, exercice 2025 | 27,6 M€ (60 % vers l'étranger, estimation) | J.League, クラブ経営情報開示資料 2025 (26/05/2026) |
 | Maroc | environ 18 M USD de ventes en 2025 | 16,4 M€ | Hespress English (07/04/2026) |
 | Nouvelle-Zélande | non publié | 0,5 M€ (estimation) | — |
+
+## Équilibrage sur plusieurs saisons (0.55)
+
+Simulation de 6 saisons (trésorerie moyenne des 18 premiers clubs rapportée à leurs produits annuels) :
+
+| Pack | Avant (0.51) | Après (0.55) |
+|---|---|---|
+| Argentine | trésorerie multipliée par 3,5 en 5 saisons, marge de 14 à 33 % | trésorerie stable, entre 0,6 et 0,7 an de produits ; marge de 5 à 19 % |
+| France | stable | stable (0,6 à 0,76) |
+| Mexique | pertes croissantes, trésorerie négative en saison 4 | stable (0,23 à 0,30), pertes de 0 à 9 % |
+| Japon | stabilisé | stable (0,26 à 0,33) |
+
+Règles du jeu (hors Belgique, clubs sans comptes publiés calés) :
+- la masse salariale visée reprend tout ce que le club a encaissé la saison passée (billetterie, primes, ventes de joueurs), moins ses autres charges, avec 3 % de marge ;
+- en devise à forte inflation (peso argentin), les clubs de l'IA renégocient chaque été l'inflation de l'année, en plus des 20 % de revalorisation possibles. Les contrats du club du joueur restent nominaux : c'est au président de les renégocier.
+
+La première saison garde un excédent (de 0 à 41 % selon le pays), faute de comptes de la saison précédente pour fixer le budget.

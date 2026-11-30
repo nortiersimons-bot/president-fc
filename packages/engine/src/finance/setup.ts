@@ -1,6 +1,7 @@
 /**
  * Mise en place des contrats et des comptes, et ouverture de chaque saison financière.
  */
+import { FX_DYNAMICS } from '../currency.ts';
 import { roundTo, u } from '../world/context.ts';
 import { applyRealDebt } from '../scenario.ts';
 import { staffWageBill } from '../staff/staff.ts';
@@ -182,13 +183,21 @@ export function adjustAiWageScale(world: World, club: Club, f: ClubFinance): voi
   // Contrats en cours : un club qui en a les moyens revalorise ses joueurs (prolongations, primes), de 20 % au plus par été.
   const bill = playerWageBill(world, club);
   if (bill > 0 && f.budget.wagesMonthly > bill * 1.05) {
-    const k = Math.min(1.2, f.budget.wagesMonthly / bill);
+    // Devise à forte inflation (peso argentin) : les clubs renégocient aussi l'inflation de l'année.
+    const drift = world.currency ? FX_DYNAMICS[world.currency]?.drift ?? 0 : 0;
+    const k = Math.min(1.2 * Math.exp(drift), f.budget.wagesMonthly / bill);
     for (const id of club.playerIds) {
       const p = world.players[id]!;
       if (p.contract) p.contract = { ...p.contract, wageMonthly: cents(roundTo(p.contract.wageMonthly * k, 10_000)) };
     }
   }
 }
+
+/** Produits courants d'une saison (hors ventes de joueurs). */
+const RECURRING = ['tv', 'sponsorship', 'season-tickets', 'ticketing', 'matchday-extras', 'cup-prize', 'uefa-prize', 'continental-prize'] as const;
+
+/** Charges qui ne réduisent pas la masse salariale possible : salaires des joueurs, investissements, transferts. */
+const NON_OPERATING = new Set(['player-wages', 'investment', 'transfer-purchase', 'transfer-installment-paid', 'loan-repayment', 'dividend', 'capital', 'loan']);
 
 /** Ventes moins achats de joueurs encaissés la saison passée (comptes de trésorerie). */
 function lastTransferNet(f: ClubFinance): number {
@@ -208,6 +217,17 @@ export function defaultBudget(world: World, club: Club): { transfers: Cents; wag
   // Un club vendeur compte sur ses ventes : la moitié du solde des transferts de la saison passée finance les salaires.
   const trading = Math.max(0, lastTransferNet(f)) * 0.5;
   let wages = Math.max(0, Math.round((revenue * 0.68 + trading * 0.68 + surplus * 0.25 - debtService) / 12));
+  // Hors Belgique (clubs sans comptes calés) : le club dépense ce qu'il a réellement encaissé la saison passée,
+  // billetterie, primes et ventes de joueurs comprises, moins ses autres charges, en gardant 3 % de marge (0.55).
+  // Sans cela, les ventes à l'étranger s'accumulaient en trésorerie (Argentine : un tiers des produits mis de
+  // côté chaque saison) et les clubs sans ventes creusaient leurs pertes (Mexique).
+  const last = f.history.at(-1)?.pnlByCategory;
+  if (!f.calibration && last && (world.country ?? 'BEL') !== 'BEL') {
+    const earned = RECURRING.reduce((x, k) => x + Math.max(0, last[k] ?? 0), 0);
+    const sales = Math.max(0, lastTransferNet(f));
+    const other = Object.entries(last).filter(([k, v]) => (v ?? 0) < 0 && !NON_OPERATING.has(k)).reduce((x, [, v]) => x - (v ?? 0), 0);
+    wages = Math.max(0, Math.round(((earned + sales) * 0.97 - other + surplus * 0.1 - debtService) / 12));
+  }
   // Club calé sur ses comptes : la masse salariale publiée est maintenue, les actionnaires comblant
   // les pertes comme ils le font dans la réalité (voir les apports en capital des comptes).
   if (f.calibration) wages = Math.max(wages, f.calibration.playerWagesMonthly * (divisionLevel(world, club) === 1 ? 1 : 0.6));
