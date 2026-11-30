@@ -87,9 +87,18 @@ async function run(width) {
       sawTribune = true;
       await p.waitForTimeout(1500);
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `tribune-${width}.png`) });
+      check(await p.locator('[data-testid=live-pitch]').count() > 0, 'tribune : terrain animé avec le ballon');
       await p.click('[data-testid=tribune] button:has-text("Résultat")');
       await p.waitForTimeout(200);
       check(await p.locator('[data-testid=tribune]').count() === 0 && await p.locator('.sheet .stats').count() > 0, 'tribune : match en direct, puis résultat complet');
+      const pm = p.locator('.sheet [data-testid=postmatch] .choice');
+      check(await pm.count() >= 2, 'après le match : le président choisit sa réaction');
+      if (await pm.count()) {
+        if (process.env.SHOTS) await p.locator('.sheet').screenshot({ path: path.join(process.env.SHOTS, `apres-match-${width}.png`) });
+        await pm.first().click();
+        await p.waitForTimeout(250);
+        check(await p.locator('.sheet .impact').count() > 0, 'après le match : effet de la réaction affiché');
+      }
     }
     await closeSheets(p);
   }

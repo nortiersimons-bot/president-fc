@@ -1,11 +1,14 @@
+import { PostMatchReaction } from './postMatchScreens.tsx';
+import type { PostMatchOption } from '@president-fc/engine';
 import { useState } from 'react';
 import { DILEMMA_METHOD, dilemmasOf, pendingDilemmas, slotsLeft, type Career } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { Icon, Fine } from './ui.tsx';
 
 /** Haut de l'accueil : ce qu'il y a à décider aujourd'hui (dilemmes et dossiers), puis les suites des décisions. */
-export function TodayPanel({ career, onChoose, onOpenProposal }: {
+export function TodayPanel({ career, onChoose, onOpenProposal, onReact }: {
   career: Career;
+  onReact: (fixtureId: string, optionId: PostMatchOption['id']) => string | undefined;
   onChoose: (id: string, optionId: string) => string | undefined;
   onOpenProposal: (id: string) => void;
 }) {
@@ -28,6 +31,8 @@ export function TodayPanel({ career, onChoose, onOpenProposal }: {
           <span>{flash.text}</span>
         </div>
       )}
+
+      <PostMatchReaction career={career} onReact={onReact} />
 
       {proposals.map((p) => (
         <button key={p.id} className="todo" onClick={() => onOpenProposal(p.id)}>

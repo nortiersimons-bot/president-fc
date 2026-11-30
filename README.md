@@ -72,6 +72,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.27 | Prolongations négociées avec l’agent (salaire, prime de prolongation, commission, durée) ; offres de partenariat négociables (montant demandé, 3 tours, humeur de l’entreprise, retrait possible) | Terminé |
 | V1.28 | Plan du stade dessiné vu du dessus : tribunes colorées selon le remplissage, loges, panneaux solaires, travaux en cours | Terminé |
 | V1.29 | Graphiques : courbe du parcours au classement journée après journée, produits et charges de la saison en barres ; l’accueil n’affiche plus le nom réel de l’actionnaire | Terminé |
+| V1.30 | Tribune : terrain dessiné avec le ballon, occasions tirées des statistiques du match, « BUT ! » animé ; réaction du président après le match (féliciter, soutenir, recadrer, se taire, critiquer l’arbitrage avec amende du Comité disciplinaire deux semaines plus tard, plus lourde en récidive) | Terminé |
 
 ## Pour les développeurs
 

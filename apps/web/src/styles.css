@@ -588,3 +588,15 @@ button.tile:active { background: var(--surface2); }
 .split-legend b { color: var(--text); font-weight: 600; }
 .in.s0 { background: #2ea043; } .in.s1 { background: #3fb950; } .in.s2 { background: #56d364; } .in.s3 { background: #7ee787; } .in.s4 { background: #aff5b4; }
 .out.s0 { background: #da3633; } .out.s1 { background: #f85149; } .out.s2 { background: #ff7b72; } .out.s3 { background: #ffa198; } .out.s4 { background: #ffc1ba; }
+
+/* Tribune : terrain en direct */
+.live-pitch { position: relative; margin: 6px 0 10px; }
+.live-pitch svg { width: 100%; height: auto; display: block; }
+.lp-grass { fill: #1f6f3a; }
+.lp-stripe { fill: #237a40; }
+.lp-line { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 1.2; }
+.lp-ball { fill: #fff; stroke: #111; stroke-width: 1; transition: cx 0.35s ease-out, cy 0.35s ease-out; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.lp-goal { position: absolute; inset: 0; display: grid; place-items: center; font: 800 42px/1 var(--display, inherit); color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); animation: lp-goal 1.4s ease-out both; pointer-events: none; }
+@keyframes lp-goal { 0% { transform: scale(0.3); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.choice.risky { border-color: rgba(248, 81, 73, 0.5); }
+.postmatch { margin: 10px 0; }

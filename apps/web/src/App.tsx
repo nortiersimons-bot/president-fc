@@ -18,6 +18,8 @@ import {
   lunchWith,
   doActivity,
   chooseDilemma,
+  reactAfterMatch,
+  type PostMatchOption,
   answerRequest,
   answerSurprise,
   dismissMonthly,
@@ -278,6 +280,7 @@ export function App() {
       setError(errText(e));
     }
   };
+  const onReact = (fixtureId: string, optionId: PostMatchOption['id']) => { let out: string | undefined; void act((c) => (out = reactAfterMatch(c, fixtureId, optionId))); return out; };
   const onDecide = (id: string, input: DecisionInput) => {
     void act((c) => decide(c, id, input));
     setProposal(null);
@@ -446,7 +449,7 @@ export function App() {
       <main className="shell content">
         {errorBox}
         {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
-        {tab === 'home' && career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
+        {tab === 'home' && career.phase !== 'ended' && <TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
         {tab === 'home' && career.phase === 'season' && <AgendaCard career={career} onActivity={(id) => void act((c) => doActivity(c, id))} onAnswer={(id, ok) => void act((c) => answerRequest(c, id, ok))} />}
         {tab === 'home' && <HomeScreen career={career} onAdvance={(m) => void onAdvance(m)} onOpenMatch={setOpenMatch} onGoto={setTab} onOpenProposal={setProposal} />}
         {tab === 'inbox' && <InboxScreen career={career} onOpenMatch={setOpenMatch} onRead={onRead} onOpenProposal={setProposal} />}
@@ -520,7 +523,7 @@ export function App() {
         ))}
       </nav>
 
-      {fixture && <MatchReport career={career} fixture={fixture} live={liveMatch} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />}
+      {fixture && <MatchReport career={career} fixture={fixture} live={liveMatch} onReact={onReact} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />}
       {!fixture && career.surprises?.pending && <SurpriseSheet career={career} surprise={career.surprises.pending} onAnswer={(o) => void act((c) => answerSurprise(c, o))} />}
       {!fixture && !career.surprises?.pending && career.monthly?.pending && <MonthlyRecapSheet career={career} recap={career.monthly.pending} onClose={() => void act((c) => dismissMonthly(c))} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}

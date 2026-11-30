@@ -63,3 +63,4 @@ export * from './monthly.ts';
 export * from './surprises.ts';
 export * from './world/squadImport.ts';
 export * from './world/friendlies.ts';
+export * from './postMatch.ts';

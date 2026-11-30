@@ -46,6 +46,7 @@ import { solarDaily, type SolarState } from './solar.ts';
 import { dilemmasDaily, matchDilemmaToday, type DilemmaState } from './dilemmas.ts';
 import { monthlyDaily, type MonthlyState } from './monthly.ts';
 import { surprisesDaily, surpriseToday, type SurpriseState } from './surprises.ts';
+import { postMatchDaily, type PostMatchState } from './postMatch.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
@@ -98,6 +99,7 @@ export interface Career {
   monthly?: MonthlyState;
   /** Imprévus à trancher sur le moment. */
   surprises?: SurpriseState;
+  postMatch?: PostMatchState;
   /** Négociation de transfert en cours (une à la fois). */
   negotiation?: Negotiation | null;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
@@ -388,6 +390,7 @@ function stepDay(career: Career): Fixture[] {
   solarDaily(career);
   dilemmasDaily(career);
   surprisesDaily(career);
+  postMatchDaily(career);
   monthlyDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);
