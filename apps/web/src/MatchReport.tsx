@@ -16,6 +16,8 @@ interface Chance { minute: number; side: 'home' | 'away'; saved: boolean; player
 /** Occasions manquées, tirées des statistiques du match (tirs non cadrés, arrêts du gardien). */
 function chancesOf(fixture: Fixture): Chance[] {
   const r = fixture.result!;
+  const real = r.events.filter((e): e is Extract<MatchEvent, { type: 'shot' }> => e.type === 'shot');
+  if (real.length) return real.map((e) => ({ minute: e.minute, side: e.side, saved: e.onTarget, playerId: e.playerId }));
   const end = r.extraTime ? 120 : 90;
   const taken = new Set(r.events.map((e) => e.minute));
   const out: Chance[] = [];
@@ -127,7 +129,7 @@ export function MatchReport({ career, fixture, onClose, live = false, onReact }:
   const running = !!result && minute < end;
   if (running && result) {
     const side = (s: 'home' | 'away') => (s === 'home' ? fixture.homeId : fixture.awayId);
-    const shown = result.events.map((e, i) => ({ e, i })).filter(({ e }) => e.minute <= minute && e.type !== 'sub');
+    const shown = result.events.map((e, i) => ({ e, i })).filter(({ e }) => e.minute <= minute && e.type !== 'sub' && e.type !== 'shot');
     const hg = shown.filter(({ e }) => e.type === 'goal' && e.side === 'home').length;
     const ag = shown.filter(({ e }) => e.type === 'goal' && e.side === 'away').length;
     const lines: { key: string; min: number; text: string; loge?: string | null; side?: string }[] = [{ key: 'ko', min: 0, text: `Coup d’envoi. Vous prenez place dans la tribune présidentielle.` }];
@@ -189,7 +191,7 @@ export function MatchReport({ career, fixture, onClose, live = false, onReact }:
         {result && (
           <>
             <ul className="events">
-              {result.events.filter((e) => e.type !== 'sub').map((e, i) => (
+              {result.events.filter((e) => e.type !== 'sub' && e.type !== 'shot').map((e, i) => (
                 <li key={i} className={e.side}>
                   <span className="min">{e.minute}’</span>{' '}
                   {e.type === 'goal' && <>⚽ {name(e.playerId)}{e.assistId ? ` (passe : ${name(e.assistId)})` : ''}</>}
