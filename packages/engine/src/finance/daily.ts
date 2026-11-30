@@ -147,7 +147,7 @@ export function payLoans(world: World, clubId: string, f: ClubFinance, today: Is
       record(world, clubId, { date: today, category: 'loan-repayment', cash: cents(-principal), pnl: cents(0), label: `Remboursement : ${loan.label}` });
     }
     // Prêt d'actionnaire : le propriétaire reçoit le jour même ce que le club paie (lu par ownerDaily).
-    if (loan.lender === 'owner' && interest + principal > 0) (world.ownerReceipts ??= []).push({ date: today, loanId: loan.id, interest, principal });
+    if (loan.lender === 'owner' && interest + principal > 0) (world.ownerReceipts ??= []).push({ date: today, loanId: loan.id, interest, principal, ...(loan.viaHolding ? { holding: true } : {}) });
   }
   f.loans = f.loans.filter((l) => l.outstanding > 0);
 }

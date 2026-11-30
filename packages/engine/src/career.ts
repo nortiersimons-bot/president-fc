@@ -54,7 +54,7 @@ import { postMatchDaily, type PostMatchState } from './postMatch.ts';
 import { territoryDaily, type TerritoryState } from './territory.ts';
 import { commitmentsDaily, type CommitmentState } from './commitments.ts';
 import { fxMonthly, initFx } from './currency.ts';
-import { becomeOwner, isOwnerMode, ownerDaily, type OwnerStart, type OwnerState } from './owner.ts';
+import { acquireClub, becomeOwner, isOwnerMode, ownerDaily, type OwnerStart, type OwnerState, type Payer } from './owner.ts';
 import { presidencyDaily, presidencySeasonClosed, presidencySeasonReview, type PresidencyState } from './presidency.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
 
@@ -544,6 +544,45 @@ export function newOwnerCareer(params: { world: World; clubId: string; now?: str
     body: `Vous détenez ${pct} % des actions et présidez le club. Votre fortune personnelle est séparée des comptes du club : rien ne passe de l’un à l’autre sans votre décision (augmentation de capital, prêt d’actionnaire, garantie, dividende). Votre patrimoine est dans Club > Mon patrimoine, la propriété du club dans Club > Propriété. L’entraîneur s’occupe des matchs ; le staff attend vos orientations.`,
   });
   return c;
+}
+
+/** Clubs que le propriétaire peut racheter après une vente : ceux des divisions simulées du pays, sauf celui qu'il vient de vendre. */
+export function purchasableClubs(career: Career): SelectableClub[] {
+  const sold = career.owner?.sold?.clubId;
+  return selectableClubs(career.world).filter((s) => s.club.id !== sold);
+}
+
+/**
+ * Rachat d'un autre club du pays après une vente (choix de Simon, 30/11) : la fortune et la holding sont
+ * conservées, le monde continue ; tout ce qui est propre au club précédent (staff, conseil, presse,
+ * territoire, agenda, engagements…) repart de zéro avec le nouveau club.
+ */
+export function buyAnotherClub(career: Career, clubId: string, via: Payer = 'perso', withLoan = true): string {
+  const o = career.owner;
+  if (!o?.sold) throw new Error('Vendez d’abord votre club');
+  const club = career.world.clubs[clubId];
+  if (!purchasableClubs(career).some((s) => s.club.id === clubId) || !club) throw new Error('Ce club n’est pas à vendre');
+  const phase = o.sold.phase;
+  const msg = acquireClub(career, clubId, via, withLoan);
+  const div = career.world.divisions.find((d) => d.id === club.divisionId)!;
+  career.clubId = clubId;
+  career.phase = phase;
+  delete career.ended;
+  career.mandates = defaultMandates(career.world.currentDate);
+  career.proposals = [];
+  career.cooldowns = {};
+  career.lastWages = {};
+  career.budgetYear = null;
+  career.scenario = clubScenario(career.world, div.level, expectedPosition(career.world, clubId), club);
+  for (const k of ['board', 'shareholding', 'academy', 'press', 'agenda', 'admin', 'solar', 'dilemmas', 'monthly', 'surprises', 'postMatch', 'territory', 'commitments', 'presidency', 'pendingDsReview', 'dsNoTarget', 'negotiation', 'lastEuroMatchDay'] as const) delete career[k];
+  career.inbox = career.inbox.filter((m) => !m.blocking);
+  career.world.finance[clubId]!.image ??= newImage();
+  postMessage(career, {
+    kind: 'welcome',
+    title: `Bienvenue : vous êtes propriétaire de ${club.name}`,
+    body: `${msg} Vous présidez désormais le club, en ${div.name}. Votre fortune reste séparée des comptes du club. L’entraîneur et le staff en place attendent vos orientations.`,
+  });
+  return msg;
 }
 
 export function daysUntil(career: Career, date: IsoDate): number {

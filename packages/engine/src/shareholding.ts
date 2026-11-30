@@ -130,6 +130,12 @@ export const INVESTOR_PROFILES: Record<InvestorProfile, { label: string; kind: O
   golfe: { label: 'un investisseur du Golfe', kind: 'fonds', country: 'Qatar', model: 'comme la lettre d’intention de QSI pour Eupen (2025)', buyout: 0.8, envelope: 0.15 },
 };
 
+/** Libellé de l'investisseur selon le pays du jeu (les entrepreneurs sont ceux du pays). */
+export function investorLabel(country: string | undefined, profile: InvestorProfile): string {
+  if (profile === 'entrepreneurs-belges' && country && country !== 'BEL') return 'un consortium d’entrepreneurs locaux';
+  return INVESTOR_PROFILES[profile].label;
+}
+
 export type OfferKind = 'minoritaire' | 'rachat';
 export type OfferStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -187,14 +193,14 @@ const fmt = (euros: number) => formatEuros(cents(Math.round(euros) * 100));
 const mEur = (euros: number) => formatCompact(euros);
 
 /** Crée une offre (tirage du jeu ; exportée pour les tests). */
-export function makeInvestorOffer(c: Career, rng: Rng): InvestorOffer {
+export function makeInvestorOffer(c: Career, rng: Rng, forceBuyout = false): InvestorOffer {
   const s = shareholdingOf(c);
   const keys = Object.keys(INVESTOR_PROFILES) as InvestorProfile[];
   const profile = keys[Math.floor(rng.next() * keys.length)]!;
-  const p = INVESTOR_PROFILES[profile];
+  const p = { ...INVESTOR_PROFILES[profile], label: investorLabel(c.world.country, profile) };
   const v = clubValuation(c);
   const negative = balanceSheet(c.world.finance[c.clubId]!).equity < 0;
-  const buyout = rng.next() < (negative ? Math.min(0.9, p.buyout + 0.2) : p.buyout);
+  const buyout = forceBuyout || rng.next() < (negative ? Math.min(0.9, p.buyout + 0.2) : p.buyout);
   let offer: InvestorOffer;
   if (buyout) {
     const price = Math.max(0, roundTo(v.equity.mid * (0.8 + rng.next() * 0.3), 100_000));
@@ -246,7 +252,7 @@ export function acceptanceChance(c: Career, o: InvestorOffer): number {
 
 function resolveOffer(c: Career, o: InvestorOffer): boolean {
   const b = boardOf(c);
-  const p = INVESTOR_PROFILES[o.profile];
+  const p = { ...INVESTOR_PROFILES[o.profile], label: investorLabel(c.world.country, o.profile) };
   const chance = acceptanceChance(c, o);
   const roll = Rng.fromSeed(deriveSeed(c.world.seed, 'offer', o.id, o.date)).next();
   const ok = roll < chance;
@@ -340,6 +346,11 @@ export function shareholdingDaily(c: Career): boolean {
   if (pending && d >= pending.decisionDate) {
     if (isOwnerMode(c)) { expireOffer(c, pending); return false; }
     return resolveOffer(c, pending);
+  }
+  // Club mis en vente par son propriétaire : la banque d'affaires trouve un acheteur en quelques mois (estimation : une chance sur trois par quinzaine).
+  if (!pending && isOwnerMode(c) && c.owner!.forSale && (d.slice(8) === '01' || d.slice(8) === '15') && d > c.owner!.forSale) {
+    const rng = Rng.fromSeed(deriveSeed(c.world.seed, 'investor-sale', d));
+    if (rng.next() < 1 / 3) { makeInvestorOffer(c, rng, true); return false; }
   }
   if (!pending && d.slice(8) === '01' && (c.history.length > 0 || d.slice(5, 7) !== '07')) {
     const rng = Rng.fromSeed(deriveSeed(c.world.seed, 'investor', d));

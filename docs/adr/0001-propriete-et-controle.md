@@ -31,7 +31,7 @@ L'option 2 est retenue.
   - une entrée minoritaire est une augmentation de capital qui dilue.
 
 ## Limites
-- Pas encore de pacte d'actionnaires détaillé, de multipropriété ni de holding (3E).
+- Pas encore de pacte d'actionnaires détaillé ni de multipropriété. Holding, vente et rachat d'un autre club : 0.49 (ADR 0002).
 - La présidence opérationnelle déléguée passe par les niveaux d'implication existants.
 
 ## Tests requis

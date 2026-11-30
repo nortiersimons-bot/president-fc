@@ -144,7 +144,7 @@ export interface World {
   /** Bonus de qualité de formation venu des projets locaux (terrain partagé, écoles), selon leur état. */
   academyTerritoryBonus?: Record<string, number>;
   /** Paiements du club au propriétaire (prêts d'actionnaire) en attente d'écriture dans son patrimoine. */
-  ownerReceipts?: { date: IsoDate; loanId: string; interest: number; principal: number }[];
+  ownerReceipts?: { date: IsoDate; loanId: string; interest: number; principal: number; holding?: boolean }[];
   /** Taux de change (phase 3B). */
   fx?: FxState;
   /** Pays de la ligue (code FIFA ; absent : Belgique). Phase 3C. */

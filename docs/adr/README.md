@@ -3,7 +3,7 @@
 | N° | Sujet | Statut |
 |---|---|---|
 | [0001](0001-propriete-et-controle.md) | Propriété et contrôle effectif du club | acceptée, livrée en 0.40 |
-| [0002](0002-patrimoine-du-proprietaire.md) | Bilan patrimonial individuel et holding | acceptée, holding reportée (3E) |
+| [0002](0002-patrimoine-du-proprietaire.md) | Bilan patrimonial individuel et holding | acceptée, holding livrée en 0.49 |
 | [0003](0003-flux-proprietaire-club.md) | Relations financières entre propriétaire et société sportive | acceptée, livrée en 0.40 |
 | [0004](0004-devises.md) | Devises et taux de change | acceptée, livrée en 0.41 (comptes locaux en 3D) |
 | [0005](0005-monde.md) | Modèle mondial pays / association / ligue / confédération | acceptée, livrée en 0.41 (répertoire) et 0.42 (ligues) |

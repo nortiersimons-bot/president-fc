@@ -1,6 +1,6 @@
 /** Mode propriétaire : « Mon patrimoine » (fortune privée) et « Propriété » (actions du club, opérations avec le club). */
 import { useState } from 'react';
-import { ASSET_CLASSES, CONTROL_TEXT, INVESTOR_PROFILES, OWNER_RULES, borrowCapacity, cents, clubEquityValue, controlLevel, distributable, formatEuros, fxOf, perEur, fundingNeed, guaranteeCapacity, me, ownerLoansToClub, ownerState, pendingOffer, sharePrice, stakePct, totalShares, wealth, type AssetKind, type Career, currencySymbol, step } from '@president-fc/engine';
+import { ASSET_CLASSES, CONTROL_TEXT, OWNER_RULES, holdingSetupCost, investorLabel, shareholderPayer, taxOf, taxPct, wealthTaxBase, wealthTaxDue, borrowCapacity, cents, clubEquityValue, controlLevel, distributable, formatEuros, fxOf, perEur, fundingNeed, guaranteeCapacity, me, ownerLoansToClub, ownerState, pendingOffer, sharePrice, stakePct, totalShares, wealth, type AssetKind, type Career, currencySymbol, step } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { compactEuros } from './ui.tsx';
 import { LicenceCard } from './ownerScreens.tsx';
@@ -25,6 +25,9 @@ export interface WealthActions {
   onSell: (id: string, urgent: boolean) => void;
   onBorrow: (kind: 'lombard' | 'hypotheque', euros: number) => void;
   onRepay: (loanId: string) => void;
+  onCreateHolding: () => void;
+  onFundHolding: (euros: number) => void;
+  onHoldingPayOut: (euros: number, kind: 'compte-courant' | 'dividende') => void;
 }
 
 export function WealthScreen({ career, actions }: { career: Career; actions: WealthActions }) {
@@ -52,6 +55,7 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
             ['Biens peu liquides (immobilier, entreprise)', w.illiquid],
             ['Vos actions du club (valeur estimée)', w.clubStake],
             ['Prêts au club', w.clubLoans],
+            ...(o.holding ? [['Trésorerie de la holding', w.holding] as const] : []),
           ] as const).map(([label, v]) => (
             <li key={label}><span>{label}</span><b>{k(v)}</b><span className="meter" aria-hidden="true"><span className="meter-track"><span className="meter-fill" style={{ width: `${Math.max(2, Math.min(100, (v / Math.max(1, w.liquid + w.illiquid + w.clubStake + w.clubLoans)) * 100))}%` }} /></span></span></li>
           ))}
@@ -61,6 +65,7 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
           {' '}Train de vie {k(o.livingMonthly)} par mois{o.salaryMonthly > 0 ? `, rémunération ${k(o.salaryMonthly)} brute` : ''}.
           {w.guarantees > 0 && <> Garanties données au club : <strong>{k(w.guarantees)}</strong> (non comptées dans les dettes).</>}
         </p>
+        {taxOf(o).wealth && <p className="small">{taxOf(o).wealth!.label} : {wealthTaxDue(career) > 0 ? <>environ <strong>{k(wealthTaxDue(career))}</strong> par an sur une base de {k(wealthTaxBase(career))}, payés en janvier.</> : <>rien à payer, votre base ({k(wealthTaxBase(career))}) reste sous le seuil.</>}</p>}
         {o.distressSince && <p className="small warn-text">Découvert personnel depuis le {shortDate(o.distressSince)} : vendez ou empruntez avant la vente d’office de vos biens.</p>}
         <p className="muted small">Seules les liquidités paient une décision. Être riche sur le papier ne suffit pas : un bien doit d’abord être vendu, ou servir de garantie à un emprunt.</p>
       </section>
@@ -115,16 +120,57 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
         <button className="secondary block" disabled={ended || loanAmount <= 0 || loanAmount * 100 > cap} onClick={() => actions.onBorrow(loanKind, loanAmount)}>Emprunter à {pct(loanKind === 'lombard' ? OWNER_RULES.lombardRate : OWNER_RULES.mortgageRate)}</button>
       </section>
 
+      <HoldingCard career={career} actions={actions} />
+
       <FxCard career={career} />
 
       <section className="card" data-testid="wealth-journal">
         <span className="side-tag private">Argent personnel</span>
         <h2>Journal personnel</h2>
         <ul className="ledger small">
-          {o.tx.slice(0, 20).map((t, i) => <li key={i}><span>{shortDate(t.date)} · {t.label}</span><strong style={{ color: t.amount > 0 ? 'var(--ok-text)' : t.amount < 0 ? 'var(--danger-text)' : undefined }}>{t.amount ? `${t.amount > 0 ? '+' : ''}${k(t.amount)}` : '–'}</strong></li>)}
+          {o.tx.slice(0, 20).map((t, i) => <li key={i}><span>{shortDate(t.date)} · {t.holding ? <em>Holding · </em> : null}{t.label}</span><strong style={{ color: t.amount > 0 ? 'var(--ok-text)' : t.amount < 0 ? 'var(--danger-text)' : undefined }}>{t.amount ? `${t.amount > 0 ? '+' : ''}${k(t.amount)}` : '–'}</strong></li>)}
         </ul>
       </section>
     </>
+  );
+}
+
+/** Holding personnelle : création, compte courant, distributions. */
+function HoldingCard({ career, actions }: { career: Career; actions: WealthActions }) {
+  const o = ownerState(career);
+  const h = o.holding;
+  const t = taxOf(o);
+  const ended = career.phase === 'ended' && !o.sold;
+  const [amount, setAmount] = useState(0);
+  const [mode, setMode] = useState<'apport' | 'compte-courant' | 'dividende'>('apport');
+  if (!h) {
+    return (
+      <section className="card" data-testid="holding">
+        <span className="side-tag private">Argent personnel</span>
+        <h2>Holding</h2>
+        <p className="small">Une société à vous qui détiendrait les actions du club. Elle reçoit les dividendes du club avec le régime des sociétés ({t.holding.regime.toLowerCase()}) et ne vous verse que ce que vous décidez. Une plus-value de vente du club y serait imposée à {taxPct(t.holding.gains)}.</p>
+        <p className="muted small">Création : environ {k(holdingSetupCost())} (acte, apport de vos actions, conseils), puis des frais de tenue chaque mois.</p>
+        <button className="secondary block" disabled={ended || o.sold !== undefined || o.cash < holdingSetupCost()} onClick={actions.onCreateHolding}>Créer ma holding</button>
+      </section>
+    );
+  }
+  const max = mode === 'apport' ? Math.max(0, o.cash) : mode === 'compte-courant' ? Math.min(h.currentAccount, Math.max(0, h.cash)) : Math.max(0, h.cash);
+  return (
+    <section className="card" data-testid="holding">
+      <span className="side-tag private">Votre holding</span>
+      <h2>{h.name}</h2>
+      <div className="kpis">
+        <div><span>trésorerie</span><strong>{k(h.cash)}</strong></div>
+        <div><span>vous doit</span><strong>{k(h.currentAccount)}</strong></div>
+        <div><span>détient</span><strong>{h.holdsClub && !o.sold ? 'le club' : '–'}</strong></div>
+      </div>
+      <div className="segmented wrap">
+        {([['apport', 'Lui apporter'], ['compte-courant', 'Me rembourser'], ['dividende', 'Me verser un dividende']] as const).map(([x, l]) => <button key={x} className={mode === x ? 'on' : ''} onClick={() => setMode(x)}>{l}</button>)}
+      </div>
+      <p className="small">{mode === 'apport' ? 'Vous prêtez à la holding (compte courant) : elle pourra financer le club, et vous rembourser plus tard sans impôt.' : mode === 'compte-courant' ? 'La holding vous rend l’argent que vous lui avez apporté : pas d’impôt.' : `Dividende de la holding : ${t.dividendLabel.toLowerCase()}.`}</p>
+      <Amount label={`Montant (${currencySymbol()})`} value={amount} onChange={setAmount} max={max} />
+      <button className="secondary block" disabled={ended || amount <= 0 || amount * 100 > max} onClick={() => (mode === 'apport' ? actions.onFundHolding(amount) : actions.onHoldingPayOut(amount, mode))}>Valider</button>
+    </section>
   );
 }
 
@@ -169,19 +215,34 @@ export interface PropertyActions {
   onDividend: (euros: number) => void;
   onBuyShares: (holderId: string, shares: number) => void;
   onOffer: (offerId: string, accept: boolean) => void;
+  onForSale: (on: boolean) => void;
 }
 
 type Op = 'capital' | 'pret' | 'garantie' | 'dividende' | 'remboursement';
-const OPS: Record<Op, { label: string; text: string }> = {
+const OPS_BASE: Record<Op, { label: string; text: string }> = {
   capital: { label: 'Capital', text: 'Augmentation de capital : l’argent devient des fonds propres du club, en échange de nouvelles actions. Il ne vous sera pas remboursé.' },
   pret: { label: 'Prêt', text: 'Prêt d’actionnaire : le club vous doit l’argent et vous rembourse chaque mois avec intérêts (4 %). Ses fonds propres ne bougent pas.' },
   garantie: { label: 'Garantie', text: 'Garantie personnelle : la banque prête au club (5 %) parce que vous répondez sur vos biens. Rien ne sort de votre poche… tant que le club paie.' },
-  dividende: { label: 'Dividende', text: 'Dividende voté par l’assemblée : chaque actionnaire touche sa part ; la vôtre subit 30 % de précompte. Possible seulement avec des réserves distribuables et une trésorerie suffisante.' },
+  dividende: { label: 'Dividende', text: 'Dividende voté par l’assemblée : chaque actionnaire touche sa part. Possible seulement avec des réserves distribuables et une trésorerie suffisante.' },
   remboursement: { label: 'Remboursement', text: 'Le club vous rembourse par anticipation vos prêts d’actionnaire, si sa trésorerie le permet.' },
 };
 
+function opsFor(career: Career): Record<Op, { label: string; text: string }> {
+  const o = ownerState(career);
+  const t = taxOf(o);
+  const viaH = shareholderPayer(o) === 'holding';
+  return {
+    ...OPS_BASE,
+    capital: { ...OPS_BASE.capital, text: OPS_BASE.capital.text + (viaH ? ` C’est ${o.holding!.name} qui souscrit, sur sa trésorerie.` : '') },
+    pret: { ...OPS_BASE.pret, text: viaH ? `Prêt de ${o.holding!.name} : le club lui doit l’argent et la rembourse chaque mois avec intérêts (4 %), imposés dans la holding à ${taxPct(t.holding.corporateRate)}.` : `${OPS_BASE.pret.text} Impôt sur les intérêts : ${taxPct(t.interest)}.` },
+    dividende: { ...OPS_BASE.dividende, text: `${OPS_BASE.dividende.text} ${viaH ? `Votre part va à ${o.holding!.name} (${t.holding.regime.toLowerCase()}).` : `Votre part : ${t.dividendLabel.toLowerCase()}.`}` },
+  };
+}
+
 export function PropertyScreen({ career, actions }: { career: Career; actions: PropertyActions }) {
   const o = ownerState(career);
+  const OPS = opsFor(career);
+  const payerCash = shareholderPayer(o) === 'holding' ? o.holding!.cash : o.cash;
   const ended = career.phase === 'ended';
   const total = totalShares(o);
   const price = sharePrice(career);
@@ -194,7 +255,7 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
   const [op, setOp] = useState<Op>(need.debts + need.equity > 0 ? 'capital' : 'pret');
   const [amount, setAmount] = useState(Math.max(need.debts, need.equity, 0));
   const [years, setYears] = useState(5);
-  const max = op === 'capital' || op === 'pret' ? Math.max(0, o.cash) : op === 'garantie' ? gCap : op === 'dividende' ? dist.amount : lent;
+  const max = op === 'capital' || op === 'pret' ? Math.max(0, payerCash) : op === 'garantie' ? gCap : op === 'dividende' ? dist.amount : lent;
   const run = () => {
     if (op === 'capital') actions.onCapital(amount);
     else if (op === 'pret') actions.onLend(amount, years);
@@ -216,10 +277,10 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
           {o.holders.map((h) => (
             <li key={h.id}>
               <span className="ct-bar" style={{ width: `${(h.shares / total) * 100}%`, background: h.kind === 'proprietaire' ? 'var(--brand-text)' : h.kind === 'associe' ? 'var(--info)' : 'var(--neutral)' }} />
-              <span className="ct-label">{h.kind === 'proprietaire' ? 'Vous' : h.label}</span>
+              <span className="ct-label">{h.kind === 'proprietaire' ? (shareholderPayer(o) === 'holding' ? `Vous, via ${o.holding!.name}` : 'Vous') : h.label}</span>
               <b>{pct(h.shares / total)}</b>
               {h.kind !== 'proprietaire' && !ended && (
-                <button className="link small" disabled={o.cash < h.shares * price * (1 + OWNER_RULES.controlPremium)} onClick={() => actions.onBuyShares(h.id, h.shares)}>
+                <button className="link small" disabled={payerCash < h.shares * price * (1 + OWNER_RULES.controlPremium)} onClick={() => actions.onBuyShares(h.id, h.shares)}>
                   Racheter ({k(h.shares * price * (1 + OWNER_RULES.controlPremium))})
                 </button>
               )}
@@ -258,10 +319,10 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
         <h2>Investisseurs</h2>
         {offer ? (
           <div className="offer">
-            <h3>{offer.kind === 'rachat' ? 'Offre de rachat' : 'Entrée au capital'} : {INVESTOR_PROFILES[offer.profile].label}</h3>
+            <h3>{offer.kind === 'rachat' ? 'Offre de rachat' : 'Entrée au capital'} : {investorLabel(career.world.country, offer.profile)}</h3>
             <p className="small">
               {offer.kind === 'rachat'
-                ? <>Rachat de 100 % pour <strong>{eur(offer.euros * 100)}</strong>. Votre part : <strong>{eur(offer.euros * 100 * stakePct(o))}</strong>, avant impôt sur la plus-value. Vendre met fin à la partie.</>
+                ? <>Rachat de 100 % pour <strong>{eur(offer.euros * 100)}</strong>. Votre part : <strong>{eur(offer.euros * 100 * stakePct(o))}</strong>, avant impôt sur la plus-value. Vous gardez votre fortune et pourrez racheter un autre club du pays.</>
                 : <>Apport de <strong>{eur(offer.euros * 100)}</strong> au club contre <strong>{String(offer.stake).replace('.', ',')} %</strong> du capital : votre part passerait à {pct(stakePct(o) * (1 - offer.stake / 100))}.</>}
             </p>
             <p className="muted small">Répondez avant le {shortDate(offer.decisionDate)}.</p>
@@ -270,7 +331,8 @@ export function PropertyScreen({ career, actions }: { career: Career; actions: P
               <button className="secondary" disabled={ended} onClick={() => actions.onOffer(offer.id, false)}>Refuser</button>
             </div>
           </div>
-        ) : <p className="small">Aucune offre en cours. Les investisseurs se manifestent quelques fois par décennie, plus souvent quand le club va mal.</p>}
+        ) : <p className="small">{o.forSale ? `Club en vente depuis le ${shortDate(o.forSale)} : une banque d’affaires cherche un acheteur, une offre arrive en général en quelques mois.` : 'Aucune offre en cours. Les investisseurs se manifestent quelques fois par décennie, plus souvent quand le club va mal.'}</p>}
+        {stakePct(o) > 0.5 && !ended && <button className="secondary block" data-testid="for-sale" onClick={() => actions.onForSale(!o.forSale)}>{o.forSale ? 'Retirer le club de la vente' : 'Mettre le club en vente'}</button>}
       </section>
       {(career.world.country ?? 'BEL') === 'BEL' && <LicenceCard career={career} />}
     </>

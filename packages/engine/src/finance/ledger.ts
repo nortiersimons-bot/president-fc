@@ -88,6 +88,8 @@ export interface Loan {
   startDate: IsoDate;
   /** Prêt d'actionnaire : le propriétaire (joueur) est le créancier. */
   lender?: 'owner';
+  /** Prêt d'actionnaire consenti par la holding du propriétaire. */
+  viaHolding?: boolean;
   /** Prêt bancaire garanti personnellement par le propriétaire. */
   guaranteedBy?: 'owner';
 }

@@ -422,6 +422,14 @@ async function runOwner(width, height = 760) {
   await clubSection(p, 'Mon patrimoine');
   await p.waitForTimeout(250);
   check((await p.locator('[data-testid=wealth-journal]').textContent()).includes('Prêt d’actionnaire au club'), 'propriétaire : prêt au club enregistré dans le journal personnel');
+  await p.click('[data-testid=holding] >> text=Créer ma holding');
+  await p.waitForTimeout(300);
+  check((await p.locator('[data-testid=holding] h2').textContent()).includes('Participations'), 'propriétaire : holding créée en cours de partie');
+  check(await overflowFree(p), 'Club / Mon patrimoine avec holding sans défilement horizontal');
+  await clubSection(p, 'Propriété');
+  await p.waitForTimeout(250);
+  check((await p.locator('[data-testid=property]').textContent()).includes('via'), 'propriétaire : les actions du club sont détenues par la holding');
+  check(await p.locator('[data-testid=for-sale]').count() === 1, 'propriétaire : le club peut être mis en vente');
   await ctx.close();
   fs.rmSync(dir, { recursive: true, force: true });
 }
@@ -515,6 +523,26 @@ async function runSaves(width, height = 760) {
     if (await day.count()) { const before = await p.locator('.topbar .small').textContent(); await day.click(); await p.waitForTimeout(800); await closeSheets(p); check((await p.locator('.topbar .small').textContent()) !== before || (await p.locator('[data-testid=today] .todo').count()) > 0, `${file} : le temps avance`); }
     check(await overflowFree(p), `${file} : sans défilement horizontal`);
     check(errors === 0, `${file} : aucune erreur`);
+    await ctx.close();
+  }
+  {
+    // Club vendu : on garde sa fortune et on rachète un autre club du pays.
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    const p = await ctx.newPage();
+    let errors = 0;
+    p.on('pageerror', (e) => { errors++; check(false, `erreur JavaScript (club vendu) : ${e}`); });
+    p.on('dialog', (d) => d.accept());
+    await p.goto(URL);
+    await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
+    await p.setInputFiles('input[type=file][accept*=json]', path.join(demo, 'mar-vendu.json'));
+    await p.waitForSelector('[data-testid=buy-club]', { timeout: 30000 });
+    check(await p.locator('[data-testid=buy-club] li').count() > 5, 'club vendu : liste des clubs du pays à racheter');
+    check(await overflowFree(p), 'club vendu : sans défilement horizontal');
+    await p.locator('[data-testid=buy-club] button:has-text("Racheter"):not([disabled])').first().click();
+    await p.waitForTimeout(600);
+    await closeSheets(p);
+    check(await p.locator('[data-testid=buy-club]').count() === 0 && await p.locator('button:has-text("Jour suivant")').count() > 0, 'club vendu : rachat d’un autre club, la partie reprend');
+    check(errors === 0, 'club vendu : aucune erreur');
     await ctx.close();
   }
   await browser.close();

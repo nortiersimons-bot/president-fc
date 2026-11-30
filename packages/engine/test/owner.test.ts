@@ -97,7 +97,7 @@ describe('mode propriétaire : patrimoine et propriété', () => {
     expect(f.cash).toBe(clubCash0 - 100_000_000);
     expect(balanceSheet(f).equity).toBe(eq0 - 100_000_000);
     const gross = 100_000_000 * 0.8;
-    expect(o.cash).toBe(cash0 + gross - Math.round((gross - 833_00) * 0.3));
+    expect(o.cash).toBe(cash0 + gross - Math.round((gross - 859_00) * 0.3));
   });
 
   it('vendre ses actions paie le vendeur, pas le club, et termine la partie', () => {

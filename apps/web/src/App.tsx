@@ -54,6 +54,11 @@ import {
   payDividend,
   buyShares,
   acceptInvestorOffer,
+  putClubForSale,
+  createHolding,
+  fundHolding,
+  holdingPayOut,
+  buyAnotherClub,
   rejectInvestorOffer,
   buyAsset,
   sellAsset,
@@ -474,7 +479,7 @@ export function App() {
 
       <main className="shell content">
         {errorBox}
-        {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} />}
+        {tab === 'home' && career.phase === 'ended' && <CareerEndedScreen career={career} onNewGame={() => setCreating(true)} onOpenSaves={openMenu} onBuyClub={(id, via) => void act((c) => buyAnotherClub(c, id, via), 'rachat d’un autre club')} />}
         {tab === 'home' && (
           <HomeScreen
             career={career}
@@ -544,6 +549,7 @@ export function App() {
                   onDividend: (e) => void act((c) => payDividend(c, e), 'dividende'),
                   onBuyShares: (id, n) => void act((c) => buyShares(c, id, n), 'rachat d’actions'),
                   onOffer: (id, yes) => void act((c) => (yes ? acceptInvestorOffer(c, id) : rejectInvestorOffer(c, id)), yes ? 'offre d’investisseur acceptée' : undefined),
+                  onForSale: (on) => void act((c) => putClubForSale(c, on), on ? 'club mis en vente' : undefined),
                 }}
               />
             )}
@@ -555,6 +561,9 @@ export function App() {
                   onSell: (id, urgent) => void act((c) => sellAsset(c, id, { urgent }), urgent ? 'vente rapide d’un bien' : undefined),
                   onBorrow: (k, e) => void act((c) => borrow(c, k, e), 'emprunt personnel'),
                   onRepay: (id) => void act((c) => repayPersonalLoan(c, id)),
+                  onCreateHolding: () => void act((c) => createHolding(c), 'création de la holding'),
+                  onFundHolding: (e) => void act((c) => fundHolding(c, e)),
+                  onHoldingPayOut: (e, kind) => void act((c) => holdingPayOut(c, e, kind)),
                 }}
               />
             )}

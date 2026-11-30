@@ -32,6 +32,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const [profile, setProfile] = useState<WealthProfile>('entrepreneur');
   const [route, setRoute] = useState<AcquisitionRoute>('rachat');
   const [difficulty, setDifficulty] = useState<Difficulty>('confortable');
+  const [holding, setHolding] = useState(false);
   const [csv, setCsv] = useState<string | null>(null);
   const [csvReport, setCsvReport] = useState<SquadImportReport | null>(null);
   const world = useMemo(() => createCareerWorld(seed, 2026, countryCode), [seed, countryCode]);
@@ -70,7 +71,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
     if (!pick) return;
     const w = buildWorld();
     onStart(mode === 'owner'
-      ? newOwnerCareer({ world: w, clubId: pick.club.id, name, profile, route, difficulty, involvement })
+      ? newOwnerCareer({ world: w, clubId: pick.club.id, name, profile, route, difficulty, involvement, holding })
       : newCareer({ world: w, clubId: pick.club.id, presidentName: name, involvement }));
   };
 
@@ -187,6 +188,12 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
                 <div className="segmented">
                   {(Object.keys(DIFFICULTIES) as Difficulty[]).map((x) => <button key={x} className={difficulty === x ? 'on' : ''} onClick={() => setDifficulty(x)}>{DIFFICULTIES[x].label}</button>)}
                 </div>
+                <h3>Détention</h3>
+                <div className="segmented" data-testid="holding-choice">
+                  <button className={!holding ? 'on' : ''} onClick={() => setHolding(false)}>En direct</button>
+                  <button className={holding ? 'on' : ''} onClick={() => setHolding(true)}>Par une holding</button>
+                </div>
+                <p className="muted small">{holding ? 'Une société à vous détient le club : les dividendes y restent avec le régime des sociétés, vous décidez ce qu’elle vous verse. Frais de création et de tenue.' : 'Vous détenez les actions vous-même. Vous pourrez créer une holding plus tard.'}</p>
               </>
             ) : (
               <p className="small">Un actionnaire vous confie la présidence : il décide des apports, vous rendez des comptes.</p>
@@ -238,7 +245,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
             <dl className="recap">
               <div><dt>Championnat</dt><dd>{leagueOf(countryCode) || countryCode} · saison {seasonLabel(world.seasonYear)}</dd></div>
               <div><dt>Club</dt><dd>{pick.club.name}</dd></div>
-              <div><dt>Rôle</dt><dd>{mode === 'owner' ? `Propriétaire · ${OWNER_PROFILES[profile].label} · ${ROUTES[route].label} · ${DIFFICULTIES[difficulty].label}` : 'Président mandaté'}</dd></div>
+              <div><dt>Rôle</dt><dd>{mode === 'owner' ? `Propriétaire · ${OWNER_PROFILES[profile].label} · ${ROUTES[route].label} · ${DIFFICULTIES[difficulty].label}${holding ? ' · holding' : ''}` : 'Président mandaté'}</dd></div>
               <div><dt>Président</dt><dd>{name.trim() || 'Président'}</dd></div>
               <div><dt>Vrais effectifs</dt><dd>{csvReport ? `${csvReport.players} joueur(s) importé(s)` : 'non (joueurs inventés)'}</dd></div>
             </dl>

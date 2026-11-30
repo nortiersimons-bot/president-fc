@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BOARD_RULES, LICENCE_CALENDAR, boardOf, cents, formatEuros, fundingLeft, fundingNeed, leagueSituation, licenceStatus, INVESTOR_PROFILES, SHAREHOLDING_RULES, acceptanceChance, clubValuation, pendingOffer, shareholdingOf, type Career, type FundingPurpose, solarOf, currencySymbol, formatCompact, step } from '@president-fc/engine';
+import { purchasableClubs, clubPurchase, type Payer, BOARD_RULES, LICENCE_CALENDAR, boardOf, cents, formatEuros, fundingLeft, fundingNeed, leagueSituation, licenceStatus, investorLabel, SHAREHOLDING_RULES, acceptanceChance, clubValuation, pendingOffer, shareholdingOf, type Career, type FundingPurpose, solarOf, currencySymbol, formatCompact, step } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { InfoTip, Fine } from './ui.tsx';
 
@@ -141,7 +141,7 @@ function OffersCard({ career, onAdvise }: { career: Career; onAdvise: (offerId: 
       <h2>Investisseurs</h2>
       {o ? (
         <div className="offer">
-          <h3>{o.kind === 'rachat' ? 'Offre de rachat' : 'Entrée au capital'} : {INVESTOR_PROFILES[o.profile].label}</h3>
+          <h3>{o.kind === 'rachat' ? 'Offre de rachat' : 'Entrée au capital'} : {investorLabel(career.world.country, o.profile)}</h3>
           <p className="small">
             {o.kind === 'rachat'
               ? <>Rachat de 100 % des actions pour <strong>{o.euros > 0 ? mEur(o.euros) : `${formatEuros(cents(0))}, avec reprise des dettes`}</strong>.</>
@@ -159,7 +159,7 @@ function OffersCard({ career, onAdvise }: { career: Career; onAdvise: (offerId: 
       )}
       {past.length > 0 && (
         <ul className="ledger small">
-          {past.map((x) => <li key={x.id}><span>{shortDate(x.date)} · {INVESTOR_PROFILES[x.profile].label}</span><strong>{x.status === 'accepted' ? 'acceptée' : 'refusée'}</strong></li>)}
+          {past.map((x) => <li key={x.id}><span>{shortDate(x.date)} · {investorLabel(career.world.country, x.profile)}</span><strong>{x.status === 'accepted' ? 'acceptée' : 'refusée'}</strong></li>)}
         </ul>
       )}
       <Fine>
@@ -233,15 +233,52 @@ export function LicenceCard({ career }: { career: Career }) {
 }
 
 /** Écran de fin de mandat : le président a été démis, ou le club a quitté les divisions jouées. */
-export function CareerEndedScreen({ career, onNewGame, onOpenSaves }: { career: Career; onNewGame: () => void; onOpenSaves: () => void }) {
+export function CareerEndedScreen({ career, onNewGame, onOpenSaves, onBuyClub }: { career: Career; onNewGame: () => void; onOpenSaves: () => void; onBuyClub?: (clubId: string, via: Payer) => void }) {
   const club = career.world.clubs[career.clubId]!;
+  const sold = career.mode === 'owner' && career.owner?.sold;
   return (
-    <section className="card">
-      <h2>{career.mode === 'owner' ? 'Fin de l’aventure' : 'Fin de mandat'}</h2>
-      <p>{career.ended?.reason ?? (career.mode === 'owner' ? 'Vous n’êtes plus propriétaire du club.' : 'Votre mandat à la tête du club est terminé.')}</p>
-      <p className="small">{club.name}, {career.ended ? shortDate(career.ended.date) : ''}. L’historique, les comptes et les messages restent consultables.</p>
-      <button className="primary block" onClick={onNewGame}>Nouvelle partie</button>
-      <button className="secondary block" onClick={onOpenSaves}>Reprendre un point de restauration</button>
+    <>
+      <section className="card">
+        <h2>{sold ? 'Club vendu' : career.mode === 'owner' ? 'Fin de l’aventure' : 'Fin de mandat'}</h2>
+        <p>{career.ended?.reason ?? (career.mode === 'owner' ? 'Vous n’êtes plus propriétaire du club.' : 'Votre mandat à la tête du club est terminé.')}</p>
+        <p className="small">{club.name}, {career.ended ? shortDate(career.ended.date) : ''}. L’historique, les comptes et les messages restent consultables.</p>
+        <button className={sold ? 'secondary block' : 'primary block'} onClick={onNewGame}>Nouvelle partie</button>
+        <button className="secondary block" onClick={onOpenSaves}>Reprendre un point de restauration</button>
+      </section>
+      {sold && onBuyClub && <BuyClubCard career={career} onBuy={onBuyClub} />}
+    </>
+  );
+}
+
+/** Après une vente : les clubs du pays que vous pouvez racheter avec votre fortune (ou votre holding). */
+function BuyClubCard({ career, onBuy }: { career: Career; onBuy: (clubId: string, via: Payer) => void }) {
+  const o = career.owner!;
+  const [via, setVia] = useState<Payer>(o.holding ? 'holding' : 'perso');
+  const cash = via === 'holding' ? (o.holding?.cash ?? 0) : o.cash;
+  const rows = purchasableClubs(career).map((s) => ({ s, p: clubPurchase(career, s.club.id) }));
+  const k = (minor: number) => formatCompact(minor / 100);
+  return (
+    <section className="card" data-testid="buy-club">
+      <h2>Racheter un autre club</h2>
+      <p className="small">Vous payez le prix des actions et les frais{via === 'perso' ? ', en partie à crédit' : ''} ; la dette du club reste dans le club.</p>
+      {o.holding && (
+        <div className="segmented">
+          <button className={via === 'perso' ? 'on' : ''} onClick={() => setVia('perso')}>En direct</button>
+          <button className={via === 'holding' ? 'on' : ''} onClick={() => setVia('holding')}>Par {o.holding.name}</button>
+        </div>
+      )}
+      <p className="small">Disponible : <strong>{k(cash)}</strong>.</p>
+      <ul className="ledger small">
+        {rows.map(({ s, p }) => {
+          const own = p.price + p.fees - (via === 'perso' ? p.loan : 0);
+          return (
+            <li key={s.club.id}>
+              <span><strong>{s.club.name}</strong><br /><span className="muted-c">{s.divisionName} · {k(p.price)}{via === 'perso' && p.loan > 0 ? `, dont ${k(p.loan)} empruntables` : ''}</span></span>
+              <button className="secondary" disabled={own > cash} onClick={() => onBuy(s.club.id, via)}>Racheter</button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

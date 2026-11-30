@@ -2,7 +2,7 @@
  * Mode propriétaire : le joueur possède tout ou partie du club et dispose d'une fortune personnelle,
  * séparée des comptes du club (ADR 0001 à 0003).
  *
- * Ce qui vient du réel (Belgique, pays de résidence fiscale = pays du club, choix de Simon) :
+ * Fiscalité : règles du pays de résidence (= pays du club, choix de Simon) dans ownerTax.ts. Pour la Belgique :
  * - précompte mobilier de 30 % sur dividendes et intérêts, 833 € de dividendes exonérés par an
  *   (Wikifin, mise à jour du 27/01/2026) ;
  * - taxe de 10 % sur les plus-values d'actifs financiers depuis le 01/01/2026, exonération de 10 000 €
@@ -24,9 +24,11 @@ import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { annuity, balanceSheet, overdueDebts, record } from './finance/ledger.ts';
 import { requiredEquity } from './licence.ts';
-import { clubValuation, shareholdingOf, INVESTOR_PROFILES, type InvestorOffer } from './shareholding.ts';
+import { clubValuation, investorLabel, shareholdingOf, INVESTOR_PROFILES, type InvestorOffer } from './shareholding.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
+
+import { bracketTax, dividendRate, taxPct as pct, taxRules } from './ownerTax.ts';
 
 export type WealthProfile = 'entrepreneur' | 'heritier' | 'financier' | 'famille';
 export type AcquisitionRoute = 'rachat' | 'heritage' | 'consortium';
@@ -79,15 +81,8 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; wealth: number; a
   aise: { label: 'Très aisé', wealth: 4, acquisitionLoan: 0 },
 };
 
-export const BE_TAX = {
-  withholding: 0.3,
-  dividendExemption: 833_00,
-  capitalGainsRate: 0.1,
-  capitalGainsExemption: 10_000_00,
-  substantial: [[1_000_000_00, 0], [2_500_000_00, 0.0125], [5_000_000_00, 0.025], [10_000_000_00, 0.05], [Infinity, 0.1]] as [number, number][],
-  realEstateShortTerm: 0.165,
-  salary: 0.45,
-} as const;
+/** Règles fiscales du pays de résidence du propriétaire (ownerTax.ts). */
+export const taxOf = (o: OwnerState) => taxRules(o.residence);
 
 export const OWNER_RULES = {
   totalShares: 1_000_000,
@@ -106,8 +101,23 @@ export const OWNER_RULES = {
 
 export interface PersonalAsset { id: string; kind: AssetKind; label: string; value: number; costBasis: number; acquired: IsoDate; saleOn?: IsoDate }
 export interface PersonalLoan { id: string; label: string; kind: 'lombard' | 'hypotheque' | 'acquisition'; outstanding: number; rate: number; monthlyPayment: number; startDate: IsoDate }
-export interface Guarantee { id: string; loanId: string; amount: number; date: IsoDate; strikes: number; called?: IsoDate }
-export interface OwnerTx { date: IsoDate; amount: number; currency: CurrencyCode; label: string; counterparty: 'club' | 'banque' | 'fisc' | 'marché' | 'acheteur' | 'vie privée' | 'associés' }
+export interface Guarantee { id: string; loanId: string; amount: number; date: IsoDate; strikes: number; called?: IsoDate; /** Levée à la vente du club (l'acheteur refinance). */ released?: IsoDate }
+export interface OwnerTx { date: IsoDate; amount: number; currency: CurrencyCode; label: string; counterparty: 'club' | 'banque' | 'fisc' | 'marché' | 'acheteur' | 'vie privée' | 'associés' | 'holding'; /** Écriture de la holding (sinon : comptes personnels). */ holding?: boolean }
+
+/**
+ * Holding personnelle (société détenue à 100 % par le propriétaire) : elle détient les actions du club,
+ * reçoit dividendes, intérêts et prix de cession avec le régime du pays, et ne verse au propriétaire que
+ * ce qu'il décide (dividende de la holding ou remboursement de son compte courant).
+ */
+export interface HoldingState {
+  name: string;
+  createdOn: IsoDate;
+  cash: number;
+  /** Compte courant d'associé : ce que la holding doit au propriétaire (remboursable sans impôt). */
+  currentAccount: number;
+  /** Vrai si les actions du club sont détenues par la holding. */
+  holdsClub: boolean;
+}
 export interface Holder { id: string; label: string; kind: 'proprietaire' | 'associe' | 'minoritaires'; shares: number; costBasis: number; capacity?: number }
 
 export interface OwnerState {
@@ -136,6 +146,13 @@ export interface OwnerState {
   nextId: number;
   /** Dernière alerte du directeur financier (mois), pour ne pas la répéter. */
   dafAlert?: string;
+  holding?: HoldingState;
+  /** Club mis en vente : un acheteur se manifeste dans les mois qui suivent. */
+  forSale?: IsoDate;
+  /** Club vendu : le propriétaire garde sa fortune et peut racheter un autre club du pays. */
+  sold?: { clubId: string; date: IsoDate; phase: 'season' | 'season-end' };
+  /** Dernier impôt annuel sur le patrimoine (année). */
+  wealthTaxYear?: number;
 }
 
 export const isOwnerMode = (c: Career) => c.mode === 'owner' && !!c.owner;
@@ -165,6 +182,22 @@ function move(c: Career, amount: number, label: string, counterparty: OwnerTx['c
   const o = ownerState(c);
   o.cash = round(o.cash + amount);
   log(o, c.world.currentDate, amount, label, counterparty);
+}
+
+/** Écriture sur le compte de la holding. */
+function hmove(c: Career, amount: number, label: string, counterparty: OwnerTx['counterparty']): void {
+  const o = ownerState(c);
+  const h = o.holding;
+  if (!h) throw new Error('Vous n’avez pas de holding');
+  h.cash = round(h.cash + amount);
+  o.tx.unshift({ date: c.world.currentDate, amount: round(amount), currency: o.currency, label, counterparty, holding: true });
+  if (o.tx.length > 300) o.tx.length = 300;
+}
+
+/** Qui paie : vous ou votre holding. */
+export type Payer = 'perso' | 'holding';
+function pay(c: Career, via: Payer, amount: number, label: string, counterparty: OwnerTx['counterparty']): void {
+  if (via === 'holding') hmove(c, amount, label, counterparty); else move(c, amount, label, counterparty);
 }
 
 /* ---------- Table de capitalisation et valeur ---------- */
@@ -203,6 +236,8 @@ export interface WealthView {
   clubLoans: number;
   debts: number;
   guarantees: number;
+  /** Trésorerie de la holding (hors actions du club, comptées dans clubStake). */
+  holding: number;
   net: number;
   /** Mois de train de vie et d'échéances couverts par les liquidités. */
   runwayMonths: number;
@@ -225,24 +260,25 @@ export function wealth(c: Career): WealthView {
   const o = ownerState(c);
   const liquid = o.assets.filter((a) => ASSET_CLASSES[a.kind].saleDays <= 3).reduce((s, a) => s + a.value, 0);
   const illiquid = o.assets.filter((a) => ASSET_CLASSES[a.kind].saleDays > 3).reduce((s, a) => s + a.value, 0);
-  const clubStake = clubToOwner(c, clubEquityValue(c) * stakePct(o));
+  const clubStake = o.sold ? 0 : clubToOwner(c, clubEquityValue(c) * stakePct(o));
   const clubLoans = clubToOwner(c, ownerLoansToClub(c));
   const debts = o.loans.reduce((s, l) => s + l.outstanding, 0);
-  const guarantees = o.guarantees.filter((g) => !g.called).reduce((s, g) => {
+  const guarantees = o.guarantees.filter((g) => !g.called && !g.released).reduce((s, g) => {
     const l = c.world.finance[c.clubId]!.loans?.find((x) => x.id === g.loanId);
     return s + clubToOwner(c, l?.outstanding ?? 0);
   }, 0);
-  const monthlyOut = o.livingMonthly + o.loans.reduce((s, l) => s + l.monthlyPayment, 0) - o.salaryMonthly * (1 - BE_TAX.salary);
+  const monthlyOut = o.livingMonthly + o.loans.reduce((s, l) => s + l.monthlyPayment, 0) - o.salaryMonthly * (1 - taxOf(o).salary);
+  const holding = o.holding?.cash ?? 0;
   return {
-    cash: o.cash, liquid, illiquid, clubStake, clubLoans, debts, guarantees,
-    net: o.cash + liquid + illiquid + clubStake + clubLoans - debts,
+    cash: o.cash, liquid, illiquid, clubStake, clubLoans, debts, guarantees, holding,
+    net: o.cash + liquid + illiquid + clubStake + clubLoans + holding - debts,
     runwayMonths: monthlyOut > 0 ? (o.cash + liquid) / monthlyOut : Infinity,
   };
 }
 
 /* ---------- Création d'une partie propriétaire ---------- */
 
-export interface OwnerStart { profile: WealthProfile; route: AcquisitionRoute; difficulty: Difficulty; name: string }
+export interface OwnerStart { profile: WealthProfile; route: AcquisitionRoute; difficulty: Difficulty; name: string; /** Détenir le club par une holding personnelle dès le départ. */ holding?: boolean }
 
 export interface AcquisitionPlan {
   equityValue: number;
@@ -298,7 +334,7 @@ export function becomeOwner(c: Career, s: OwnerStart): OwnerState {
   const o: OwnerState = {
     name: s.name || 'Propriétaire', profile: s.profile, route: s.route, difficulty: s.difficulty, currency: clubCurrency(c.world, c.clubId), residence: c.world.country ?? 'BEL',
     cash: 0, assets: [], loans: [], guarantees: [], tx: [], holders, acquiredOn: d,
-    livingMonthly: 0, salaryMonthly: 0, taxYear: Number(d.slice(0, 4)), dividendExemptLeft: round(u(BE_TAX.dividendExemption)), gainsExemptLeft: round(u(BE_TAX.capitalGainsExemption)),
+    livingMonthly: 0, salaryMonthly: 0, taxYear: Number(d.slice(0, 4)), dividendExemptLeft: round(u(taxRules(c.world.country).dividendExemption * 100)), gainsExemptLeft: round(u(taxRules(c.world.country).portfolioExemption * 100)),
     substantialGains: [], nextId: 1,
   };
   // Patrimoine hors club : 3 % en compte courant, le reste réparti selon le profil.
@@ -314,25 +350,100 @@ export function becomeOwner(c: Career, s: OwnerStart): OwnerState {
   c.mode = 'owner';
   c.owner = o;
   if (plan.loan > 0) o.loans.push({ id: `l${o.nextId++}`, label: 'Crédit d’acquisition du club', kind: 'acquisition', outstanding: plan.loan, rate: OWNER_RULES.acquisitionRate, monthlyPayment: round(annuity(plan.loan, OWNER_RULES.acquisitionRate, 84)), startDate: d });
+  if (s.holding) {
+    o.holding = { name: holdingName(o.name), createdOn: d, cash: 0, currentAccount: 0, holdsClub: true };
+    move(c, -holdingSetupCost(), 'Constitution de la holding (notaire, conseils)', 'vie privée');
+  }
   if (s.route === 'heritage') log(o, d, 0, `Héritage de ${Math.round(plan.stake * 100)} % des actions du club (transmission d’entreprise familiale exonérée)`, 'vie privée');
   else log(o, d, 0, `Achat de ${Math.round(plan.stake * 100)} % des actions : ${eur(plan.price)} payés aux vendeurs, ${eur(plan.fees)} de frais, dont ${eur(plan.loan)} empruntés. La dette du club reste dans le club.`, 'acheteur');
   return o;
 }
 
+/* ---------- Holding ---------- */
+
+/** Estimations du jeu : constitution (acte notarié, rapport sur l'apport en nature, conseils) et frais annuels (comptabilité, dépôt des comptes). */
+export const HOLDING_COSTS = { setup: 15_000_00, monthly: 1_000_00 } as const;
+export const holdingSetupCost = () => roundTo(u(HOLDING_COSTS.setup), 100_00);
+const holdingName = (name: string) => `${(name || 'Propriétaire').split(' ').slice(-1)[0]} Participations`;
+
+/** Crée la holding et y apporte vos actions du club (apport neutre fiscalement : la valeur d'origine est reprise). */
+export function createHolding(c: Career): string {
+  const o = ownerState(c);
+  if (o.holding) throw new Error('Vous avez déjà une holding');
+  if (c.phase === 'ended') throw new Error('Vous ne détenez plus de club');
+  const cost = holdingSetupCost();
+  needCash(c, cost);
+  move(c, -cost, 'Constitution de la holding et apport des actions du club (notaire, réviseur, conseils)', 'vie privée');
+  o.holding = { name: holdingName(o.name), createdOn: c.world.currentDate, cash: 0, currentAccount: 0, holdsClub: true };
+  log(o, c.world.currentDate, 0, `Vos actions du club sont apportées à ${o.holding.name}, à leur valeur d’origine`, 'holding');
+  return `${o.holding.name} est créée et détient vos actions du club. Elle recevra les dividendes du club (${taxOf(o).holding.regime.toLowerCase()}). Pour qu’elle puisse financer le club, apportez-lui des fonds en compte courant.`;
+}
+
+/** Vous prêtez à votre holding (compte courant d'associé) : remboursable plus tard sans impôt. */
+export function fundHolding(c: Career, euros: number): string {
+  const o = ownerState(c);
+  if (!o.holding) throw new Error('Vous n’avez pas de holding');
+  const amount = round(euros * 100);
+  needCash(c, amount);
+  move(c, -amount, `Apport en compte courant à ${o.holding.name}`, 'holding');
+  hmove(c, amount, 'Apport du propriétaire en compte courant', 'holding');
+  o.holding.currentAccount += amount;
+  return `${eur(amount)} apportés à ${o.holding.name}. Elle vous les doit : vous pourrez les récupérer sans impôt.`;
+}
+
+/** La holding vous rembourse votre compte courant (sans impôt) ou vous verse un dividende (imposé). */
+export function holdingPayOut(c: Career, euros: number, kind: 'compte-courant' | 'dividende'): string {
+  const o = ownerState(c);
+  const h = o.holding;
+  if (!h) throw new Error('Vous n’avez pas de holding');
+  const amount = round(euros * 100);
+  needCash(c, amount, 'holding');
+  if (kind === 'compte-courant') {
+    if (amount > h.currentAccount) throw new Error(`La holding ne vous doit que ${eur(h.currentAccount)} en compte courant.`);
+    h.currentAccount -= amount;
+    hmove(c, -amount, 'Remboursement du compte courant du propriétaire', 'holding');
+    move(c, amount, `Remboursement de votre compte courant par ${h.name}`, 'holding');
+    return `${h.name} vous rembourse ${eur(amount)} : pas d’impôt, c’est votre argent qui revient.`;
+  }
+  resetTaxYear(c);
+  const taxed = Math.max(0, amount - o.dividendExemptLeft);
+  o.dividendExemptLeft = Math.max(0, o.dividendExemptLeft - amount);
+  const rate = dividendRate(o.residence, Number(c.world.currentDate.slice(0, 4)));
+  const tax = round(taxed * rate);
+  hmove(c, -amount, 'Dividende versé au propriétaire', 'holding');
+  move(c, amount, `Dividende de ${h.name} (brut)`, 'holding');
+  if (tax > 0) move(c, -tax, `${taxOf(o).dividendLabel.replace(/ \(.*\)$/, '')} (${pct(rate)})`, 'fisc');
+  return `${h.name} vous verse ${eur(amount)} : ${eur(tax)} d’impôt, ${eur(amount - tax)} nets.`;
+}
+
+/** Qui détient les actions du club et paie les opérations d'actionnaire. */
+export const shareholderPayer = (o: OwnerState): Payer => (o.holding?.holdsClub ? 'holding' : 'perso');
+
 /* ---------- Opérations avec le club ---------- */
 
-function needCash(c: Career, amount: number): void {
+function needCash(c: Career, amount: number, via: Payer = 'perso'): void {
   if (!(amount > 0)) throw new Error('Montant invalide');
-  if (c.phase === 'ended') throw new Error('La partie est terminée');
+  if (c.phase === 'ended' && !ownerState(c).sold) throw new Error('La partie est terminée');
   const o = ownerState(c);
+  if (via === 'holding') {
+    if (!o.holding) throw new Error('Vous n’avez pas de holding');
+    if (o.holding.cash < amount) throw new Error(`Trésorerie de la holding insuffisante : ${eur(o.holding.cash)} disponibles. Apportez-lui des fonds en compte courant.`);
+    return;
+  }
   if (o.cash < amount) throw new Error(`Liquidités insuffisantes : ${eur(o.cash)} disponibles. Vendez un actif ou empruntez d’abord.`);
+}
+
+function notSold(c: Career): void {
+  if (ownerState(c).sold) throw new Error('Vous avez vendu le club');
 }
 
 /** Augmentation de capital : l'argent va au club, contre de nouvelles actions. */
 export function capitalIncrease(c: Career, euros: number): string {
   const amount = round(euros * 100);
-  needCash(c, amount);
+  notSold(c);
   const o = ownerState(c);
+  const via = shareholderPayer(o);
+  needCash(c, amount, via);
   const price = sharePrice(c);
   const myPct = stakePct(o);
   const f = c.world.finance[c.clubId]!;
@@ -345,11 +456,11 @@ export function capitalIncrease(c: Career, euros: number): string {
   if (controlLevel(o) !== 'statuts' && !needs && followers.length < o.holders.filter((x) => x.kind === 'associe').length) {
     throw new Error('Vos associés refusent de voter l’augmentation de capital (trois quarts des voix requis) : le club n’en a pas besoin et ils ne peuvent pas suivre.');
   }
-  move(c, -amount, 'Augmentation de capital du club', 'club');
+  pay(c, via, -amount, 'Augmentation de capital du club', 'club');
   const mineNew = Math.floor(amount / price);
   me(o).shares += mineNew;
   me(o).costBasis += amount;
-  record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(amount), pnl: cents(0), label: 'Augmentation de capital souscrite par le propriétaire' });
+  record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(amount), pnl: cents(0), label: via === 'holding' ? `Augmentation de capital souscrite par ${o.holding!.name}` : 'Augmentation de capital souscrite par le propriétaire' });
   let extra = 0;
   for (const { h, part } of followers) {
     h.shares += Math.floor(part / price);
@@ -363,16 +474,21 @@ export function capitalIncrease(c: Career, euros: number): string {
 }
 
 /** Prêt d'actionnaire : le club reçoit l'argent et vous doit capital et intérêts. */
-export function lendToClub(c: Career, euros: number, years = 5, rate: number = OWNER_RULES.shareholderLoanRate): string {
+export function lendToClub(c: Career, euros: number, years = 5, rate: number = OWNER_RULES.shareholderLoanRate, via?: Payer): string {
   const amount = round(euros * 100);
-  needCash(c, amount);
+  notSold(c);
   const o = ownerState(c);
+  const payer = via ?? shareholderPayer(o);
+  needCash(c, amount, payer);
   const f = c.world.finance[c.clubId]!;
   const id = `own-${o.nextId++}`;
-  move(c, -amount, `Prêt d’actionnaire au club (${(rate * 100).toFixed(1).replace('.', ',')} %, ${years} ans)`, 'club');
-  (f.loans ??= []).push({ id, label: 'Prêt d’actionnaire', outstanding: cents(amount), rate, monthlyPayment: cents(round(annuity(amount, rate, years * 12))), startDate: c.world.currentDate, lender: 'owner' });
-  record(c.world, c.clubId, { date: c.world.currentDate, category: 'loan', cash: cents(amount), pnl: cents(0), label: 'Prêt d’actionnaire reçu du propriétaire' });
-  return `${eur(amount)} prêtés au club sur ${years} ans. Il vous remboursera chaque mois, intérêts compris (précompte de 30 % sur les intérêts).`;
+  pay(c, payer, -amount, `Prêt d’actionnaire au club (${(rate * 100).toFixed(1).replace('.', ',')} %, ${years} ans)`, 'club');
+  (f.loans ??= []).push({ id, label: payer === 'holding' ? `Prêt de ${o.holding!.name}` : 'Prêt d’actionnaire', outstanding: cents(amount), rate, monthlyPayment: cents(round(annuity(amount, rate, years * 12))), startDate: c.world.currentDate, lender: 'owner', ...(payer === 'holding' ? { viaHolding: true } : {}) });
+  record(c.world, c.clubId, { date: c.world.currentDate, category: 'loan', cash: cents(amount), pnl: cents(0), label: payer === 'holding' ? `Prêt reçu de ${o.holding!.name}` : 'Prêt d’actionnaire reçu du propriétaire' });
+  const t = taxOf(o);
+  return payer === 'holding'
+    ? `${o.holding!.name} prête ${eur(amount)} au club sur ${years} ans. Les intérêts reçus par la holding paient l’impôt des sociétés (${pct(t.holding.corporateRate)}).`
+    : `${eur(amount)} prêtés au club sur ${years} ans. Il vous remboursera chaque mois, intérêts compris (${t.interestLabel.replace(/ \(.*\)$/, '').toLowerCase()} de ${pct(t.interest)} sur les intérêts).`;
 }
 
 /** Remboursement anticipé d'un prêt d'actionnaire, si la trésorerie du club le permet. */
@@ -383,15 +499,18 @@ export function requestRepayment(c: Career, euros: number): string {
   if (!(amount > 0)) throw new Error('Aucun prêt d’actionnaire à rembourser');
   if (f.cash - amount < 0) throw new Error(`Le club n’a pas la trésorerie : ${eur(f.cash)} disponibles.`);
   const total = amount;
+  let toHolding = 0;
   for (const l of loans) {
     if (amount <= 0) break;
     const part = Math.min(amount, l.outstanding);
     l.outstanding = cents(l.outstanding - part);
+    if (l.viaHolding) toHolding += part;
     amount -= part;
   }
   f.loans = (f.loans ?? []).filter((l) => l.outstanding > 0);
   record(c.world, c.clubId, { date: c.world.currentDate, category: 'loan-repayment', cash: cents(-total), pnl: cents(0), label: 'Remboursement anticipé du prêt d’actionnaire' });
-  move(c, total, 'Remboursement anticipé du prêt d’actionnaire', 'club');
+  if (toHolding > 0) hmove(c, clubToOwner(c, toHolding), 'Remboursement anticipé du prêt au club', 'club');
+  if (total - toHolding > 0) move(c, clubToOwner(c, total - toHolding), 'Remboursement anticipé du prêt d’actionnaire', 'club');
   return `Le club vous rembourse ${eur(total)}.`;
 }
 
@@ -437,12 +556,21 @@ export function payDividend(c: Career, euros: number): string {
   if (!(amount > 0) || amount > max.amount) throw new Error(`Distribution refusée : ${max.amount > 0 ? `au plus ${eur(max.amount)}` : max.reason}`);
   record(c.world, c.clubId, { date: c.world.currentDate, category: 'dividend', cash: cents(-amount), pnl: cents(0), label: 'Dividende versé aux actionnaires' });
   resetTaxYear(c);
-  const gross = round(amount * stakePct(o));
+  const gross = round(clubToOwner(c, amount) * stakePct(o));
+  if (shareholderPayer(o) === 'holding') {
+    const h = o.holding!;
+    const t = taxOf(o).holding;
+    const tax = round(gross * (1 - t.exempt) * t.corporateRate);
+    hmove(c, gross, 'Dividende du club (brut)', 'club');
+    if (tax > 0) hmove(c, -tax, `Impôt des sociétés sur le dividende (${t.regime.toLowerCase()})`, 'fisc');
+    return `Dividende de ${eur(amount)} : ${h.name} reçoit ${eur(gross)}${tax > 0 ? `, ${eur(tax)} d’impôt des sociétés` : ' sans impôt'} (${t.regime.toLowerCase()}). L’argent reste dans la holding tant que vous ne vous le versez pas.`;
+  }
   const taxed = Math.max(0, gross - o.dividendExemptLeft);
   o.dividendExemptLeft = Math.max(0, o.dividendExemptLeft - gross);
-  const tax = round(taxed * BE_TAX.withholding);
+  const rate = dividendRate(o.residence, Number(c.world.currentDate.slice(0, 4)));
+  const tax = round(taxed * rate);
   move(c, gross, 'Dividende du club (brut)', 'club');
-  move(c, -tax, 'Précompte mobilier sur le dividende (30 %)', 'fisc');
+  if (tax > 0) move(c, -tax, `${taxOf(o).dividendLabel.replace(/ \(.*\)$/, '')} (${pct(rate)})`, 'fisc');
   return `Dividende de ${eur(amount)} : votre part brute ${eur(gross)}, ${eur(tax)} de précompte, ${eur(gross - tax)} nets pour vous. Les autres actionnaires reçoivent le reste.`;
 }
 
@@ -454,8 +582,10 @@ export function buyShares(c: Career, holderId: string, shares: number): string {
   const n = Math.min(h.shares, Math.floor(shares));
   if (!(n > 0)) throw new Error('Nombre d’actions invalide');
   const cost = round(n * sharePrice(c) * (1 + OWNER_RULES.controlPremium));
-  needCash(c, cost);
-  move(c, -cost, `Rachat de ${n.toLocaleString('fr-BE')} actions à ${h.label}`, 'associés');
+  notSold(c);
+  const via = shareholderPayer(o);
+  needCash(c, cost, via);
+  pay(c, via, -cost, `Rachat de ${n.toLocaleString('fr-BE')} actions à ${h.label}`, 'associés');
   h.costBasis = round(h.costBasis * (1 - n / h.shares));
   h.shares -= n;
   me(o).shares += n;
@@ -469,21 +599,14 @@ export function buyShares(c: Career, holderId: string, shares: number): string {
 function resetTaxYear(c: Career): void {
   const o = ownerState(c);
   const y = Number(c.world.currentDate.slice(0, 4));
-  if (o.taxYear !== y) { o.taxYear = y; o.dividendExemptLeft = round(u(BE_TAX.dividendExemption)); o.gainsExemptLeft = round(u(BE_TAX.capitalGainsExemption)); }
+  if (o.taxYear !== y) { o.taxYear = y; o.dividendExemptLeft = round(u(taxOf(o).dividendExemption * 100)); o.gainsExemptLeft = round(u(taxOf(o).portfolioExemption * 100)); }
 }
 
-/** Impôt belge sur une plus-value de participation substantielle, tranches appliquées par paliers sur 5 ans. */
+/** Impôt sur une plus-value de participation importante (tranches du pays, cumul sur 5 ans). */
 export function substantialTax(o: OwnerState, date: IsoDate, gain: number): number {
   if (gain <= 0) return 0;
   const before = o.substantialGains.filter((g) => yearsBetween(g.date, date) < 5).reduce((s, g) => s + g.amount, 0);
-  let tax = 0, lo = 0;
-  for (const [h, rate] of BE_TAX.substantial) {
-    const hi = u(h);
-    const from = Math.max(lo, before), to = Math.min(hi, before + gain);
-    if (to > from) tax += (to - from) * rate;
-    lo = hi;
-  }
-  return round(tax);
+  return bracketTax(taxOf(o).substantial, gain, before);
 }
 
 function gainTax(c: Career, a: PersonalAsset, proceeds: number): number {
@@ -494,9 +617,9 @@ function gainTax(c: Career, a: PersonalAsset, proceeds: number): number {
     resetTaxYear(c);
     const taxed = Math.max(0, gain - o.gainsExemptLeft);
     o.gainsExemptLeft = Math.max(0, o.gainsExemptLeft - gain);
-    return round(taxed * BE_TAX.capitalGainsRate);
+    return round(taxed * taxOf(o).portfolioGains);
   }
-  if (a.kind === 'immobilier') return yearsBetween(a.acquired, c.world.currentDate) < 5 ? round(gain * BE_TAX.realEstateShortTerm) : 0;
+  if (a.kind === 'immobilier') return yearsBetween(a.acquired, c.world.currentDate) < 5 ? round(gain * taxOf(o).realEstateShortTerm) : 0;
   if (a.kind === 'entreprise') {
     const t = substantialTax(o, c.world.currentDate, gain);
     o.substantialGains.push({ date: c.world.currentDate, amount: gain });
@@ -585,7 +708,7 @@ export function acceptInvestorOffer(c: Career, offerId: string): string {
   const o = ownerState(c);
   const off = shareholdingOf(c).offers.find((x) => x.id === offerId && x.status === 'pending');
   if (!off) throw new Error('Offre introuvable ou expirée');
-  const p = INVESTOR_PROFILES[off.profile];
+  const p = { ...INVESTOR_PROFILES[off.profile], label: investorLabel(c.world.country, off.profile) };
   off.status = 'accepted';
   if (off.kind === 'minoritaire') {
     const newShares = Math.floor(totalShares(o) * (off.stake / 100) / (1 - off.stake / 100));
@@ -596,18 +719,104 @@ export function acceptInvestorOffer(c: Career, offerId: string): string {
     return off.outcome;
   }
   // Rachat : l'acheteur reprend 100 % ; chacun reçoit sa part du prix, rien ne va au club.
-  const proceeds = round(off.euros * 100 * stakePct(o));
-  const gain = proceeds - me(o).costBasis;
-  const tax = stakePct(o) >= 0.2 ? substantialTax(o, c.world.currentDate, gain) : Math.max(0, round((gain - o.gainsExemptLeft) * BE_TAX.capitalGainsRate));
-  if (gain > 0) o.substantialGains.push({ date: c.world.currentDate, amount: gain });
-  move(c, proceeds, `Vente de vos actions du club à ${p.label}`, 'acheteur');
-  if (tax > 0) move(c, -tax, 'Impôt sur la plus-value de participation substantielle', 'fisc');
-  me(o).shares = 0;
-  off.outcome = `Vous vendez le club à ${p.label} : ${eur(proceeds)} pour vos actions${tax > 0 ? `, ${eur(tax)} d’impôt` : ''}, plus-value ${eur(gain)}.`;
-  c.phase = 'ended';
-  c.ended = { date: c.world.currentDate, reason: `${off.outcome} Votre aventure de propriétaire s’achève avec un patrimoine de ${eur(wealth(c).net)}.` };
-  postMessage(c, { kind: 'info', title: 'Vous avez vendu le club', body: c.ended.reason });
+  off.outcome = sellClub(c, p.label, off.euros * 100);
   return off.outcome;
+}
+
+/**
+ * Cession de 100 % du club : chacun reçoit sa part du prix ; l'acheteur reprend vos prêts au club (il vous
+ * les rembourse) et refinance les prêts que vous garantissiez. Vous gardez votre fortune et pouvez racheter
+ * un autre club du pays (choix de Simon, 30/11).
+ */
+export function sellClub(c: Career, buyer: string, price: number): string {
+  const o = ownerState(c);
+  const d = c.world.currentDate;
+  const f = c.world.finance[c.clubId]!;
+  const via = shareholderPayer(o);
+  const proceeds = clubToOwner(c, round(price * stakePct(o)));
+  const gain = proceeds - me(o).costBasis;
+  let tax = 0;
+  if (via === 'holding') {
+    tax = Math.max(0, round(gain * taxOf(o).holding.gains));
+    hmove(c, proceeds, `Vente des actions du club à ${buyer}`, 'acheteur');
+    if (tax > 0) hmove(c, -tax, 'Impôt des sociétés sur la plus-value de cession', 'fisc');
+  } else {
+    tax = stakePct(o) >= 0.2 ? substantialTax(o, d, gain) : Math.max(0, round((gain - o.gainsExemptLeft) * taxOf(o).portfolioGains));
+    if (gain > 0) o.substantialGains.push({ date: d, amount: gain });
+    move(c, proceeds, `Vente de vos actions du club à ${buyer}`, 'acheteur');
+    if (tax > 0) move(c, -tax, taxOf(o).substantialLabel, 'fisc');
+  }
+  // Prêts d'actionnaire : l'acheteur vous les rembourse et devient le prêteur du club.
+  let repaid = 0;
+  for (const l of (f.loans ?? []).filter((x) => x.lender === 'owner')) {
+    const amount = clubToOwner(c, l.outstanding);
+    if (l.viaHolding) hmove(c, amount, 'Prêt au club remboursé par l’acheteur', 'acheteur'); else move(c, amount, 'Prêt d’actionnaire remboursé par l’acheteur', 'acheteur');
+    repaid += amount;
+    delete l.lender; delete l.viaHolding;
+    l.label = 'Prêt du nouveau propriétaire';
+  }
+  // Garanties personnelles : levées, l'acheteur refinance.
+  for (const g of o.guarantees.filter((x) => !x.called && !x.released)) {
+    g.released = d;
+    const l = f.loans?.find((x) => x.id === g.loanId);
+    if (l) delete l.guaranteedBy;
+  }
+  const clubName = c.world.clubs[c.clubId]!.name;
+  me(o).shares = 0;
+  delete o.forSale;
+  o.sold = { clubId: c.clubId, date: d, phase: c.phase === 'season-end' ? 'season-end' : 'season' };
+  const outcome = `Vous vendez ${clubName} à ${buyer} : ${eur(proceeds)} pour vos actions${via === 'holding' ? `, encaissés par ${o.holding!.name}` : ''}${tax > 0 ? `, ${eur(tax)} d’impôt` : ', sans impôt'}, plus-value ${eur(gain)}.${repaid > 0 ? ` L’acheteur vous rembourse aussi ${eur(repaid)} de prêts au club.` : ''}`;
+  c.phase = 'ended';
+  c.ended = { date: d, reason: `${outcome} Vous gardez votre fortune (${eur(wealth(c).net)}) et pouvez racheter un autre club du pays.` };
+  postMessage(c, { kind: 'info', title: 'Vous avez vendu le club', body: c.ended.reason });
+  return outcome;
+}
+
+/** Mettre le club en vente : une banque d'affaires sonde les acheteurs, une offre arrive en général en quelques mois. */
+export function putClubForSale(c: Career, on = true): string {
+  const o = ownerState(c);
+  notSold(c);
+  if (stakePct(o) <= 0.5) throw new Error('Seul l’actionnaire majoritaire peut mettre le club en vente.');
+  if (on) { o.forSale = c.world.currentDate; log(o, c.world.currentDate, 0, 'Club mis en vente (mandat à une banque d’affaires)', 'acheteur'); return 'Le club est en vente : les offres de rachat vous parviendront dans Club > Propriété.'; }
+  delete o.forSale;
+  return 'Vous retirez le club de la vente.';
+}
+
+/** Prix d'un autre club du pays (100 % des actions), frais d'acquisition et crédit possible. */
+export function clubPurchase(c: Career, clubId: string): { price: number; fees: number; loan: number } {
+  const o = ownerState(c);
+  const other = { ...c, clubId, history: [] } as Career;
+  const v = clubValuation(other);
+  const price = clubToOwner(c, round(Math.max(v.equity.mid, v.revenueEuros * OWNER_RULES.valueFloor) * 100));
+  const fees = round(price * OWNER_RULES.acquisitionFees);
+  return { price, fees, loan: roundTo(price * DIFFICULTIES[o.difficulty].acquisitionLoan, 100_000_00) };
+}
+
+/**
+ * Rachat d'un autre club après une vente : partie financière (la carrière bascule ensuite sur le nouveau club).
+ * Paiement par vous (avec crédit d'acquisition possible) ou par votre holding (sur sa trésorerie).
+ */
+export function acquireClub(c: Career, clubId: string, via: Payer, withLoan = true): string {
+  const o = ownerState(c);
+  if (!o.sold) throw new Error('Vendez d’abord votre club');
+  if (clubId === o.sold.clubId) throw new Error('Ce club appartient désormais à son acheteur.');
+  const plan = clubPurchase(c, clubId);
+  const loan = via === 'perso' && withLoan ? plan.loan : 0;
+  const own = plan.price + plan.fees - loan;
+  if (own > 0) needCash(c, own, via);
+  const name = c.world.clubs[clubId]!.name;
+  if (loan > 0) {
+    o.loans.push({ id: `l${o.nextId++}`, label: `Crédit d’acquisition (${name})`, kind: 'acquisition', outstanding: loan, rate: OWNER_RULES.acquisitionRate, monthlyPayment: round(annuity(loan, OWNER_RULES.acquisitionRate, 84)), startDate: c.world.currentDate });
+    move(c, loan, `Crédit d’acquisition (${name})`, 'banque');
+  }
+  pay(c, via, -(plan.price + plan.fees), `Achat de 100 % des actions de ${name} (frais compris)`, 'acheteur');
+  o.holders = [{ id: 'moi', label: o.name, kind: 'proprietaire', shares: OWNER_RULES.totalShares, costBasis: plan.price + plan.fees }];
+  o.guarantees = o.guarantees.filter((g) => !g.called && !g.released);
+  o.acquiredOn = c.world.currentDate;
+  if (o.holding) o.holding.holdsClub = via === 'holding';
+  delete o.forSale;
+  delete o.sold;
+  return `Vous rachetez ${name} pour ${eur(plan.price)} (${eur(plan.fees)} de frais${loan > 0 ? `, ${eur(loan)} empruntés` : ''}).`;
 }
 
 export function rejectInvestorOffer(c: Career, offerId: string): string {
@@ -627,6 +836,14 @@ export function expireOffer(c: Career, off: InvestorOffer): void {
 
 /* ---------- Tour quotidien ---------- */
 
+/** Impôt sur les revenus d'un actif selon le pays : intérêts, dividendes ou loyers. */
+function incomeTaxRate(o: OwnerState, kind: AssetKind, date: IsoDate): number {
+  const t = taxOf(o);
+  if (kind === 'immobilier') return t.rental;
+  if (kind === 'actions' || kind === 'entreprise') return dividendRate(o.residence, Number(date.slice(0, 4)));
+  return t.interest;
+}
+
 function revalue(c: Career, a: PersonalAsset): void {
   const k = ASSET_CLASSES[a.kind];
   if (k.vol === 0 && k.growth === 0) return;
@@ -642,7 +859,7 @@ function monthly(c: Career): void {
   move(c, -o.livingMonthly, 'Train de vie et charges privées', 'vie privée');
   if (o.salaryMonthly > 0) {
     move(c, o.salaryMonthly, 'Rémunération de dirigeant (brut)', 'vie privée');
-    move(c, -round(o.salaryMonthly * BE_TAX.salary), 'Impôt et cotisations sur la rémunération (estimation)', 'fisc');
+    move(c, -round(o.salaryMonthly * taxOf(o).salary), 'Impôt et cotisations sur la rémunération (estimation)', 'fisc');
   }
   for (const a of o.assets) {
     const k = ASSET_CLASSES[a.kind];
@@ -650,7 +867,7 @@ function monthly(c: Career): void {
     if (inc > 0) {
       let taxable = inc;
       if (a.kind === 'actions' || a.kind === 'entreprise') { taxable = Math.max(0, inc - o.dividendExemptLeft); o.dividendExemptLeft = Math.max(0, o.dividendExemptLeft - inc); }
-      move(c, inc - round(taxable * k.incomeTax), `${a.kind === 'immobilier' ? 'Loyers nets' : a.kind === 'obligations' ? 'Coupons' : a.kind === 'monetaire' ? 'Intérêts' : 'Dividendes'} : ${a.label.toLowerCase()} (après impôt)`, 'marché');
+      move(c, inc - round(taxable * incomeTaxRate(o, a.kind, d)), `${a.kind === 'immobilier' ? 'Loyers nets' : a.kind === 'obligations' ? 'Coupons' : a.kind === 'monetaire' ? 'Intérêts' : 'Dividendes'} : ${a.label.toLowerCase()} (après impôt)`, 'marché');
     }
     revalue(c, a);
   }
@@ -661,6 +878,18 @@ function monthly(c: Career): void {
     move(c, -(interest + principal), `Mensualité : ${l.label.toLowerCase()}`, 'banque');
   }
   o.loans = o.loans.filter((l) => l.outstanding > 0);
+  if (o.holding) {
+    hmove(c, -roundTo(u(HOLDING_COSTS.monthly), 100), 'Frais de la holding (comptabilité, dépôt des comptes)', 'holding');
+    // Une holding à découvert : vous la renflouez en compte courant.
+    if (o.holding.cash < 0) {
+      const need = -o.holding.cash;
+      move(c, -need, `Apport en compte courant à ${o.holding.name} (découvert)`, 'holding');
+      hmove(c, need, 'Apport du propriétaire en compte courant', 'holding');
+      o.holding.currentAccount += need;
+    }
+  }
+  wealthTax(c);
+  if (o.sold) return;
   // Garanties : la banque appelle la garantie après deux mois de dettes échues du club.
   const f = c.world.finance[c.clubId]!;
   for (const g of o.guarantees.filter((x) => !x.called)) {
@@ -676,6 +905,37 @@ function monthly(c: Career): void {
       postMessage(c, { kind: 'info', title: 'La banque appelle votre garantie', body: `Le club ne paie plus ses dettes depuis deux mois. Vous réglez ${eur(loan.outstanding)} à la banque et devenez créancier du club pour ce montant.` });
     }
   }
+}
+
+/** Base de l'impôt annuel sur le patrimoine du pays, au 1er janvier. */
+export function wealthTaxBase(c: Career): number {
+  const o = ownerState(c);
+  const w = taxOf(o).wealth;
+  if (!w) return 0;
+  if (w.base === 'immobilier') return o.assets.filter((a) => a.kind === 'immobilier').reduce((s, a) => s + a.value, 0);
+  if (w.base === 'titres') return o.assets.filter((a) => a.kind === 'actions' || a.kind === 'obligations').reduce((s, a) => s + a.value, 0);
+  // Argentine : tout le patrimoine hors actions de sociétés argentines (club, holding), dettes déduites.
+  return Math.max(0, o.cash + o.assets.reduce((s, a) => s + a.value, 0) - o.loans.reduce((s, l) => s + l.outstanding, 0));
+}
+
+/** Impôt annuel sur le patrimoine dû cette année, calculé sur la base du 1er janvier. */
+export function wealthTaxDue(c: Career): number {
+  const o = ownerState(c);
+  const w = taxOf(o).wealth;
+  if (!w) return 0;
+  const base = wealthTaxBase(c);
+  if (base <= u(w.threshold) * 100) return 0;
+  return bracketTax(w.brackets, base);
+}
+
+function wealthTax(c: Career): void {
+  const o = ownerState(c);
+  const y = Number(c.world.currentDate.slice(0, 4));
+  const w = taxOf(o).wealth;
+  if (!w || c.world.currentDate.slice(5, 7) !== '01' || o.wealthTaxYear === y) return;
+  o.wealthTaxYear = y;
+  const tax = wealthTaxDue(c);
+  if (tax > 0) move(c, -tax, w.label, 'fisc');
 }
 
 function distress(c: Career): void {
@@ -716,9 +976,18 @@ export function ownerDaily(c: Career): void {
   const receipts = c.world.ownerReceipts ?? [];
   if (receipts.length) {
     for (const r of receipts.splice(0)) {
+      if (r.holding && o.holding) {
+        const t = taxOf(o).holding;
+        if (r.interest > 0) {
+          hmove(c, r.interest, 'Intérêts du prêt au club', 'club');
+          hmove(c, -round(r.interest * t.corporateRate), `Impôt des sociétés sur les intérêts (${pct(t.corporateRate)})`, 'fisc');
+        }
+        if (r.principal > 0) hmove(c, r.principal, 'Remboursement du prêt au club', 'club');
+        continue;
+      }
       if (r.interest > 0) {
         move(c, r.interest, 'Intérêts du prêt d’actionnaire (brut)', 'club');
-        move(c, -round(r.interest * BE_TAX.withholding), 'Précompte mobilier sur les intérêts (30 %)', 'fisc');
+        move(c, -round(r.interest * taxOf(o).interest), `${taxOf(o).interestLabel.replace(/ \(.*\)$/, '')} sur les intérêts (${pct(taxOf(o).interest)})`, 'fisc');
       }
       if (r.principal > 0) move(c, r.principal, 'Remboursement du prêt d’actionnaire par le club', 'club');
     }
@@ -742,3 +1011,4 @@ export function ownerFinanceAlert(c: Career, debts: number, equity: number): voi
     body: `${debts > 0 ? `Le club a ${eur(debts * 100)} de dettes échues ou prévues d’ici un mois. ` : ''}${equity > 0 ? `Il manque ${eur(equity * 100)} de fonds propres pour la licence. ` : ''}Vous seul décidez : augmentation de capital, prêt d’actionnaire ou garantie d’un prêt bancaire, dans Club > Propriété.`,
   });
 }
+
