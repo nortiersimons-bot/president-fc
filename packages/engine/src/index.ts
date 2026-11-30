@@ -80,3 +80,4 @@ export * from './world/countryNames.ts';
 export * from './competition/rules.ts';
 export * from './ownerTax.ts';
 export * from './ownerFamily.ts';
+export * from './agents.ts';

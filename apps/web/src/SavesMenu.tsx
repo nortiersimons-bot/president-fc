@@ -100,8 +100,8 @@ export function SavesMenu(p: SavesMenuProps) {
         <ThemePick />
         <h3>Interface</h3>
         <div className="segmented ui-pick" role="radiogroup" aria-label="Interface" data-testid="ui-pick">
-          {(['classic', 'a', 'b'] as const).map((m) => (
-            <button key={m} role="radio" aria-checked={p.ui === m} className={p.ui === m ? 'on' : ''} onClick={() => p.onUi(m)}>{m === 'classic' ? 'Actuelle' : m === 'a' ? 'Nouvelle A' : 'Nouvelle B'}</button>
+          {(['classic', 'b'] as const).map((m) => (
+            <button key={m} role="radio" aria-checked={p.ui === m} className={p.ui === m ? 'on' : ''} onClick={() => p.onUi(m)}>{m === 'classic' ? 'Actuelle' : 'Nouvelle'}</button>
           ))}
         </div>
         <p className="muted small">{UI_LABEL[p.ui]}. La nouvelle interface est en construction : votre partie reste la même quel que soit le choix.</p>

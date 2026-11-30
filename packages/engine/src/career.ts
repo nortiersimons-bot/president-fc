@@ -1,3 +1,4 @@
+import { agentsDaily, type AgentsState } from './agents.ts';
 /**
  * Partie du joueur : le club présidé, le temps qui avance, la boîte de réception.
  * Tout l'état est sérialisable en JSON (sauvegarde sur l'appareil, export fichier).
@@ -130,6 +131,8 @@ export interface Career {
   involvement?: Involvement;
   /** Dernier jour où le club a joué un match européen (arrêt « prochain match »). */
   lastEuroMatchDay?: string;
+  /** Phase 5 : personnages vivants (agents.ts). */
+  agents?: AgentsState;
 }
 
 export interface SelectableClub {
@@ -464,6 +467,7 @@ function stepDay(career: Career): Fixture[] {
   commercialDaily(career);
   stadiumDailyForPresident(career);
   delegateDaily(career);
+  agentsDaily(career);
   return mine;
 }
 

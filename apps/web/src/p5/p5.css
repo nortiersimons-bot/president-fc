@@ -230,3 +230,27 @@
 .app[data-ui='a'] .p5-desk .choice strong { font-family: var(--font-display); font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.02em; }
 @media (min-width: 768px) { .p5-desk .choices { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); overflow: visible; } }
 .p5-bld-label { font-size: 12px; }
+
+/* ============ Direction retenue (30/11) : B + touches de A ============ */
+/* Plaque de score de diffusion pour le prochain match ; chiffres condensés ; action principale en capitales. */
+.app[data-ui='b'] .p5-match .p5-fixture { background: #0b1118; color: #fff; border-top: 3px solid var(--club-a); border-radius: 6px; }
+.app[data-ui='b'] .p5-advance .primary { font-family: var(--font-display); font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.app[data-ui='b'] .p5-due, .app[data-ui='b'] .p5-hero-pos { font-family: var(--font-display); }
+
+/* ============ Fiche personnage ============ */
+.p5-agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-3); }
+.p5-agent-head h2 { margin: 2px 0 var(--sp-2); }
+.p5-trust { display: flex; align-items: baseline; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
+.p5-trust strong { font-family: var(--font-display); font-size: 1.8rem; color: var(--text); }
+.p5-stance, .p5-memory, .p5-ties { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: grid; gap: var(--sp-2); }
+.p5-stance li { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 2px var(--sp-3); align-items: center; font-size: var(--fs-sm); }
+.p5-stance li small { grid-column: 1 / -1; color: var(--text-2); }
+.p5-st-scale { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--danger-bg), var(--surface-3) 50%, var(--ok-bg)); }
+.p5-st-scale .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line-strong); }
+.p5-st-scale b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--neutral); box-shadow: 0 0 0 2px var(--surface); }
+.p5-st-scale b.pos { background: var(--ok); }
+.p5-st-scale b.neg { background: var(--danger); }
+.p5-memory li { font-size: var(--fs-sm); }
+.p5-memory b.pos, .p5-ties b.pos { color: var(--ok-text); }
+.p5-memory b.neg, .p5-ties b.neg { color: var(--danger-text); }
+.p5-ties li { display: flex; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-sm); }

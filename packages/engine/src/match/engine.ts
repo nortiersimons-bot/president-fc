@@ -130,6 +130,8 @@ export interface MatchInput {
    * départagent avant les tirs au but.
    */
   knockout?: { aggregateBefore?: { home: number; away: number }; noExtraTime?: boolean; awayGoals?: boolean };
+  /** Phase 5 : enregistre aussi les tirs non convertis et la pression par tranche (sans changer le tirage). */
+  detail?: boolean;
 }
 
 export function simulateMatch(input: MatchInput): MatchResult {
@@ -150,6 +152,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
   const assistsBy = new Map<string, number>();
   let possessionHome = 0;
   let possessionSegments = 0;
+  const pressure: number[] = [];
 
   const T = MATCH_TUNING;
   const perSegmentBase = T.baseShotsPerMatch / T.segments;
@@ -221,6 +224,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
     possessionHome += midShare;
     possessionSegments++;
 
+    const rates: Record<Side, number> = { home: 0, away: 0 };
     for (const [team, own, opp, otherTeam] of [
       [home, uh, ua, away],
       [away, ua, uh, home],
@@ -238,6 +242,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
       // Score de parité en fin de match : les deux équipes prennent moins de risques.
       if (minuteStart >= 65 && margin === 0) rate *= 0.74;
 
+      rates[team.side] = rate;
       const shots = rng.poisson(rate);
       for (let k = 0; k < shots; k++) {
         const active = activeOf(team).filter((s) => s.position !== 'GK');
@@ -265,6 +270,9 @@ export function simulateMatch(input: MatchInput): MatchResult {
           events.push({ minute, type: 'goal', side: team.side, playerId: shooter.id, assistId, xg: Math.round(xg * 100) / 100 });
         } else if (rng.chance(0.28 + xg * 0.6)) {
           team.stats.shotsOnTarget++;
+          if (input.detail) events.push({ minute, type: 'shot', side: team.side, playerId: shooter.id, xg: Math.round(xg * 100) / 100, onTarget: true });
+        } else if (input.detail) {
+          events.push({ minute, type: 'shot', side: team.side, playerId: shooter.id, xg: Math.round(xg * 100) / 100, onTarget: false });
         }
       }
 
@@ -312,6 +320,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
         }
       }
     }
+    if (input.detail) pressure.push(Math.round((rates.home / Math.max(1e-9, rates.home + rates.away)) * 100) / 100);
   }
 
   events.sort((a, b) => a.minute - b.minute);
@@ -363,6 +372,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
     stats: { home: home.stats, away: away.stats },
     players: lines,
     lineups: { home: homeLineup, away: awayLineup },
+    ...(input.detail ? { pressure } : {}),
   };
 }
 

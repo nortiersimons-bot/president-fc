@@ -19,18 +19,17 @@ import {
   myLeaguePosition,
   myNextFixture,
   pendingDilemmas,
-  playerAbility,
   slotsLeft,
-  staffOf,
   standingsFor,
   weeklySlots,
   type Career,
   type Fixture,
   type PostMatchOption,
-  type StaffRole,
+  agentViews,
+  type AgentKind,
 } from '@president-fc/engine';
 import { Badge, Count, Form, Icon, Sparkline, cashSeries, compactEuros, lastResults } from '../ui.tsx';
-import { POSITION_SHORT, longDate, ordinal, shortDate } from '../format.ts';
+import { longDate, ordinal, shortDate } from '../format.ts';
 import { PostMatchReaction } from '../postMatchScreens.tsx';
 import { Avatar } from './Avatar.tsx';
 import type { PlaceId, SectionId } from './places.tsx';
@@ -172,7 +171,7 @@ function ClubMap({ signals, onGo, colors }: { signals: Signal[]; onGo: (p: Place
   );
 }
 
-function StadiumScene({ colors }: { colors: [string, string] }) {
+export function StadiumScene({ colors }: { colors: [string, string] }) {
   // A · Silhouette de tribunes et de pylônes d'éclairage, aux couleurs du club (illustration originale).
   return (
     <svg className="p5-scene" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -199,6 +198,7 @@ export function CommandCenter(props: {
   onOpenMatch: (fixtureId: string) => void;
   onOpenStaff: (id: string) => void;
   onOpenPlayer: (id: string) => void;
+  onOpenAgent: (id: AgentKind) => void;
   onReact: (fixtureId: string, optionId: PostMatchOption['id']) => string | undefined;
   /** Rendu détaillé des dilemmes et des propositions (composant existant). */
   decisions: ReactNode;
@@ -223,12 +223,6 @@ export function CommandCenter(props: {
   ];
   const hidden = Math.max(0, requests.length - 4);
 
-  // Personnages : le noyau qui entoure le président.
-  const roles: [StaffRole, string][] = [['DS', 'Directeur sportif'], ['COACH', 'Entraîneur'], ['DAF', 'Directeur financier'], ['COM', 'Directeur commercial']];
-  const staff = roles.map(([r, label]) => ({ s: staffOf(career, r), label })).filter((x) => x.s);
-  const squad = Object.values(world.players).filter((p) => p.clubId === clubId);
-  const star = [...squad].sort((a, b) => playerAbility(b) - playerAbility(a))[0];
-  const board = boardOf(career);
 
   // Ensuite : les 14 prochains jours (matchs, rendez-vous pris, échéances de décisions).
   const horizon = addDays(today, 14);
@@ -246,23 +240,7 @@ export function CommandCenter(props: {
   const position = myLeaguePosition(career);
   const played = standingsFor(career.season, myLeagueCompetitionId(career)).find((r) => r.clubId === clubId)?.played ?? 0;
 
-  const hero = mode === 'a' ? (
-    <section className="p5-hero a" data-testid="p5-hero">
-      <StadiumScene colors={club.colors} />
-      <div className="p5-hero-id">
-        <Badge club={club} size={64} />
-        <div>
-          <span className="p5-kicker">{div.name} · {club.city}</span>
-          <h1 className="p5-club-name">{club.name}</h1>
-          <span className="p5-kicker">{longDate(today)}</span>
-        </div>
-        <div className="p5-hero-pos" aria-label={`Classement : ${played ? ordinal(position) : 'pas encore joué'}`}>
-          <strong>{played ? position : '–'}</strong><small>{played ? (position === 1 ? 'er' : 'e') : ''}/{div.clubIds.length}</small>
-        </div>
-      </div>
-      {next && <Fixture2 career={career} fx={next} big />}
-    </section>
-  ) : (
+  const hero = (
     <section className="p5-hero b" data-testid="p5-hero">
       <div className="p5-hero-id">
         <Badge club={club} size={52} />
@@ -340,16 +318,10 @@ export function CommandCenter(props: {
         </div>
       </section>
 
-      {next && mode === 'b' && (
+      {next && (
         <section className="p5-match" aria-labelledby="p5-match-h">
           <h2 id="p5-match-h" className="p5-h"><Icon name="ball" size={16} />Prochain match</h2>
           <Fixture2 career={career} fx={next} />
-          <NextMatchStakes career={career} fx={next} />
-        </section>
-      )}
-      {next && mode === 'a' && (
-        <section className="p5-match" aria-labelledby="p5-match-h">
-          <h2 id="p5-match-h" className="p5-h"><Icon name="ball" size={16} />Enjeux du prochain match</h2>
           <NextMatchStakes career={career} fx={next} />
         </section>
       )}
@@ -357,30 +329,14 @@ export function CommandCenter(props: {
       <section className="p5-people" aria-labelledby="p5-people-h">
         <h2 id="p5-people-h" className="p5-h"><Icon name="users" size={16} />Votre entourage</h2>
         <ul className="p5-people-list">
-          {staff.map(({ s, label }) => (
-            <li key={s!.id}>
-              <button onClick={() => props.onOpenStaff(s!.id)}>
-                <Avatar kind="staff" colors={club.colors} mood={Math.round(s!.relation)} label={`${s!.firstName} ${s!.lastName}`} />
-                <span><strong>{s!.firstName[0]}. {s!.lastName}</strong><small>{label}</small><small className="p5-rel">relation {Math.round(s!.relation)}/100</small></span>
+          {agentViews(career).map((a) => (
+            <li key={a.id}>
+              <button onClick={() => props.onOpenAgent(a.id)} data-agent={a.id}>
+                <Avatar kind={a.kind} colors={club.colors} mood={a.trust} label={a.name} />
+                <span><strong>{a.name}</strong><small>{a.role}</small><small className="p5-rel">confiance {a.trust}/100</small></span>
               </button>
             </li>
           ))}
-          {!isOwnerMode(career) && (
-            <li>
-              <button onClick={() => onGo('propriete', 'owner')}>
-                <Avatar kind="owner" colors={club.colors} mood={board.confidence} label="Actionnaire de référence" />
-                <span><strong>L’actionnaire</strong><small>de référence</small><small className="p5-rel">confiance {board.confidence}/100</small></span>
-              </button>
-            </li>
-          )}
-          {star && (
-            <li>
-              <button onClick={() => props.onOpenPlayer(star.id)}>
-                <Avatar kind="player" colors={club.colors} mood={Math.round(star.morale)} label={`${star.firstName} ${star.lastName}`} />
-                <span><strong>{star.firstName[0]}. {star.lastName}</strong><small>meilleur joueur · {POSITION_SHORT[star.position]}</small><small className="p5-rel">moral {Math.round(star.morale)}/100</small></span>
-              </button>
-            </li>
-          )}
         </ul>
       </section>
 
