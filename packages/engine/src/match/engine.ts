@@ -124,7 +124,12 @@ export interface MatchInput {
    * Match à élimination directe : prolongation puis tirs au but en cas d'égalité.
    * `aggregateBefore` donne le score du match aller, vu depuis les équipes de ce match.
    */
-  knockout?: { aggregateBefore?: { home: number; away: number } };
+  /**
+   * Match à élimination : prolongation puis tirs au but si les équipes restent à égalité (sur l'ensemble
+   * de la confrontation). `noExtraTime` : tirs au but directement ; `awayGoals` : les buts à l'extérieur
+   * départagent avant les tirs au but.
+   */
+  knockout?: { aggregateBefore?: { home: number; away: number }; noExtraTime?: boolean; awayGoals?: boolean };
 }
 
 export function simulateMatch(input: MatchInput): MatchResult {
@@ -192,11 +197,13 @@ export function simulateMatch(input: MatchInput): MatchResult {
   let extraTime = false;
   const tiedOnAggregate = () => {
     const agg = input.knockout?.aggregateBefore ?? { home: 0, away: 0 };
-    return home.goals + agg.home === away.goals + agg.away;
+    if (home.goals + agg.home !== away.goals + agg.away) return false;
+    // Buts à l'extérieur : ceux du club qui reçoit au retour ont été marqués à l'aller (agg.home).
+    return !input.knockout?.awayGoals || agg.home === away.goals;
   };
   for (let seg = 0; seg < T.segments + 6; seg++) {
     if (seg === T.segments) {
-      if (input.knockout && tiedOnAggregate()) {
+      if (input.knockout && !input.knockout.noExtraTime && tiedOnAggregate()) {
         totalSegments = T.segments + 6;
         extraTime = true;
       } else break;

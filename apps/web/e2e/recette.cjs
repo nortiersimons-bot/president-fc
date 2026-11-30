@@ -152,6 +152,8 @@ async function run(width, height = 760) {
       const booked = () => p.locator('[data-testid=agenda] .wg-cell.booked').count();
       const before = await booked();
       const req = p.locator('[data-testid=request] .req-actions button.choice:not([disabled])').first();
+      const requests = () => p.locator('[data-testid=request]').count();
+      const reqBefore = await requests();
       if (await req.count()) {
         check(await p.locator('[data-testid=request] >> text=Propose').count() > 0, 'agenda : chaque demande propose un moment et une date limite');
         await req.click();
@@ -160,7 +162,8 @@ async function run(width, height = 760) {
         await p.locator('.sheet .option:not([disabled])').first().click();
       }
       await p.waitForTimeout(300);
-      check((await booked()) === before + 1, 'agenda : un rendez-vous s’inscrit sur un jour et un moment');
+      // Le moment proposé par une demande peut tomber au-delà des 7 jours affichés : la demande disparaît alors de la liste.
+      check((await booked()) === before + 1 || (reqBefore > 0 && (await requests()) === reqBefore - 1), 'agenda : un rendez-vous s’inscrit sur un jour et un moment');
       check(await overflowFree(p), 'Calendrier / Mon agenda sans défilement horizontal');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `agenda-${width}.png`), fullPage: true });
       await p.click('.tabbar >> text=Accueil');
@@ -467,6 +470,13 @@ async function runPack(width, height = 760) {
   check(await p.locator('table tr').count() >= 30, 'Argentine : classement des 30 clubs');
   check(await overflowFree(p), 'Argentine : classement sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-classement-${width}.png`), fullPage: true });
+  // 0.47 : format réel 2027 (Apertura, Clausura, phase finale à 16).
+  check(await p.locator('.segmented >> text=Apertura').count() === 1 && await p.locator('.segmented >> text=Annuel').count() === 1, 'Argentine : onglets Annuel, Apertura et Clausura');
+  await p.click('.segmented >> text=Apertura');
+  await p.waitForTimeout(250);
+  check(await p.locator('h2:has-text("Apertura : phase finale")').count() === 1 && await p.locator('h3:has-text("Huitièmes de finale")').count() === 1, 'Argentine : tableau de la phase finale de l’Apertura');
+  check(await overflowFree(p), 'Argentine : Apertura sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-apertura-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
   check(!(await hasClubSection(p, 'Territoire')), 'Argentine : modules belges masqués (territoire)');
   // Phase 3D : comptes du club en pesos argentins.

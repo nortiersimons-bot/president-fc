@@ -19,7 +19,8 @@ import type { IsoDate, World } from '../world/types.ts';
 import { belgianEntries, createEurope, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
 import type { EuroComp } from '../world/europeData.ts';
 import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type CupState } from './cup.ts';
-import { buildLeagueFixtures, DEFAULT_BREAKS } from './schedule.ts';
+import { buildLeagueFixtures, buildSplitLeagueFixtures, DEFAULT_BREAKS } from './schedule.ts';
+import { clasicoPairs, createBarrages, createSplitKnockout, drawBarrages, drawSplitKnockout, packFormat, packMoves, recordTopFlight, type BarrageState, type HalfDef, type SplitKnockout } from './formats.ts';
 import { leagueRulesFor } from './rules.ts';
 import { isPackCountry, PACKS, packFirstMatch } from '../world/packs.ts';
 import { createPlayoff, drawPlayoff, promotableOrder } from './playoff.ts';
@@ -55,6 +56,12 @@ export interface SeasonState {
   licenceEvents?: LicenceEvent[];
   /** Coupes d'Europe de la saison (clubs belges qualifiés et plateau européen). */
   europe?: EuropeState;
+  /** Championnat en deux phases (Apertura, Clausura) : journées de chaque phase. */
+  halves?: HalfDef[];
+  /** Phases finales de chaque phase du championnat. */
+  knockouts?: SplitKnockout[];
+  /** Barrages contre la division inférieure non simulée. */
+  barrages?: BarrageState;
 }
 
 export interface SeasonSummary {
@@ -72,6 +79,22 @@ export interface SeasonSummary {
   europe?: { clubId: string; comp: EuroComp; stage: EuroStage; prizeEuros: number; history: string[] }[];
   /** Vainqueurs des trois coupes d'Europe. */
   europeWinners?: Partial<Record<EuroComp, string>>;
+  /** Titres des phases (Apertura, Clausura) remportés en phase finale. */
+  titles?: { name: string; clubId: string }[];
+  /** Barrages contre la division inférieure. */
+  barrages?: { upper: string; lower: string; winner: string }[];
+}
+
+/** Tableau à élimination d'une compétition de type « playoff » (barrages belges, phases finales, barrages des packs). */
+export function playoffState(season: SeasonState, competitionId: string): CupState | null {
+  if (season.playoff?.id === competitionId) return season.playoff;
+  if (season.barrages?.id === competitionId) return season.barrages;
+  return season.knockouts?.find((k) => k.id === competitionId) ?? null;
+}
+
+/** Clubs titrés de la saison : champion de chaque division et vainqueurs des phases. */
+export function titleWinners(summary: SeasonSummary): string[] {
+  return [...new Set([...Object.values(summary.champions), ...(summary.titles ?? []).map((t) => t.clubId)])];
 }
 
 /** Dates de reprise : la D1 commence fin juillet, la D2 une semaine plus tard. */
@@ -92,10 +115,31 @@ export function createSeason(world: World, europeEntries?: { clubId: string; com
   const rules = leagueRulesFor(world);
   const competitions: Competition[] = [];
   const fixtures: Fixture[] = [];
+  const fmt = packFormat(world);
+  const split = fmt?.split;
+  let knockouts: SplitKnockout[] | undefined;
+  let barrages: BarrageState | undefined;
   for (const div of world.divisions.filter((d) => d.simulated)) {
     const id = `${div.id}-${world.seasonYear}`;
     competitions.push({ id, name: div.name, kind: 'league', divisionId: div.id, clubIds: [...div.clubIds], rules });
-    fixtures.push(...buildLeagueFixtures(id, div.clubIds, starts[div.id as 'D1'] ?? `${world.seasonYear}-08-01`, rng, DEFAULT_BREAKS, !!pack?.singleRoundRobin));
+    const first = starts[div.id as 'D1'] ?? `${world.seasonYear}-08-01`;
+    if (split && pack && div.level === 1) {
+      // Apertura et Clausura : deux reprises, journée des clásicos, phase finale après chaque phase.
+      const second = addDays(split.secondHalfStart(world.seasonYear), -pack.calendarShift);
+      const clasicos = fmt.clasicos ? { round: fmt.clasicos.round, pairs: clasicoPairs(world, pack.country, div.clubIds) } : undefined;
+      fixtures.push(...buildSplitLeagueFixtures(id, div.clubIds, rng, [
+        { ...split.halves[0], firstDate: first },
+        { ...split.halves[1], firstDate: second },
+      ], !!pack.singleRoundRobin, clasicos));
+      knockouts = split.halves.map((_, i) => createSplitKnockout(world.seasonYear, i, split));
+      for (const ko of knockouts) competitions.push({ id: ko.id, name: ko.name, kind: 'playoff', divisionId: div.id, clubIds: [...div.clubIds], rules: DEFAULT_LEAGUE_RULES });
+    } else {
+      fixtures.push(...buildLeagueFixtures(id, div.clubIds, first, rng, DEFAULT_BREAKS, !!pack?.singleRoundRobin));
+    }
+    if (fmt?.barrages && pack && div.level === 1) {
+      barrages = createBarrages(world.seasonYear, pack.lower ?? 'division inférieure');
+      competitions.push({ id: barrages.id, name: barrages.name, kind: 'playoff', divisionId: div.id, clubIds: [...div.clubIds], rules: DEFAULT_LEAGUE_RULES });
+    }
   }
   const cup = createCup(world, world.seasonYear);
   if (cup.rounds.length) {
@@ -116,7 +160,12 @@ export function createSeason(world: World, europeEntries?: { clubId: string; com
   // Coupes d'Europe : en 2026-27, parcours réels des clubs belges ; ensuite, places gagnées la saison précédente.
   const hasD1 = world.divisions.some((d) => d.simulated && d.level === 1 && d.clubIds.includes('club-brugge'));
   const europe = europeEntries ? createEurope(world, world.seasonYear, europeEntries) : world.seasonYear === 2026 && hasD1 ? createEurope(world, 2026) : undefined;
-  return { year: world.seasonYear, competitions, fixtures, cup, playoff, news: [], offers: [], ...(europe ? { europe } : {}) };
+  return {
+    year: world.seasonYear, competitions, fixtures, cup, playoff, news: [], offers: [],
+    ...(europe ? { europe } : {}),
+    ...(knockouts && split ? { halves: split.halves.map((h) => ({ ...h })), knockouts } : {}),
+    ...(barrages ? { barrages } : {}),
+  };
 }
 
 function sortFixtures(fixtures: Fixture[]): void {
@@ -197,18 +246,22 @@ export function playFixture(world: World, season: SeasonState, fixture: Fixture)
   const isCup = comp.kind !== 'league';
   const isFinal = comp.kind === 'cup' && fixture.round === season.cup.rounds.length;
   const isFirstLeg = fixture.id.endsWith('-L1');
-  const knockout = isCup && !isFirstLeg ? { ...(aggregateBefore(fixture, season.fixtures) ? { aggregateBefore: aggregateBefore(fixture, season.fixtures)! } : {}) } : undefined;
+  // Égalité tranchée par le classement (Liguilla) : le match se joue sans prolongation ni tirs au but.
+  const agg = aggregateBefore(fixture, season.fixtures);
+  const knockout = isCup && !isFirstLeg && !fixture.seedFavorite
+    ? { ...(agg ? { aggregateBefore: agg } : {}), ...(fixture.noExtraTime ? { noExtraTime: true } : {}), ...(fixture.awayGoalsRule ? { awayGoals: true } : {}) }
+    : undefined;
   const result = simulateMatch({
     seed: deriveSeed(world.seed, 'match', fixture.id),
     home: world.clubs[fixture.homeId]!,
     away: world.clubs[fixture.awayId]!,
     players: world.players,
-    neutralVenue: isFinal,
+    neutralVenue: isFinal || !!fixture.neutral,
     competitionKind: isCup ? 'cup' : 'league',
     ...(knockout ? { knockout } : {}),
   });
   fixture.result = result;
-  if (world.finance[fixture.homeId]) fixture.attendance = matchdayRevenue(world, fixture, isCup, isFinal);
+  if (world.finance[fixture.homeId]) fixture.attendance = matchdayRevenue(world, fixture, isCup, isFinal || !!fixture.neutral);
   applyMatchConsequences(world, fixture, result, comp.rules, isCup ? 'cup' : 'league');
   return result;
 }
@@ -235,6 +288,7 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
       sortFixtures(season.fixtures);
     }
   }
+  packFinals(world, season);
   // Un tour fini juste aujourd'hui peut déjà être tiré pour que ses dates soient connues.
   const next = drawNextCupRound(world, season.cup, season.fixtures);
   if (next.length) {
@@ -253,6 +307,40 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
   cupPrizes(world, season.cup, season.fixtures, today);
   dailyEconomy(world, season, humanClubId);
   return today;
+}
+
+/** Phases finales (Apertura, Clausura) et barrages des ligues des packs. */
+function packFinals(world: World, season: SeasonState): void {
+  const fmt = packFormat(world);
+  const league = season.competitions.find((c) => c.kind === 'league' && world.divisions.find((d) => d.id === c.divisionId)?.level === 1);
+  if (!fmt || !league) return;
+  const created: Fixture[] = [];
+  if (season.knockouts && season.halves && fmt.split) {
+    for (const ko of season.knockouts) {
+      const h = season.halves[ko.half]!;
+      const done = season.fixtures.every((f) => f.competitionId !== league.id || f.round < h.fromRound || f.round > h.toRound || !!f.result);
+      created.push(...drawSplitKnockout(ko, fmt.split, season.fixtures, done ? halfStandings(season, league.id, ko.half) : null, world.currentDate));
+    }
+  }
+  if (season.barrages && fmt.barrages) {
+    const done = season.fixtures.every((f) => f.competitionId !== league.id || !!f.result);
+    const lower = world.divisions.find((d) => d.level === 2);
+    created.push(...drawBarrages(world, season.barrages, fmt.barrages, fmt.directUp, season.fixtures, done ? standingsFor(season, league.id) : null, lower?.clubIds ?? [], season.year, world.currentDate));
+  }
+  if (created.length) {
+    season.fixtures.push(...created);
+    sortFixtures(season.fixtures);
+  }
+}
+
+/** Classement d'une phase (Apertura ou Clausura) : les seules journées de la phase. */
+export function halfStandings(season: SeasonState, competitionId: string, half: number): StandingRow[] {
+  const comp = season.competitions.find((c) => c.id === competitionId);
+  const h = season.halves?.[half];
+  if (!comp || !h) throw new RangeError(`Phase inconnue : ${competitionId} ${half}`);
+  const fx = season.fixtures.filter((f) => f.competitionId === competitionId && f.round >= h.fromRound && f.round <= h.toRound);
+  const ids = new Set(fx.flatMap((f) => [f.homeId, f.awayId]));
+  return computeStandings(comp.clubIds.filter((id) => ids.has(id)), fx, comp.rules, new Map());
 }
 
 /**
@@ -293,7 +381,8 @@ function dailyEconomy(world: World, season: SeasonState, humanClubId: string | n
 }
 
 export function isSeasonFinished(season: SeasonState): boolean {
-  return season.fixtures.every((f) => !!f.result) && (!season.cup.rounds.length || !!season.cup.winnerId) && (!season.playoff || !!season.playoff.winnerId) && isEuropeFinished(season.europe);
+  return season.fixtures.every((f) => !!f.result) && (!season.cup.rounds.length || !!season.cup.winnerId) && (!season.playoff || !!season.playoff.winnerId) && isEuropeFinished(season.europe)
+    && (season.knockouts ?? []).every((k) => !!k.winnerId) && (!season.barrages || season.barrages.done);
 }
 
 export function lastFixtureDate(season: SeasonState): IsoDate {
@@ -367,11 +456,16 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     tables[comp.divisionId!] = rows.map((r, i) => ({ clubId: r.clubId, points: r.points, position: i + 1 }));
     champions[comp.divisionId!] = rows[0]!.clubId;
   }
+  // Phases finales (Apertura, Clausura) : titres de la saison ; au Mexique, le dernier vainqueur est le champion.
+  const fmt = packFormat(world);
+  const titles = (season.knockouts ?? []).filter((k) => k.winnerId).map((k) => ({ name: season.halves?.[k.half]?.name ?? k.name, clubId: k.winnerId! }));
+  if (fmt?.split?.championBy === 'last-half' && titles.length) champions.D1 = titles.at(-1)!.clubId;
+  if (fmt?.promedios && finalTables.get('D1')) recordTopFlight(world, season.year, finalTables.get('D1')!);
   // Primes de résultat des partenaires : titre de champion, phase de ligue européenne.
   const euroLeague = new Set((season.europe?.runs ?? []).filter((r) => !['Q2', 'Q3', 'PO'].includes(r.stage)).map((r) => r.clubId));
   for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
     const f = world.finance[club.id];
-    const champion = Object.values(champions).includes(club.id);
+    const champion = Object.values(champions).includes(club.id) || titles.some((t) => t.clubId === club.id);
     if (f?.partners && (champion || euroLeague.has(club.id))) payPartnerBonuses(world, club, f, champion, euroLeague.has(club.id), world.currentDate);
   }
 
@@ -390,7 +484,7 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     rows.forEach((row, i) => {
       const club = world.clubs[row.clubId]!;
       // Au-delà de 75, l'image se maintient plus difficilement (départs, attentes du public).
-      const delta = (expected.indexOf(row.clubId) - i) * 0.35 + (i === 0 ? 1.5 : 0) - Math.max(0, club.reputation - 75) * 0.08;
+      const delta = (expected.indexOf(row.clubId) - i) * 0.35 + (i === 0 || titles.some((t) => t.clubId === row.clubId) ? 1.5 : 0) - Math.max(0, club.reputation - 75) * 0.08;
       club.reputation = Math.round(clamp(club.reputation + delta, 1, 100));
     });
     void divId;
@@ -425,6 +519,15 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     let up: string[];
     let candidates: string[];
     const lowerRows = finalTables.get(lower.id);
+    if (!lowerRows && fmt && upper.level === 1) {
+      // Pack : relégations du format réel (barrages, moyennes), division inférieure non simulée.
+      const m = packMoves(world, fmt, upperRows, season.barrages ?? null, lower.clubIds.filter((id) => !refused.has(id)), season.year);
+      fromAbove.set(lower.id, m.down.length);
+      toAbove.set(lower.id, m.up.length);
+      for (const id of m.down) relegated.push({ clubId: id, from: upper.id, to: lower.id });
+      for (const id of m.up) promoted.push({ clubId: id, from: lower.id, to: upper.id });
+      continue;
+    }
     if (lowerRows) {
       // Le champion éligible monte directement ; le vainqueur des barrages l'accompagne.
       candidates = promotableOrder(world, lowerRows).filter((id) => (upper.level > 1 || !world.clubs[id]!.reserveOf) && eligible(id));
@@ -516,6 +619,8 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     retiredCount: retired.length,
     youthCount: youth.length,
     contractsExpired: leftHuman,
+    ...(titles.length ? { titles } : {}),
+    ...(season.barrages?.outcomes.length ? { barrages: season.barrages.outcomes.map((o) => ({ ...o })) } : {}),
     ...(season.europe ? {
       europe: season.europe.runs.map((r) => ({ clubId: r.clubId, comp: r.comp, stage: r.stage, prizeEuros: r.prizeEuros, history: [...r.history] })),
       europeWinners: Object.fromEntries((['UCL', 'UEL', 'UECL'] as const).map((c) => [c, season.europe!.teams[season.europe!.comps[c].winnerId ?? '']?.name ?? ''])),

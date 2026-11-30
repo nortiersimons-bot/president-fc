@@ -99,6 +99,30 @@ export function matchdayDates(firstDate: IsoDate, rounds: number, breaks: Calend
   return dates;
 }
 
+/** Affiches de chaque journée (aller-retour ou aller simple), clubs mélangés au hasard. */
+export function leagueRounds(clubIds: readonly string[], rng: Rng, singleRoundRobin = false): [string, string][][] {
+  // Nombre impair de clubs : un club au repos à chaque journée (adversaire fictif retiré).
+  const BYE = '__repos__';
+  const ids = clubIds.length % 2 === 1 ? [...rng.shuffle(clubIds), BYE] : rng.shuffle(clubIds);
+  const all = roundRobinPairs(ids);
+  // Aller simple : la seule phase aller (chaque club rencontre une fois chaque adversaire).
+  return (singleRoundRobin ? all.slice(0, ids.length - 1) : all).map((round) => round.filter(([h, a]) => h !== BYE && a !== BYE));
+}
+
+/** Matchs des journées, à partir de la journée `firstRound` (numérotée à partir de 1). */
+export function fixturesForRounds(competitionId: string, rounds: [string, string][][], dates: IsoDate[], firstRound = 1): Fixture[] {
+  const fixtures: Fixture[] = [];
+  rounds.forEach((round, k) => {
+    const r = firstRound + k;
+    round.forEach(([homeId, awayId], i) => {
+      // Matchs répartis du vendredi au dimanche autour du samedi.
+      const offset = i % 4 === 0 ? -1 : i % 4 === 3 ? 1 : 0;
+      fixtures.push({ id: `${competitionId}-J${r}-${i + 1}`, competitionId, round: r, date: addDays(dates[k]!, offset), homeId, awayId });
+    });
+  });
+  return fixtures;
+}
+
 export function buildLeagueFixtures(
   competitionId: string,
   clubIds: readonly string[],
@@ -107,27 +131,34 @@ export function buildLeagueFixtures(
   breaks: CalendarBreaks = DEFAULT_BREAKS,
   singleRoundRobin = false,
 ): Fixture[] {
-  // Nombre impair de clubs : un club au repos à chaque journée (adversaire fictif retiré).
-  const BYE = '__repos__';
-  const ids = clubIds.length % 2 === 1 ? [...rng.shuffle(clubIds), BYE] : rng.shuffle(clubIds);
-  const all = roundRobinPairs(ids);
-  // Aller simple : la seule phase aller (chaque club rencontre une fois chaque adversaire).
-  const rounds = (singleRoundRobin ? all.slice(0, ids.length - 1) : all).map((round) => round.filter(([h, a]) => h !== BYE && a !== BYE));
+  const rounds = leagueRounds(clubIds, rng, singleRoundRobin);
   const dates = matchdayDates(firstDate, rounds.length, breaks);
-  const fixtures: Fixture[] = [];
-  rounds.forEach((round, r) => {
-    round.forEach(([homeId, awayId], i) => {
-      // Matchs répartis du vendredi au dimanche autour du samedi.
-      const offset = i % 4 === 0 ? -1 : i % 4 === 3 ? 1 : 0;
-      fixtures.push({
-        id: `${competitionId}-J${r + 1}-${i + 1}`,
-        competitionId,
-        round: r + 1,
-        date: addDays(dates[r]!, offset),
-        homeId,
-        awayId,
-      });
-    });
-  });
-  return fixtures.sort((a, b) => parseDate(a.date) - parseDate(b.date) || a.id.localeCompare(b.id));
+  return fixturesForRounds(competitionId, rounds, dates).sort((a, b) => parseDate(a.date) - parseDate(b.date) || a.id.localeCompare(b.id));
+}
+
+/**
+ * Championnat en deux phases (Apertura et Clausura) : chaque phase a sa propre date de reprise.
+ * `extraRound` (journée des clásicos) s'insère à la journée indiquée.
+ */
+export function buildSplitLeagueFixtures(
+  competitionId: string,
+  clubIds: readonly string[],
+  rng: Rng,
+  halves: { fromRound: number; toRound: number; firstDate: IsoDate }[],
+  singleRoundRobin: boolean,
+  extraRound?: { round: number; pairs: [string, string][] },
+  breaks: CalendarBreaks = DEFAULT_BREAKS,
+): Fixture[] {
+  const rounds = leagueRounds(clubIds, rng, singleRoundRobin);
+  if (extraRound && extraRound.pairs.length) {
+    // Deuxième affiche entre rivaux : le club qui s'est déplacé lors de la première reçoit.
+    const swapped = extraRound.pairs.map(([a, b]) => (rounds.some((round) => round.some(([h, x]) => h === a && x === b)) ? [b, a] : [a, b]) as [string, string]);
+    rounds.splice(extraRound.round - 1, 0, swapped);
+  }
+  const out: Fixture[] = [];
+  for (const h of halves) {
+    const part = rounds.slice(h.fromRound - 1, h.toRound);
+    out.push(...fixturesForRounds(competitionId, part, matchdayDates(h.firstDate, part.length, breaks), h.fromRound));
+  }
+  return out.sort((a, b) => parseDate(a.date) - parseDate(b.date) || a.id.localeCompare(b.id));
 }

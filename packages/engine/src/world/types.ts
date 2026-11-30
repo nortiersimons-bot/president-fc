@@ -173,4 +173,6 @@ export interface World {
   foreignSales?: { window: string; total: Cents };
   /** Apports des actionnaires des clubs de l'ordinateur pendant la saison en cours (en euros). */
   ownerFunding?: Record<string, { season: number; euros: number }>;
+  /** Points et matchs en première division par saison (moyennes argentines, phase 3D). */
+  leagueRecords?: Record<string, { year: number; points: number; played: number }[]>;
 }

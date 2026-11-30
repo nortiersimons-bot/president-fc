@@ -30,6 +30,7 @@ import {
   standingsFor,
   type SeasonState,
   type SeasonSummary,
+  playoffState,
 } from './competition/season.ts';
 import type { Fixture } from './competition/types.ts';
 import { daysBetween } from './world/dates.ts';
@@ -261,8 +262,8 @@ export function competitionName(career: Career, competitionId: string): string {
 export function fixtureLabel(career: Career, f: Fixture): string {
   const comp = career.season.competitions.find((c) => c.id === f.competitionId)!;
   if (comp.kind === 'playoff') {
-    const po = career.season.playoff!;
-    return `${comp.name} · ${po.rounds[f.round - 1]!.name}${f.id.endsWith('-L1') ? ' (aller)' : ' (retour)'}`;
+    const po = playoffState(career.season, comp.id)!;
+    return `${comp.name} · ${po.rounds[f.round - 1]!.name}${f.id.endsWith('-L1') ? ' (aller)' : f.id.endsWith('-L2') ? ' (retour)' : ''}`;
   }
   if (comp.kind === 'cup') return `${comp.name} · ${career.season.cup.rounds[f.round - 1]!.name}${f.id.endsWith('-L1') ? ' (aller)' : f.id.endsWith('-L2') ? ' (retour)' : ''}`;
   return `${comp.name} · journée ${f.round}`;

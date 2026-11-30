@@ -74,7 +74,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 167_000_000, estimate: false, source: 'Produits de la Ligue 1 2024-25 : 3 008 M€ pour 18 clubs (DNCG, via Calcio e Finanza, 09/04/2026)' },
     ticketScale: 1.15, indicator: 'points après 10 journées de 2026-27',
     sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_1 (clubs, stades, capacités, classement au 08/11/2026)', 'https://www.calcioefinanza.it/2026/04/09/ligue-1-bilancio-2025-fatturato-costi/'],
-    simplified: ['Barrage du 16e contre la Ligue 2 non joué : deux relégués directs', 'Pas de Coupe de France ni de coupes d’Europe'],
+    simplified: ['La Ligue 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas de Coupe de France ni de coupes d’Europe'],
     clubs: [
       r('psg', 'Paris Saint-Germain', 'Paris', 'Parc des Princes', 47_926, ['#004170', '#DA291C'], 23, undefined, 'PSG'),
       r('lille', 'LOSC Lille', 'Villeneuve-d’Ascq', 'Stade Pierre-Mauroy', 50_186, ['#E01E13', '#1F2C5C'], 21, undefined, 'Lille'),
@@ -111,7 +111,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 20_000_000, estimate: true, source: 'Estimation du jeu (pas de comptes consolidés publiés) d’après la valeur des effectifs' },
     ticketScale: 0.45, indicator: 'valeur des effectifs (Transfermarkt, janvier 2026, M USD)',
     sources: ['https://en.wikipedia.org/wiki/2026_AFA_Liga_Profesional_de_F%C3%BAtbol', 'https://www.cronista.com/negocios/el-precio-del-poder-asi-quedaron-valuados-los-planteles-argentinos-en-este-mercado-de-pases', 'https://en.wikipedia.org/wiki/2026_Primera_Nacional'],
-    simplified: ['Apertura et Clausura (deux zones de 15, phases finales) remplacés par un tableau annuel en aller simple', 'Relégation : les deux derniers du tableau annuel (la moyenne sur trois saisons n’est pas encore calculée)', 'Aller simple sur 29 journées : la saison finit en septembre au lieu de décembre', 'Pas de Copa Argentina ni de Copa Libertadores'],
+    simplified: ['La Primera Nacional n’est pas simulée : ses promus suivent la réputation des clubs', 'Les moyennes sur trois saisons commencent avec la première saison jouée', 'Pas de Copa Argentina ni de Copa Libertadores'],
     clubs: [
       r('river', 'River Plate', 'Buenos Aires', 'Estadio Monumental', 83_196, ['#FFFFFF', '#E30613'], 111.9),
       r('racing', 'Racing Club', 'Avellaneda', 'El Cilindro', 55_880, ['#7FB2E5', '#FFFFFF'], 110.8),
@@ -165,7 +165,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 40_000_000, estimate: true, source: 'Estimation du jeu (comptes non publiés) d’après la valeur des effectifs' },
     ticketScale: 0.6, indicator: 'valeur des effectifs (Transfermarkt, janvier 2026, M USD)',
     sources: ['https://www.si.com/soccer/liga-mx-teams-map-stadiums-locations-every-club-mexico', 'https://www.excelsior.com.mx/deportes/liga-mx-incrementa-valor-2026-ranking-equipos-mas-caros', 'https://vanguardia.com.mx/deportes/el-equipo-del-pueblo-esta-de-vuelta-atlante-oficializa-su-regreso-a-la-liga-mx-por-mazatlan-KC20223867', 'https://www.excelsior.com.mx/deportes/guia-completa-transformacion-estadio-azteca'],
-    simplified: ['Apertura et Clausura (17 journées chacun) suivis d’un tableau annuel : le Liguilla et le play-in ne sont pas encore joués', 'Pas de relégation (suspendue depuis 2020)'],
+    simplified: ['Pas de relégation (suspendue depuis 2020)', 'Pas de Leagues Cup ni de compétitions de la Concacaf'],
     clubs: [
       r('america', 'Club América', 'Mexico', 'Estadio Banorte', 87_000, ['#FFD100', '#1D3F8C'], 116.6, undefined, 'América'),
       r('toluca', 'Deportivo Toluca', 'Toluca', 'Estadio Nemesio Díez', 31_000, ['#E30613', '#FFFFFF'], 94.6, undefined, 'Toluca'),
@@ -196,7 +196,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 5_540_000, estimate: false, source: 'Budget global des clubs de Botola Pro : 965 MDH pour 16 clubs (LNFP, via Hespress, 18/07/2026), converti à 10,892 MAD pour 1 €' },
     ticketScale: 0.25, indicator: 'points en 2025-26',
     sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro', 'https://footclubsmaroc.com/stades-et-villes/', 'https://en.wikipedia.org/wiki/2025%E2%80%9326_Botola_Pro', 'https://fr.hespress.com/481876-botola-le-budget-global-des-clubs-a-atteint-965-mdh.html'],
-    simplified: ['Barrage de relégation non joué : deux relégués directs', 'Pas de Coupe du Trône ni de compétitions de la CAF'],
+    simplified: ['La Botola 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas de Coupe du Trône ni de compétitions de la CAF'],
     clubs: [
       r('mas-fes', 'Maghreb de Fès', 'Fès', 'Complexe sportif de Fès', 45_000, ['#FFD100', '#111111'], 59, undefined, 'MAS Fès'),
       r('berkane', 'RS Berkane', 'Berkane', 'Stade municipal de Berkane', 15_000, ['#F58220', '#111111'], 57, undefined, 'Berkane'),
@@ -220,6 +220,9 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
       r('dcheira', 'Olympique de Dcheira', 'Dcheira El Jihadia', 'Stade de Dcheira', 5_000, ['#E30613', '#FFFFFF'], 0, ['capacity'], 'Dcheira'),
       r('usym', 'US Yacoub El Mansour', 'Rabat', 'Stade Yacoub-El-Mansour', 5_000, ['#1D3F8C', '#FFFFFF'], 0, undefined, 'USYM'),
       r('ocs', 'Olympic de Safi', 'Safi', 'Stade El Massira de Safi', 15_000, ['#E30613', '#1D3F8C'], 0, ['capacity'], 'OC Safi'),
+      // Clubs de Botola Pro 2 2026-27 (classement livefoot.fr, 30/11/2026), pour les barrages.
+      r('rbm', 'Raja Beni Mellal', 'Béni Mellal', 'Stade d’honneur de Béni Mellal', 15_000, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'RBM'),
+      r('cak', 'Chabab Atlas Khénifra', 'Khénifra', 'Stade municipal de Khénifra', 5_000, ['#00843D', '#E30613'], 0, ['capacity'], 'CA Khénifra'),
     ],
   },
 
@@ -229,7 +232,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     revenuePerClub: { euros: 30_000_000, estimate: true, source: 'Estimation du jeu (rapport de gestion de la J.League non consulté) ; affluence moyenne réelle 2025 : 21 246' },
     ticketScale: 1, indicator: 'points en 2025 (promus : estimation)',
     sources: ['https://wiki.krisyotam.com/content/wikipedia_en_all_nopic_2026-03/2026-27_J1_League', 'https://www.jleague.jp/en/outline/j1/', 'https://en.wikipedia.org/wiki/2025_J1_League'],
-    simplified: ['Barrage de promotion de J2 non joué', 'Pas de coupes nationales ni de Ligue des champions de l’AFC'],
+    simplified: ['La J2 n’est pas simulée : ses trois promus suivent la réputation des clubs', 'Pas de coupes nationales ni de Ligue des champions de l’AFC'],
     clubs: [
       r('kashima', 'Kashima Antlers', 'Kashima', 'Kashima Soccer Stadium', 39_095, ['#B0003A', '#111111'], 76, undefined, 'Kashima'),
       r('kashiwa', 'Kashiwa Reysol', 'Kashiwa', 'Sankyo Frontier Kashiwa Stadium', 15_109, ['#FFD100', '#111111'], 75, undefined, 'Kashiwa'),

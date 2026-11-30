@@ -98,7 +98,7 @@ describe('Packs de ligue (3C)', () => {
     expect(JSON.stringify(b)).toBe(JSON.stringify(a));
   }, 120_000);
 
-  it('Liga MX : pas de relégation ; Argentine : aller simple', () => {
+  it('Liga MX : pas de relégation ; Argentine : aller simple et clásicos', () => {
     const mx = createCareerWorld('pack-mx', 2026, 'MEX');
     const c = newCareer({ world: mx, clubId: selectableClubs(mx)[5]!.club.id, presidentName: 'Test', now: '2026-11-30T00:00:00Z' });
     playSeason(c);
@@ -107,7 +107,8 @@ describe('Packs de ligue (3C)', () => {
     const ar = createCareerWorld('pack-ar', 2026, 'ARG');
     const d = newCareer({ world: ar, clubId: selectableClubs(ar)[0]!.club.id, presidentName: 'Test', now: '2026-11-30T00:00:00Z' });
     const n = ar.divisions.find((x) => x.level === 1)!.clubIds.length;
-    expect(d.season.fixtures.length).toBe((n * (n - 1)) / 2);
+    // Format 2027 : aller simple et journée des clásicos (30 journées).
+    expect(d.season.fixtures.filter((f) => !f.competitionId.startsWith("KO-")).length).toBe((n * n) / 2);
   }, 120_000);
 
   it('une partie belge reste belge', () => {

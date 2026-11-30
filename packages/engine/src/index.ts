@@ -13,6 +13,7 @@ export * from './match/engine.ts';
 export * from './competition/types.ts';
 export * from './competition/schedule.ts';
 export * from './competition/standings.ts';
+export * from './competition/formats.ts';
 export * from './competition/season.ts';
 export * from './competition/cup.ts';
 export * from './world/progression.ts';

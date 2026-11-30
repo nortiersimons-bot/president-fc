@@ -23,6 +23,10 @@ import {
   type Fixture,
   type Position,
   type SeasonSummary,
+  playoffState,
+  halfStandings,
+  packFormat,
+  type PackFormat,
 } from '@president-fc/engine';
 import { Badge, Count, Form, INBOX_ICON, Icon, Meter, Section, Sparkline, cashSeries, compactEuros, lastResults, Fine } from './ui.tsx';
 import { POSITION_LABEL, POSITION_SHORT, longDate, monthLabel, ordinal, seasonLabel, shortDate, thousands } from './format.ts';
@@ -219,7 +223,7 @@ function NextMatchPanel({ career, fixture }: { career: Career; fixture: Fixture 
   const opp = world.clubs[home ? fixture.awayId : fixture.homeId]!;
   const me = world.clubs[clubId]!;
   const comp = career.season.competitions.find((c) => c.id === fixture.competitionId)!;
-  const round = comp.kind === 'cup' ? career.season.cup.rounds[fixture.round - 1]! : comp.kind === 'playoff' ? career.season.playoff!.rounds[fixture.round - 1]! : null;
+  const round = comp.kind === 'cup' ? career.season.cup.rounds[fixture.round - 1]! : comp.kind === 'playoff' ? playoffState(career.season, comp.id)!.rounds[fixture.round - 1]! : null;
   const days = Math.round((Date.parse(fixture.date) - Date.parse(world.currentDate)) / 86_400_000);
   const table = comp.kind === 'league' ? standingsFor(career.season, comp.id) : null;
   const rank = (id: string) => (table ? table.findIndex((r) => r.clubId === id) + 1 : 0);
@@ -441,47 +445,87 @@ export function StandingsScreen({ career, onOpenMatch }: { career: Career; onOpe
   const leagues = career.season.competitions.filter((c) => c.kind === 'league');
   const myComp = myLeagueCompetitionId(career);
   const [tab, setTab] = useState<string>(myComp);
+  const { season } = career;
+  const fmt = packFormat(career.world);
+  const halves = season.halves && season.knockouts ? season.halves : null;
+  const bar = season.barrages;
   return (
     <>
       <div className="segmented">
         {leagues.map((c) => (
-          <button key={c.id} className={tab === c.id ? 'on' : ''} onClick={() => setTab(c.id)}>{c.divisionId}</button>
+          <button key={c.id} className={tab === c.id ? 'on' : ''} onClick={() => setTab(c.id)}>{halves ? 'Annuel' : c.divisionId}</button>
         ))}
-        {career.season.cup.rounds.length > 0 && <button className={tab === 'cup' ? 'on' : ''} onClick={() => setTab('cup')}>Coupe</button>}
-        {career.season.playoff && <button className={tab === 'po' ? 'on' : ''} onClick={() => setTab('po')}>Barrages</button>}
-        {career.season.europe && <button className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Europe</button>}
+        {halves?.map((h, i) => <button key={h.name} className={tab === `half-${i}` ? 'on' : ''} onClick={() => setTab(`half-${i}`)}>{h.name}</button>)}
+        {season.cup.rounds.length > 0 && <button className={tab === 'cup' ? 'on' : ''} onClick={() => setTab('cup')}>Coupe</button>}
+        {season.playoff && <button className={tab === 'po' ? 'on' : ''} onClick={() => setTab('po')}>Barrages</button>}
+        {bar && <button className={tab === 'bar' ? 'on' : ''} onClick={() => setTab('bar')}>Barrages</button>}
+        {season.europe && <button className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Europe</button>}
       </div>
-      {tab === 'europe' && career.season.europe && <EuropeView career={career} />}
-      {tab === 'cup' && <CupView career={career} cup={career.season.cup} onOpenMatch={onOpenMatch} note="Matchs secs avec prolongation et tirs au but. Demi-finales en aller-retour, sans règle des buts à l’extérieur. Finale sur terrain neutre. Les équipes U23 ne participent pas." />}
-      {tab === 'po' && career.season.playoff && <CupView career={career} cup={career.season.playoff} onOpenMatch={onOpenMatch} note="Les quatre meilleurs clubs éligibles derrière le champion (2e à 5e hors U23) : demi-finales et finale en aller-retour, le mieux classé reçoit au retour. Le vainqueur monte en Jupiler Pro League." />}
-      {tab !== 'cup' && tab !== 'po' && tab !== 'europe' && <LeagueTable career={career} competitionId={tab} />}
+      {tab === 'europe' && season.europe && <EuropeView career={career} />}
+      {tab === 'cup' && <CupView career={career} cup={season.cup} onOpenMatch={onOpenMatch} note="Matchs secs avec prolongation et tirs au but. Demi-finales en aller-retour, sans règle des buts à l’extérieur. Finale sur terrain neutre. Les équipes U23 ne participent pas." />}
+      {tab === 'po' && season.playoff && <CupView career={career} cup={season.playoff} onOpenMatch={onOpenMatch} note="Les quatre meilleurs clubs éligibles derrière le champion (2e à 5e hors U23) : demi-finales et finale en aller-retour, le mieux classé reçoit au retour. Le vainqueur monte en Jupiler Pro League." />}
+      {tab === 'bar' && bar && fmt && <CupView career={career} cup={bar} onOpenMatch={onOpenMatch} note={barrageNote(career, fmt)} />}
+      {halves && tab.startsWith('half-') && (() => {
+        const i = Number(tab.slice(5));
+        return (
+          <>
+            <LeagueTable career={career} competitionId={myComp} half={i} />
+            <CupView career={career} cup={season.knockouts![i]!} onOpenMatch={onOpenMatch} note={knockoutNote(fmt)} />
+          </>
+        );
+      })()}
+      {leagues.some((c) => c.id === tab) && <LeagueTable career={career} competitionId={tab} />}
     </>
   );
 }
 
-function LeagueTable({ career, competitionId }: { career: Career; competitionId: string }) {
+function knockoutNote(fmt: PackFormat | null): string {
+  const s = fmt?.split;
+  if (!s) return '';
+  if (s.rounds[0]!.legs === 2) return `Les ${s.qualifiers} premiers de la phase : aller-retour, le mieux classé reçoit au retour. Égalité au cumul : le mieux classé passe, sauf en finale (prolongation puis tirs au but). Les affiches sont refaites après chaque tour.`;
+  return `Les ${s.qualifiers} premiers de la phase : match unique, le mieux classé reçoit en huitièmes et en quarts ; demi-finales et finale sur terrain neutre. Égalité : tirs au but (prolongation en finale).`;
+}
+
+function barrageNote(career: Career, fmt: PackFormat): string {
+  const lower = career.world.divisions.find((d) => d.level === 2)?.name ?? 'division inférieure';
+  const b = fmt.barrages ?? [];
+  const pairs = b.map((x) => `le ${x.position}e contre le ${x.lowerRank}e de ${lower}`).join(', ');
+  const tie = b[0]?.awayGoals ? 'buts à l’extérieur, puis tirs au but' : 'prolongation, puis tirs au but';
+  return `Aller-retour : ${pairs}, retour chez le club de l’élite. Égalité au cumul : ${tie}. Le vainqueur joue en ${career.world.divisions.find((d) => d.level === 1)!.name} la saison suivante.`;
+}
+
+function LeagueTable({ career, competitionId, half }: { career: Career; competitionId: string; half?: number }) {
   const comp = career.season.competitions.find((c) => c.id === competitionId)!;
-  const rows = standingsFor(career.season, competitionId);
+  const isHalf = half !== undefined && !!career.season.halves;
+  const rows = isHalf ? halfStandings(career.season, competitionId, half) : standingsFor(career.season, competitionId);
   const div = career.world.divisions.find((d) => d.id === comp.divisionId)!;
-  const hasUpper = career.world.divisions.some((d) => d.level === div.level - 1);
-  const hasLower = career.world.divisions.some((d) => d.level === div.level + 1);
+  const fmt = packFormat(career.world);
+  const hasUpper = !fmt && career.world.divisions.some((d) => d.level === div.level - 1);
+  const hasLower = !isHalf && career.world.divisions.some((d) => d.level === div.level + 1);
   const eligible = rows.map((r) => r.clubId).filter((id) => !career.world.clubs[id]!.reserveOf);
-  const mark = (id: string) => {
+  // Zones : relégation directe, barrages (packs), qualifiés de la phase finale (Apertura, Clausura).
+  const down = fmt ? fmt.directDown : comp.rules.relegatedCount;
+  const barragePos = new Set((fmt?.barrages ?? []).map((b) => b.position));
+  const qualifiers = isHalf ? fmt?.split?.qualifiers ?? 0 : 0;
+  const mark = (id: string, i: number) => {
+    if (i < qualifiers) return 'po';
+    if (!isHalf && barragePos.has(i + 1)) return 'po';
     if (!hasUpper) return '';
     const k = eligible.indexOf(id);
     return k === 0 ? 'up' : k >= 1 && k <= 4 ? 'po' : '';
   };
+  const title = isHalf ? `${comp.name} · ${career.season.halves![half]!.name}` : career.season.halves ? `${comp.name} · tableau annuel` : comp.name;
   return (
     <section className="card">
-      <h2>{comp.name} {seasonLabel(career.season.year)}</h2>
-      <PositionChart career={career} competitionId={competitionId} />
+      <h2>{title} {seasonLabel(career.season.year)}</h2>
+      {!isHalf && <PositionChart career={career} competitionId={competitionId} />}
       <table className="standings">
         <thead>
           <tr><th>#</th><th className="club">Club</th><th>J</th><th className="wide">V</th><th className="wide">N</th><th className="wide">D</th><th className="wide">Buts</th><th>Diff.</th><th>Pts</th><th className="form-col">Forme</th></tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.clubId} className={`${hasLower && i >= rows.length - comp.rules.relegatedCount ? 'down' : ''} ${mark(r.clubId)} ${r.clubId === career.clubId ? 'mine' : ''}`}>
+            <tr key={r.clubId} className={`${hasLower && down > 0 && i >= rows.length - down ? 'down' : ''} ${mark(r.clubId, i)} ${r.clubId === career.clubId ? 'mine' : ''}`}>
               <td>{i + 1}</td>
               <td className="club"><span className="club-cell"><Badge club={career.world.clubs[r.clubId]!} size={18} /><span>{career.world.clubs[r.clubId]!.name}</span></span></td>
               <td>{r.played}</td><td className="wide">{r.wins}</td><td className="wide">{r.draws}</td><td className="wide">{r.losses}</td><td className="wide">{r.goalsFor}:{r.goalsAgainst}</td>
@@ -492,17 +536,23 @@ function LeagueTable({ career, competitionId }: { career: Career; competitionId:
           ))}
         </tbody>
       </table>
-      {(hasUpper || hasLower) && (
+      {(hasUpper || hasLower || qualifiers > 0 || barragePos.size > 0) && (
         <p className="zone-legend" data-testid="zone-legend">
           {hasUpper && <span><i style={{ background: 'var(--ok)' }} />montée directe</span>}
           {hasUpper && <span><i style={{ background: 'var(--warn)' }} />barrages de montée</span>}
-          {hasLower && <span><i style={{ background: 'var(--danger)' }} />relégation ({comp.rules.relegatedCount})</span>}
+          {qualifiers > 0 && <span><i style={{ background: 'var(--warn)' }} />phase finale</span>}
+          {!isHalf && barragePos.size > 0 && <span><i style={{ background: 'var(--warn)' }} />barrage</span>}
+          {hasLower && down > 0 && <span><i style={{ background: 'var(--danger)' }} />relégation ({down})</span>}
           <span><i style={{ background: 'var(--club)' }} />votre club</span>
         </p>
       )}
       <Fine>
         {hasUpper && `Le premier club éligible monte, les quatre suivants jouent les barrages${eligible.length < rows.length ? ' ; les équipes U23 ne peuvent pas monter' : ''}. `}
-        {hasLower && `Les ${comp.rules.relegatedCount} derniers descendent. `}
+        {isHalf && `Classement des seules journées de la phase. Les ${qualifiers} premiers jouent la phase finale pour le titre. `}
+        {!isHalf && fmt?.promedios && 'Le dernier du tableau annuel descend, ainsi que le dernier de la moyenne de points sur trois saisons (l’avant-dernier annuel si c’est le même club). '}
+        {!isHalf && fmt && !fmt.promedios && down > 0 && `Les ${down} derniers descendent${barragePos.size ? ` ; ${[...barragePos].map((p) => `le ${p}e`).join(' et ')} jouent un barrage` : ''}. `}
+        {!isHalf && fmt && down === 0 && !fmt.promedios && 'Pas de relégation. '}
+        {!fmt && hasLower && `Les ${comp.rules.relegatedCount} derniers descendent. `}
         Départage : victoires, différence de buts, buts marqués, buts à l’extérieur.
       </Fine>
     </section>
@@ -519,7 +569,7 @@ function CupView({ career, cup, onOpenMatch, note }: { career: Career; cup: CupS
       {[...rounds].reverse().map(({ def, ties }) => (
         <div key={def.name}>
           <h3>{def.name} <span className="muted small">{def.dates.map((d) => shortDate(d)).join(' et ')}</span></h3>
-          {ties.length === 0 && <p className="muted small">{cup.id.startsWith('PO-') ? 'Après la dernière journée du championnat.' : 'Tirage au sort à venir.'}</p>}
+          {ties.length === 0 && <p className="muted small">{cup.id.startsWith('PO-') || cup.id.startsWith('BAR-') ? 'Après la dernière journée du championnat.' : cup.id.startsWith('KO-') ? 'Après la dernière journée de la phase.' : 'Tirage au sort à venir.'}</p>}
           {ties.map((legs) => {
             const first = legs[0]!;
             const winner = tieWinner(legs);
@@ -667,7 +717,7 @@ export function ClubScreen({ career, onOpenPlayer }: { career: Career; onOpenPla
                 return (
                   <tr key={h.year}>
                     <td>{seasonLabel(h.year)}</td>
-                    <td className="club">{entry?.d ?? '–'}{h.cupWinnerId === clubId ? ' 🏆' : ''}</td>
+                    <td className="club">{entry?.d ?? '–'}{h.cupWinnerId === clubId ? ' 🏆' : ''}{(h.titles ?? []).filter((t) => t.clubId === clubId).map((t) => ` 🏆 ${t.name}`).join('')}</td>
                     <td>{entry?.row ? ordinal(entry.row.position) : '–'}</td>
                     <td>{entry?.row?.points ?? '–'}</td>
                   </tr>
@@ -691,6 +741,18 @@ export function SeasonEndScreen({ career, onClose, lastSummary }: { career: Care
     return (
       <section className="card">
         <h2>Intersaison {seasonLabel(lastSummary.year)}</h2>
+        {(lastSummary.titles ?? []).length > 0 && (
+          <>
+            <h3>Titres</h3>
+            <ul>{lastSummary.titles!.map((t) => <li key={t.name}>{t.name} : {world.clubs[t.clubId]?.name ?? '–'}</li>)}</ul>
+          </>
+        )}
+        {(lastSummary.barrages ?? []).length > 0 && (
+          <>
+            <h3>Barrages</h3>
+            <ul>{lastSummary.barrages!.map((b) => <li key={b.upper}>{world.clubs[b.upper]?.name} – {world.clubs[b.lower]?.name} : {world.clubs[b.winner]?.name} {b.winner === b.upper ? 'se maintient' : 'monte'}</li>)}</ul>
+          </>
+        )}
         <h3>Montées</h3>
         <ul>{lastSummary.promoted.map((m) => <li key={m.clubId}>{world.clubs[m.clubId]!.name} : {m.from} → {m.to}</li>)}</ul>
         <h3>Descentes</h3>
@@ -724,15 +786,16 @@ export function SeasonEndScreen({ career, onClose, lastSummary }: { career: Care
           <div><strong>{row.goalsFor}-{row.goalsAgainst}</strong><span>buts</span></div>
         </div>
         <p>{verdict} (classement attendu : {ordinal(expected)}).</p>
-        <p>Coupe : {cupRun}.</p>
+        {cup.rounds.length > 0 && <p>Coupe : {cupRun}.</p>}
         {top.length > 0 && <p>Meilleurs buteurs : {top.map(([id, g]) => `${world.players[id]!.lastName} (${g})`).join(', ')}.</p>}
       </section>
       <section className="card">
         <h2>Palmarès de la saison</h2>
         {leagues.map((c) => {
           const t = standingsFor(career.season, c.id);
-          return <p key={c.id}>{c.name} : {world.clubs[t[0]!.clubId]!.name} ({t[0]!.points} pts)</p>;
+          return <p key={c.id}>{c.name}{career.season.halves ? ' (tableau annuel)' : ''} : {world.clubs[t[0]!.clubId]!.name} ({t[0]!.points} pts)</p>;
         })}
+        {(career.season.knockouts ?? []).filter((k) => k.winnerId).map((k) => <p key={k.id}>{career.season.halves?.[k.half]?.name ?? k.name} : {world.clubs[k.winnerId!]!.name} 🏆</p>)}
         {cup.winnerId && <p>{cup.name} : {world.clubs[cup.winnerId]!.name}</p>}
       </section>
       <section className="card">

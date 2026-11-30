@@ -2,7 +2,7 @@
  * Image du club du président : création, point mensuel, effets de fin de saison et alertes.
  */
 import type { Career } from './career.ts';
-import type { SeasonSummary } from './competition/season.ts';
+import { titleWinners, type SeasonSummary } from './competition/season.ts';
 import { defaultTicketPrices } from './finance/economy.ts';
 import { divisionLevel } from './finance/setup.ts';
 import { applyImage, imageMonthly, newImage, type ClubImage } from './finance/image.ts';
@@ -38,7 +38,7 @@ export function imageSeasonEnd(c: Career, summary: SeasonSummary): void {
   const img = imageOf(c);
   const date = c.world.currentDate;
   const id = c.clubId;
-  if (Object.values(summary.champions).includes(id)) applyImage(img, date, 'Titre de champion', { public: 10, media: 10, sponsors: 6, ultras: 12, official: 12, subscribers: 10 });
+  if (titleWinners(summary).includes(id)) applyImage(img, date, 'Titre de champion', { public: 10, media: 10, sponsors: 6, ultras: 12, official: 12, subscribers: 10 });
   if (summary.cupWinnerId === id) applyImage(img, date, 'Victoire en Coupe de Belgique', { public: 6, media: 6, sponsors: 3, ultras: 8, official: 8, subscribers: 6 });
   if (summary.promoted.some((m) => m.clubId === id)) applyImage(img, date, 'Montée', { public: 10, media: 8, sponsors: 6, ultras: 10, official: 10, subscribers: 8 });
   if (summary.relegated.some((m) => m.clubId === id)) applyImage(img, date, 'Descente', { public: -15, media: -12, sponsors: -10, ultras: -18, official: -15, subscribers: -12 });

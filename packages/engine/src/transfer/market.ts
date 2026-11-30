@@ -2,7 +2,7 @@
  * Marché des transferts : fenêtres, valeurs, exécution comptable d'un transfert,
  * joueurs libres et joueurs à l'étranger, comportement des clubs gérés par l'IA.
  */
-import { econ, roundTo, u } from '../world/context.ts';
+import { displayIso, econ, roundTo, u, worldCountry } from '../world/context.ts';
 import { Rng, deriveSeed } from '../rng.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { MARKET_VALUE_SCALE, marketValue, roundEuros } from '../finance/economy.ts';
@@ -34,17 +34,62 @@ function windowKey(date: IsoDate): { key: string; cap: number } {
   return { key: `${date.slice(0, 4)}-${winter ? 'hiver' : 'ete'}`, cap: u(winter ? FOREIGN_DEMAND_EUROS.winter : FOREIGN_DEMAND_EUROS.summer) * 100 };
 }
 
-export function isWindowOpen(date: IsoDate): boolean {
-  const md = date.slice(5);
-  return (md >= '06-15' && md <= '09-06') || (md >= '01-07' && md <= '02-03');
+/**
+ * Périodes d'enregistrement (dates réelles, mois-jour) de chaque ligue, saison 2026-27 :
+ * - Belgique : 15/06-06/09 et 07/01-03/02 (DH, 26/12/2024).
+ * - France : 15/06-01/09 et 01/01-01/02 (LFP, 21/05/2026).
+ * - Mexique : 02/07-11/09 (FMF, presse, 2026) ; hiver repris de 2026 (01/01-31/01, estimation).
+ * - Maroc : 20/07-25/09 (LNFP, prolongation du 10/09/2026) ; hiver repris de 2026 (01/01-20/01).
+ * - Japon : 29/06-16/09 et 01/02-03/03 (presse citant la JFA, 2026).
+ * - Argentine : clôtures 2026 (20/01 et 31/07, presse citant l'AFA) ; ouvertures estimées.
+ * - Nouvelle-Zélande : périodes non publiées, estimations calées sur la saison de mars à août.
+ */
+const WINDOWS: Record<string, [string, string][]> = {
+  BEL: [['06-15', '09-06'], ['01-07', '02-03']],
+  FRA: [['06-15', '09-01'], ['01-01', '02-01']],
+  MEX: [['07-02', '09-11'], ['01-01', '01-31']],
+  MAR: [['07-20', '09-25'], ['01-01', '01-20']],
+  JPN: [['06-29', '09-16'], ['02-01', '03-03']],
+  ARG: [['01-02', '01-20'], ['06-20', '07-31']],
+  NZL: [['01-15', '03-31'], ['07-01', '07-31']],
+};
+
+function windowsOf(): [string, string][] {
+  return WINDOWS[worldCountry()] ?? WINDOWS.BEL!;
 }
 
+/** Fenêtre ouverte à cette date (date interne), ou null. */
+function currentWindow(date: IsoDate): [string, string] | null {
+  const md = displayIso(date).slice(5);
+  return windowsOf().find(([a, b]) => md >= a && md <= b) ?? null;
+}
+
+export function isWindowOpen(date: IsoDate): boolean {
+  return currentWindow(date) !== null;
+}
+
+const dm = (md: string) => {
+  const [m, d] = md.split('-').map(Number);
+  return `${d === 1 ? '1er' : d} ${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][m! - 1]}`;
+};
+
 export function windowLabel(date: IsoDate): string {
-  const md = date.slice(5);
-  if (md >= '06-15' && md <= '09-06') return 'Mercato d’été ouvert jusqu’au 6 septembre';
-  if (md >= '01-07' && md <= '02-03') return 'Mercato d’hiver ouvert jusqu’au 3 février';
-  if (md < '01-07' || md > '09-06') return 'Mercato fermé (réouverture le 7 janvier)';
-  return 'Mercato fermé (réouverture le 15 juin)';
+  const w = currentWindow(date);
+  if (w) return `Mercato ouvert jusqu’au ${dm(w[1])}`;
+  const md = displayIso(date).slice(5);
+  const starts = windowsOf().map(([a]) => a).sort();
+  const next = starts.find((a) => a > md) ?? starts[0]!;
+  return `Mercato fermé (réouverture le ${dm(next)})`;
+}
+
+/** Jours écoulés depuis l'ouverture de la fenêtre en cours (-1 si le mercato est fermé). */
+export function windowDay(date: IsoDate): number {
+  const w = currentWindow(date);
+  if (!w) return -1;
+  const real = displayIso(date);
+  let start = `${real.slice(0, 4)}-${w[0]}`;
+  if (start > real) start = `${Number(real.slice(0, 4)) - 1}-${w[0]}`;
+  return daysBetween(start, real);
 }
 
 export function monthsLeft(p: Player, today: IsoDate): number {

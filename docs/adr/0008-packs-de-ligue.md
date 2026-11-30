@@ -12,9 +12,9 @@ La phase 3C ouvre un vrai championnat jouable par confédération. Choix de Simo
 6. **Modules belges** désactivés hors Belgique, faute de données réelles : coupe nationale, coupes d'Europe, procédure de licence, territoire (communes et subsides belges), panneaux solaires (cas belges).
 
 ## Simplifications assumées (reportées)
-- Formats : Apertura et Clausura argentines et mexicaines (zones, Liguilla, play-in), barrages de relégation et de promotion, phase nationale néo-zélandaise. Chaque pack les liste dans `simplified`.
-- Argentine en aller simple sur 29 journées : la saison se termine en septembre au lieu de décembre.
-- Les fenêtres de transferts suivent encore les dates belges (en date interne).
+- Formats (réglé en 0.47, sauf la phase nationale néo-zélandaise).
+- ~~Argentine en aller simple sur 29 journées~~ (format 2027 en 0.47).
+- ~~Les fenêtres de transferts suivent encore les dates belges~~ (réglé en 0.47).
 - Une relégation en division non simulée termine la partie, comme en Belgique ; le message dit que la division n'est pas encore jouable.
 - Pas de coupes nationales ni continentales hors Belgique.
 
@@ -24,3 +24,14 @@ La phase 3C ouvre un vrai championnat jouable par confédération. Choix de Simo
 
 ## Statut
 Acceptée, livrée en 0.42.
+
+## Livré en 0.47 (phase 3D) : formats réels et mercatos
+- `competition/formats.ts` décrit le format de chaque pack. Argentine 2027 : 30 clubs, Apertura et Clausura de 15 journées (la journée des clásicos est la 23e), phase finale des 16 premiers de chaque phase (match unique, demi-finales et finale sur terrain neutre), tableau annuel (son premier est champion), deux relégués : le dernier annuel et le dernier des moyennes sur trois saisons. Liga MX : Apertura et Clausura de 17 journées, Liguilla des 8 premiers en aller-retour (le mieux classé passe à égalité, sauf en finale), appariements refaits, pas de relégation. Ligue 1 : barrage du 16e. Botola : barrages du 13e et du 14e (buts à l'extérieur, puis tirs au but). J1 : trois relégués et trois promus.
+- Le moteur de match accepte les tirs au but sans prolongation et la règle des buts à l'extérieur ; une confrontation peut être tranchée par le classement (`Fixture.seedFavorite`).
+- La saison garde ses phases (`SeasonState.halves`), ses phases finales (`knockouts`) et ses barrages (`barrages`). Une saison sauvegardée avant 0.47 se termine avec l'ancien format ; la suivante prend le nouveau.
+- Les périodes de transferts suivent le pays (dates réelles 2026-27 quand elles sont publiées ; Argentine et Nouvelle-Zélande en partie estimées). Hors Belgique, le directeur sportif fait le point le 2e jour de la fenêtre puis toutes les deux semaines.
+
+### Limites restantes
+- La division inférieure n'est pas simulée : son classement (promus, adversaires des barrages) suit la réputation des clubs avec une part de hasard.
+- Les moyennes argentines commencent avec la première saison jouée ; la date de reprise de la seconde phase est projetée.
+- Nouvelle-Zélande : la seule Northern League, sans phase nationale.

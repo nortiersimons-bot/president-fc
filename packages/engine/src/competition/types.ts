@@ -14,6 +14,14 @@ export interface Fixture {
   attendance?: number;
   /** Demandes de places non servies faute de place (stade plein). */
   turnedAway?: number;
+  /** Phase finale : match sur terrain neutre. */
+  neutral?: boolean;
+  /** Égalité sur la confrontation : ce club (le mieux classé) se qualifie, sans prolongation ni tirs au but. */
+  seedFavorite?: string;
+  /** Égalité : tirs au but directement, sans prolongation. */
+  noExtraTime?: boolean;
+  /** Égalité au cumul : les buts marqués à l'extérieur départagent. */
+  awayGoalsRule?: boolean;
 }
 
 export type TieBreaker = 'wins' | 'goalDifference' | 'goalsFor' | 'awayGoals' | 'awayWins' | 'headToHead';

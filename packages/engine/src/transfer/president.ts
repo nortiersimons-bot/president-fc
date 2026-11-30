@@ -3,7 +3,7 @@
  * directeur sportif, prolongations des joueurs, budget proposé par le directeur financier,
  * prix des places et apports en capital. Les mandats fixent ce que le staff conclut seul.
  */
-import { roundTo, u, unit } from '../world/context.ts';
+import { roundTo, u, unit, worldCountry } from '../world/context.ts';
 import { seasonName } from '../world/context.ts';
 import { changeRelation, relationFeeFactor } from '../press.ts';
 import { Rng, deriveSeed } from '../rng.ts';
@@ -15,7 +15,7 @@ import { defaultBudget, playerWageBill } from '../finance/setup.ts';
 import { addDays, ageAt } from '../world/dates.ts';
 import { targetLevelForReputation } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
-import type { Club, Player, Position } from '../world/types.ts';
+import type { Club, IsoDate, Player, Position } from '../world/types.ts';
 import { checkPurchase, checkRenewal, checkSale, isMandateInForce, type Mandate, type Proposal, type ProposalOption } from '../staff/delegation.ts';
 import { promise } from '../commitments.ts';
 import { audit, close, fr, isCooling, mandateFor, newProposal, pendingProposals, rngFor, staffOf, type DecisionInput } from '../staff/president.ts';
@@ -24,6 +24,7 @@ import {
   depthRank,
   executeTransfer,
   isWindowOpen,
+  windowDay,
   playerAcceptance,
   releasePlayer,
   sellerAcceptance,
@@ -790,6 +791,13 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
 /** Points de recrutement du DS : ouverture de chaque fenêtre, puis toutes les deux semaines. */
 const DS_REVIEW_DAYS = ['07-03', '07-17', '07-31', '08-14', '08-28', '01-08', '01-22'];
 
+/** Jours de point du DS : calendrier belge, ailleurs le 2e jour de la fenêtre puis toutes les deux semaines. */
+function dsReviewDay(today: IsoDate, md: string): boolean {
+  if (worldCountry() === 'BEL') return DS_REVIEW_DAYS.includes(md);
+  const d = windowDay(today);
+  return d >= 0 && d % 14 === 1;
+}
+
 export function transferDailyForPresident(c: Career): void {
   const today = c.world.currentDate;
   const md = today.slice(5);
@@ -806,7 +814,7 @@ export function transferDailyForPresident(c: Career): void {
     for (const x of pendingProposals(c)) if (x.kind === 'player-offer' || x.kind === 'player-shortlist') close(c, x, 'withdrawn', 'Fermeture du mercato');
   }
   // Recrutement : le DS fait le point à l'ouverture de chaque fenêtre, puis toutes les deux semaines.
-  if (isWindowOpen(today) && (DS_REVIEW_DAYS.includes(md) || c.pendingDsReview) && !isCooling(c, 'ds-shortlist')) {
+  if (isWindowOpen(today) && (dsReviewDay(today, md) || c.pendingDsReview) && !isCooling(c, 'ds-shortlist')) {
     c.pendingDsReview = false;
     dsRecruitment(c);
   }

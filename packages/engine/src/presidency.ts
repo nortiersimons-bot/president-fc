@@ -6,7 +6,7 @@
 import { u } from './world/context.ts';
 import { boardOf } from './board.ts';
 import { expectedPosition, myLeagueCompetitionId, type Career } from './career.ts';
-import { standingsFor, type SeasonSummary } from './competition/season.ts';
+import { standingsFor, titleWinners, type SeasonSummary } from './competition/season.ts';
 import { commitmentsOf } from './commitments.ts';
 import { imageOf } from './imagePresident.ts';
 import { cents, formatEuros } from './money.ts';
@@ -244,7 +244,7 @@ export function presidencySeasonClosed(c: Career, summary: SeasonSummary): void 
   const p = presidencyOf(c);
   const push = (text: string) => p.book.unshift({ year: y, date: c.world.currentDate, text });
   if (summary.cupWinnerId === id) push(`${season(y)} : la coupe est au club.`);
-  if (Object.values(summary.champions).includes(id)) push(`${season(y)} : champion.`);
+  if (titleWinners(summary).includes(id)) push(`${season(y)} : champion.`);
   if (up) push(`${season(y)} : montée en ${up.to}.`);
   if (down) push(`${season(y)} : descente en ${down.to}.`);
   const eu = summary.europe?.find((r) => r.clubId === id);

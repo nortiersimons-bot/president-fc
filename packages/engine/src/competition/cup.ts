@@ -93,6 +93,13 @@ export function tieWinner(legs: Fixture[]): string | null {
   const gh = goals.get(last.homeId)!;
   const ga = goals.get(last.awayId)!;
   if (gh !== ga) return gh > ga ? last.homeId : last.awayId;
+  if (last.awayGoalsRule && legs.length === 2) {
+    // Buts marqués à l'extérieur : au retour pour le visiteur, à l'aller pour le club qui reçoit au retour.
+    const homeAway = legs[0]!.homeId === last.awayId ? legs[0]!.result!.awayGoals : 0;
+    const awayAway = last.result!.awayGoals;
+    if (homeAway !== awayAway) return homeAway > awayAway ? last.homeId : last.awayId;
+  }
+  if (last.seedFavorite && !last.result!.penalties) return last.seedFavorite;
   const pens = last.result!.penalties;
   if (!pens) throw new Error(`Confrontation sans vainqueur : ${last.id}`);
   return pens.home > pens.away ? last.homeId : last.awayId;
