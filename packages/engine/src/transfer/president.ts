@@ -468,6 +468,15 @@ function dsRecruitment(c: Career): void {
     // Le tri dépend de la philosophie du DS : prix, certitude, jeunesse ou expérience ne pèsent pas pareil pour tous.
     .sort((a, b) => dsScore(b, ph, budget) - dsScore(a, ph, budget) || a.ask - b.ask)
     .slice(0, 3);
+  // Phase 5 : le dossier compare au moins trois profils quand le marché le permet. Si la cible idéale est rare,
+  // la cellule complète avec des profils un cran en dessous (niveau ou certitude), classés après le premier choix.
+  if (pool.length > 0 && pool.length < 3) {
+    const extra = searchMarket(c, { position: need.position, minPerceived: need.minAbility - 1.2 }, 200)
+      .filter((x) => !pool.some((y) => y.player.id === x.player.id))
+      .filter((x) => x.ask <= Math.max(0, budget) && x.wage <= Math.max(0, room) && x.sellerProbability * x.playerProbability >= ph.minChance / 2)
+      .sort((a, b) => dsScore(b, ph, budget) - dsScore(a, ph, budget) || a.ask - b.ask);
+    pool.push(...extra.slice(0, 3 - pool.length));
+  }
   if (pool.length === 0) {
     // Une seule alerte par poste et par fenêtre : le DS ne répète pas le même constat toutes les deux semaines.
     const key = `${c.world.currentDate.slice(0, 4)}-${c.world.currentDate.slice(5, 7) <= '03' ? 'hiver' : 'ete'}-${need.position}`;

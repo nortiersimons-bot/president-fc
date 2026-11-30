@@ -218,7 +218,7 @@ export function CommandCenter(props: {
   const dilemmas = pendingDilemmas(career);
   const requests = career.phase === 'season' ? meetingRequests(career).filter((r) => r.status === 'pending') : [];
   const dossiers: Dossier[] = [
-    ...proposals.map((p) => ({ id: p.id, tag: p.reserved ? 'Domaine réservé' : 'Dossier', hot: true, title: p.title, who: p.fromRole ? `préparé par ${p.fromRole}` : 'à votre initiative', open: () => props.onOpenProposal(p.id) })),
+    ...proposals.map((p) => ({ id: p.id, tag: p.kind === 'player-shortlist' ? 'Recrutement' : p.reserved ? 'Domaine réservé' : 'Dossier', hot: true, title: p.title, who: p.fromRole ? `préparé par ${p.fromRole}` : 'à votre initiative', open: () => props.onOpenProposal(p.id) })),
     ...requests.slice(0, 4).map((r) => ({ id: r.id, tag: 'Rendez-vous', title: r.title, who: r.from, ...(r.deadline ? { due: r.deadline } : {}), open: () => onGo('bureau', 'agenda') })),
   ];
   const hidden = Math.max(0, requests.length - 4);

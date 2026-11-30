@@ -81,3 +81,4 @@ export * from './competition/rules.ts';
 export * from './ownerTax.ts';
 export * from './ownerFamily.ts';
 export * from './agents.ts';
+export * from './recruitment.ts';

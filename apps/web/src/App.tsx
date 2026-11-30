@@ -69,6 +69,7 @@ import {
 } from '@president-fc/engine';
 import { MatchReport } from './MatchReport.tsx';
 import { Matchday } from './p5/Matchday.tsx';
+import { RecruitDossierSheet } from './p5/RecruitDossier.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
 import {
@@ -660,7 +661,9 @@ export function App() {
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
       {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} run={(fn) => void act(fn)} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}
       {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} run={(fn) => void act(fn)} />}
-      {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} run={(fn) => void act(fn)} />}
+      {proposal && (p5 && career.proposals.find((x) => x.id === proposal)?.kind === 'player-shortlist'
+        ? <RecruitDossierSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} run={(fn) => void act(fn)} />
+        : <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} run={(fn) => void act(fn)} />)}
 
       {menu && slotId && (
         <SavesMenu
