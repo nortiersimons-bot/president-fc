@@ -39,6 +39,7 @@ describe('Reconstruction · lot B', () => {
     const tieBefore = tieOf(c, 'DS', 'DAF');
     let opened = false;
     for (let n = 0; n < 8 && !opened; n++) {
+      simOf(c).pacing.shown = 0; // budget d'attention libre : on teste le gel, pas le rythme (lot 2 ajoute des demandes)
       advance(c, { kind: 'day' });
       opened = presidentDossiers(c).some((d) => d.kind === 'daf-gel');
     }

@@ -28,6 +28,7 @@ import { cents, formatEuros } from '../money.ts';
 import { simAddDays, journalRecord, simOf, type DossierActor, type EffectNote } from './core.ts';
 import type { Detector, Draft } from './detectors.ts';
 import { personaOf, shiftLoyalty } from './people.ts';
+import { preferencesOf } from './careerProfile.ts';
 import { renewalChance } from './initiatives.ts';
 
 const pname = (p: Player) => `${p.firstName} ${p.lastName}`;
@@ -119,14 +120,14 @@ export function loanedOut(c: Career): Player[] {
 }
 
 /** Minutes jouées en championnat depuis une date, et minutes possibles pour son club actuel. */
-export function minutesSince(c: Career, p: Player, from: string): { minutes: number; possible: number } {
-  let minutes = 0, possible = 0;
+export function minutesSince(c: Career, p: Player, from: string): { minutes: number; possible: number; starts: number; apps: number } {
+  let minutes = 0, possible = 0, starts = 0, apps = 0;
   for (const f of c.season.fixtures) {
     if (!f.result || f.date < from) continue;
     if (f.homeId === p.clubId || f.awayId === p.clubId) possible += 90;
-    for (const l of f.result.players ?? []) if (l.playerId === p.id) minutes += l.minutes;
+    for (const l of f.result.players ?? []) if (l.playerId === p.id) { minutes += l.minutes; apps++; if (l.started) starts++; }
   }
-  return { minutes, possible };
+  return { minutes, possible, starts, apps };
 }
 
 /** Retour de prêt (ou option levée). Appelé à la clôture de la saison, et le 30 juin au plus tard. */
@@ -190,7 +191,7 @@ export function careersSeasonClose(c: Career): void {
   for (const p of tracked) {
     if (!p || p.left) continue;
     const m = minutesSince(c, p, '0000-01-01');
-    const line = { season: year, clubId: p.clubId ?? '', ability: Math.round(playerAbility(p) * 10) / 10, minutes: m.minutes, ...(p.loan ? { loanedTo: p.clubId ?? '' } : {}) };
+    const line = { season: year, clubId: p.clubId ?? '', ability: Math.round(playerAbility(p) * 10) / 10, minutes: m.minutes, starts: m.starts, apps: m.apps, ...(p.loan ? { loanedTo: p.clubId ?? '' } : {}) };
     const list = (s.careers[p.id] ??= []);
     if (!list.some((x) => x.season === year)) list.push(line);
   }
@@ -221,11 +222,14 @@ function rivalBidder(c: Career, p: Player, fee: number, excludeId: string): Club
 function playerPrefers(c: Career, p: Player, a: Club | null, b: Club): 'a' | 'b' | 'rester' {
   const pr = personaOf(c, p);
   const me = c.world.clubs[c.clubId]!;
+  // Lot 2 : le pays où il rêve de jouer pèse aussi.
+  const pref = preferencesOf(c, p).country;
+  const abroadBonus = pref && pref !== me.country ? 0.3 : pref === me.country ? -0.2 : 0;
   const score = (cl: Club | null) => {
-    if (!cl) return pr.ambition * 0.6 + pr.money * 0.5 - pr.roots * 0.5 + 0.4; // club étranger : plus d'argent, loin de chez lui
-    return (cl.reputation - me.reputation) / 20 * pr.ambition + (cl.country === me.country ? pr.roots * 0.3 : 0) + pr.money * 0.2;
+    if (!cl) return pr.ambition * 0.6 + pr.money * 0.5 - pr.roots * 0.5 + 0.4 + abroadBonus; // club étranger : plus d'argent, loin de chez lui
+    return (cl.reputation - me.reputation) / 20 * pr.ambition + (cl.country === me.country ? pr.roots * 0.3 + (pref === me.country ? 0.2 : 0) : 0) + pr.money * 0.2;
   };
-  const stay = pr.loyalty * 0.7 + pr.roots * 0.2 - pr.ambition * 0.2;
+  const stay = pr.loyalty * 0.7 + pr.roots * 0.2 - pr.ambition * 0.2 - (p.transferListed ? 0.3 : 0);
   const sa = score(a), sb = score(b);
   if (stay > sa && stay > sb) return 'rester';
   return sa >= sb ? 'a' : 'b';

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { agentViews, perceivedAbility, recentRole, staffOf, type Career, type Player, type Position, type AgentKind } from '@president-fc/engine';
 import { POSITION_LABEL, POSITION_SHORT, shortDate } from '../format.ts';
 import { compactEuros } from '../ui.tsx';
-import { Avatar } from './Avatar.tsx';
+import { Avatar, faceOf } from './Avatar.tsx';
 
 type Line = 'G' | 'D' | 'M' | 'A';
 const LINE_OF: Record<Position, Line> = { GK: 'G', CB: 'D', FB: 'D', DM: 'M', CM: 'M', AM: 'M', W: 'A', ST: 'A' };
@@ -96,7 +96,7 @@ export function SportSquad({ career, onOpenPlayer }: { career: Career; onOpenPla
             <div className="sq-cards">
               {shown.map((r) => (
                 <button key={r.p.id} className={`sq-card role-${r.role}`} onClick={() => onOpenPlayer(r.p.id)} data-testid="sq-card" aria-label={`${r.p.firstName} ${r.p.lastName}, ${POSITION_LABEL[r.p.position]}, ${ROLE_LABEL[r.role]}`}>
-                  <Avatar kind="player" colors={colors} size={40} mood={r.p.morale} />
+                  <Avatar kind="player" colors={colors} size={40} mood={r.p.morale} {...faceOf(career, r.p.id)} />
                   <span className="sq-id">
                     <b>{r.p.firstName.charAt(0)}. {r.p.lastName}</b>
                     <small><span className={`pos-chip pos-${r.p.position}`}>{POSITION_SHORT[r.p.position]}</span> {r.age} ans{r.tag ? <em className="sq-tag">{r.tag}</em> : null}</small>

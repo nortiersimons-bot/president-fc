@@ -959,3 +959,17 @@ input[type='range'] { height: var(--tap); min-height: var(--tap); }
 .preview-lines { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
 .preview-lines li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 .preview-lines li .pill { flex: none; min-width: 58px; justify-content: center; }
+
+/* Reprise 0.67 · lot 2 : objectifs des personnes, carrière des joueurs. */
+.p5-ambition { margin: var(--sp-3) 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.p5-ambition h3 { margin-top: 0; }
+.p5-ambition h4 { margin: 8px 0 2px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.p5-ambition ul { margin: 0; padding-left: 18px; }
+.p5-ambition-want { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
+.p5-ambition-log { margin: 8px 0 0; padding-left: 18px; }
+.p5-ambition-log li { margin: 2px 0; }
+.p5-wants { display: block; color: var(--warn-text); }
+.p5-history { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.p5-history th, .p5-history td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.p5-history th:nth-child(n+3), .p5-history td:nth-child(n+3) { text-align: right; }
+.ps-head .p5-avatar { flex: none; }

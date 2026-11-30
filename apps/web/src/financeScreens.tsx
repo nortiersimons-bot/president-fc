@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { Avatar, faceOf } from './p5/Avatar.tsx';
+import { PersonAmbition, PlayerCareer } from './p5/PersonCareer.tsx';
 import { CATEGORY_LABEL, PARTNER_KIND_LABEL, SHARE_METHOD, effectiveAnnual, ageAt, balanceSheet, cents, formatEuros, isWindowOpen, offerOutlookForPlayer, perceivedAbility, playerWageBill, releasePlayerCost, renewalOutlook, searchMarket, transferBudgetLeft, valueOf, wageRoom, windowLabel, type Career, type MarketCriteria, type Position, type TransactionCategory, currencySymbol, step, ticketBounds, roundTo, u, formatCompact } from '@president-fc/engine';
 import { POSITION_LABEL, POSITION_SHORT, shortDate, thousands } from './format.ts';
 import { NegotiationPanel } from './negotiationScreens.tsx';
@@ -358,6 +360,7 @@ export function PlayerSheet({ career, playerId, onClose: onCloseRaw, run, onRele
       <div className="sheet player-sheet" role="dialog" aria-label={`Fiche de ${p.firstName} ${p.lastName}`} onClick={(e) => e.stopPropagation()} data-testid="player-sheet">
         <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
         <header className="ps-head">
+          <Avatar kind="player" colors={career.world.clubs[career.clubId]!.colors} size={56} mood={p.morale} label={`${p.firstName} ${p.lastName}`} {...faceOf(career, p.id)} />
           <span className={`pos-chip pos-${p.position}`} aria-hidden="true">{POSITION_SHORT[p.position]}</span>
           <div>
             <h2>{p.firstName} {p.lastName}</h2>
@@ -378,6 +381,8 @@ export function PlayerSheet({ career, playerId, onClose: onCloseRaw, run, onRele
         </div>
         <h3>Rapport du staff</h3>
         <PlayerProfile career={career} p={p} />
+        {p.clubId === career.clubId && <PersonAmbition career={career} personId={p.id} />}
+        {p.clubId === career.clubId && <PlayerCareer career={career} p={p} />}
         {p.contract && (
           <>
             <h3>Contrat</h3>

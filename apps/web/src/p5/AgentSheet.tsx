@@ -4,7 +4,8 @@
  */
 import { AGENTS_METHOD, TOPICS, TOPIC_LABEL, agentViews, opinion, personaOf, personaTraits, tieOf, type AgentKind, type Career } from '@president-fc/engine';
 import { shortDate } from '../format.ts';
-import { Avatar } from './Avatar.tsx';
+import { Avatar, faceOf } from './Avatar.tsx';
+import { PersonAmbition } from './PersonCareer.tsx';
 
 const tieWord = (v: number) => (v >= 70 ? 'alliés' : v >= 55 ? 'bonne entente' : v > 45 ? 'neutre' : v > 30 ? 'tensions' : 'hostiles');
 
@@ -20,7 +21,7 @@ export function AgentSheet({ career, id, onClose, onOpenStaff, onOpenPlayer }: {
       <div className="sheet p5-agent" role="dialog" aria-label={`Fiche : ${a.name}`} data-testid="agent-sheet" onClick={(e) => e.stopPropagation()}>
         <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
         <header className="p5-agent-head">
-          <Avatar kind={a.kind} colors={club.colors} mood={a.trust} size={72} label={a.name} />
+          <Avatar kind={a.kind} colors={club.colors} mood={a.trust} size={72} label={a.name} {...faceOf(career, a.refId)} />
           <div>
             <span className="p5-kicker">{a.role}</span>
             <h2>{a.name}</h2>
@@ -33,6 +34,7 @@ export function AgentSheet({ career, id, onClose, onOpenStaff, onOpenPlayer }: {
           const traits = personaTraits(personaOf(career, career.world.players[a.refId!]!));
           return traits.length ? <p className="p5-traits" data-testid="agent-traits">Caractère : {traits.join(' · ')}</p> : null;
         })()}
+        {a.refId && <PersonAmbition career={career} personId={a.refId} />}
         <h3>Ses positions</h3>
         <ul className="p5-stance">
           {TOPICS.map((t) => {

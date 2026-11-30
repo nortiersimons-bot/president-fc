@@ -39,6 +39,8 @@ export interface PlayerMatchLine {
   side: Side;
   position: Position;
   minutes: number;
+  /** Reprise 0.67 · lot 2 : le joueur était dans le onze de départ. */
+  started?: boolean;
   rating: number;
   goals: number;
   assists: number;

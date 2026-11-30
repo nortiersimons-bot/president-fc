@@ -149,6 +149,28 @@ async function waitForServer() {
     check(await p.locator('[data-testid=sim-journal] .rc-entries li').count() > 0, '3. « Pendant ce temps » se remplit');
     await shot('journal');
 
+    // 3 bis. Lot 2 : fiche d'un joueur (portrait, carrière, agent) et d'une personne du club (ce qu'elle veut).
+    await closeSheets();
+    await goPlace('sport');
+    const sqTab = p.locator('.p5-sections button[data-section="squad"]');
+    if (await sqTab.count()) { await sqTab.click(); await p.waitForTimeout(250); }
+    await p.locator('[data-testid=sq-card]').first().click();
+    await p.waitForSelector('[data-testid=player-sheet]');
+    check(await p.locator('[data-testid=player-sheet] [data-testid=player-career]').count() === 1, '3 bis. fiche joueur : statut, préférences, agent, historique');
+    check(await p.locator('[data-testid=player-sheet] svg.p5-avatar').count() >= 1, '3 bis. fiche joueur : portrait illustré');
+    check(await overflowFree(), '3 bis. fiche joueur sans défilement horizontal');
+    await shot('fiche-joueur');
+    await closeSheets();
+    await goPlace('bureau');
+    const people = p.locator('button[data-agent]');
+    if (await people.count()) {
+      await people.first().click();
+      await p.waitForSelector('[data-testid=agent-sheet]');
+      check(await overflowFree(), '3 bis. fiche personnage sans défilement horizontal');
+      await shot('fiche-personnage');
+      await closeSheets();
+    }
+
     // 4. Rechargement : la partie reprend au même jour.
     await p.waitForTimeout(1500);
     await p.reload();

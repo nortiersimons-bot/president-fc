@@ -30,6 +30,7 @@ import { LOT_E_DETECTORS } from './worldLife.ts';
 import { LOT_F_DETECTORS } from './community.ts';
 import { findBorrower, LOT_C_DETECTORS, loanOut, minutesSince } from './careers.ts';
 import { personaOf, shiftLoyalty } from './people.ts';
+import { ambitionDetector } from './ambitions.ts';
 import {
   simAddDays, journalRecord, schedule, simOf,
   type Dossier, type DossierActor, type DossierOption, type EffectNote, type JournalEntry, type ScheduledEffect, type SystemTag,
@@ -575,7 +576,7 @@ const veteran: Detector = {
   },
 };
 
-export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran, ...LOT_B_DETECTORS, ...LOT_C_DETECTORS, ...LOT_D_DETECTORS, ...LOT_E_DETECTORS, ...LOT_F_DETECTORS];
+export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran, ...LOT_B_DETECTORS, ...LOT_C_DETECTORS, ...LOT_D_DETECTORS, ...LOT_E_DETECTORS, ...LOT_F_DETECTORS, ambitionDetector];
 
 /** Les anciens dilemmes que les dossiers remplacent (même situation, deux mécaniques : doublon retiré). */
 export const REPLACED_DILEMMAS = ['jeune', 'tresorerie', 'ultras'] as const;

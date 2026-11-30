@@ -28,14 +28,13 @@ import {
   agentViews,
   currentMeeting,
   type AgentKind,
-  presidentDossiers,
-} from '@president-fc/engine';
+  presidentDossiers, ambitionOfPerson, ambitionView } from '@president-fc/engine';
 import { SimDossierSheet } from './SimDossier.tsx';
 import { JournalPanel } from './Journal.tsx';
 import { Badge, Count, Form, Icon, Sparkline, cashSeries, compactEuros, lastResults } from '../ui.tsx';
 import { longDate, ordinal, shortDate } from '../format.ts';
 import { PostMatchReaction } from '../postMatchScreens.tsx';
-import { Avatar } from './Avatar.tsx';
+import { Avatar, faceOf } from './Avatar.tsx';
 import type { PlaceId, SectionId } from './places.tsx';
 import type { UiMode } from './flag.ts';
 
@@ -345,8 +344,8 @@ export function CommandCenter(props: {
           {agentViews(career).map((a) => (
             <li key={a.id}>
               <button onClick={() => props.onOpenAgent(a.id)} data-agent={a.id}>
-                <Avatar kind={a.kind} colors={club.colors} mood={a.trust} label={a.name} />
-                <span><strong>{a.name}</strong><small>{a.role}</small><small className="p5-rel">confiance {a.trust}/100</small></span>
+                <Avatar kind={a.kind} colors={club.colors} mood={a.trust} label={a.name} {...faceOf(career, a.refId)} />
+                <span><strong>{a.name}</strong><small>{a.role}</small><small className="p5-rel">confiance {a.trust}/100</small>{a.refId && ambitionOfPerson(career, a.refId) && <small className="p5-wants" data-testid="agent-wants">veut : {ambitionView(career, ambitionOfPerson(career, a.refId)!).wants.toLowerCase()} · {ambitionView(career, ambitionOfPerson(career, a.refId)!).stepLabel.toLowerCase()}</small>}</span>
               </button>
             </li>
           ))}

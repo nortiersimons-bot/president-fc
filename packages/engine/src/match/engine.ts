@@ -351,6 +351,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
         side: team.side,
         position: s.position,
         minutes,
+        ...(s.minuteOn === 0 ? { started: true } : {}),
         rating: Math.round(clamp(rating, 3, 10) * 10) / 10,
         goals,
         assists,

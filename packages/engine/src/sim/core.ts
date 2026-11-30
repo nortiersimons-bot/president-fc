@@ -155,6 +155,9 @@ export interface SimState {
   incidentRisk?: { until: string; factor: number; cause: number };
   /** Lot F : sanctions disciplinaires en attente (montant en centimes, décision environ deux semaines après). */
   pendingFines?: { due: string; amount: number; kind: string; cause: number; label: string; detail: string }[];
+  /** Reprise 0.67 · lot 2 : objectifs poursuivis par les personnes du club (sim/ambitions.ts). */
+  ambitions?: import('./ambitions.ts').Ambition[];
+  nextAmbitionId?: number;
 }
 
 /** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */
@@ -163,6 +166,9 @@ export interface CareerLine {
   clubId: string;
   ability: number;
   minutes: number;
+  /** Reprise 0.67 · lot 2 : titularisations et matchs joués. */
+  starts?: number;
+  apps?: number;
   loanedTo?: string;
 }
 

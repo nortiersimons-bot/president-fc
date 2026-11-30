@@ -21,6 +21,7 @@ import { DETECTORS, type Draft } from './detectors.ts';
 import { careersDaily, DAILY_KINDS } from './careers.ts';
 import { worldLifeDaily } from './worldLife.ts';
 import { communityDaily } from './community.ts';
+import { ambitionBlocks, ambitionOnOpen, ambitionOnResolve, ambitionsDaily } from './ambitions.ts';
 
 const clamp = (x: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
 
@@ -96,6 +97,7 @@ export function openSimDossier(c: Career, draft: Draft): Dossier {
   const d: Dossier = { ...rest, id: s.nextDossierId++, opened: today, cause, status: 'ouvert', ...(routed ? { routedToStaff: true } : {}) };
   s.dossiers.push(d);
   s.lastOpened[d.key] = today;
+  ambitionOnOpen(c, d);
   if (routed) {
     s.pacing.routed++;
     resolve(c, d, staffPick(c, d), 'delegue');
@@ -126,6 +128,7 @@ function resolve(c: Career, d: Dossier, optionId: string, by: 'president' | 'del
     by: by === 'president' ? 'president' : 'delegue',
   });
   const notes: EffectNote[] = det.apply(c, d, o, outcome);
+  ambitionOnResolve(c, d, o, outcome);
   // Les personnes dont l'option a été écartée s'en souviennent ; celles qui l'ont défendue aussi.
   for (const a of d.actors) {
     if (!a.agent) continue;
@@ -219,6 +222,8 @@ export function detectAll(c: Career, only?: (kind: string) => boolean): Draft[] 
     if (only && !only(det.kind)) continue;
     for (const draft of det.detect(c)) {
       if (s.dossiers.some((d) => d.status === 'ouvert' && d.key === draft.key)) continue;
+      // Lot 2 : la personne poursuit déjà cet objectif ; elle insiste plutôt que de redemander à l'identique.
+      if (ambitionBlocks(c, draft)) continue;
       const last = s.lastOpened[draft.key];
       if (last && today < simAddDays(last, Math.round(det.cooldownDays * COOLDOWN_FACTOR[involvementOf(c)]))) continue;
       out.push(draft);
@@ -235,6 +240,7 @@ export function simDaily(c: Career): number {
   careersDaily(c);
   worldLifeDaily(c);
   communityDaily(c);
+  ambitionsDaily(c);
   for (const fx of s.effects.filter((e) => !e.done && e.due <= today).sort((a, b) => a.id - b.id)) applyEffect(c, fx);
   for (const d of s.dossiers.filter((x) => x.status === 'ouvert' && x.deadline < today)) resolve(c, d, staffPick(c, d), 'expire');
   let shown = 0;
