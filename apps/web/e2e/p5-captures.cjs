@@ -69,16 +69,18 @@ async function go(p, [place, section]) {
       await p.goto(`${BASE}?ui=${ui}`);
       await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
       await p.setInputFiles('input[type=file][accept*=json]', path.join(DEMO, `${save}.json`));
-      await p.waitForSelector('.p5-nav', { timeout: 30000 });
+      await p.waitForSelector(ui === 'classic' ? '.tabbar' : '.p5-nav', { timeout: 30000 });
       await p.waitForTimeout(400);
       for (let i = 0; i < 4 && (await p.locator('.sheet-close').count()); i++) { await p.locator('.sheet-close').first().click(); await p.waitForTimeout(150); }
       for (const [name, route] of Object.entries(SCREENS)) {
         if (ONLY && !ONLY.includes(name)) continue;
+        if (ui === 'classic' && name !== 'accueil') continue; // « avant » : accueil de l'interface actuelle
         await go(p, route);
         const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
         if (over) { problems++; console.log(`✗ débordement : ${name} ${ui} ${w}x${h}`); }
         await p.screenshot({ path: path.join(OUT, `${name}__${save}__${ui}__${w}x${h}__${theme}.png`), fullPage: true });
       }
+      if (ui === 'classic') { await ctx.close(); continue; }
       if (ONLY && ONLY.includes('reunion')) {
         await p.click('.p5-nav button[data-place="bureau"]');
         const row = p.locator('.p5-desk button:has-text("Réunion de direction")');

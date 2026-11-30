@@ -1,8 +1,18 @@
 # Phase 5 · Direction artistique
 
-Deux directions sont codées dans le jeu, derrière l'option « Interface » du menu (Actuelle, Nouvelle A, Nouvelle B).
-Simon choisit la direction retenue ; l'autre sera retirée. Elles partagent la structure (lieux, centre de commandement,
-composants) et diffèrent par le langage visuel et le héros de l'accueil.
+**Direction retenue (Simon, 30/11, 15 h 55) : B « Salle du conseil » avec des touches de A « Soir de match ».**
+L'option « Interface » du menu propose désormais deux choix : Actuelle et Nouvelle. L'ancienne valeur « A » mène à la
+nouvelle. Les sections A et B ci-dessous restent comme trace des deux pistes présentées.
+
+## Direction retenue
+
+- **Structure et formes de B** : rayons doux, plan isométrique du club comme héros et navigation, dossiers en pile,
+  liseré aux couleurs du club.
+- **Touches de A** : Barlow Condensed en capitales pour les chiffres-clés, les titres de dossiers et les actions
+  principales ; plaques de score de diffusion (fond sombre, filet aux couleurs du club) pour le prochain match, le direct
+  et le rapport ; l'affiche d'avant-match reprend la scène du stade en silhouette.
+- **Toujours sombres, même en thème clair** : affiche, plaque de score, courbe de pression (codes de la télévision).
+- **Couleurs des équipes** : une couleur trop foncée pour un fond sombre est remplacée par la seconde couleur du club.
 
 ## Fondations gardées de la phase 4
 
@@ -35,12 +45,25 @@ couleurs du club écrites par l'application (`--club`, et en phase 5 `--club-a`,
 | Avatars (`p5/Avatar.tsx`) | Silhouettes sans visage : maillot du club (joueur), costume et cravate du club (dirigeant), costume neutre (actionnaire, partenaire). L'anneau suit l'humeur ou la relation |
 | Chronologie | Les 14 prochains jours : matchs, rendez-vous pris, échéances |
 
+## Écrans de la tranche
+
+| Écran | Fichier | Éléments |
+|---|---|---|
+| Centre de commandement | `p5/CommandCenter.tsx` | plan du club, maintenant, bureau, signaux, prochain match, personnages, 14 jours |
+| Jour de match | `p5/Matchday.tsx` | affiche (enjeux sans ce match), direct ×1 / ×2 / résultat, courbe de pression, rapport des conséquences |
+| Dossier de recrutement | `p5/RecruitDossier.tsx` | avis du DS et de l'entraîneur, candidats côte à côte (niveau et marge d'erreur), concurrence, négociation |
+| Réunion de direction | `p5/Boardroom.tsx` | ordre du jour, positions chiffrées, trancher / déléguer / reporter |
+| Fiche personnage | `p5/AgentSheet.tsx` | confiance, positions sur 5 sujets, mémoire, liens |
+| Autres lieux | écrans existants | habillage commun (chiffres condensés, filets), noms lisibles sur téléphone |
+
 ## Animation
 
-Seules les animations qui expliquent quelque chose : pastille d'alerte qui pulse sur le plan B, barres qui se
-remplissent. Tout s'arrête en mouvement réduit. Le direct du match (lot suivant) suivra la même règle.
+Seules les animations qui expliquent quelque chose : pastille d'alerte qui pulse sur le plan, barres qui se
+remplissent, bandeau « BUT » pendant le direct, barres de pression qui montent. Tout s'arrête en mouvement réduit
+(le bandeau « BUT » n'apparaît pas).
 
 ## Captures
 
-`apps/web/e2e/p5-captures.cjs` produit les captures des deux directions (tailles, thèmes, sauvegardes de démonstration)
-et vérifie l'absence de débordement horizontal et d'erreur console.
+`apps/web/e2e/p5-captures.cjs` produit les captures (tailles, thèmes, sauvegardes de démonstration, écrans `match`,
+`dossier`, `reunion`) et vérifie l'absence de débordement horizontal et d'erreur console. `apps/web/e2e/p5-tranche.cjs`
+parcourt les 11 étapes de la tranche dans le navigateur.

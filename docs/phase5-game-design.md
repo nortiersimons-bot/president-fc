@@ -121,3 +121,5 @@ Les deux gardent les jetons clair/sombre, l'accessibilité et les tailles de la 
 4. Dossier de recrutement, arbitrage et négociation reliés (M2, M5).
 5. Réunion de direction (M4).
 6. Recette de la tranche (partie suivie de plusieurs semaines, sauvegarde, reprise), puis extension lieu par lieu : Sport, Finances, Stade et vie du club, Propriété, Monde.
+
+État au 30/11 : les étapes 1 à 5 sont livrées (lots 1 à 6 sur `main`). Le bilan, les limites et la feuille de route sont dans `phase5-bilan.md`.
