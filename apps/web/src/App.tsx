@@ -72,6 +72,7 @@ import { Matchday } from './p5/Matchday.tsx';
 import { RecruitDossierSheet } from './p5/RecruitDossier.tsx';
 import { SaleDossierSheet } from './p5/SaleDossier.tsx';
 import { FinanceDesk } from './p5/FinanceDesk.tsx';
+import { StadiumLife } from './p5/StadiumLife.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
@@ -575,6 +576,7 @@ export function App() {
                 onBudget={(t, w) => void act((c) => { setBudget(c, cents(t), cents(w)); return 'Budget modifié'; })}
               />
             )}
+            {clubTab === 'stadium' && p5 && <StadiumLife career={career} run={(fn) => void act(fn)} />}
             {clubTab === 'stadium' && (
               <StadiumScreen
                 career={career}

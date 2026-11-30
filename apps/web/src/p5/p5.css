@@ -533,3 +533,47 @@
 .fd-lever button { min-height: 44px; white-space: nowrap; }
 .fd-none { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
 @media (max-width: 520px) { .fd-lever { grid-template-columns: 1fr; } .fd-kpi strong { font-size: 1.2rem; } }
+
+/* ── Lieu Stade et vie du club ───────────────────────────────────────────────────────────────────── */
+.sl { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.sl h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; font-size: var(--fs-sm); color: var(--text-2); margin: 0 0 var(--sp-2); }
+.sl-hero { display: grid; gap: var(--sp-3); }
+@media (min-width: 900px) { .sl-hero { grid-template-columns: 3fr 2fr; align-items: center; } }
+.sl-hero-bowl { background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-3); }
+.sl-bowl { width: 100%; height: auto; max-height: 300px; display: block; margin: 0 auto; }
+.sl-pitch { fill: var(--pitch, #2f6b3a); }
+.sl-line { stroke: rgb(255 255 255 / .55); stroke-width: 1; }
+.sl-seat.e { fill: var(--surface-3); }
+.sl-seat.h { fill: var(--club-a); }
+.sl-seat.t { fill: color-mix(in srgb, var(--club-a) 40%, var(--surface)); }
+.sl-cap-line { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--text-2); text-align: center; }
+.sl-cap-line b { color: var(--text); }
+.sl-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.sl-kpis > div { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-2) var(--sp-3); min-width: 0; }
+.sl-kpis small, .sl-kpis span { font-size: var(--fs-xs); color: var(--text-2); }
+.sl-kpis small { text-transform: uppercase; letter-spacing: .06em; }
+.sl-kpis strong { font-family: var(--font-display); font-size: clamp(1.3rem, 4.5vw, 1.9rem); line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sl-kpis strong.sl-next { font-size: 1.15rem; text-transform: uppercase; }
+.sl-grid { display: grid; gap: var(--sp-3); }
+@media (min-width: 900px) { .sl-grid { grid-template-columns: 3fr 2fr; } }
+.sl-gates { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-3); }
+.sl-gates svg { width: 100%; height: auto; max-height: 240px; display: block; }
+.sl-gates figcaption { font-size: var(--fs-xs); color: var(--text-2); margin-top: 4px; line-height: 1.5; }
+.sl-gates figcaption b { color: var(--text); }
+.sl-cap { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.sl-g.h, .sl-key.h { fill: var(--club-a); background: var(--club-a); }
+.sl-g.t, .sl-key.t { fill: color-mix(in srgb, var(--club-a) 45%, var(--surface)); background: color-mix(in srgb, var(--club-a) 45%, var(--surface)); }
+.sl-g.away, .sl-key.away { fill: var(--warn); background: var(--warn); }
+.sl-key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 6px; vertical-align: -1px; }
+.sl-axis { font-size: 10px; fill: var(--text-2); }
+.sl-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.sl-groups { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: grid; gap: var(--sp-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-3); }
+.sl-groups li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) auto; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+.sl-groups i { display: block; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.sl-groups i b { display: block; height: 100%; background: var(--ok); }
+.sl-groups i b.warn { background: var(--warn); }
+.sl-groups i b.bad { background: var(--danger); }
+.sl-groups small { font-size: var(--fs-xs); color: var(--text-2); min-width: 72px; text-align: right; }
+.sl-acts { display: grid; gap: var(--sp-2); }
+.sl-acts button { display: grid; gap: 2px; text-align: left; min-height: 44px; }
+.sl-acts button small { font-weight: 400; opacity: .8; font-size: var(--fs-xs); }
