@@ -410,3 +410,4 @@
   .app[data-ui='b'] .squad .note { grid-template-columns: auto; }
   .app[data-ui='b'] .standings .form-col { display: none; }
 }
+.md-sheet .sheet-close, .rd-sheet .sheet-close, .br-sheet .sheet-close { z-index: 3; }
