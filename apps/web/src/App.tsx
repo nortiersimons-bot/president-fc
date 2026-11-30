@@ -25,6 +25,7 @@ import {
   dismissMonthly,
   setDepartment,
   signSolar,
+  startProject,
   answerApproach,
   setTransferListed,
   setInvolvement,
@@ -65,9 +66,10 @@ import { MonthlyRecapSheet } from './monthlyScreens.tsx';
 import { SurpriseSheet } from './surpriseScreens.tsx';
 import { AdminCard } from './adminScreens.tsx';
 import { SolarCard } from './solarScreens.tsx';
+import { TerritoryScreen } from './territoryScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'territory' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -495,6 +497,7 @@ export function App() {
                 onAdvise={(id, advice) => void act((c) => adviseOffer(c, id, advice))}
               />
             )}
+            {clubTab === 'territory' && <TerritoryScreen career={career} onStart={(id) => void act((c) => startProject(c, id), 'projet local')} />}
             {clubTab === 'staff' && (
               <>
                 <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />

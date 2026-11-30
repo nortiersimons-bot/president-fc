@@ -104,6 +104,9 @@ export interface SeasonAccounts {
 }
 
 export interface ClubFinance {
+  /** Effets des projets locaux livrés (multiplicateurs, 1 par défaut). */
+  territoryAttendance?: number;
+  territoryExtras?: number;
   /** Public réel d'un club sans comptes publiés (sinon dans calibration). */
   attendanceMultiplier?: number;
   /** Demandes d'abonnement non servies faute de places (liste d'attente). */

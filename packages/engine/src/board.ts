@@ -203,7 +203,7 @@ export function requestFunding(c: Career, purpose: FundingPurpose, euros: number
     }
   }
   if (granted > 0) {
-    record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport de ${b.ownerLabel} (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : 'fonds propres'})` });
+    record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport en capital (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : 'fonds propres'})` });
     b.grantedThisSeason += granted;
     // Chaque apport entame la patience de l'actionnaire, d'autant plus qu'il est gros.
     b.confidence = clamp(b.confidence - (granted / b.envelopeEuros) * 10);
@@ -283,7 +283,7 @@ export function boardSeasonReview(c: Career, finalPosition: number | null, lostL
   b.grantedThisSeason = 0;
   b.objective = objectiveFor(c);
   b.warned = false;
-  postMessage(c, { kind: 'info', title: `Objectif de ${b.ownerLabel} : ${b.objective.label.toLowerCase()}`, body: `Confiance de l’actionnaire : ${b.confidence}/100. Enveloppe d’apports pour la saison : ${formatEuros(cents(b.envelopeEuros * 100))}.` });
+  postMessage(c, { kind: 'info', title: `Objectif fixé par ${b.ownerLabel} : ${b.objective.label.toLowerCase()}`, body: `Confiance de l’actionnaire : ${b.confidence}/100. Enveloppe d’apports pour la saison : ${formatEuros(cents(b.envelopeEuros * 100))}.` });
   return false;
 }
 

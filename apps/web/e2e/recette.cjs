@@ -160,7 +160,7 @@ async function run(width, height = 760) {
   check(await overflowFree(p), 'Classements / Europe sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `europe-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
-  for (const t of ['Effectif', 'Mercato', 'Finances', 'Stade', 'Image', 'Actionnaire', 'Staff', 'Mandats', 'Historique']) {
+  for (const t of ['Effectif', 'Mercato', 'Finances', 'Stade', 'Image', 'Actionnaire', 'Territoire', 'Staff', 'Mandats', 'Historique']) {
     await p.click(`.segmented >> text=${t}`);
     await p.waitForTimeout(250);
     check(await overflowFree(p), `Club / ${t} sans défilement horizontal`);
@@ -191,6 +191,14 @@ async function run(width, height = 760) {
         await p.click('.sheet >> text=Quitter la table').catch(() => {});
         await closeSheets(p);
       } else check(false, 'négociation : aucun joueur au mercato');
+    }
+    if (t === 'Territoire') {
+      check(await p.locator('[data-testid=territory] .actor').count() === 7, 'territoire : sept acteurs locaux avec leur relation');
+      check(await p.locator('[data-testid=tproject]').count() === 6, 'territoire : projets avec coût, durée et conditions');
+      await p.locator('[data-testid=territory] .actor-head').first().click();
+      check(await p.locator('[data-testid=territory] >> text=Attend :').count() > 0, 'territoire : fiche d’un acteur (attentes et mémoire)');
+      const ok = p.locator('[data-testid=tproject] button:has-text("Lancer le projet"):not([disabled])').first();
+      if (await ok.count()) { await ok.click(); await p.waitForTimeout(250); check(await p.locator('[data-testid=tproject] .pill').count() > 0, 'territoire : projet lancé, livraison datée'); }
     }
     if (t === 'Actionnaire') {
       check(await p.locator('[data-testid=valuation] >> text=Valeur du club').count() > 0, 'actionnariat : valeur du club par transactions réelles');

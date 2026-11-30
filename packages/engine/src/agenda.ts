@@ -19,6 +19,7 @@ import { changeRelation } from './press.ts';
 import { playerAbility } from './world/positions.ts';
 import type { Career } from './career.ts';
 import type { IsoDate, Player } from './world/types.ts';
+import { territoryFromRequest } from './territory.ts';
 
 export const SLOTS_BY_INVOLVEMENT = { quotidien: 5, seuils: 3, stratege: 2 } as const;
 /** Demandes reçues chaque semaine : toujours plus que les créneaux. */
@@ -48,7 +49,7 @@ export const ACTIVITIES: Record<ActivityId, Activity> = {
   staff: { label: 'Réunion avec le staff', effect: 'Moral des joueurs +1, image sportive +1', morale: 1, image: { media: 1 } },
 };
 
-export type RequestKind = 'sponsor' | 'supporters' | 'ultras' | 'bourgmestre' | 'agent' | 'joueur' | 'coach' | 'presse' | 'pme' | 'formation' | 'actionnaire' | 'presidents';
+export type RequestKind = 'sponsor' | 'supporters' | 'ultras' | 'bourgmestre' | 'agent' | 'joueur' | 'coach' | 'presse' | 'pme' | 'formation' | 'actionnaire' | 'presidents' | 'riverains' | 'amateur' | 'police';
 
 export interface RequestFx {
   image?: ImageEvent['changes'];
@@ -215,6 +216,9 @@ function candidates(c: Career, rng: Rng): Draft[] {
     { kind: 'presse', from: 'Un quotidien sportif', title: 'Demande de grand entretien', text: 'Un journaliste propose un long portrait du président.', accept: { image: { media: 3 } }, refuse: { image: { media: -2 } } },
     { kind: 'pme', from: 'Un partenaire local', title: 'Inauguration chez un partenaire local', text: 'Une entreprise de la région, partenaire du club, inaugure de nouveaux locaux.', accept: { image: { sponsors: 1, public: 1 } }, refuse: { image: { sponsors: -1 } } },
     { kind: 'formation', from: 'Le responsable de la formation', title: 'Remise des prix des équipes de jeunes', text: 'Les équipes de jeunes aimeraient que le président remette les prix de fin de cycle.', accept: { youthMorale: 5, image: { media: 1 } }, refuse: { youthMorale: -3 } },
+    { kind: 'riverains', from: 'Le comité de quartier', title: 'Les riverains demandent une réunion', text: 'Stationnement sauvage, bruit et déchets après les matchs : ils veulent des engagements.', accept: { image: { public: 1 } }, refuse: { image: { public: -1 } } },
+    { kind: 'amateur', from: 'Le club amateur voisin', title: 'Le club voisin cherche un partenariat', text: 'Il manque de terrains et d’entraîneurs diplômés, et propose de travailler ensemble pour les jeunes.', accept: { youthMorale: 2 }, refuse: {} },
+    { kind: 'police', from: 'Le chef de zone de police', title: 'Réunion de sécurité avant les matchs à risque', text: 'Plan de mobilité, stewards et accès des supporters visiteurs.', accept: { image: { ultras: -1 } }, refuse: {} },
   ];
   if (imageOf(c).groups.ultras < 55) out.push({ kind: 'ultras', from: 'Les groupes ultras', title: 'Les ultras demandent une rencontre', text: 'Ils veulent parler des prix, des déplacements et de l’ambiance.', accept: { image: { ultras: 5, media: -1 } }, refuse: { image: { ultras: -4 } } });
   const ending = players.filter((p) => p.contract && p.contract.end <= addDays(d, 540)).sort((a, b) => playerAbility(b) - playerAbility(a))[0];
@@ -277,10 +281,12 @@ export function answerRequest(c: Career, id: string, accept: boolean): string {
     if (err) return err;
     r.status = 'accepted';
     applyFx(c, r, r.accept, 1, r.title);
+    territoryFromRequest(c, r.kind, true, 1, r.title);
     return `${r.title} : ${r.acceptText.toLowerCase()}.`;
   }
   r.status = 'refused';
   applyFx(c, r, r.refuse, 1, `Refus : ${r.title.toLowerCase()}`);
+  territoryFromRequest(c, r.kind, false, 1, r.title);
   return `Demande refusée. ${r.refuseText}.`;
 }
 
@@ -292,8 +298,8 @@ function closeRequests(c: Career): void {
   const missed: string[] = [];
   for (const r of a.requests) {
     if (r.status !== 'pending') continue;
-    if (delegate) { r.status = 'delegated'; applyFx(c, r, r.accept, 0.5, `Reçu par le directeur général : ${r.title.toLowerCase()}`); }
-    else { r.status = 'refused'; applyFx(c, r, { ...r.refuse, confidence: 0 }, 0.5, `Sans réponse : ${r.title.toLowerCase()}`); missed.push(r.from); }
+    if (delegate) { r.status = 'delegated'; applyFx(c, r, r.accept, 0.5, `Reçu par le directeur général : ${r.title.toLowerCase()}`); territoryFromRequest(c, r.kind, true, 0.5, r.title); }
+    else { r.status = 'refused'; applyFx(c, r, { ...r.refuse, confidence: 0 }, 0.5, `Sans réponse : ${r.title.toLowerCase()}`); territoryFromRequest(c, r.kind, false, 0.3, r.title); missed.push(r.from); }
   }
   if (missed.length) postMessage(c, { kind: 'info', title: `${missed.length} demande(s) restée(s) sans réponse`, body: `${missed.join(', ')} n’ont pas eu de réponse cette semaine. Ils l’ont mal pris.` });
   a.requests = [];

@@ -23,9 +23,15 @@ function resolveAll(c: Career): void {
 }
 
 function playSeason(c: Career): void {
-  for (let guard = 0; guard < 500; guard++) {
-    const r = advance(c, { kind: 'date', date: `${c.season.year + 1}-12-31` });
+  for (let guard = 0; guard < 800; guard++) {
+    // Test du staff, pas de l'actionnaire : la confiance est remise à flot chaque mois pour éviter un renvoi.
+    boardOf(c).confidence = Math.max(boardOf(c).confidence, 60);
+    const next = new Date(`${c.world.currentDate}T00:00:00Z`);
+    next.setUTCMonth(next.getUTCMonth() + 1, 1);
+    const r = advance(c, { kind: 'date', date: next.toISOString().slice(0, 10) });
     if (r.stoppedBecause === 'season-end') return;
+    expect(c.phase).not.toBe('ended');
+    if (r.stoppedBecause === 'done') continue;
     expect(r.stoppedBecause).toBe('decision');
     expect(pendingProposals(c).length).toBeGreaterThan(0);
     resolveAll(c);

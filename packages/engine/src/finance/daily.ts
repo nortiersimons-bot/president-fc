@@ -26,7 +26,7 @@ export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, ne
   const priceRatio = f.prices.matchday / 100 / referenceMatchPrice(level, home.reputation);
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'gate', fixture.id));
   const form = recentForm(world, home.id);
-  let demand = capacity * demandRate(home.reputation, priceRatio, away.reputation, form) * attendanceMultiplierOf(f) * attendanceFactor(f.image) * (0.93 + rng.next() * 0.14);
+  let demand = capacity * demandRate(home.reputation, priceRatio, away.reputation, form) * attendanceMultiplierOf(f) * (f.territoryAttendance ?? 1) * attendanceFactor(f.image) * (0.93 + rng.next() * 0.14);
   if (neutral) demand = 20_000 + (home.reputation + away.reputation) * 180;
   // Les abonnés viennent pour le championnat ; en coupe, tout le monde paie sa place.
   const holders = cup ? 0 : Math.min(f.seasonTicketHolders, capacity);
@@ -42,7 +42,7 @@ export function matchdayRevenue(world: World, fixture: Fixture, cup: boolean, ne
     return attendance;
   }
   recordFlow(world, home.id, world.currentDate, 'ticketing', gate, `Billetterie contre ${away.name} (${attendance} spectateurs)`);
-  recordFlow(world, home.id, world.currentDate, 'matchday-extras', roundEuros(attendance * spendPerFan(level), 10), `Buvettes et boutique contre ${away.name}`);
+  recordFlow(world, home.id, world.currentDate, 'matchday-extras', roundEuros(attendance * spendPerFan(level) * (f.territoryExtras ?? 1), 10), `Buvettes et boutique contre ${away.name}`);
   return attendance;
 }
 

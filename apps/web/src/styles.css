@@ -607,3 +607,17 @@ button.tile:active { background: var(--surface2); }
 .req-quick { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .req-quick button { min-height: 36px; padding: 4px 12px; font-size: 0.85rem; }
 .req-quick .refuse { color: #ffb4ae; }
+
+/* Réseau local */
+.actors { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.actor-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; width: 100%; text-align: left; background: none; border: 0; color: inherit; padding: 6px 0; font: inherit; cursor: pointer; }
+.actor-head .meter { grid-column: 1 / -1; }
+.actor-name { font-weight: 600; }
+.actor-val { font-size: 0.85rem; white-space: nowrap; }
+.actor-more ul { margin: 4px 0 0; padding-left: 18px; }
+.warn-text { color: var(--loss); }
+.tproject { border-top: 1px solid #ffffff14; padding: 10px 0; }
+.tproject h3 { margin: 0; font-size: 1rem; color: var(--text); }
+.tp-figures { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0; }
+.tp-figures span { display: flex; flex-direction: column; }
+.tp-figures small { color: var(--muted, #94a3b8); font-size: 0.75rem; }
