@@ -1,3 +1,4 @@
+import { boardOf } from '../src/board.ts';
 import { describe, expect, it } from 'vitest';
 import { decide, pendingProposals } from '../src/staff/president.ts';
 import {
@@ -54,6 +55,9 @@ describe('Carrière du président', () => {
     expect(pendingDecisions(c)).toHaveLength(1);
     expect(advance(c, { kind: 'day' }).days).toBe(0);
     for (const f of myFixtures(c)) expect(f.result).toBeDefined();
+    // Le test porte sur l'enchaînement des saisons, pas sur le jugement de l'actionnaire : depuis le lot E, le monde
+    // (rachats) change les résultats de cette graine et le président pressé finit 17e ; l'actionnaire reste patient.
+    boardOf(c).confidence = Math.max(boardOf(c).confidence, 50);
     const summary = closeSeason(c);
     expect(summary.year).toBe(2026);
     expect(c.world.seasonYear).toBe(2027);

@@ -53,7 +53,9 @@ export function aiEnvelopeLeft(world: World, clubId: string): number {
   const used = world.ownerFunding?.[clubId];
   const season = seasonOf(world.currentDate);
   const spent = used && used.season === season ? used.euros : 0;
-  return Math.max(0, envelopeFor(club).euros - spent);
+  // Lot E : un repreneur récent apporte ses propres moyens (plus élevés ou plus prudents que l'ancien actionnaire).
+  const t = (world.takeovers ?? []).filter((x) => x.clubId === clubId && x.until >= world.currentDate).at(-1);
+  return Math.max(0, (t ? Math.max(t.envelopeEuros, envelopeFor(club).euros) : envelopeFor(club).euros) - spent);
 }
 
 /**

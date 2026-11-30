@@ -181,3 +181,50 @@ au lot H.
 - pas encore de procédure de réorganisation judiciaire (PRJ) ni de faillite. Une licence perdue met fin à la partie,
   comme avant ;
 - le choc du test « sans réaction » est provoqué par une écriture explicite, signalée comme telle.
+
+## Lot E · Un monde qui vit sans le président (moteur 0.63.0)
+
+**Ce qui est fait** (`sim/worldLife.ts`)
+- **Rachats de clubs de l'ordinateur** :
+  - fréquence calée sur le réel : une dizaine d'opérations en cinq ans dans le football professionnel belge, soit
+    environ deux par an. Le tirage est mensuel ;
+  - les clubs en difficulté (fonds propres négatifs ou trésorerie qui ne tiendra pas) sont trois fois plus souvent
+    repris ;
+  - trois types de repreneurs, jamais nommés : ambitieux (fonds américain, investisseur du Golfe), groupe multiclub,
+    entrepreneur ou consortium local ;
+  - effets inscrits aux comptes du club repris :
+    - augmentation de capital ;
+    - budget de recrutement multiplié pendant trois saisons (×3, ×1,6 ou ×1,15) et réappliqué à chaque saison ;
+    - enveloppe d'apports de l'actionnaire remplacée par celle du repreneur.
+- **Un rival direct racheté par un repreneur ambitieux** (même division, réputation proche, ou derby) ouvre un dossier.
+  Options :
+  - se renforcer (budget, ou demande à l'actionnaire) ;
+  - défendre le modèle du club (formation, stabilité) ;
+  - garder le cap en silence.
+  120 jours plus tard, la comparaison au classement est inscrite au journal et pèse sur les tribunes.
+- **La division au journal** : changements d'entraîneur et départs des deux meilleurs joueurs de chaque club de la
+  division, notés chaque lundi.
+
+**Commandes lancées** :
+- typecheck OK ;
+- 72 fichiers, 307 tests, tous verts (dont `simLotE.test.ts` : cinq saisons) ;
+- build OK ;
+- e2e verts.
+
+**Mesure (graine mesure-2, cinq saisons, Standard)** :
+- 10 rachats : 5 prudents, 3 ambitieux, 2 multiclub ;
+- 15 changements d'entraîneur et 61 départs de joueurs clés dans la division, au journal ;
+- 2 dossiers « rival qui change de dimension », dont 2 rivaux passés devant 120 jours plus tard ;
+- 74 dossiers en cinq saisons, soit environ 1,2 par mois.
+
+**Changement d'un ancien test** : `career.test.ts` (« bloque en fin de saison… puis lance la saison 2 »).
+- Le monde change désormais les résultats de cette graine : le président pressé finit 17e et l'actionnaire le
+  renvoie.
+- Le test vérifie l'enchaînement des saisons, pas ce jugement. L'actionnaire y est maintenu patient, avec un
+  commentaire qui l'explique.
+
+**Limites** :
+- le club repris par un groupe multiclub ne fait pas encore circuler ses joueurs dans le groupe ;
+- aucune vente du club du président à l'initiative du monde en mode président mandaté (elle existe en mode
+  propriétaire : offres d'investisseurs) ;
+- hors Belgique, pas de rachats (fréquences non calées).

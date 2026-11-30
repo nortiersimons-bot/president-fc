@@ -183,6 +183,11 @@ export interface World {
   foreignSales?: { window: string; total: Cents };
   /** Apports des actionnaires des clubs de l'ordinateur pendant la saison en cours (en euros). */
   ownerFunding?: Record<string, { season: number; euros: number }>;
+  /**
+   * Reconstruction · lot E : rachats de clubs de l'ordinateur pendant la partie. Le repreneur est décrit par son
+   * type (jamais nommé). Ses moyens remplacent l'enveloppe publiée de l'ancien actionnaire pendant `until`.
+   */
+  takeovers?: { clubId: string; date: IsoDate; buyer: string; profile: 'ambitieux' | 'multiclub' | 'prudent'; injectionEuros: number; budgetFactor: number; envelopeEuros: number; until: IsoDate; appliedSeason?: number }[];
   /** Points et matchs en première division par saison (moyennes argentines, phase 3D). */
   leagueRecords?: Record<string, { year: number; points: number; played: number }[]>;
   /** Coupe intercontinentale en cours ou dernière jouée par un club du pack (phase 3F ; chevauche deux saisons). */

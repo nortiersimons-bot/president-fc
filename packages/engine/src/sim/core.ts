@@ -149,6 +149,8 @@ export interface SimState {
   careers?: Record<string, CareerLine[]>;
   /** Lot D : crise financière en cours (dettes échues), avec ses causes, pour constater la sortie de crise. */
   crisis?: { since: string; causes: number[]; peak: number };
+  /** Lot E : dernier état connu de la division (entraîneurs, deux meilleurs joueurs par club). */
+  watch?: { coaches: Record<string, string | null>; stars: Record<string, string[]> };
 }
 
 /** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */
