@@ -79,6 +79,32 @@ async function go(p, [place, section]) {
         if (over) { problems++; console.log(`✗ débordement : ${name} ${ui} ${w}x${h}`); }
         await p.screenshot({ path: path.join(OUT, `${name}__${save}__${ui}__${w}x${h}__${theme}.png`), fullPage: true });
       }
+      if (!ONLY || ONLY.includes('match')) {
+        // Jour de match : avance jusqu'au prochain match, affiche, direct, rapport.
+        await p.click('.p5-nav button[data-place="bureau"]');
+        await p.click('.p5-advance button.primary');
+        for (let i = 0; i < 40 && !(await p.locator('[data-testid=md-poster]').count()); i++) {
+          if (await p.locator('.sheet-close').count() && !(await p.locator('[data-testid=matchday]').count())) await p.locator('.sheet-close').first().click();
+          else if (await p.locator('.p5-advance button.primary').count()) await p.locator('.p5-advance button.primary').click().catch(() => {});
+          await p.waitForTimeout(400);
+        }
+        const shot = async (n) => {
+          const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+          if (over) { problems++; console.log(`✗ débordement : ${n} ${ui} ${w}x${h}`); }
+          await p.screenshot({ path: path.join(OUT, `${n}__${save}__${ui}__${w}x${h}__${theme}.png`) });
+        };
+        if (await p.locator('[data-testid=md-poster]').count()) {
+          await shot('match-affiche');
+          await p.click('[data-testid=md-kickoff]');
+          await p.waitForTimeout(12000);
+          await shot('match-direct');
+          await p.click('[data-testid=md-skip]');
+          await p.waitForSelector('[data-testid=md-report]');
+          await shot('match-rapport');
+          await p.locator('[data-testid=md-report]').evaluate((el) => el.closest('.sheet').scrollTo(0, 99999));
+          await shot('match-rapport-bas');
+        } else { problems++; console.log(`✗ affiche du match introuvable (${ui} ${w}x${h})`); }
+      }
       if (errors.length) { problems++; console.log(`✗ erreurs console (${save} ${ui} ${w}x${h}) : ${errors.slice(0, 3).join(' | ')}`); }
       await ctx.close();
     }
