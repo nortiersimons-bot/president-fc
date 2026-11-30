@@ -45,6 +45,7 @@ import { adminDaily, type AdminState } from './admin.ts';
 import { solarDaily, type SolarState } from './solar.ts';
 import { dilemmasDaily, matchDilemmaToday, type DilemmaState } from './dilemmas.ts';
 import { monthlyDaily, type MonthlyState } from './monthly.ts';
+import { surprisesDaily, surpriseToday, type SurpriseState } from './surprises.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
 
@@ -94,6 +95,8 @@ export interface Career {
   dilemmas?: DilemmaState;
   /** Bilan de fin de mois. */
   monthly?: MonthlyState;
+  /** Imprévus à trancher sur le moment. */
+  surprises?: SurpriseState;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
   autoFunding?: boolean;
   /** Niveau d'implication du président (absent : « avec seuils »). */
@@ -243,7 +246,7 @@ export type AdvanceMode = ({ kind: 'day' } | { kind: 'next-match' } | { kind: 'd
 export interface AdvanceReport {
   days: number;
   myResults: Fixture[];
-  stoppedBecause: 'done' | 'match' | 'season-end' | 'decision' | 'dilemma';
+  stoppedBecause: 'done' | 'match' | 'season-end' | 'decision' | 'dilemma' | 'surprise';
 }
 
 function scoreLine(career: Career, f: Fixture): string {
@@ -381,6 +384,7 @@ function stepDay(career: Career): Fixture[] {
   adminDaily(career);
   solarDaily(career);
   dilemmasDaily(career);
+  surprisesDaily(career);
   monthlyDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);
@@ -414,6 +418,10 @@ export function advance(career: Career, mode: AdvanceMode, maxDays = 400): Advan
       break;
     }
     if (mode.kind === 'day') break;
+    if (mode.stopOnDilemma && surpriseToday(career)) {
+      report.stoppedBecause = 'surprise';
+      break;
+    }
     if (mode.stopOnDilemma && matchDilemmaToday(career)) {
       report.stoppedBecause = 'dilemma';
       break;

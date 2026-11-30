@@ -19,6 +19,7 @@ import {
   doActivity,
   chooseDilemma,
   answerRequest,
+  answerSurprise,
   dismissMonthly,
   setDepartment,
   signSolar,
@@ -59,6 +60,7 @@ import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaCard } from './agendaScreens.tsx';
 import { TodayPanel } from './dilemmaScreens.tsx';
 import { MonthlyRecapSheet } from './monthlyScreens.tsx';
+import { SurpriseSheet } from './surpriseScreens.tsx';
 import { AdminCard } from './adminScreens.tsx';
 import { SolarCard } from './solarScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
@@ -222,6 +224,7 @@ export function App() {
       if (r.stoppedBecause === 'season-end') setTab('bilan');
       else if (r.myResults.length === 1 && mode.kind === 'next-match') { setLiveMatch(true); setOpenMatch(r.myResults[0]!.id); }
       else if (r.myResults.length > 0) setToast(`${r.myResults.length} match(s) joué(s) en ${r.days} jour(s)`);
+      else if (r.stoppedBecause === 'surprise') { /* la fenêtre de l'imprévu s'ouvre d'elle-même */ }
       else if (r.stoppedBecause === 'dilemma') { setTab('home'); setToast('Avant le prochain match, une décision vous attend dans le bureau.'); window.scrollTo?.({ top: 0, behavior: 'smooth' }); }
       else if (r.stoppedBecause === 'decision') {
         const first = pendingProposals(career)[0];
@@ -518,7 +521,8 @@ export function App() {
       </nav>
 
       {fixture && <MatchReport career={career} fixture={fixture} live={liveMatch} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />}
-      {!fixture && career.monthly?.pending && <MonthlyRecapSheet career={career} recap={career.monthly.pending} onClose={() => void act((c) => dismissMonthly(c))} />}
+      {!fixture && career.surprises?.pending && <SurpriseSheet career={career} surprise={career.surprises.pending} onAnswer={(o) => void act((c) => answerSurprise(c, o))} />}
+      {!fixture && !career.surprises?.pending && career.monthly?.pending && <MonthlyRecapSheet career={career} recap={career.monthly.pending} onClose={() => void act((c) => dismissMonthly(c))} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
       {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}

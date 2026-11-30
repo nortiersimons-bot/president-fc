@@ -35,13 +35,19 @@ async function overflowFree(p) {
 }
 
 let sawMonthly = false;
+let sawSurprise = false;
 async function closeSheets(p) {
-  if (!sawMonthly && (await p.locator('[data-testid=monthly]').count())) {
-    sawMonthly = true;
-    await p.waitForTimeout(1300);
-    if (process.env.SHOTS) await p.locator('[data-testid=monthly]').screenshot({ path: path.join(process.env.SHOTS, `bilan-mois-${p.viewportSize().width}.png`) });
-  }
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
+    if (!sawMonthly && (await p.locator('[data-testid=monthly]').count())) {
+      sawMonthly = true;
+      await p.waitForTimeout(1300);
+      if (process.env.SHOTS) await p.locator('[data-testid=monthly]').screenshot({ path: path.join(process.env.SHOTS, `bilan-mois-${p.viewportSize().width}.png`) });
+    }
+    const sur = p.locator('[data-testid=surprise] .choice').first();
+    if (await sur.count()) {
+      if (!sawSurprise) { sawSurprise = true; await p.waitForTimeout(600); if (process.env.SHOTS) await p.locator('[data-testid=surprise]').screenshot({ path: path.join(process.env.SHOTS, `imprevu-${p.viewportSize().width}.png`) }); }
+      await sur.click(); await p.waitForTimeout(250); continue;
+    }
     const opt = p.locator('.sheet .option').first();
     if (await opt.count()) { await opt.click(); await p.waitForTimeout(250); continue; }
     const close = p.locator('.sheet-close').first();

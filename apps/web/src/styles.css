@@ -539,3 +539,11 @@ button.tile:active { background: var(--surface2); }
 .request { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--line); background: #172230; animation: rise .3s ease-out; }
 .req-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
 .choice.refuse { background: #241a1d; }
+
+/* Imprévu */
+.surprise { display: flex; flex-direction: column; gap: 8px; animation: ring .5s ease-out; }
+.surprise h2 { margin: 0; font-size: 1.3rem; }
+.surprise-text { margin: 0; font-size: 1.02rem; line-height: 1.45; }
+.surprise .todo-tag { align-self: flex-start; }
+@keyframes ring { 0% { transform: translateY(30px); opacity: 0; } 60% { transform: translateY(-4px); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .surprise { animation: none; } }

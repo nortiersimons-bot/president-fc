@@ -84,6 +84,10 @@ export function monthlyDaily(c: Career): void {
     .filter((o) => o.date >= from.date && o.date < d)
     .slice(0, 3)
     .map((o) => ({ date: o.date, title: o.title, choice: o.choice, effect: o.later ?? o.immediate }));
+  for (const x of c.surprises?.log ?? []) {
+    if (decisions.length >= 3) break;
+    if (x.date >= from.date && x.date < d) decisions.push({ date: x.date, title: x.title, choice: x.choice, effect: x.effect });
+  }
   for (const a of c.audit) {
     if (decisions.length >= 3) break;
     if (a.actor === 'Président' && a.date >= from.date && a.date < d) decisions.push({ date: a.date, title: a.action, choice: a.detail, effect: '' });

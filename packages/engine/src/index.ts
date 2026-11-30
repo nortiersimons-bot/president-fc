@@ -59,5 +59,6 @@ export * from './admin.ts';
 export * from './solar.ts';
 export * from './dilemmas.ts';
 export * from './monthly.ts';
+export * from './surprises.ts';
 export * from './world/squadImport.ts';
 export * from './world/friendlies.ts';
