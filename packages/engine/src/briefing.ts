@@ -9,13 +9,14 @@ import { formatEuros } from './money.ts';
 import { pendingDilemmas } from './dilemmas.ts';
 import { ACTORS, grudge, territoryOf, type ActorId } from './territory.ts';
 import { PROJECTS } from './territory.ts';
+import { isOwnerMode, wealth } from './owner.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 
 export type BriefingLevel = 'urgent' | 'watch' | 'ok';
 export type BriefingArea = 'Sport' | 'Finances' | 'Dossiers' | 'Gouvernance' | 'Territoire' | 'Vestiaire' | 'Échéances';
 /** Où le joueur peut agir (onglet de l'application). */
-export type BriefingTarget = 'home' | 'standings' | 'club:finances' | 'club:owner' | 'club:territory' | 'club:squad' | 'club:image';
+export type BriefingTarget = 'home' | 'standings' | 'club:finances' | 'club:owner' | 'club:territory' | 'club:squad' | 'club:image' | 'club:wealth';
 
 export interface BriefingItem { level: BriefingLevel; area: BriefingArea; text: string; target?: BriefingTarget }
 export interface Briefing { weekOf: IsoDate; items: BriefingItem[]; urgent: number; watch: number }
@@ -80,7 +81,12 @@ export function weeklyBriefing(c: Career): Briefing {
 
   // Gouvernance.
   const b = boardOf(c);
-  if (b.confidence < 30) add('urgent', 'Gouvernance', `Confiance de l’actionnaire ${b.confidence}/100 : votre mandat est menacé.`, 'club:owner');
+  if (isOwnerMode(c)) {
+    const wv = wealth(c);
+    const months = Number.isFinite(wv.runwayMonths) ? Math.round(wv.runwayMonths) : null;
+    if (c.owner!.distressSince) add('urgent', 'Gouvernance', `Vos comptes personnels sont à découvert : vendez un bien ou empruntez avant la vente d’office.`, 'club:wealth');
+    else if (months !== null && months < 6) add('watch', 'Gouvernance', `Vos liquidités personnelles couvrent ${months} mois de train de vie et d’échéances.`, 'club:wealth');
+  } else if (b.confidence < 30) add('urgent', 'Gouvernance', `Confiance de l’actionnaire ${b.confidence}/100 : votre mandat est menacé.`, 'club:owner');
   else if (b.confidence < 50) add('watch', 'Gouvernance', `Confiance de l’actionnaire ${b.confidence}/100.`, 'club:owner');
 
   // Territoire : la relation la plus tendue et les rancunes récentes.

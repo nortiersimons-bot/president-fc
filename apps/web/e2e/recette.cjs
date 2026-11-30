@@ -74,6 +74,8 @@ async function run(width, height = 760) {
   await p.setInputFiles('[data-testid=squad-import] input[type=file]', { name: 'effectifs.csv', mimeType: 'text/csv', buffer: Buffer.from('club;prenom;nom;poste;naissance;note;potentiel\nstandard;Jean;Importé;G;1998-04-03;70;75\n') });
   await p.waitForTimeout(300);
   check((await p.locator('[data-testid=squad-import-report]').textContent()).includes('1 joueur(s) importé(s)'), 'vrais effectifs : import d’un fichier CSV privé');
+  check(await p.locator('[data-testid=mode-pick] button.on:has-text("Propriétaire")').count() === 1, 'nouvelle partie : propriétaire par défaut');
+  await p.click('[data-testid=mode-pick] >> text=Président mandaté');
   await p.click('text=Standard de Liège');
   await p.click('text=Présider Standard de Liège');
   await p.waitForSelector('.tabbar');
@@ -334,12 +336,55 @@ async function run(width, height = 760) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+/** Partie en mode propriétaire : opération d'acquisition, patrimoine séparé, prêt au club. */
+async function runOwner(width, height = 760) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfc-e2e-own-'));
+  const ctx = await chromium.launchPersistentContext(dir, { viewport: { width, height } });
+  const p = ctx.pages()[0] || (await ctx.newPage());
+  p.on('pageerror', (e) => check(false, `erreur JavaScript (propriétaire) : ${e}`));
+  p.on('dialog', (d) => d.accept());
+  console.log(`\n— Propriétaire, ${width} px —`);
+  await p.goto(URL);
+  await p.waitForSelector('text=Choisissez votre club');
+  await p.click('[data-testid=mode-pick] >> text=Consortium');
+  await p.click('text=KV Mechelen');
+  await p.waitForSelector('[data-testid=acquisition]');
+  check((await p.locator('[data-testid=acquisition]').textContent()).includes('51 %'), 'propriétaire : opération d’acquisition chiffrée (51 % en consortium)');
+  check(await overflowFree(p), 'propriétaire : nouvelle partie sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `proprio-depart-${width}.png`), fullPage: true });
+  await p.click('text=Reprendre KV Mechelen');
+  await p.waitForSelector('.tabbar');
+  await closeSheets(p);
+  await p.click('.tabbar >> text=Club');
+  check(await p.locator('.segmented >> text=Actionnaire').count() === 0, 'propriétaire : pas d’actionnaire au-dessus de soi');
+  await p.click('.segmented >> text=Mon patrimoine');
+  await p.waitForTimeout(250);
+  check(await p.locator('[data-testid=wealth]').count() === 1 && await p.locator('[data-testid=assets] .asset-row').count() >= 3, 'propriétaire : patrimoine personnel et actifs');
+  check(await overflowFree(p), 'Club / Mon patrimoine sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `proprio-patrimoine-${width}.png`), fullPage: true });
+  await p.click('.segmented >> text=Propriété');
+  await p.waitForTimeout(250);
+  check(await p.locator('[data-testid=property] .captable li').count() === 3, 'propriétaire : table de capitalisation (vous et deux associés)');
+  check(await overflowFree(p), 'Club / Propriété sans défilement horizontal');
+  await p.click('[data-testid=owner-ops] .ops-tabs >> text=Prêt');
+  await p.fill('[data-testid=owner-ops] input[type=number]', '50000');
+  await p.click('[data-testid=owner-ops] >> text=Prêter au club');
+  await p.waitForTimeout(300);
+  check(await p.locator('text=Le club vous doit').count() > 0, 'propriétaire : prêt au club enregistré côté club');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `proprio-propriete-${width}.png`), fullPage: true });
+  await p.click('.segmented >> text=Mon patrimoine');
+  await p.waitForTimeout(250);
+  check((await p.locator('[data-testid=wealth-journal]').textContent()).includes('Prêt d’actionnaire au club'), 'propriétaire : prêt au club enregistré dans le journal personnel');
+  await ctx.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 (async () => {
   const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
   try {
     await waitForServer();
     const sizes = (process.env.E2E_SIZES || '360,412').split(',').map((x) => x.split('x').map(Number));
-    for (const [w, h] of sizes) await run(w, h || 760);
+    for (const [w, h] of sizes) { await run(w, h || 760); await runOwner(w, h || 760); }
   } finally {
     server.kill();
   }

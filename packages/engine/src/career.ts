@@ -49,13 +49,18 @@ import { surprisesDaily, surpriseToday, type SurpriseState } from './surprises.t
 import { postMatchDaily, type PostMatchState } from './postMatch.ts';
 import { territoryDaily, type TerritoryState } from './territory.ts';
 import { commitmentsDaily, type CommitmentState } from './commitments.ts';
+import { becomeOwner, isOwnerMode, ownerDaily, type OwnerStart, type OwnerState } from './owner.ts';
 import { presidencyDaily, presidencySeasonClosed, presidencySeasonReview, type PresidencyState } from './presidency.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
 
-export const CAREER_SCHEMA_VERSION = 3;
+export const CAREER_SCHEMA_VERSION = 4;
 
 export interface Career {
   schemaVersion: number;
+  /** Rôle du joueur : propriétaire (fortune personnelle) ou président mandaté (absent : président mandaté). */
+  mode?: 'owner' | 'president';
+  /** Patrimoine privé et actions du club du propriétaire (mode propriétaire seulement). */
+  owner?: OwnerState;
   engineVersion: string;
   id: string;
   createdAt: string;
@@ -388,7 +393,7 @@ function stepDay(career: Career): Fixture[] {
   // Étapes de la licence (contrôle intermédiaire, décision, recours).
   for (const e of season.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });
   // Point mensuel de l'actionnaire.
-  if (world.currentDate.slice(8) === '01' && career.phase === 'season') boardMonthly(career);
+  if (world.currentDate.slice(8) === '01' && career.phase === 'season' && !isOwnerMode(career)) boardMonthly(career);
   financeDirectorRequests(career);
   if (career.phase === 'season') shareholdingDaily(career);
   academyDaily(career);
@@ -405,6 +410,7 @@ function stepDay(career: Career): Fixture[] {
   territoryDaily(career);
   commitmentsDaily(career);
   presidencyDaily(career);
+  ownerDaily(career);
   monthlyDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);
@@ -508,6 +514,22 @@ export function closeSeason(career: Career): SeasonSummary {
   return summary;
 }
 
+/** Nouvelle partie en mode propriétaire : le joueur possède le club et dispose d'une fortune personnelle. */
+export function newOwnerCareer(params: { world: World; clubId: string; now?: string; involvement?: Involvement } & OwnerStart): Career {
+  const c = newCareer({ world: params.world, clubId: params.clubId, presidentName: params.name, ...(params.now ? { now: params.now } : {}), ...(params.involvement ? { involvement: params.involvement } : {}) });
+  const o = becomeOwner(c, params);
+  const club = c.world.clubs[c.clubId]!;
+  // Le message d'accueil du président mandaté est remplacé par celui du propriétaire.
+  c.inbox = c.inbox.filter((m) => m.kind !== 'welcome');
+  const pct = Math.round((o.holders.find((h) => h.kind === 'proprietaire')!.shares / o.holders.reduce((a, h) => a + h.shares, 0)) * 100);
+  postMessage(c, {
+    kind: 'welcome',
+    title: `Bienvenue : vous êtes propriétaire de ${club.name}`,
+    body: `Vous détenez ${pct} % des actions et présidez le club. Votre fortune personnelle est séparée des comptes du club : rien ne passe de l’un à l’autre sans votre décision (augmentation de capital, prêt d’actionnaire, garantie, dividende). Votre patrimoine est dans Club > Mon patrimoine, la propriété du club dans Club > Propriété. L’entraîneur s’occupe des matchs ; le staff attend vos orientations.`,
+  });
+  return c;
+}
+
 export function daysUntil(career: Career, date: IsoDate): number {
   return daysBetween(career.world.currentDate, date);
 }
@@ -518,6 +540,8 @@ export function validateCareer(data: unknown): Career {
   if (!c || typeof c !== 'object') throw new Error('Fichier illisible');
   if (c.schemaVersion === 1) migrateV1toV2(c as Career);
   if (c.schemaVersion === 2) migrateV2toV3(c as Career);
+  // 3 → 4 : modes de carrière. Une ancienne partie reste en président mandaté, sans patrimoine inventé.
+  if (c.schemaVersion === 3) { (c as Career).mode ??= 'president'; c.schemaVersion = 4; }
   if (c.schemaVersion !== CAREER_SCHEMA_VERSION) throw new Error(`Version de sauvegarde non prise en charge (${String(c.schemaVersion)})`);
   if (!c.world || !c.season || !c.clubId || !c.world.clubs?.[c.clubId]) throw new Error('Sauvegarde incomplète ou corrompue');
   // Sauvegardes antérieures au module partenariats : directeurs commerciaux et contrats.

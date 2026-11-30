@@ -10,9 +10,10 @@ import { commitmentsOf } from './commitments.ts';
 import { imageOf } from './imagePresident.ts';
 import { cents, formatEuros } from './money.ts';
 import { ACTORS, PROJECTS, territoryOf, type ActorId } from './territory.ts';
+import { isOwnerMode, wealth } from './owner.ts';
 import type { IsoDate } from './world/types.ts';
 
-export interface SeasonSnapshot { year: number; date: IsoDate; cash: number; confidence: number; territory: number; image: number }
+export interface SeasonSnapshot { year: number; date: IsoDate; cash: number; confidence: number; territory: number; image: number; wealth?: number }
 export type CriterionKey = 'sport' | 'finances' | 'formation' | 'territoire' | 'image' | 'gouvernance';
 export interface ReviewCriterion { key: CriterionKey; label: string; score: number; text: string }
 export interface PresidencyReview {
@@ -75,6 +76,7 @@ function snapshot(c: Career): SeasonSnapshot {
     date: c.world.currentDate,
     cash: c.world.finance[c.clubId]!.cash,
     confidence: boardOf(c).confidence,
+    ...(isOwnerMode(c) ? { wealth: wealth(c).net } : {}),
     territory: territoryAvg(c),
     image: imageAvg(c),
   };
@@ -175,13 +177,23 @@ export function presidencySeasonReview(c: Career): PresidencyReview {
   if (broken) highlights.push(`${broken} promesse${broken > 1 ? 's' : ''} non tenue${broken > 1 ? 's' : ''} : les supporters s’en souviendront.`);
 
   // Gouvernance : confiance de l'actionnaire.
-  const gov = clamp(b.confidence + (b.confidence - start.confidence));
-  const govText = `Confiance de l’actionnaire ${b.confidence}/100 (${b.confidence >= start.confidence ? '+' : ''}${b.confidence - start.confidence}).`;
+  let gov = clamp(b.confidence + (b.confidence - start.confidence));
+  let govText = `Confiance de l’actionnaire ${b.confidence}/100 (${b.confidence >= start.confidence ? '+' : ''}${b.confidence - start.confidence}).`;
+  let govLabel = 'Actionnaire';
+  if (isOwnerMode(c)) {
+    // Propriétaire : solidité de son patrimoine (évolution de la valeur nette et liquidités disponibles).
+    const wv = wealth(c);
+    const from0 = start.wealth ?? wv.net;
+    const change = from0 > 0 ? (wv.net - from0) / from0 : 0;
+    gov = clamp(60 + change * 150 - (wv.runwayMonths < 6 ? 20 : 0) - (c.owner!.distressSince ? 30 : 0));
+    govText = `Patrimoine net ${formatEuros(cents(Math.round(wv.net)))} (${change >= 0 ? '+' : ''}${Math.round(change * 100)} % sur la saison), ${Number.isFinite(wv.runwayMonths) ? `${Math.round(wv.runwayMonths)} mois de liquidités` : 'liquidités sans échéance'}.`;
+    govLabel = 'Patrimoine';
+  }
 
   const criteria: ReviewCriterion[] = [
     { key: 'sport', label: 'Sport', score: sport, text: sportText },
     { key: 'finances', label: 'Finances', score: fin, text: finText },
-    { key: 'gouvernance', label: 'Actionnaire', score: gov, text: govText },
+    { key: 'gouvernance', label: govLabel, score: gov, text: govText },
     { key: 'formation', label: 'Formation', score: form, text: formText },
     { key: 'territoire', label: 'Territoire', score: terr, text: terrText },
     { key: 'image', label: 'Image', score: img, text: imgText },

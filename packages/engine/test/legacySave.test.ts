@@ -46,4 +46,13 @@ describe('sauvegardes des anciennes versions', () => {
     expect(c.world.finance[c.clubId]!.territoryAttendance).toBeCloseTo(1.02);
     expect(c.commitments!.list.slice(-judged.length).map((k) => k.status)).toEqual(judged);
   });
+  it('ouvre la sauvegarde témoin 0.39 en président mandaté, sans patrimoine inventé, et la rejoue', async () => {
+    const c = await load('save-0.39.json.gz');
+    expect(c.schemaVersion).toBe(4);
+    expect(c.mode).toBe('president');
+    expect(c.owner).toBeUndefined();
+    play(c, '2027-10-15');
+    expect(c.world.currentDate >= '2027-10-15' || c.phase !== 'season').toBe(true);
+    expect(c.owner).toBeUndefined();
+  });
 });

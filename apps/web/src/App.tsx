@@ -45,6 +45,19 @@ import {
   type AdvanceReport,
   type Career,
   type SeasonSummary,
+  isOwnerMode,
+  capitalIncrease,
+  lendToClub,
+  requestRepayment,
+  guaranteeBankLoan,
+  payDividend,
+  buyShares,
+  acceptInvestorOffer,
+  rejectInvestorOffer,
+  buyAsset,
+  sellAsset,
+  borrow,
+  repayPersonalLoan,
 } from '@president-fc/engine';
 import { MatchReport } from './MatchReport.tsx';
 import { NewGame } from './NewGame.tsx';
@@ -59,6 +72,7 @@ import { longDate } from './format.ts';
 import { FinancesScreen, MercatoScreen, PlayerSheet, TargetSheet } from './financeScreens.tsx';
 import { ImageScreen, StadiumScreen } from './stadiumScreens.tsx';
 import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
+import { PropertyScreen, WealthScreen } from './propertyScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaCard } from './agendaScreens.tsx';
@@ -73,7 +87,7 @@ import { CommitmentsCard } from './commitmentScreens.tsx';
 import { BriefingCard } from './briefingScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'territory' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -495,7 +509,32 @@ export function App() {
                 <CommitmentsCard career={career} />
               </>
             )}
-            {clubTab === 'owner' && (
+            {clubTab === 'owner' && isOwnerMode(career) && (
+              <PropertyScreen
+                career={career}
+                actions={{
+                  onCapital: (e) => void act((c) => capitalIncrease(c, e), 'augmentation de capital'),
+                  onLend: (e, y) => void act((c) => lendToClub(c, e, y), 'prêt au club'),
+                  onRepayment: (e) => void act((c) => requestRepayment(c, e)),
+                  onGuarantee: (e) => void act((c) => guaranteeBankLoan(c, e), 'garantie personnelle'),
+                  onDividend: (e) => void act((c) => payDividend(c, e), 'dividende'),
+                  onBuyShares: (id, n) => void act((c) => buyShares(c, id, n), 'rachat d’actions'),
+                  onOffer: (id, yes) => void act((c) => (yes ? acceptInvestorOffer(c, id) : rejectInvestorOffer(c, id)), yes ? 'offre d’investisseur acceptée' : undefined),
+                }}
+              />
+            )}
+            {clubTab === 'wealth' && isOwnerMode(career) && (
+              <WealthScreen
+                career={career}
+                actions={{
+                  onBuy: (k, e) => void act((c) => buyAsset(c, k, e)),
+                  onSell: (id, urgent) => void act((c) => sellAsset(c, id, { urgent }), urgent ? 'vente rapide d’un bien' : undefined),
+                  onBorrow: (k, e) => void act((c) => borrow(c, k, e), 'emprunt personnel'),
+                  onRepay: (id) => void act((c) => repayPersonalLoan(c, id)),
+                }}
+              />
+            )}
+            {clubTab === 'owner' && !isOwnerMode(career) && (
               <OwnerScreen
                 career={career}
                 onRequest={(purpose: FundingPurpose, euros: number) => void act((c) => requestFunding(c, purpose, euros).answer, 'demande d’apport')}

@@ -655,3 +655,21 @@ button.tile:active { background: var(--surface2); }
 .records div { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 8px; padding: 3px 0; }
 .records dt { color: var(--muted, #9aa3ad); font-size: 0.85rem; }
 .records dd { margin: 0; font-size: 0.9rem; }
+
+/* Mode propriétaire (0.40) */
+.segmented.wrap { flex-wrap: wrap; overflow-x: visible; }
+.segmented.wrap button { flex: 1 1 45%; }
+.wealth-bars { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.wealth-bars li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 0.85rem; }
+.wealth-bars li .meter { grid-column: 1 / -1; }
+.asset-row { flex-wrap: wrap; gap: 4px 8px; }
+.asset-row > span:first-child { flex: 1 1 60%; min-width: 0; }
+.asset-actions { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; }
+.asset-actions button { min-height: 36px; padding: 0 10px; font-size: 0.85rem; }
+.captable { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.captable li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
+.ct-bar { grid-column: 1 / -1; display: block; height: 8px; border-radius: 4px; min-width: 4px; }
+.ct-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.captable li .link { grid-column: 1 / -1; justify-self: start; }
+.ops-tabs button { font-size: 0.85rem; }
+.segmented.wrap.ops-tabs button { flex: 1 1 30%; }

@@ -265,8 +265,8 @@ export function CareerEndedScreen({ career, onNewGame, onOpenSaves }: { career: 
   const club = career.world.clubs[career.clubId]!;
   return (
     <section className="card">
-      <h2>Fin de mandat</h2>
-      <p>{career.ended?.reason ?? 'Votre mandat à la tête du club est terminé.'}</p>
+      <h2>{career.mode === 'owner' ? 'Fin de l’aventure' : 'Fin de mandat'}</h2>
+      <p>{career.ended?.reason ?? (career.mode === 'owner' ? 'Vous n’êtes plus propriétaire du club.' : 'Votre mandat à la tête du club est terminé.')}</p>
       <p className="small">{club.name}, {career.ended ? shortDate(career.ended.date) : ''}. L’historique, les comptes et les messages restent consultables.</p>
       <button className="primary block" onClick={onNewGame}>Nouvelle partie</button>
       <button className="secondary block" onClick={onOpenSaves}>Reprendre un point de restauration</button>

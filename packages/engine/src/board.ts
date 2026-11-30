@@ -17,6 +17,7 @@ import { ownerOf, type Owner } from './world/owners.ts';
 import { envelopeFor } from './finance/ownerFunding.ts';
 import { playerAbility } from './world/positions.ts';
 import { requiredEquity } from './licence.ts';
+import { isOwnerMode, ownerFinanceAlert } from './owner.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 
@@ -177,6 +178,7 @@ export function projectedShortfall(c: Career): Cents {
  */
 export function requestFunding(c: Career, purpose: FundingPurpose, euros: number): FundingRequest {
   if (c.phase === 'ended') throw new Error('Le mandat est terminé');
+  if (isOwnerMode(c)) throw new Error('Vous êtes le propriétaire : financez le club vous-même, dans Club > Propriété.');
   if (!(euros > 0)) throw new Error('Montant invalide');
   const b = boardOf(c);
   const left = fundingLeft(c);
@@ -232,6 +234,8 @@ export function financeDirectorRequests(c: Career): void {
   if (!club.staffIds.DAF) return;
   const day = c.world.currentDate.slice(5);
   const need = fundingNeed(c);
+  // En mode propriétaire, le DAF alerte ; il ne prend jamais l'argent du propriétaire de lui-même.
+  if (isOwnerMode(c)) { if (day.endsWith('-25') || day === '06-15') ownerFinanceAlert(c, need.debts, need.equity); return; }
   if (day.endsWith('-25') && need.debts > 0) requestFunding(c, 'dettes', Math.ceil(need.debts * 1.1 / 10_000) * 10_000);
   if (day === '06-15' && need.equity > 0) requestFunding(c, 'fonds-propres', Math.ceil(need.equity * 1.05 / 10_000) * 10_000);
 }
@@ -271,6 +275,13 @@ function inRelegationZone(c: Career, position: number, previousDivision = false)
 /** Bilan de fin de saison de l'actionnaire, puis objectif de la saison suivante. */
 export function boardSeasonReview(c: Career, finalPosition: number | null, lostLicence: boolean): boolean {
   const b = boardOf(c);
+  if (isOwnerMode(c)) {
+    // Propriétaire : personne ne le révoque ; l'objectif sportif reste un repère pour la saison.
+    b.year = c.season.year;
+    b.objective = objectiveFor(c);
+    postMessage(c, { kind: 'info', title: `Objectif sportif de la saison : ${b.objective.label.toLowerCase()}`, body: `C’est ce que vaut l’effectif selon votre staff (finir ${b.objective.position}e ou mieux). Personne ne vous révoquera, mais vos supporters, vos partenaires et la valeur du club en dépendent.` });
+    return false;
+  }
   if (finalPosition !== null) {
     b.confidence = clamp(b.confidence + Math.max(-12, Math.min(12, (b.objective.position - finalPosition) * 2)));
     // Finir dans les places de relégation reste un échec, même évité grâce à une licence refusée ailleurs.

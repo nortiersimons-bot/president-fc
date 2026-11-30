@@ -19,7 +19,7 @@ export type TransactionCategory =
   | 'player-wages' | 'staff-wages' | 'other-staff-wages' | 'operations' | 'depreciation' | 'interest'
   | 'staff-compensation' | 'staff-compensation-received' | 'player-compensation'
   | 'transfer-purchase' | 'transfer-sale' | 'transfer-installment-paid' | 'transfer-installment-received'
-  | 'amortization' | 'agent-fees' | 'investment' | 'capital' | 'loan' | 'loan-repayment';
+  | 'amortization' | 'agent-fees' | 'investment' | 'capital' | 'loan' | 'loan-repayment' | 'dividend';
 
 export const CATEGORY_LABEL: Record<TransactionCategory, string> = {
   tv: 'Droits TV',
@@ -48,6 +48,7 @@ export const CATEGORY_LABEL: Record<TransactionCategory, string> = {
   capital: 'Apports en capital',
   loan: 'Emprunts reçus',
   'loan-repayment': 'Remboursements d’emprunts',
+  dividend: 'Dividendes versés',
 };
 
 export interface Transaction {
@@ -85,6 +86,10 @@ export interface Loan {
   rate: number;
   monthlyPayment: Cents;
   startDate: IsoDate;
+  /** Prêt d'actionnaire : le propriétaire (joueur) est le créancier. */
+  lender?: 'owner';
+  /** Prêt bancaire garanti personnellement par le propriétaire. */
+  guaranteedBy?: 'owner';
 }
 
 /** Mensualité constante d'un prêt de `principal` sur `months` mois au taux annuel `rate`. */
@@ -191,6 +196,8 @@ export function record(world: World, clubId: string, t: Transaction): void {
   (world.ledger[clubId] ??= []).push(t);
   f.cash = cents(f.cash + t.cash);
   if (t.category === 'capital') f.capital = cents(f.capital + t.cash);
+  // Un dividende réduit les réserves sans passer par le résultat.
+  else if (t.category === 'dividend') f.retained = cents(f.retained + t.cash);
   else f.retained = cents(f.retained + t.pnl);
 }
 
@@ -248,7 +255,7 @@ export function closeAccounts(world: World, clubId: string, year: number): Seaso
   for (const t of world.ledger[clubId] ?? []) {
     pnl[t.category] = (pnl[t.category] ?? 0) + t.pnl;
     cash[t.category] = (cash[t.category] ?? 0) + t.cash;
-    if (t.category !== 'capital') result += t.pnl;
+    if (t.category !== 'capital' && t.category !== 'dividend') result += t.pnl;
   }
   const acc: SeasonAccounts = { year, pnlByCategory: pnl, cashByCategory: cash, result: cents(result), closingCash: f.cash, closingEquity: balanceSheet(f).equity };
   f.history.push(acc);

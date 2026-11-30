@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react';
-import { createCareerWorld, expectationLabel, importSquads, newCareer, selectableClubs, type Career, type Involvement, type SquadImportReport } from '@president-fc/engine';
+import {
+  DIFFICULTIES, OWNER_PROFILES, ROUTES, acquisitionPlan, createCareerWorld, expectationLabel, importSquads, newCareer, newOwnerCareer, selectableClubs,
+  type AcquisitionRoute, type Career, type Difficulty, type Involvement, type SquadImportReport, type WealthProfile,
+} from '@president-fc/engine';
 import { InvolvementPicker } from './InvolvementPicker.tsx';
 import { seasonLabel, thousands } from './format.ts';
 import { SlotList } from './SavesMenu.tsx';
 import type { SlotMeta } from './storage.ts';
-import { Fine } from './ui.tsx';
+import { Fine, compactEuros } from './ui.tsx';
+
+const k = (minor: number) => compactEuros(minor / 100);
 
 function randomSeed(): string {
   const a = new Uint32Array(2);
@@ -24,6 +29,10 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const [division, setDivision] = useState<'D1' | 'D2'>('D1');
   const [chosen, setChosen] = useState<string | null>(null);
   const [involvement, setInvolvement] = useState<Involvement>('seuils');
+  const [mode, setMode] = useState<'owner' | 'president'>('owner');
+  const [profile, setProfile] = useState<WealthProfile>('entrepreneur');
+  const [route, setRoute] = useState<AcquisitionRoute>('rachat');
+  const [difficulty, setDifficulty] = useState<Difficulty>('confortable');
   const [csv, setCsv] = useState<string | null>(null);
   const [csvReport, setCsvReport] = useState<SquadImportReport | null>(null);
   const world = useMemo(() => createCareerWorld(seed), [seed]);
@@ -40,6 +49,22 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   };
   const clubs = selectableClubs(world).filter((c) => c.divisionId === division);
   const pick = chosen ? selectableClubs(world).find((c) => c.club.id === chosen) : undefined;
+  // Aperçu de l'opération d'acquisition (sur un monde jetable : la vraie partie est créée au démarrage).
+  const plan = useMemo(() => {
+    if (mode !== 'owner' || !chosen) return null;
+    try {
+      return acquisitionPlan(newCareer({ world: createCareerWorld(seed), clubId: chosen, presidentName: '' }), { route, difficulty });
+    } catch {
+      return null;
+    }
+  }, [mode, chosen, seed, route, difficulty]);
+  const start = () => {
+    if (!pick) return;
+    const w = buildWorld();
+    onStart(mode === 'owner'
+      ? newOwnerCareer({ world: w, clubId: pick.club.id, name, profile, route, difficulty, involvement })
+      : newCareer({ world: w, clubId: pick.club.id, presidentName: name, involvement }));
+  };
 
   return (
     <main className="shell">
@@ -65,6 +90,35 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
           <button className="link" onClick={onImport}>Importer une sauvegarde</button>
         </div>
         {onCancel && <button className="link" onClick={onCancel}>Revenir à la partie en cours</button>}
+      </section>
+
+      <section className="card" data-testid="mode-pick">
+        <h2>Votre rôle</h2>
+        <div className="segmented">
+          <button className={mode === 'owner' ? 'on' : ''} onClick={() => setMode('owner')}>Propriétaire</button>
+          <button className={mode === 'president' ? 'on' : ''} onClick={() => setMode('president')}>Président mandaté</button>
+        </div>
+        {mode === 'owner' ? (
+          <>
+            <p className="small">Vous possédez le club avec votre propre fortune. Votre patrimoine et les comptes du club restent séparés : chaque euro qui passe de l’un à l’autre est une opération que vous décidez (capital, prêt, garantie, dividende).</p>
+            <h3>Votre fortune</h3>
+            <div className="segmented wrap">
+              {(Object.keys(OWNER_PROFILES) as WealthProfile[]).map((x) => <button key={x} className={profile === x ? 'on' : ''} onClick={() => setProfile(x)}>{OWNER_PROFILES[x].label}</button>)}
+            </div>
+            <p className="muted small">{OWNER_PROFILES[profile].text}</p>
+            <h3>Comment vous entrez au capital</h3>
+            <div className="segmented">
+              {(Object.keys(ROUTES) as AcquisitionRoute[]).map((x) => <button key={x} className={route === x ? 'on' : ''} onClick={() => setRoute(x)}>{ROUTES[x].label}</button>)}
+            </div>
+            <p className="muted small">{ROUTES[route].text}</p>
+            <h3>Moyens</h3>
+            <div className="segmented">
+              {(Object.keys(DIFFICULTIES) as Difficulty[]).map((x) => <button key={x} className={difficulty === x ? 'on' : ''} onClick={() => setDifficulty(x)}>{DIFFICULTIES[x].label}</button>)}
+            </div>
+          </>
+        ) : (
+          <p className="small">Un actionnaire vous confie la présidence : il décide des apports, vous rendez des comptes.</p>
+        )}
       </section>
 
       <section className="card" data-testid="squad-import">
@@ -115,13 +169,26 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
         </ul>
       </section>
 
+      {pick && plan && (
+        <section className="card" data-testid="acquisition">
+          <h2>L’opération : {pick.club.name}</h2>
+          <ul className="ledger small">
+            <li><span>Valeur estimée des actions du club</span><strong>{k(plan.equityValue)}</strong></li>
+            {plan.price > 0 && <li><span>Prix de {Math.round(plan.stake * 100)} % des actions, payé aux vendeurs</span><strong>{k(plan.price)}</strong></li>}
+            {plan.fees > 0 && <li><span>Frais (avocats, audit)</span><strong>{k(plan.fees)}</strong></li>}
+            {plan.loan > 0 && <li><span>dont crédit d’acquisition personnel</span><strong>{k(plan.loan)}</strong></li>}
+            {plan.price === 0 && <li><span>Héritage de {Math.round(plan.stake * 100)} % des actions</span><strong>0 €</strong></li>}
+            <li><span>Votre patrimoine hors club au départ</span><strong>{k(plan.otherWealth)}</strong></li>
+            {plan.clubNeeds > 0 && <li><span>Besoins du club à couvrir bientôt (dettes, licence)</span><strong style={{ color: 'var(--loss)' }}>{k(plan.clubNeeds)}</strong></li>}
+          </ul>
+          <p className="muted small">La dette du club ({k(Math.max(0, plan.netDebt))} nette) reste dans le club : vous ne la remboursez que si vous le décidez.</p>
+        </section>
+      )}
+
       {pick && (
         <div className="sticky-cta">
-          <button
-            className="primary"
-            onClick={() => onStart(newCareer({ world: buildWorld(), clubId: pick.club.id, presidentName: name, involvement }))}
-          >
-            Présider {pick.club.name}
+          <button className="primary" onClick={start}>
+            {mode === 'owner' ? `Reprendre ${pick.club.name}` : `Présider ${pick.club.name}`}
           </button>
         </div>
       )}

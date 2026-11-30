@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, closeSeason, createCareerWorld, newCareer, selectableClubs, validateCareer, type Career } from '../src/career.ts';
+import { CAREER_SCHEMA_VERSION, advance, closeSeason, createCareerWorld, newCareer, selectableClubs, validateCareer, type Career } from '../src/career.ts';
 import { decide, dismiss, makeOffer, pendingProposals, updateMandate } from '../src/staff/president.ts';
 import { STAFF_ROLES, coachProfileFromStaff, staffRating } from '../src/staff/staff.ts';
 import { totalBy } from '../src/finance/ledger.ts';
@@ -136,7 +136,7 @@ describe('Staff', () => {
     delete old.season.news;
     for (const club of Object.values(old.world.clubs) as { staffIds?: unknown }[]) delete club.staffIds;
     const m = validateCareer(old);
-    expect(m.schemaVersion).toBe(3);
+    expect(m.schemaVersion).toBe(CAREER_SCHEMA_VERSION);
     expect(Object.keys(m.world.staff).length).toBeGreaterThan(100);
     advance(m, { kind: 'next-match' });
   });

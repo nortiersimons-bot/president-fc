@@ -18,6 +18,7 @@ import { postMessage } from './inbox.ts';
 import { balanceSheet, record } from './finance/ledger.ts';
 import { leagueSituation } from './competition/season.ts';
 import { boardOf, fundingNeed, softConfidence } from './board.ts';
+import { expireOffer, isOwnerMode } from './owner.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 import type { OwnerKind } from './world/owners.ts';
@@ -209,7 +210,11 @@ export function makeInvestorOffer(c: Career, rng: Rng): InvestorOffer {
   postMessage(c, {
     kind: 'info',
     title: offer.kind === 'rachat' ? `Offre de rachat du club : ${p.label}` : `Entrée au capital proposée : ${p.label}`,
-    body: offer.kind === 'rachat'
+    body: isOwnerMode(c)
+      ? (offer.kind === 'rachat'
+        ? `${cap(p.label)} propose de racheter 100 % des actions pour ${offer.euros > 0 ? fmt(offer.euros) : '0 €, avec reprise des dettes'}. Vous recevriez votre part du prix, le club rien. Répondez avant le ${offer.decisionDate.split('-').reverse().join('/')} dans Club > Propriété.`
+        : `${cap(p.label)} propose d’apporter ${fmt(offer.euros)} d’argent frais au club contre ${String(offer.stake).replace('.', ',')} % du capital : vous seriez dilué. Répondez avant le ${offer.decisionDate.split('-').reverse().join('/')} dans Club > Propriété.`)
+      : offer.kind === 'rachat'
       ? `${cap(p.label)} propose de racheter 100 % des actions pour ${offer.euros > 0 ? fmt(offer.euros) : '0 €, avec reprise des dettes'} (${p.model}). ${cap(b.ownerLabel)} décidera le ${offer.decisionDate.split('-').reverse().join('/')} : donnez votre avis dans Club > Actionnaire. Un nouveau propriétaire jugera votre bilan.`
       : `${cap(p.label)} propose d’apporter ${fmt(offer.euros)} d’argent frais contre ${String(offer.stake).replace('.', ',')} % du capital (${p.model}). ${cap(b.ownerLabel)} décidera le ${offer.decisionDate.split('-').reverse().join('/')} : donnez votre avis dans Club > Actionnaire.`,
   });
@@ -331,7 +336,10 @@ export function shareholdingDaily(c: Career): boolean {
   const s = shareholdingOf(c);
   if (d.slice(5) === SHAREHOLDING_RULES.agDate && !s.ags.some((a) => a.date === d)) holdAg(c);
   const pending = pendingOffer(c);
-  if (pending && d >= pending.decisionDate) return resolveOffer(c, pending);
+  if (pending && d >= pending.decisionDate) {
+    if (isOwnerMode(c)) { expireOffer(c, pending); return false; }
+    return resolveOffer(c, pending);
+  }
   if (!pending && d.slice(8) === '01' && (c.history.length > 0 || d.slice(5, 7) !== '07')) {
     const rng = Rng.fromSeed(deriveSeed(c.world.seed, 'investor', d));
     const negative = balanceSheet(c.world.finance[c.clubId]!).equity < 0;

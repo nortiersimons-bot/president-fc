@@ -139,6 +139,8 @@ export interface World {
   academyStaffBonus?: Record<string, number>;
   /** Bonus de qualité de formation venu des projets locaux (terrain partagé, écoles), selon leur état. */
   academyTerritoryBonus?: Record<string, number>;
+  /** Paiements du club au propriétaire (prêts d'actionnaire) en attente d'écriture dans son patrimoine. */
+  ownerReceipts?: { date: IsoDate; loanId: string; interest: number; principal: number }[];
   seed: string;
   currentDate: IsoDate;
   seasonYear: number;
