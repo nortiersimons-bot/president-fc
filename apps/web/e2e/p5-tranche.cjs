@@ -95,13 +95,22 @@ async function waitForServer() {
     check(await p.locator('.rd-nego').count() === 1, `5. arbitrage tranché (${who}) : table de négociation ouverte`);
     await shot('arbitrage-negociation');
 
-    // 6. Négociation : offre au club puis à l'agent, au plus trois tours.
-    for (let round = 0; round < 6; round++) {
+    // 6. Négociation : on part des montants proposés par défaut, puis on se rapproche du maximum par paliers
+    // (NEGO=low reste aux montants par défaut, NEGO=max va tout de suite au maximum). L'issue peut être
+    // un accord, un refus ou un retrait : on vérifie seulement que la table aboutit.
+    const NEGO = process.env.NEGO || 'steps';
+    for (let round = 0; round < 8; round++) {
       const send = p.locator('.rd-nego button.primary');
       if (!(await send.count())) break;
-      // Curseur indemnité / salaire poussé au maximum pour conclure.
-      for (const s of await p.locator('.rd-nego input[type=range]').all()) {
-        await s.evaluate((el) => { const v = el.getAttribute('max'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+      const share = NEGO === 'max' ? 1 : NEGO === 'low' ? 0 : Math.min(1, round / 4);
+      if (share > 0) for (const s of await p.locator('.rd-nego input[type=range]').all()) {
+        await s.evaluate((el, k) => {
+          const min = Number(el.getAttribute('min') ?? 0), max = Number(el.getAttribute('max') ?? 0), cur = Number(el.value);
+          const v = String(Math.round(cur + (max - cur) * k));
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, v);
+          el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+          return min;
+        }, share);
       }
       await send.first().click();
       await p.waitForTimeout(400);

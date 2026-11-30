@@ -1,0 +1,100 @@
+name: Parcours dans le navigateur
+
+# Socle à chaque push et pull request : recette de l'interface actuelle, tranche verticale de la phase 5,
+# captures des lieux à 360 et 1280 px. Matrice complète la nuit et à la demande : six largeurs, paysage,
+# thèmes clair et sombre. Les captures et journaux sont conservés, que le job réussisse ou échoue.
+# Un script échoue s'il ne trouve pas une étape attendue, s'il voit une erreur dans la console ou un
+# défilement horizontal.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+    inputs:
+      matrix:
+        description: 'Lancer aussi la matrice complète'
+        type: boolean
+        default: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PLAYWRIGHT_VERSION: 1.63.0
+
+jobs:
+  socle:
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright (sans modifier le verrou des dépendances)
+        run: npm install --no-save playwright@${PLAYWRIGHT_VERSION} && npx playwright install --with-deps chromium
+      - run: npm run build -w @president-fc/web
+      - name: Recette de l'interface actuelle
+        run: mkdir -p e2e-out && node apps/web/e2e/recette.cjs 2>&1 | tee e2e-out/recette.log
+        timeout-minutes: 15
+      - name: Tranche verticale (négociation par paliers)
+        run: OUT=e2e-out/tranche node apps/web/e2e/p5-tranche.cjs 2>&1 | tee e2e-out/tranche.log
+        timeout-minutes: 10
+      - name: Tranche verticale (négociation aux montants par défaut)
+        run: NEGO=low OUT=e2e-out/tranche-low node apps/web/e2e/p5-tranche.cjs 2>&1 | tee e2e-out/tranche-low.log
+        timeout-minutes: 10
+      - name: Captures des lieux
+        run: |
+          set -o pipefail
+          OUT=e2e-out/captures UI=b,classic SAVES=bel-reunion SIZES=360x760,1280x800 THEMES=dark node apps/web/e2e/p5-captures.cjs 2>&1 | tee e2e-out/captures.log
+          OUT=e2e-out/captures UI=b SAVES=bel-vente SIZES=360x760,1280x800 THEMES=dark SCREENS=vente node apps/web/e2e/p5-captures.cjs 2>&1 | tee -a e2e-out/captures.log
+          OUT=e2e-out/captures UI=b SAVES=bel-mercato-dossier SIZES=360x760 THEMES=dark SCREENS=dossier node apps/web/e2e/p5-captures.cjs 2>&1 | tee -a e2e-out/captures.log
+          OUT=e2e-out/captures UI=b SAVES=bel-reunion SIZES=360x760 THEMES=dark SCREENS=reunion node apps/web/e2e/p5-captures.cjs 2>&1 | tee -a e2e-out/captures.log
+        timeout-minutes: 15
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socle-${{ github.sha }}
+          path: e2e-out
+          retention-days: 14
+
+  matrice:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.matrix)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [dark, light]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@${PLAYWRIGHT_VERSION} && npx playwright install --with-deps chromium
+      - run: npm run build -w @president-fc/web
+      - name: Lieux, toutes largeurs, portrait et paysage
+        run: |
+          set -o pipefail
+          mkdir -p e2e-out
+          SIZES=320x700,360x760,390x844,768x1024,1024x768,1440x900,844x390
+          OUT=e2e-out/captures UI=b,classic SAVES=bel-reunion SIZES=$SIZES THEMES=${{ matrix.theme }} node apps/web/e2e/p5-captures.cjs 2>&1 | tee e2e-out/captures.log
+          OUT=e2e-out/captures UI=b SAVES=bel-vente SIZES=$SIZES THEMES=${{ matrix.theme }} SCREENS=vente node apps/web/e2e/p5-captures.cjs 2>&1 | tee -a e2e-out/captures.log
+          OUT=e2e-out/captures UI=b SAVES=bel-mercato-dossier SIZES=$SIZES THEMES=${{ matrix.theme }} SCREENS=dossier node apps/web/e2e/p5-captures.cjs 2>&1 | tee -a e2e-out/captures.log
+          OUT=e2e-out/captures UI=b SAVES=bel-reunion SIZES=$SIZES THEMES=${{ matrix.theme }} SCREENS=reunion node apps/web/e2e/p5-captures.cjs 2>&1 | tee -a e2e-out/captures.log
+        timeout-minutes: 75
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matrice-${{ matrix.theme }}-${{ github.sha }}
+          path: e2e-out
+          retention-days: 14
