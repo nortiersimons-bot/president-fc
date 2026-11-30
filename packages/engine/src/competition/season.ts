@@ -20,7 +20,7 @@ import { closeUefaSeason, entriesForRank, homeRank, homeTopSeason } from './uefa
 import { createEurope, frenchEntries2026, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
 import type { EuroComp } from '../world/europeData.ts';
 import { icBusyDays, intercontinentalDaily, isIntercontinentalFinished } from './intercontinental.ts';
-import { continentalDaily, continentalEntries, createContinental, isContinentalFinished, type ContinentalState } from './continental.ts';
+import { continental2CompOf, continental2Entries, continentalDaily, continentalEntries, createContinental, isContinentalFinished, type ContinentalState } from './continental.ts';
 import { CONT_FORMATS, CONT_NAME, type ContComp } from '../world/continentalData.ts';
 import { aggregateBefore, createCup, drawNextCupRound, updateCupWinner, type CupState } from './cup.ts';
 import { buildLeagueFixtures, buildSplitLeagueFixtures, DEFAULT_BREAKS } from './schedule.ts';
@@ -62,6 +62,8 @@ export interface SeasonState {
   europe?: EuropeState;
   /** Compétition continentale des packs hors Europe (phase 3F). */
   continental?: ContinentalState;
+  /** Coupe continentale secondaire (Sudamericana, ACL Two, Confédération CAF : 0.58). */
+  continental2?: ContinentalState;
   /** Championnat en deux phases (Apertura, Clausura) : journées de chaque phase. */
   halves?: HalfDef[];
   /** Phases finales de chaque phase du championnat. */
@@ -87,6 +89,7 @@ export interface SeasonSummary {
   europeWinners?: Partial<Record<EuroComp, string>>;
   /** Compétition continentale des packs : parcours des clubs du pack et vainqueur. */
   continental?: { comp: ContComp; name: string; winner: string; runs: { clubId: string; stage: string; out: boolean; prizeEuros: number; history: string[] }[] };
+  continental2?: { comp: ContComp; name: string; winner: string; runs: { clubId: string; stage: string; out: boolean; prizeEuros: number; history: string[] }[] };
   /** Titres des phases (Apertura, Clausura) remportés en phase finale. */
   titles?: { name: string; clubId: string }[];
   /** Barrages contre la division inférieure. */
@@ -115,7 +118,7 @@ export function seasonEndDate(year: number): IsoDate {
   return `${year + 1}-06-30`;
 }
 
-export function createSeason(world: World, europeEntries?: { clubId: string; comp: EuroComp; stage: EuroStage }[], contEntries?: { clubId: string; stage: string }[]): SeasonState {
+export function createSeason(world: World, europeEntries?: { clubId: string; comp: EuroComp; stage: EuroStage }[], contEntries?: { clubId: string; stage: string }[], cont2Entries?: { clubId: string; stage: string }[]): SeasonState {
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'season', world.seasonYear));
   const pack = isPackCountry(world.country) ? PACKS[world.country] : null;
   // Ligue d'un pack : première journée réelle de la saison (date interne, ADR 0008).
@@ -174,11 +177,13 @@ export function createSeason(world: World, europeEntries?: { clubId: string; com
     : world.seasonYear === 2026 && hasD1 ? createEurope(world, 2026) : undefined;
   // Compétition continentale des packs hors Europe : engagés réels en 2026, puis places gagnées en championnat.
   const continental = createContinental(world, contEntries);
-  if (continental || world.intercontinental) moveContinentalClashes({ fixtures, competitions } as SeasonState, continental, world.currentDate, icBusyDays(world.intercontinental));
+  const continental2 = createContinental(world, cont2Entries, continental2CompOf(world));
+  if (continental || continental2 || world.intercontinental) moveContinentalClashes({ fixtures, competitions } as SeasonState, [continental, continental2], world.currentDate, icBusyDays(world.intercontinental));
   return {
     year: world.seasonYear, competitions, fixtures, cup, playoff, news: [], offers: [],
     ...(europe ? { europe } : {}),
     ...(continental ? { continental } : {}),
+    ...(continental2 ? { continental2 } : {}),
     ...(knockouts && split ? { halves: split.halves.map((h) => ({ ...h })), knockouts } : {}),
     ...(barrages ? { barrages } : {}),
   };
@@ -322,16 +327,17 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
     europeDaily(world, season.europe);
     rescheduleForEurope(season, world.currentDate);
   }
-  if (season.continental) {
-    const drawnBefore = season.continental.matches.length, icBefore = world.intercontinental;
-    continentalDaily(world, season.continental);
-    if (season.continental.matches.length !== drawnBefore || world.intercontinental !== icBefore) moveContinentalClashes(season, season.continental, world.currentDate, icBusyDays(world.intercontinental));
+  for (const ct of [season.continental, season.continental2]) {
+    if (!ct) continue;
+    const drawnBefore = ct.matches.length, icBefore = world.intercontinental;
+    continentalDaily(world, ct);
+    if (ct.matches.length !== drawnBefore || world.intercontinental !== icBefore) moveContinentalClashes(season, [season.continental, season.continental2], world.currentDate, icBusyDays(world.intercontinental));
   }
   if (world.intercontinental && !isIntercontinentalFinished(world.intercontinental)) {
     const ic = world.intercontinental;
     const before = ic.matches.length;
     intercontinentalDaily(world, ic);
-    if (ic.matches.length !== before) moveContinentalClashes(season, season.continental, world.currentDate, icBusyDays(ic));
+    if (ic.matches.length !== before) moveContinentalClashes(season, [season.continental, season.continental2], world.currentDate, icBusyDays(ic));
   }
   payStaffWages(world);
   cupPrizes(world, season.cup, season.fixtures, today);
@@ -365,10 +371,10 @@ function moveLeagueClashes(season: SeasonState, today: IsoDate): void {
  * Un club du pack engagé sur le continent ne joue pas en championnat moins de deux jours avant ou après son
  * match continental : le match de championnat est reporté au premier jour libre pour les deux clubs.
  */
-function moveContinentalClashes(season: SeasonState, cont: ContinentalState | undefined, today: IsoDate, extra: { clubId: string; date: IsoDate }[] = []): void {
+function moveContinentalClashes(season: SeasonState, conts: (ContinentalState | undefined)[], today: IsoDate, extra: { clubId: string; date: IsoDate }[] = []): void {
   const leagueIds = new Set(season.competitions.filter((c) => c.kind === 'league').map((c) => c.id));
   const contDays = new Map<string, IsoDate[]>();
-  for (const m of cont?.matches ?? []) {
+  for (const cont of conts) for (const m of cont?.matches ?? []) {
     if (m.result) continue;
     for (const id of [m.homeId, m.awayId]) if (cont!.teams[id]?.pack) contDays.set(id, [...(contDays.get(id) ?? []), m.date]);
   }
@@ -460,7 +466,7 @@ function dailyEconomy(world: World, season: SeasonState, humanClubId: string | n
 }
 
 export function isSeasonFinished(season: SeasonState): boolean {
-  return season.fixtures.every((f) => !!f.result) && (!season.cup.rounds.length || !!season.cup.winnerId) && (!season.playoff || !!season.playoff.winnerId) && isEuropeFinished(season.europe) && isContinentalFinished(season.continental)
+  return season.fixtures.every((f) => !!f.result) && (!season.cup.rounds.length || !!season.cup.winnerId) && (!season.playoff || !!season.playoff.winnerId) && isEuropeFinished(season.europe) && isContinentalFinished(season.continental) && isContinentalFinished(season.continental2)
     && (season.knockouts ?? []).every((k) => !!k.winnerId) && (!season.barrages || season.barrages.done);
 }
 
@@ -709,6 +715,13 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
       europe: season.europe.runs.map((r) => ({ clubId: r.clubId, comp: r.comp, stage: r.stage, prizeEuros: r.prizeEuros, history: [...r.history] })),
       europeWinners: Object.fromEntries((['UCL', 'UEL', 'UECL'] as const).map((c) => [c, season.europe!.teams[season.europe!.comps[c].winnerId ?? '']?.name ?? ''])),
     } : {}),
+    ...(season.continental2 ? {
+      continental2: {
+        comp: season.continental2.comp, name: CONT_NAME[season.continental2.comp],
+        winner: season.continental2.teams[season.continental2.winnerId ?? '']?.name ?? '',
+        runs: season.continental2.runs.map((r) => ({ clubId: r.clubId, stage: r.stage, out: !!r.out, prizeEuros: r.prizeEuros, history: [...r.history] })),
+      },
+    } : {}),
     ...(season.continental ? {
       continental: {
         comp: season.continental.comp, name: CONT_NAME[season.continental.comp],
@@ -724,13 +737,17 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
   // Coupes d'Europe : clubs belges en Belgique, clubs français en France ; ailleurs, compétitions continentales des packs.
   const belgian = (world.country ?? 'BEL') === 'BEL';
   const contNext = belgian ? undefined : continentalEntries(world, d1Table, cupWinner, titles.map((t) => t.clubId));
+  // Le vainqueur de la Sudamericana entre en phase de groupes de la Libertadores suivante (place en plus).
+  const sudWinner = season.continental2?.comp === 'SUD' ? season.continental2.winnerId : undefined;
+  if (contNext && sudWinner && d1Table.includes(sudWinner) && !contNext.some((e) => e.clubId === sudWinner)) contNext.push({ clubId: sudWinner, stage: 'groups' });
+  const cont2Next = belgian ? undefined : continental2Entries(world, d1Table, cupWinner, contNext ?? []);
   // Coefficients UEFA : points de la saison, puis places selon le rang de l'association à la fin de la saison
   // précédente (le classement de la saison N fixe les places de N+2) et place de plus en C1 pour les deux
   // meilleures associations de la saison.
   const european = belgian || world.country === 'FRA';
   if (european && d1Table.length) closeUefaSeason(world, season.europe, season.year);
   const euroNext = european ? (d1Table.length ? entriesForRank(homeRank(world, season.year - 1), d1Table, cupWinner, homeTopSeason(world, season.year)) : []) : undefined;
-  const next = createSeason(world, euroNext, contNext);
+  const next = createSeason(world, euroNext, contNext, cont2Next);
   startPenalties(season, next);
   next.offers = season.offers.filter((o) => world.players[o.playerId]?.clubId === humanClubId);
   return { summary, next };

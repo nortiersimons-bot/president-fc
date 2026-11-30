@@ -40,9 +40,19 @@ Premiers engagés réels : Mexique (Cruz Azul, Toluca, Tigres, Pumas, América, 
 - Estimations : dates de l'édition 2025 (23/09, 10/12, 13/12, 17/12) ; les vainqueurs des confédérations non simulées sont tirés parmi leurs meilleurs clubs réels selon le niveau (Océanie : Auckland FC, premier champion de l'OFC Pro League) ; vainqueur de l'UEFA tiré dans le chapeau 1 de la Ligue des champions 2026-27.
 - Le vainqueur de l'OFC (Ligue des champions) ne se qualifie pas : la place de l'Océanie revient à l'OFC Pro League, que les clubs néo-zélandais du jeu ne jouent pas.
 
-## Pas encore joué
+## Coupes secondaires (0.58)
 
-Copa Sudamericana, ACL Two, Coupe de la confédération CAF, coupes d'Europe des clubs français.
+| Pack | Compétition | Places dans le jeu | Format joué |
+|---|---|---|---|
+| Argentine | Copa Sudamericana 2027 | 6 suivants du classement (hors Libertadores), en groupes | 8 groupes de 4 aller-retour ; 2es en barrage contre les 3es de groupe de la Libertadores, 1ers en huitièmes ; aller-retour sans prolongation ; finale sur un match (Santa Cruz, Bolivie, 20/11/2027) |
+| Japon | Ligue des champions de l'AFC Two 2026-27 | 1 : vainqueur de la coupe, sinon le premier non qualifié (Machida en 2026-27) | Zone Est : 4 groupes de 4 aller-retour, huitièmes, quarts et demies aller-retour (prolongation, tirs au but) ; finale sur un match (15/05/2027) contre le finaliste de l'Ouest |
+| Maroc | Coupe de la Confédération CAF 2026-27 | 2 suivants du classement (Raja et AS FAR en 2026-27, au 2e tour) | 2 tours préliminaires (buts à l'extérieur, tirs au but), 4 groupes de 4, quarts et demies aller-retour, finale aller-retour |
+
+Sources (30/11/2026) : Wikipedia « 2026 Copa Sudamericana » et « 2027 Copa Sudamericana », « 2025–26 » et « 2026–27 AFC Champions League Two », « 2025–26 » et « 2026–27 CAF Confederation Cup » ; hespress (tirage du 28/10/2026).
+
+- Primes (dollars) : Sudamericana 2026 (primicias.ec, 19/03/2026) groupes 300 000 (fixe retenu, non précisé), victoire en groupe 125 000, barrage 500 000, huitièmes 600 000, quarts 700 000, demies 800 000, finaliste 2,5 M, vainqueur 10 M. ACL Two : barème 2024-25 (groupes 300 000, puis +80 000, +160 000, +240 000, finaliste +1 M, vainqueur +2,5 M), primes de match non trouvées. Confédération 2025-26 : éliminé en préliminaire 100 000, groupes 400 000, quarts 550 000, demies 750 000, finaliste 1 M, vainqueur 4 M.
+- Le vainqueur argentin de la Sudamericana entre en phase de groupes de la Libertadores suivante (place en plus). Les vainqueurs des coupes secondaires ne vont pas en Coupe intercontinentale.
+- Estimations : clubs étrangers (listes 2027 inconnues : clubs réels de rang suivant dans leur championnat), engagés argentins de la première édition (six clubs suivant ceux de la Libertadores par réputation), journées intermédiaires des groupes de la Sudamericana, finale de l'ACL Two toujours chez le club de l'Est (rotation non simulée), tour d'entrée marocain au 1er tour préliminaire après 2026-27, finale aller-retour de la Confédération (format 2026-27 non confirmé), notes des championnats de Singapour, des Philippines, d'Indonésie, de Hong Kong, de Libye, du Sénégal, du Ghana, du Cameroun et de Zambie.
 
 ## Coupes d'Europe des clubs français (0.54)
 

@@ -499,8 +499,9 @@ async function runPack(width, height = 760) {
   // 0.52 : Copa Libertadores 2027, Boca engagé, groupes et matchs.
   await p.click('[data-testid=tab-continental]');
   await p.waitForTimeout(250);
-  check(await p.locator('h2:has-text("Copa Libertadores")').count() === 1 && await p.locator('li.mine:has-text("Boca Juniors"):has-text("Phase de groupes")').count() === 1, 'Argentine : Copa Libertadores 2027, Boca engagé en phase de groupes');
-  check(/Premier match le .*2027/.test(await p.locator('[data-testid=continental-next]').textContent().catch(() => '')), 'Argentine : tirage des groupes annoncé, premier match en 2027');
+  check(await p.locator('h2:text-is("Copa Libertadores")').count() === 1 && await p.locator('li.mine:has-text("Boca Juniors"):has-text("Phase de groupes")').count() === 1, 'Argentine : Copa Libertadores 2027, Boca engagé en phase de groupes');
+  check(/Premier match le .*2027/.test(await p.locator('[data-testid=continental-next-LIB]').textContent().catch(() => '')), 'Argentine : tirage des groupes annoncé, premier match en 2027');
+  check(await p.locator('h2:text-is("Copa Sudamericana")').count() === 1 && /Premier match le .*2027/.test(await p.locator('[data-testid=continental-next-SUD]').textContent().catch(() => '')), 'Argentine : Copa Sudamericana 2027 annoncée (six clubs argentins)');
   check(await overflowFree(p), 'Argentine : Libertadores sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-libertadores-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
@@ -560,7 +561,7 @@ async function runSaves(width, height = 760) {
     await p.waitForTimeout(300);
     const ic = await p.locator('[data-testid=intercontinental]').textContent().catch(() => '');
     check(/Coupe intercontinentale/.test(ic) && /Premier tour/.test(ic) && /Derby des Amériques/.test(ic), 'Japon : Coupe intercontinentale, premier tour et Derby des Amériques');
-    check(await p.locator('h2:has-text("Ligue des champions de l’AFC Élite")').count() === 1, 'Japon : ACL Élite dans l’onglet Continent');
+    check(await p.locator('h2:text-is("Ligue des champions de l’AFC Élite")').count() === 1, 'Japon : ACL Élite dans l’onglet Continent');
     check(await overflowFree(p), 'Japon : onglet Continent sans défilement horizontal');
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `intercontinentale-${width}.png`), fullPage: true });
     check(errors === 0, 'intercontinentale : aucune erreur');

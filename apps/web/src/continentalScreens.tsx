@@ -36,13 +36,13 @@ export function ContinentalView({ career }: { career: Career }) {
   return (
     <>
       {career.world.intercontinental && <IntercontinentalCard career={career} />}
-      {career.season.continental && <ContinentalEdition career={career} />}
+      {career.season.continental && <ContinentalEdition career={career} ct={career.season.continental} />}
+      {career.season.continental2 && <ContinentalEdition career={career} ct={career.season.continental2} />}
     </>
   );
 }
 
-function ContinentalEdition({ career }: { career: Career }) {
-  const ct = career.season.continental as ContinentalState;
+function ContinentalEdition({ career, ct }: { career: Career; ct: ContinentalState }) {
   const stages = contStages(ct).filter((s) => !s.packOnly && ct.drawn[s.id]);
   const table = stages.find((s) => s.kind !== 'ko');
   const [group, setGroup] = useState(() => {
@@ -78,15 +78,15 @@ function ContinentalEdition({ career }: { career: Career }) {
       </section>
 
       {next && (
-        <section className="card" data-testid="continental-next">
-          <h2>{next.name}</h2>
+        <section className="card" data-testid={`continental-next-${ct.comp}`}>
+          <h2>{CONT_NAME[ct.comp]} : {next.name.charAt(0).toLowerCase() + next.name.slice(1)}</h2>
           <p className="muted">Tirage à l’issue du tour précédent. Premier match le {longDate(contStageDate(career.world, ct, next.id)!)}.</p>
         </section>
       )}
 
       {mine.length > 0 && (
         <section className="card" data-testid="continental-matches">
-          <h2>Vos matchs</h2>
+          <h2>Vos matchs : {CONT_NAME[ct.comp]}</h2>
           <ul className="list">
             {mine.map((m) => (
               <li key={m.id}>
@@ -100,7 +100,7 @@ function ContinentalEdition({ career }: { career: Career }) {
 
       {table && (
         <section className="card">
-          <h2>{table.name}</h2>
+          <h2>{CONT_NAME[ct.comp]} : {table.name.charAt(0).toLowerCase() + table.name.slice(1)}</h2>
           {table.kind === 'groups' && (
             <div className="segmented">
               {Array.from({ length: table.groups ?? 1 }, (_, g) => (
@@ -128,7 +128,7 @@ function ContinentalEdition({ career }: { career: Career }) {
 
       {ko.length > 0 && (
         <section className="card">
-          <h2>Phase finale</h2>
+          <h2>{CONT_NAME[ct.comp]} : phase finale</h2>
           <ul className="list">
             {ko.map((m) => (
               <li key={m.id}>

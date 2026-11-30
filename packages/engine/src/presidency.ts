@@ -134,12 +134,13 @@ export function presidencySeasonReview(c: Career): PresidencyReview {
   if (c.season.cup.winnerId === id) { sport = clamp(sport + 15); sportText += ' Coupe remportée.'; highlights.push('Vainqueur de la coupe.'); }
   const run = c.season.europe?.runs.find((r) => r.clubId === id);
   if (run) { sport = clamp(sport + 5); sportText += ` Parcours européen : ${run.history.at(-1)?.toLowerCase() ?? 'engagé'}.`; }
-  const cont = c.season.continental?.runs.find((r) => r.clubId === id);
-  if (cont) {
-    const won = c.season.continental!.winnerId === id;
+  for (const ctState of [c.season.continental, c.season.continental2]) {
+    const cont = ctState?.runs.find((r) => r.clubId === id);
+    if (!cont) continue;
+    const won = ctState!.winnerId === id;
     sport = clamp(sport + (won ? 15 : 5));
-    sportText += ` Parcours continental : ${cont.history.at(-1)?.replace(/^[^:]+: /, '') ?? 'engagé'}.`;
-    if (won) highlights.push(`Vainqueur de la ${CONT_NAME[c.season.continental!.comp]}.`);
+    sportText += ` Parcours en ${CONT_NAME[ctState!.comp]} : ${cont.history.at(-1)?.replace(/^[^:]+: /, '') ?? 'engagé'}.`;
+    if (won) highlights.push(`Vainqueur de la ${CONT_NAME[ctState!.comp]}.`);
   }
 
   // Finances : résultat de la saison et trésorerie.
@@ -257,6 +258,8 @@ export function presidencySeasonClosed(c: Career, summary: SeasonSummary): void 
   if (down) push(`${season(y)} : descente en ${down.to}.`);
   const eu = summary.europe?.find((r) => r.clubId === id);
   if (eu) push(`${season(y)} : campagne européenne, ${eu.history.at(-1)?.toLowerCase() ?? 'engagé'}.`);
-  const ct = summary.continental?.runs.find((r) => r.clubId === id);
-  if (ct) push(`${season(y)} : ${summary.continental!.name}, ${ct.history.at(-1)?.replace(/^[^:]+: /, '') ?? 'engagé'}.`);
+  for (const sc of [summary.continental, summary.continental2]) {
+    const ct = sc?.runs.find((r) => r.clubId === id);
+    if (ct) push(`${season(y)} : ${sc!.name}, ${ct.history.at(-1)?.replace(/^[^:]+: /, '') ?? 'engagé'}.`);
+  }
 }

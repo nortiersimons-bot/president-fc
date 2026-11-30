@@ -92,7 +92,7 @@ function drawChampion(slot: IcSlot, rng: Rng, exclude: Set<string>): IcTeam {
   return { id: slug(c.name), name: c.name, country: c.country, slot, level: Math.round(c.level * 100) / 100 };
 }
 
-const SLOT_OF: Record<ContComp, IcSlot> = { LIB: 'LIB', CCC: 'CCC', ACL: 'ACL', CAF: 'CAF', OFC: 'OFC' };
+const SLOT_OF: Partial<Record<ContComp, IcSlot>> = { LIB: 'LIB', CCC: 'CCC', ACL: 'ACL', CAF: 'CAF', OFC: 'OFC' };
 
 function internal(world: World, year: number, md: string): IsoDate {
   return addDays(`${year}-${md}`, -(world.calendarShift ?? 0));
@@ -103,10 +103,11 @@ function internal(world: World, year: number, md: string): IsoDate {
  * l'Océanie revient au champion de l'OFC Pro League, que les clubs du pack ne jouent pas).
  */
 export function createIntercontinental(world: World, comp: ContComp, clubId: string, year: number): IntercontinentalState | undefined {
-  if (comp === 'OFC') return undefined;
+  // Seuls les vainqueurs des grandes compétitions (hors Océanie) se qualifient.
+  if (comp === 'OFC' || !SLOT_OF[comp]) return undefined;
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'intercontinental', year));
   const club = world.clubs[clubId]!;
-  const mine: IcTeam = { id: clubId, name: club.name, country: '', slot: SLOT_OF[comp], pack: true };
+  const mine: IcTeam = { id: clubId, name: club.name, country: '', slot: SLOT_OF[comp]!, pack: true };
   const teams: Record<string, IcTeam> = { [clubId]: mine };
   const exclude = new Set([club.name]);
   for (const slot of ['ACL', 'OFC', 'CAF', 'LIB', 'CCC', 'UEFA'] as IcSlot[]) {

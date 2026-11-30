@@ -23,7 +23,7 @@ import type { IsoDate, World } from '../world/types.ts';
 import { GOAL_MODEL, belgianLevel, belgianAfterMatch } from './europe.ts';
 import { createIntercontinental } from './intercontinental.ts';
 import {
-  CONT_FORMATS, CONT_NAME, CONT_OF, CONT_PRIZES_USD, FIRST_ENTRANTS, FOREIGN_POOL, LEAGUE_RATING,
+  CONT2_OF, CONT_FORMATS, CONT_NAME, CONT_OF, CONT_PRIZES_USD, FIRST_ENTRANTS, FOREIGN_POOL, LEAGUE_RATING,
   type ContComp, type ForeignClub, type RelDate, type StageSpec,
 } from '../world/continentalData.ts';
 
@@ -134,10 +134,36 @@ function firstEntrants(world: World, comp: ContComp): { clubId: string; stage: s
   const known = FIRST_ENTRANTS[comp];
   const prefix = `${(world.country ?? 'BEL').toLowerCase()}-`;
   if (known) return known.map((e) => ({ clubId: prefix + e.clubId, stage: e.stage })).filter((e) => world.clubs[e.clubId]);
-  if (comp !== 'LIB') return [];
+  if (comp !== 'LIB' && comp !== 'SUD') return [];
   const d1 = world.divisions.find((d) => d.simulated && d.level === 1);
-  const ids = [...(d1?.clubIds ?? [])].sort((a, b) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b)).slice(0, 6);
-  return ids.map((clubId, i) => ({ clubId, stage: i < 5 ? 'groups' : 'P2' }));
+  const byRep = [...(d1?.clubIds ?? [])].sort((a, b) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b));
+  // Sudamericana : les six suivants (ESTIMATION, liste 2027 inconnue au 30/11/2026).
+  if (comp === 'SUD') return byRep.slice(6, 12).map((clubId) => ({ clubId, stage: 'groups' }));
+  return byRep.slice(0, 6).map((clubId, i) => ({ clubId, stage: i < 5 ? 'groups' : 'P2' }));
+}
+
+export function continental2CompOf(world: World): ContComp | null {
+  const c = world.country ?? 'BEL';
+  return isPackCountry(c) ? CONT2_OF[c] ?? null : null;
+}
+
+/**
+ * Places de la coupe secondaire d'après la saison qui s'achève, hors clubs déjà engagés dans la grande
+ * compétition. Argentine (Sudamericana) : les six suivants du classement. Japon (ACL Two) : vainqueur de la
+ * coupe, sinon le premier non qualifié du classement. Maroc (Confédération) : les deux suivants (3e et 4e
+ * en 2026-27), au 1er tour préliminaire (ESTIMATION : exemptions selon le classement CAF non simulées).
+ */
+export function continental2Entries(world: World, table: string[], cupWinnerId: string | null, primary: { clubId: string }[]): { clubId: string; stage: string }[] {
+  const comp = continental2CompOf(world);
+  if (!comp) return [];
+  const taken = new Set(primary.map((e) => e.clubId));
+  const free = table.filter((id) => !taken.has(id));
+  if (comp === 'SUD') return free.slice(0, 6).map((clubId) => ({ clubId, stage: 'groups' }));
+  if (comp === 'ACL2') {
+    const id = cupWinnerId && free.includes(cupWinnerId) ? cupWinnerId : free[0];
+    return id ? [{ clubId: id, stage: 'groups' }] : [];
+  }
+  return free.slice(0, 2).map((clubId) => ({ clubId, stage: 'P1' }));
 }
 
 /**
@@ -168,8 +194,7 @@ export function continentalEntries(world: World, table: string[], cupWinnerId: s
   return table.slice(0, 1).map((clubId) => ({ clubId, stage: 'groups' }));
 }
 
-export function createContinental(world: World, entries?: { clubId: string; stage: string }[]): ContinentalState | undefined {
-  const comp = continentalCompOf(world);
+export function createContinental(world: World, entries?: { clubId: string; stage: string }[], comp: ContComp | null = continentalCompOf(world)): ContinentalState | undefined {
   if (!comp) return undefined;
   const list = (entries ?? (world.seasonYear === 2026 ? firstEntrants(world, comp) : [])).filter((e) => world.clubs[e.clubId]);
   if (!list.length) return undefined;
@@ -200,9 +225,9 @@ function stageDone(state: ContinentalState, id: string): boolean {
 }
 
 /** Clubs de la réserve encore libres (jamais tirés), dans la zone voulue. */
-function freePool(state: ContinentalState, zone?: 'est' | 'ouest'): string[] {
+function freePool(state: ContinentalState, zone?: 'est' | 'ouest', tier = 1): string[] {
   const used = new Set(Object.values(state.drawn).flat());
-  return FOREIGN_POOL[state.comp].filter((c) => !zone || c.zone === zone).map((c) => slug(c.name)).filter((id) => !used.has(id));
+  return FOREIGN_POOL[state.comp].filter((c) => (!zone || c.zone === zone) && (c.tier ?? 1) === tier).map((c) => slug(c.name)).filter((id) => !used.has(id));
 }
 
 /** Tire chaque tour dont le précédent est terminé. */
@@ -239,9 +264,16 @@ function drawStages(world: World, state: ContinentalState): void {
       continue;
     }
     // Les vainqueurs de préliminaires étrangers ne vont pas plus loin : seuls les clubs du pack sont suivis.
-    const carried = prev?.packOnly ? advancing.filter((id) => state.teams[id]?.pack) : advancing;
+    let carried = prev?.packOnly ? advancing.filter((id) => state.teams[id]?.pack) : advancing;
+    // Sudamericana : les 2es de groupe jouent le barrage, les 1ers attendent les huitièmes.
+    if (s.groupRank && prev?.kind === 'groups') carried = carried.filter((_, k) => k % (prev.qualify ?? 2) === s.groupRank! - 1);
+    if (s.groupWinnersOf) {
+      const gs = stages.find((x) => x.id === s.groupWinnersOf)!;
+      const winners = qualifiers(state, gs).filter((_, k) => k % (gs.qualify ?? 2) === 0);
+      entering.push(...winners);
+    }
     const need = Math.max(0, (s.size ?? 0) - carried.length - entering.length);
-    const fill = freePool(state, s.fillZone).sort((a, b) => (state.teams[b]!.level ?? 0) - (state.teams[a]!.level ?? 0) || a.localeCompare(b)).slice(0, need);
+    const fill = freePool(state, s.fillZone, s.fillTier).sort((a, b) => (state.teams[b]!.level ?? 0) - (state.teams[a]!.level ?? 0) || a.localeCompare(b)).slice(0, need);
     const ids = [...carried, ...entering, ...fill];
     if (s.kind === 'groups') drawGroups(world, state, s, ids, rng);
     else if (s.kind === 'league') drawLeague(world, state, s, ids);
@@ -267,7 +299,7 @@ function pairsOf(ids: string[]): [string, string][] {
  * - sinon tirage libre, en évitant deux clubs du même pays quand c'est possible.
  */
 function pairForKo(state: ContinentalState, s: StageSpec, prev: StageSpec | undefined, carried: string[], fresh: string[], rng: Rng): string[] {
-  if (prev?.kind === 'groups') {
+  if (prev?.kind === 'groups' && !s.groupRank) {
     const g = prev.groups ?? 1;
     const firsts = carried.filter((_, i) => i % 2 === 0), seconds = carried.filter((_, i) => i % 2 === 1);
     const out: string[] = [];
@@ -525,7 +557,12 @@ function settle(world: World, state: ContinentalState): void {
     for (const run of state.runs.filter((r) => !r.out && r.stage === s.id)) {
       if (s.id === 'F') continue;
       if (q.has(run.clubId)) {
-        const next = stages[i + 1]!;
+        let next = stages[i + 1]!;
+        // Premier de groupe exempté du barrage (Sudamericana) : directement au tour suivant.
+        if (next.groupRank && s.kind === 'groups') {
+          const k = qualifiers(state, s).indexOf(run.clubId) % (s.qualify ?? 2);
+          if (k !== next.groupRank - 1) next = stages.find((x) => x.groupWinnersOf === s.id) ?? next;
+        }
         run.stage = next.id;
         run.history.push(`${name} : qualifié (${next.name.toLowerCase()})`);
       } else {
@@ -544,8 +581,8 @@ function settle(world: World, state: ContinentalState): void {
       state.runnerUpId = legs[0]!.homeId === w ? legs[0]!.awayId : legs[0]!.homeId;
       pay(world, state, w, prizes.winner, `${name} : prime du vainqueur`);
       pay(world, state, state.runnerUpId, prizes.runnerUp, `${name} : prime du finaliste`);
-      // Le vainqueur du pack se qualifie pour la Coupe intercontinentale de l'année de la finale.
-      if (state.teams[w]?.pack) {
+      // Le vainqueur du pack se qualifie pour la Coupe intercontinentale de l'année de la finale (grandes compétitions).
+      if (state.teams[w]?.pack && Object.values(CONT_OF).includes(state.comp)) {
         const ic = createIntercontinental(world, state.comp, w, state.year + 1);
         if (ic) world.intercontinental = ic;
       }

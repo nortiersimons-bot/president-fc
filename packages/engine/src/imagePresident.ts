@@ -26,7 +26,7 @@ export function imageDaily(c: Career, league: { position: number; expected: numb
     expected: league?.expected ?? 0,
     played: league?.played ?? 0,
     priceRatio: ref > 0 ? f.prices.matchday / ref : 1,
-    inEurope: !!c.season.europe?.runs.some((r) => r.clubId === c.clubId && !r.out) || !!c.season.continental?.runs.some((r) => r.clubId === c.clubId && !r.out),
+    inEurope: !!c.season.europe?.runs.some((r) => r.clubId === c.clubId && !r.out) || !!c.season.continental?.runs.some((r) => r.clubId === c.clubId && !r.out) || !!c.season.continental2?.runs.some((r) => r.clubId === c.clubId && !r.out),
   });
   if (before >= 25 && img.groups.ultras < 25) {
     postMessage(c, { kind: 'info', title: 'Les ultras sont en colère', body: `Humeur des groupes ultras : ${Math.round(img.groups.ultras)}/100. Le directeur général craint des banderoles hostiles et des incidents au prochain match à domicile.` });

@@ -386,8 +386,8 @@ function europeReport(career: Career, known: Set<string>, historyBefore: number)
 }
 
 /** Messages continentaux du jour (packs hors Europe) : tirages, résultats, étapes du parcours. */
-function continentalReport(career: Career, known: Set<string>, historyBefore: number): boolean {
-  const ct = career.season.continental;
+function continentalReport(career: Career, known: Set<string>, historyBefore: number, which: 'continental' | 'continental2' = 'continental'): boolean {
+  const ct = career.season[which];
   if (!ct) return false;
   const { clubId, world } = career;
   const run = ct.runs.find((r) => r.clubId === clubId);
@@ -460,12 +460,15 @@ function stepDay(career: Career): Fixture[] {
   const historyBefore = runBefore?.history.length ?? 0;
   const contKnown = new Set((season.continental?.matches ?? []).map((m) => m.id));
   const contHistoryBefore = season.continental?.runs.find((r) => r.clubId === clubId)?.history.length ?? 0;
+  const cont2Known = new Set((season.continental2?.matches ?? []).map((m) => m.id));
+  const cont2HistoryBefore = season.continental2?.runs.find((r) => r.clubId === clubId)?.history.length ?? 0;
   const icBefore = world.intercontinental;
   const icKnown = new Set((icBefore?.matches ?? []).map((m) => m.id));
   const icHistoryBefore = icBefore?.history.length ?? 0;
   const played = advanceOneDay(world, season, clubId);
   europeReport(career, euroKnown, historyBefore);
   continentalReport(career, contKnown, contHistoryBefore);
+  continentalReport(career, cont2Known, cont2HistoryBefore, 'continental2');
   intercontinentalReport(career, icKnown, icHistoryBefore, icBefore === world.intercontinental);
   const newCup = season.fixtures.filter((f) => f.competitionId === season.cup.id && !known.has(f.id));
   const mine = reportDay(career, played, newCup, before);
