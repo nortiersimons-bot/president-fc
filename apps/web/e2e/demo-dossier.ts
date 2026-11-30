@@ -31,3 +31,21 @@ for (const id of ['mechelen', 'gent', 'genk', 'antwerp', 'standard', 'westerlo',
   console.log(id, c.world.currentDate, sl ? `${sl.title}, ${sl.options.length - 1} candidat(s)` : 'aucun dossier');
   if (sl && sl.options.length >= 4) { writeFileSync('apps/web/e2e/demo/bel-mercato-dossier.json', JSON.stringify(c)); break; }
 }
+
+// Réunion de direction ouverte : partie propriétaire avancée jusqu'à la première réunion ouverte après le 20 août.
+{
+  const c = play('mechelen');
+  for (let g = 0; g < 200 && !(c.boardroom?.meetings[0]?.status === 'open' && c.world.currentDate > '2026-08-20'); g++) {
+    for (const p of pendingProposals(c)) {
+      if (p.kind === 'budget') decide(c, p.id, { action: 'option', optionId: 'equilibre' });
+      else if (p.kind === 'staff-renewal') decide(c, p.id, { action: 'accept' });
+      else if (p.options.length) decide(c, p.id, { action: 'option', optionId: p.options.at(-1)!.id });
+      else decide(c, p.id, { action: 'refuse' });
+    }
+    for (const m of c.inbox) if (m.blocking && !pendingProposals(c).length) m.blocking = false;
+    advance(c, { kind: 'day' });
+  }
+  const m = c.boardroom?.meetings[0];
+  console.log('réunion', c.world.currentDate, m ? `${m.status}, ${m.items.map((x) => x.title).join(' / ')}` : 'aucune');
+  if (m && m.status === 'open') writeFileSync('apps/web/e2e/demo/bel-reunion.json', JSON.stringify(c));
+}

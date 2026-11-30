@@ -370,3 +370,28 @@
 @media (min-width: 768px) { .rd-bottom { grid-template-columns: 2fr 1fr; } }
 .rd-nego { margin-top: var(--sp-3); }
 .rd-closed { margin-top: var(--sp-3); color: var(--text-2); }
+
+/* ============ Réunion de direction (M4) ============ */
+.br-sheet { max-width: 900px; }
+.br-open { display: grid; gap: var(--sp-2); padding: var(--sp-3); background: #0b1118; color: #fff; border-top: 3px solid var(--club-a); border-radius: var(--p5-radius); margin-bottom: var(--sp-3); }
+.br-open p { margin: 0; font-size: var(--fs-sm); }
+.br-open .primary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; font-size: 1.1rem; }
+.br-open .primary small { font-family: var(--font); text-transform: none; font-size: var(--fs-xs); font-weight: 400; }
+.br-items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); counter-reset: br; }
+.br-item { counter-increment: br; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--club-a); border-radius: var(--p5-radius); padding: var(--sp-3); display: grid; gap: var(--sp-2); }
+.br-item.done { border-left-color: var(--line-strong); opacity: 0.85; }
+.br-item h3 { margin: 0; font-size: var(--fs-lg, 1.1rem); }
+.br-item h3::before { content: counter(br) ". "; font-family: var(--font-display); color: var(--text-2); }
+.br-item h3 small { color: var(--text-2); font-weight: 400; font-size: var(--fs-xs); }
+.br-ctx { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.br-pos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.br-pos li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+.br-opts { display: grid; gap: 6px; }
+@media (min-width: 768px) { .br-opts { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .br-side { grid-column: 1 / -1; } }
+.br-opts > button { display: grid; gap: 2px; text-align: left; min-height: 44px; }
+.br-opts > button small { font-weight: 400; color: var(--text-2); font-size: var(--fs-xs); }
+.br-side { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.br-decision { margin: 0; font-weight: 600; font-size: var(--fs-sm); padding: 6px var(--sp-2); background: var(--surface-2); border-radius: 4px; }
+.br-opts > button, .br-side button, .rd-acts button:not(.primary), .rd-bottom button { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); }
+.br-opts > button { align-content: start; }
+.br-opts > button:hover, .br-side button:hover, .rd-acts button:not(.primary):hover, .rd-bottom button:hover { border-color: var(--club-a); }

@@ -70,6 +70,7 @@ import {
 import { MatchReport } from './MatchReport.tsx';
 import { Matchday } from './p5/Matchday.tsx';
 import { RecruitDossierSheet } from './p5/RecruitDossier.tsx';
+import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
 import {
@@ -298,6 +299,7 @@ export function App() {
   const [staffSheet, setStaffSheet] = useState<string | null>(null);
   const [marketRole, setMarketRole] = useState<StaffRole | null>(null);
   const [proposal, setProposal] = useState<string | null>(null);
+  const [boardroom, setBoardroom] = useState(false);
   const [playerSheet, setPlayerSheet] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [ui, setUi] = useState<UiMode>(uiMode);
@@ -515,6 +517,7 @@ export function App() {
             onOpenStaff={setStaffSheet}
             onOpenPlayer={setPlayerSheet}
             onOpenAgent={setAgent}
+            onOpenBoardroom={() => setBoardroom(true)}
             onReact={onReact}
             decisions={<TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
           />
@@ -661,6 +664,7 @@ export function App() {
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
       {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} run={(fn) => void act(fn)} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}
       {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} run={(fn) => void act(fn)} />}
+      {boardroom && <BoardroomSheet career={career} onClose={() => setBoardroom(false)} run={(fn) => void act(fn)} />}
       {proposal && (p5 && career.proposals.find((x) => x.id === proposal)?.kind === 'player-shortlist'
         ? <RecruitDossierSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} run={(fn) => void act(fn)} />
         : <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} run={(fn) => void act(fn)} />)}
