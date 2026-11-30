@@ -19,6 +19,7 @@ const PURPOSE_LABEL: Record<FundingPurpose, string> = {
   dettes: 'Régler des dettes échues',
   'fonds-propres': 'Renforcer les fonds propres (licence)',
   recrutement: 'Financer le recrutement',
+  saison: 'Couvrir le déficit prévu de la saison',
 };
 
 export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {

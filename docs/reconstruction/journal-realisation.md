@@ -328,3 +328,28 @@ Le volume monte lot après lot, mais reste sous la cible de 5 (à régler au lot
 - la survie du président est basse, surtout pour le Cercle et Malines dès la première saison. C'est un réglage de
   la patience de l'actionnaire à décider avec Simon ;
 - le président automatique ne gère pas activement ses finances : la survie mesurée est une borne basse.
+
+## Suite du lot H · Saison de grâce et trou de la saison (0.67.0)
+
+**Ce qui est fait**
+- Saison de grâce de l'actionnaire, choix de Simon : pas de renvoi avant la fin de la deuxième saison, sauf
+  relégation ou licence perdue.
+- Les comptes du jeu sont comparés aux comptes publiés, avec le club du président au choix
+  (`CLUB=… scripts/comptes-reels.ts`). Le trou venait des ventes de joueurs, pas des charges.
+- Nouveau dossier « Il manquera X d'ici au 30 juin » avant chaque mercato : vendre, appeler l'enveloppe prévue,
+  économiser, ou attendre.
+  - Nouvelle forme d'apport, « déficit prévu de la saison », limitée à l'enveloppe votée.
+  - Le banc a un profil de président prudent (`BOT=prudent`).
+
+**Commandes lancées** :
+- typecheck OK ;
+- 74 fichiers, 313 tests, tous verts ;
+- build OK.
+
+**Résultats (banc 10 × 3)** :
+- jours de dettes échues divisés par 2 à 3 ;
+- survie 6/10, 7/10 et 7/10.
+
+Détail dans `equilibrage.md`.
+
+**Limites** : les ventes simulées restent sous le réel pour certains clubs (Cercle, Antwerp, OHL, Genk).

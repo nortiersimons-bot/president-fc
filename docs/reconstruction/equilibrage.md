@@ -62,3 +62,37 @@ Avant réglage (seuils) : 5,2 décisions par mois, survie 4/10 sur 5 saisons. Av
   - C'est à trancher par Simon : à quel point l'actionnaire doit-il être patient ?
 - **Le président automatique n'est pas un joueur.** Il ne vend pas pour assainir et ne réduit pas les coûts. La
   survie mesurée est une borne basse, pas la difficulté ressentie.
+
+## Suite (0.67.0) : saison de grâce et trou de la saison
+
+Choix de Simon (30/11 au soir) : saison de grâce, puis revoir les finances.
+
+- **Saison de grâce** : un nouveau président n'est pas démis avant la fin de sa deuxième saison, sauf relégation
+  ou licence perdue. Seule, elle déplace le problème : les présidents restent, mais leurs clubs perdent la licence.
+- **Comparaison aux vrais comptes** (`CLUB=… scripts/comptes-reels.ts`) :
+  - les charges et recettes courantes du jeu collent aux comptes publiés. Par exemple, le résultat hors transferts
+    du Cercle est de −19,9 M€ dans le jeu pour −20 M€ réels ;
+  - ce qui manque, ce sont les ventes de joueurs : le Cercle réel boucle sa saison avec environ 19,8 M€ de
+    transferts. Dans le jeu, un club géré par le président ne vendait presque rien (Standard : 1,1 M€ contre
+    10,6 M€), parce que personne ne mettait de joueurs en vente avant la crise.
+- **Correction : le trou de la saison** (`trou-budget`, `sim/crisis.ts` ; `seasonGap`, `board.ts`).
+  - Avant chaque mercato, le directeur financier chiffre ce qui manquera au 30 juin. Son calcul part de la
+    trésorerie, du rythme des recettes et des charges, des échéances de transferts et du découvert toléré.
+  - Il ouvre un dossier avec quatre options : mettre en vente les joueurs les plus cotés, appeler l'enveloppe
+    prévue de l'actionnaire, un plan d'économies, ou attendre.
+  - Un apport dans l'enveloppe votée coûte peu de confiance, puisqu'il était prévu.
+
+Banc 10 graines × 3 saisons, avant → après :
+
+| Implication | Jours de dettes échues | Survie |
+|---|---|---|
+| Quotidien | 80 → 26 | 5/10 → 6/10 |
+| Seuils | 96 → 29 | 6/10 → 7/10 |
+| Stratège | 117 → 65 | 6/10 → 7/10 |
+
+Les décisions par mois ne bougent presque pas : 7,9, 4,5 et 2,0.
+
+**Reste ouvert** : sur une saison, les ventes simulées des clubs belges font environ 75 % du montant réel
+(392 M€ contre 522 M€). Le montant réel compte aussi d'autres produits. L'écart se concentre à l'Antwerp, à
+OHL, à Genk et au Cercle. Le Cercle, qui vit de ses ventes, tombe encore dans 2 parties sur 10. Prochaine piste :
+recaler la demande étrangère club par club.

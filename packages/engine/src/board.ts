@@ -15,7 +15,7 @@ import { record, balanceSheet, overdueDebts, overdraftTolerance, totalBy } from 
 import { leagueSituation } from './competition/season.ts';
 import { leagueRulesFor } from './competition/rules.ts';
 import { ownerOf, type Owner } from './world/owners.ts';
-import { envelopeFor } from './finance/ownerFunding.ts';
+import { aiCashForecast, aiEnvelopeLeft, envelopeFor } from './finance/ownerFunding.ts';
 import { playerAbility } from './world/positions.ts';
 import { requiredEquity } from './licence.ts';
 import { isOwnerMode, ownerFinanceAlert } from './owner.ts';
@@ -23,7 +23,7 @@ import type { Career } from './career.ts';
 import { journalRecord, simOf } from './sim/core.ts';
 import type { IsoDate } from './world/types.ts';
 
-export type FundingPurpose = 'dettes' | 'fonds-propres' | 'recrutement';
+export type FundingPurpose = 'dettes' | 'fonds-propres' | 'recrutement' | 'saison';
 
 export interface FundingRequest {
   date: IsoDate;
@@ -152,6 +152,22 @@ export function fundingLeft(c: Career): number {
   return Math.max(0, b.envelopeEuros - b.grantedThisSeason);
 }
 
+/**
+ * Trou de trésorerie prévu au 30 juin, en centimes, avant ventes de joueurs et avant l'apport de l'actionnaire :
+ * trésorerie actuelle, mois restants au rythme des 90 derniers jours (recettes et charges courantes), échéances de
+ * transferts déjà connues, découvert toléré par la banque. Positif : il manquera cette somme. C'est le chiffre que
+ * le directeur financier met sur la table avant le mercato (lot H : les clubs belges bouclent leur saison par les
+ * ventes et par l'actionnaire, pas en attendant les dettes échues).
+ */
+export function seasonGap(c: Career): Cents {
+  const w = c.world;
+  const f = w.finance[c.clubId]!;
+  const june = `${Number(w.currentDate.slice(5) >= '07-01' ? w.currentDate.slice(0, 4) : Number(w.currentDate.slice(0, 4)) - 1) + 1}-06-30`;
+  const due = (xs: { date: IsoDate; amount: Cents }[]) => xs.filter((i) => i.date <= june).reduce((a, i) => a + i.amount, 0);
+  const forecast = aiCashForecast(w, c.clubId) - aiEnvelopeLeft(w, c.clubId) * 100 + due(f.receivables) - due(f.payables);
+  return cents(Math.max(0, Math.round(-(forecast + overdraftTolerance(f)))));
+}
+
 /** Besoin réel qui justifie un apport : dettes échues (trésorerie négative) ou fonds propres exigés. */
 export function fundingNeed(c: Career): { debts: number; equity: number } {
   const f = c.world.finance[c.clubId]!;
@@ -197,20 +213,21 @@ export function requestFunding(c: Career, purpose: FundingPurpose, euros: number
       answer = granted > 0 ? `${cap(b.ownerLabel)} accepte d’apporter ${formatEuros(cents(granted * 100))} pour le recrutement.` : `${cap(b.ownerLabel)} a déjà épuisé l’enveloppe de la saison.`;
     }
   } else {
-    const justified = purpose === 'dettes' ? need.debts : need.equity;
-    if (justified <= 0) answer = purpose === 'dettes' ? 'L’actionnaire ne voit pas de dettes échues à couvrir : le découvert reste dans ce que la banque tolère.' : 'Les fonds propres respectent déjà la trajectoire exigée par la licence.';
+    const justified = purpose === 'dettes' ? need.debts : purpose === 'saison' ? Math.ceil(seasonGap(c) / 100) : need.equity;
+    if (justified <= 0) answer = purpose === 'dettes' ? 'L’actionnaire ne voit pas de dettes échues à couvrir : le découvert reste dans ce que la banque tolère.' : purpose === 'saison' ? 'L’actionnaire ne voit pas de trou d’ici au 30 juin : la trésorerie prévue tient.' : 'Les fonds propres respectent déjà la trajectoire exigée par la licence.';
     else if (b.confidence < BOARD_RULES.rescue) answer = `${cap(b.ownerLabel)} refuse de remettre de l’argent : sa confiance est trop basse (${b.confidence}/100).`;
     else {
       // Pour sauver la licence, l'actionnaire peut dépasser l'enveloppe si sa confiance le permet.
-      const ceiling = b.confidence >= 60 ? left + b.envelopeEuros * 0.5 : left;
+      // Le déficit prévu de la saison, lui, reste dans l'enveloppe votée.
+      const ceiling = b.confidence >= 60 && purpose !== 'saison' ? left + b.envelopeEuros * 0.5 : left;
       granted = Math.min(euros, justified, Math.max(0, Math.floor(ceiling / step(10_000)) * step(10_000)));
       answer = granted > 0
-        ? `${cap(b.ownerLabel)} apporte ${formatEuros(cents(granted * 100))} pour ${purpose === 'dettes' ? 'régler les dettes échues' : 'renforcer les fonds propres'}.${granted < Math.min(euros, justified) ? ' C’est moins que demandé : l’enveloppe de la saison est atteinte.' : ''}`
+        ? `${cap(b.ownerLabel)} apporte ${formatEuros(cents(granted * 100))} pour ${purpose === 'dettes' ? 'régler les dettes échues' : purpose === 'saison' ? 'couvrir le déficit prévu de la saison' : 'renforcer les fonds propres'}.${granted < Math.min(euros, justified) ? ' C’est moins que demandé : l’enveloppe de la saison est atteinte.' : ''}`
         : `${cap(b.ownerLabel)} a atteint l’enveloppe de la saison et refuse d’aller plus loin.`;
     }
   }
   if (granted > 0) {
-    record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport en capital (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : 'fonds propres'})` });
+    record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport en capital (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : purpose === 'saison' ? 'déficit prévu de la saison' : 'fonds propres'})` });
     // Chaque apport entame la patience de l'actionnaire, d'autant plus qu'il est gros. L'enveloppe votée en début de
     // saison était prévue (4 points pour l'enveloppe entière) ; ce qui la dépasse coûte bien plus (10 points par enveloppe).
     const within = Math.max(0, Math.min(granted, b.envelopeEuros - b.grantedThisSeason));

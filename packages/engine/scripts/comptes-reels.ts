@@ -1,6 +1,7 @@
 /**
  * Confronte la première saison simulée aux derniers comptes publiés de chaque club (BNB).
- * Usage : node --experimental-strip-types --no-warnings scripts/comptes-reels.ts [graines]
+ * Usage : [CLUB=standard] node --experimental-strip-types --no-warnings scripts/comptes-reels.ts [graines]
+ * CLUB : club du président (les autres sont gérés par l'ordinateur).
  * Sortie : par club, moyenne sur les graines des recettes, rémunérations, frais, transferts et
  * résultat simulés, à côté des montants publiés (M€).
  */
@@ -24,7 +25,7 @@ type Row = { revenue: number; personnel: number; ops: number; depreciation: numb
 const sums = new Map<string, Row[]>();
 
 for (let s = 0; s < SEEDS; s++) {
-  const c = newCareer({ world: createCareerWorld(`comptes-${s}`), clubId: 'standard', presidentName: 'Auto', now: '2026-11-29T00:00:00Z' });
+  const c = newCareer({ world: createCareerWorld(`comptes-${s}`), clubId: process.env.CLUB ?? 'standard', presidentName: 'Auto', now: '2026-11-29T00:00:00Z' });
   for (let g = 0; g < 2000 && c.phase === 'season'; g++) {
     const r = advance(c, { kind: 'date', date: '2099-01-01' }, 30);
     resolveAll(c);

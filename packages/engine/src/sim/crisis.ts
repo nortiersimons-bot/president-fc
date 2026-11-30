@@ -10,7 +10,7 @@
  */
 import type { Career } from '../career.ts';
 import { react } from '../agents.ts';
-import { boardOf, requestFunding, softConfidence } from '../board.ts';
+import { boardOf, fundingLeft, requestFunding, seasonGap, softConfidence } from '../board.ts';
 import { applyImage } from '../finance/image.ts';
 import { balanceSheet, overdueDebts, record, type ClubFinance } from '../finance/ledger.ts';
 import { playerWageBill } from '../finance/setup.ts';
@@ -76,6 +76,117 @@ function raiseOwnerCash(c: Career, minor: number): number {
   }
   return o.cash;
 }
+
+/** Plan d'économies : recrutement gelé, budget salarial −10 %, les deux plus gros salaires hors titulaires en vente. */
+function savingsPlan(c: Career): EffectNote {
+  const f = c.world.finance[c.clubId]!;
+  const club = c.world.clubs[c.clubId]!;
+  f.budget = { ...f.budget, transfers: f.transferSpent, wagesMonthly: cents(Math.round(f.budget.wagesMonthly * 0.9)) };
+  const big = club.playerIds.map((id) => c.world.players[id]!).filter((p) => p.contract && !p.transferListed && depthRank(c.world, p) > 1)
+    .sort((a, b) => b.contract!.wageMonthly - a.contract!.wageMonthly).slice(0, 2);
+  for (const p of big) setTransferListed(c, p.id, true);
+  react(c, 'DS', -4, 'Plan d’économies : recrutement gelé', 'spend');
+  react(c, 'DAF', 3, 'Plan d’économies adopté');
+  return { system: 'finances', label: `Plan d’économies : recrutement gelé, budget salarial −10 %, ${big.map(pname).join(' et ') || 'aucun joueur'} en vente` };
+}
+
+/** Joueurs à mettre en vente pour combler un trou : les plus cotés (hors gardien titulaire), 3 au plus. */
+function saleCandidates(c: Career, gap: number): Player[] {
+  const club = c.world.clubs[c.clubId]!;
+  const ps = club.playerIds.map((id) => c.world.players[id]!).filter((p) => p && !p.left && !p.loan && !p.transferListed && !(p.position === 'GK' && depthRank(c.world, p) === 1));
+  ps.sort((a, b) => valueOf(c.world, b) - valueOf(c.world, a) || a.id.localeCompare(b.id));
+  const out: Player[] = [];
+  let sum = 0;
+  for (const p of ps) {
+    if (out.length >= 3 || sum >= gap) break;
+    out.push(p);
+    sum += valueOf(c.world, p) * 0.9;
+  }
+  return out;
+}
+
+/** Le mercato est ouvert, ou s'ouvre dans le mois (été : août ; hiver : décembre et janvier). */
+function beforeOrDuringWindow(md: string): boolean {
+  return (md >= '07-20' && md <= '08-25') || md >= '12-01' || md <= '01-25';
+}
+
+/**
+ * Lot H : le trou de la saison, vu avant qu'il ne devienne une dette échue. Avant chaque mercato, le directeur
+ * financier chiffre ce qui manquera au 30 juin (seasonGap) et met le président devant le choix réel des clubs
+ * belges : vendre, appeler l'enveloppe prévue de l'actionnaire, économiser, ou attendre.
+ */
+const seasonGapDossier: Detector = {
+  kind: 'trou-budget',
+  cooldownDays: 75,
+  detect(c) {
+    const f = c.world.finance[c.clubId]!;
+    const md = c.world.currentDate.slice(5);
+    if (!beforeOrDuringWindow(md) || overdueDebts(f) > 0 || simOf(c).crisis) return [];
+    if (!staffOf(c, 'DAF')) return [];
+    const gap = seasonGap(c);
+    // Sous un mois de salaires, le DAF gère seul (calendrier des recettes).
+    if (gap < playerWageBill(c.world, c.world.clubs[c.clubId]!)) return [];
+    const owner = isOwnerMode(c);
+    const left = owner ? 0 : fundingLeft(c) * 100;
+    const envelopeCovers = !owner && left >= gap;
+    const sale = saleCandidates(c, gap);
+    const saleValue = sale.reduce((a, p) => a + valueOf(c.world, p), 0);
+    const options: DossierOption[] = [];
+    if (sale.length) options.push({ id: 'vendre', label: `Mettre en vente ${sale.map(pname).join(', ')}`, summary: `Leur valeur réunie : ${formatEuros(cents(saleValue))}. Les acheteurs sont prévenus pendant le mercato ; vous gardez la main sur chaque offre.`, cost: 0,
+      gains: ['Trésorerie', 'Licence'], losers: ['Entraîneur', 'Niveau de l’effectif'], risk: 'Un vendeur déclaré négocie en position de faiblesse : les offres seront sous la valeur.', later: [], actions: [{ kind: 'list', players: sale.map((p) => p.id).join(',') }] });
+    if (!owner && left > 0) options.push({ id: 'apport', label: 'Appeler l’enveloppe prévue de l’actionnaire', summary: `Il reste ${formatEuros(cents(left))} dans l’enveloppe votée en début de saison. ${envelopeCovers ? 'Elle couvre le trou.' : 'Elle n’en couvre qu’une partie.'}`, cost: 0,
+      gains: ['Trésorerie'], losers: ['Confiance de l’actionnaire (un peu : c’était prévu)'], risk: envelopeCovers ? 'Plus de marge si la saison tourne mal.' : 'Le reste devra venir des ventes ou des économies.', later: [], actions: [{ kind: 'funding', amount: Math.min(gap, left) }] });
+    options.push({ id: 'plan', label: 'Plan d’économies', summary: 'Recrutement gelé, budget salarial réduit de 10 %, les deux plus gros salaires hors titulaires mis en vente.', cost: 0,
+      gains: ['Trésorerie (dans quelques mois)'], losers: ['Directeur sportif', 'Entraîneur'], risk: 'Lent : couvre rarement tout le trou d’ici juin.', later: [], actions: [{ kind: 'plan' }] });
+    options.push({ id: 'attendre', label: 'Attendre', summary: 'Le club compte sur une meilleure fin de saison (coupe, Europe, billetterie).', cost: 0,
+      gains: [], losers: ['Directeur financier'], risk: 'Sans rentrée nouvelle, les dettes échues arrivent avant le contrôle de licence du 2 mars.', later: [], actions: [{ kind: 'wait' }] });
+    const dafPick = envelopeCovers ? 'apport' : sale.length ? 'vendre' : 'plan';
+    const actors = [
+      actor(c, 'DAF', dafPick, envelopeCovers ? 'C’est exactement pour ça que l’actionnaire a voté une enveloppe.' : 'Ici, on boucle la saison en vendant. Mieux vaut maintenant qu’en mars avec un couteau sous la gorge.', 70),
+      actor(c, 'DS', left > 0 ? 'apport' : 'plan', 'Vendre en plein mercato, c’est vendre sous la valeur.', 60),
+      actor(c, 'COACH', left > 0 ? 'apport' : 'plan', 'Ne touchez pas à mes titulaires.', 55),
+    ].filter((x): x is DossierActor => x !== null);
+    return [{
+      kind: 'trou-budget', key: `trou:${c.clubId}`, deadline: simAddDays(c.world.currentDate, 14), owner: 'DAF',
+      title: `Il manquera ${formatEuros(gap)} d’ici au 30 juin`,
+      situation: `Le directeur financier a refait le calcul : au rythme actuel des recettes et des charges, la trésorerie passera sous le découvert toléré avant la fin de la saison, de ${formatEuros(gap)}, sans vente de joueur${owner ? '' : ' ni apport de l’actionnaire'}.`,
+      stakes: ['finances', 'licence', 'effectif'],
+      actors,
+      known: [`Trésorerie : ${formatEuros(f.cash)}`, `Trou prévu au 30 juin : ${formatEuros(gap)}`, ...(owner ? [] : [`Enveloppe restante de l’actionnaire : ${formatEuros(cents(left))}`])],
+      uncertain: ['Les primes de coupe et d’Europe à venir', 'Le prix que paieront vraiment les acheteurs'],
+      options, pressure: 70,
+      data: { gap },
+      causeTitle: `Prévision de trésorerie : ${formatEuros(gap)} de trou au 30 juin`, causeActors: ['Directeur financier'], causeBy: 'monde',
+    }];
+  },
+  apply(c, _d, o) {
+    const notes: EffectNote[] = [];
+    switch (o.id) {
+      case 'vendre': {
+        const ids = String(o.actions.find((a) => a.kind === 'list')?.players ?? '').split(',').filter(Boolean);
+        const listed: string[] = [];
+        for (const id of ids) { const p = c.world.players[id]; if (p && p.clubId === c.clubId) { setTransferListed(c, id, true); listed.push(pname(p)); } }
+        react(c, 'COACH', -3, 'Joueurs mis en vente', 'sell');
+        react(c, 'DAF', 3, 'Ventes lancées pour boucler la saison');
+        notes.push({ system: 'mercato', label: `${listed.join(', ') || 'Aucun joueur'} mis en vente` });
+        break;
+      }
+      case 'apport': {
+        const amount = Number(o.actions.find((a) => a.kind === 'funding')?.amount ?? 0);
+        const r = requestFunding(c, 'saison', Math.ceil(amount / 100 / 10_000) * 10_000);
+        notes.push({ system: 'conseil', label: r.answer, delta: r.granted * 100 });
+        break;
+      }
+      case 'plan':
+        notes.push(savingsPlan(c));
+        break;
+      default:
+        react(c, 'DAF', -2, 'Trou de trésorerie : rien n’est décidé');
+        notes.push({ system: 'finances', label: 'Rien n’est décidé : le club compte sur les rentrées' });
+    }
+    return notes;
+  },
+};
 
 const crisis: Detector = {
   kind: 'crise-financiere',
@@ -208,14 +319,7 @@ const crisis: Detector = {
           break;
         }
         case 'plan': {
-          const club = c.world.clubs[c.clubId]!;
-          f.budget = { ...f.budget, transfers: f.transferSpent, wagesMonthly: cents(Math.round(f.budget.wagesMonthly * 0.9)) };
-          const big = club.playerIds.map((id) => c.world.players[id]!).filter((p) => p.contract && !p.transferListed && depthRank(c.world, p) > 1)
-            .sort((a, b) => b.contract!.wageMonthly - a.contract!.wageMonthly).slice(0, 2);
-          for (const p of big) setTransferListed(c, p.id, true);
-          react(c, 'DS', -4, 'Plan d’économies : recrutement gelé', 'spend');
-          react(c, 'DAF', 3, 'Plan d’économies adopté');
-          notes.push({ system: 'finances', label: `Plan d’économies : recrutement gelé, budget salarial −10 %, ${big.map(pname).join(' et ') || 'aucun joueur'} en vente` });
+          notes.push(savingsPlan(c));
           break;
         }
         default: {
@@ -239,4 +343,4 @@ const crisis: Detector = {
   },
 };
 
-export const LOT_D_DETECTORS: Detector[] = [crisis];
+export const LOT_D_DETECTORS: Detector[] = [crisis, seasonGapDossier];
