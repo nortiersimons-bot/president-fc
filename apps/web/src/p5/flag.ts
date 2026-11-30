@@ -1,22 +1,24 @@
 /**
  * Phase 5 : option « nouvelle interface » (choix de Simon, 30/11). Désactivée par défaut ; stockée sur l'appareil,
- * jamais dans la sauvegarde. Deux directions artistiques à comparer : A « Soir de match », B « Salle du conseil ».
- * Un paramètre d'adresse ?ui=a|b|classic force le choix (captures et recette) et le mémorise.
+ * jamais dans la sauvegarde. Direction retenue par Simon (30/11, 15 h 55) : la structure de B « Salle du conseil »
+ * avec les chiffres condensés et les plaques de score de A « Soir de match ». L'ancienne valeur « a » mène à « b ».
+ * Un paramètre d'adresse ?ui=b|classic force le choix (captures et recette) et le mémorise.
  */
 export type UiMode = 'classic' | 'a' | 'b';
 const KEY = 'pfc-ui';
 
 const valid = (v: string | null): v is UiMode => v === 'classic' || v === 'a' || v === 'b';
+const norm = (v: UiMode): UiMode => (v === 'a' ? 'b' : v);
 
 export function uiMode(): UiMode {
   try {
     const q = new URLSearchParams(location.search).get('ui');
     if (valid(q)) {
-      localStorage.setItem(KEY, q);
-      return q;
+      localStorage.setItem(KEY, norm(q));
+      return norm(q);
     }
     const v = localStorage.getItem(KEY);
-    return valid(v) ? v : 'classic';
+    return valid(v) ? norm(v) : 'classic';
   } catch {
     return 'classic';
   }
@@ -31,4 +33,4 @@ export function setUiMode(m: UiMode): void {
   }
 }
 
-export const UI_LABEL: Record<UiMode, string> = { classic: 'Actuelle', a: 'Nouvelle · A « Soir de match »', b: 'Nouvelle · B « Salle du conseil »' };
+export const UI_LABEL: Record<UiMode, string> = { classic: 'Interface actuelle', a: 'Nouvelle interface', b: 'Nouvelle interface' };

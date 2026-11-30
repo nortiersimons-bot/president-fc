@@ -20,7 +20,9 @@ export type MatchEvent =
   | { minute: number; type: 'yellow'; side: Side; playerId: string }
   | { minute: number; type: 'red'; side: Side; playerId: string; secondYellow: boolean }
   | { minute: number; type: 'injury'; side: Side; playerId: string; days: number }
-  | { minute: number; type: 'sub'; side: Side; offId: string; onId: string; reason: 'tactical' | 'injury' };
+  | { minute: number; type: 'sub'; side: Side; offId: string; onId: string; reason: 'tactical' | 'injury' }
+  /** Tir non converti (phase 5, matchs du club du joueur seulement) : cadré (arrêt) ou non. */
+  | { minute: number; type: 'shot'; side: Side; playerId: string; xg: number; onTarget: boolean };
 
 export interface TeamStats {
   goals: number;
@@ -55,4 +57,9 @@ export interface MatchResult {
   stats: { home: TeamStats; away: TeamStats };
   players: PlayerMatchLine[];
   lineups: { home: Lineup; away: Lineup };
+  /**
+   * Phase 5 (matchs du club du joueur seulement) : part du danger créé par l'équipe à domicile dans chaque tranche
+   * de 5 minutes (de 0 à 1), d'après les taux de tir du moteur. Sert à la courbe de pression du direct.
+   */
+  pressure?: number[];
 }

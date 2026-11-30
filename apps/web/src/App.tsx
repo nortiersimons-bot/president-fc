@@ -96,6 +96,8 @@ import { BriefingCard } from './briefingScreens.tsx';
 import { uiMode, setUiMode, type UiMode } from './p5/flag.ts';
 import { PlaceHeader, PlaceNav, placeById, placeOfSection, type PlaceId, type SectionId } from './p5/places.tsx';
 import { CommandCenter } from './p5/CommandCenter.tsx';
+import { AgentSheet } from './p5/AgentSheet.tsx';
+import type { AgentKind } from '@president-fc/engine';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
@@ -297,6 +299,7 @@ export function App() {
   const [playerSheet, setPlayerSheet] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [ui, setUi] = useState<UiMode>(uiMode);
+  const [agent, setAgent] = useState<AgentKind | null>(null);
   const p5 = ui !== 'classic';
   /** Phase 5 : un écran existant (section) est rangé dans un lieu ; ouvrir une section règle les onglets existants. */
   const goSection = (sct: SectionId) => {
@@ -509,6 +512,7 @@ export function App() {
             onOpenMatch={setOpenMatch}
             onOpenStaff={setStaffSheet}
             onOpenPlayer={setPlayerSheet}
+            onOpenAgent={setAgent}
             onReact={onReact}
             decisions={<TodayPanel career={career} onOpenProposal={setProposal} onReact={onReact} onChoose={(id, o) => { let out: string | undefined; void act((c) => (out = chooseDilemma(c, id, o))); return out; }} />}
           />
@@ -648,6 +652,7 @@ export function App() {
       {fixture && <MatchReport career={career} fixture={fixture} live={liveMatch} onReact={onReact} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />}
       {!fixture && career.surprises?.pending && <SurpriseSheet career={career} surprise={career.surprises.pending} onAnswer={(o) => void act((c) => answerSurprise(c, o))} />}
       {!fixture && !career.surprises?.pending && career.monthly?.pending && <MonthlyRecapSheet career={career} recap={career.monthly.pending} onClose={() => void act((c) => dismissMonthly(c))} />}
+      {agent && <AgentSheet career={career} id={agent} onClose={() => setAgent(null)} onOpenStaff={setStaffSheet} onOpenPlayer={setPlayerSheet} />}
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
       {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} run={(fn) => void act(fn)} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}

@@ -241,7 +241,8 @@ export function applyMatchConsequences(
   }
 }
 
-export function playFixture(world: World, season: SeasonState, fixture: Fixture): MatchResult {
+/** `detail` (phase 5) : enregistre les tirs et la pression, pour les matchs du club du joueur. */
+export function playFixture(world: World, season: SeasonState, fixture: Fixture, detail = false): MatchResult {
   if (fixture.result) return fixture.result; // un match joué n'est jamais rejoué
   const comp = season.competitions.find((c) => c.id === fixture.competitionId)!;
   const isCup = comp.kind !== 'league';
@@ -260,6 +261,7 @@ export function playFixture(world: World, season: SeasonState, fixture: Fixture)
     neutralVenue: isFinal || !!fixture.neutral,
     competitionKind: isCup ? 'cup' : 'league',
     ...(knockout ? { knockout } : {}),
+    ...(detail ? { detail: true } : {}),
   });
   fixture.result = result;
   if (world.finance[fixture.homeId]) fixture.attendance = matchdayRevenue(world, fixture, isCup, isFinal || !!fixture.neutral);
@@ -277,7 +279,7 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
     sortFixtures(season.fixtures);
   }
   const today = season.fixtures.filter((f) => f.date === world.currentDate && !f.result);
-  for (const f of today) playFixture(world, season, f);
+  for (const f of today) playFixture(world, season, f, humanClubId !== null && (f.homeId === humanClubId || f.awayId === humanClubId));
   updateCupWinner(season.cup, season.fixtures);
   if (season.playoff) {
     const comp = season.competitions.find((c) => c.id === season.playoff!.id)!;
