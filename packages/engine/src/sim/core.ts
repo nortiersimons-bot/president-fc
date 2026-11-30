@@ -151,6 +151,10 @@ export interface SimState {
   crisis?: { since: string; causes: number[]; peak: number };
   /** Lot E : dernier état connu de la division (entraîneurs, deux meilleurs joueurs par club). */
   watch?: { coaches: Record<string, string | null>; stars: Record<string, string[]> };
+  /** Lot F : risque d'incident accru après une décision (fermeté, silence), jusqu'à une date. */
+  incidentRisk?: { until: string; factor: number; cause: number };
+  /** Lot F : sanctions disciplinaires en attente (montant en centimes, décision environ deux semaines après). */
+  pendingFines?: { due: string; amount: number; kind: string; cause: number; label: string; detail: string }[];
 }
 
 /** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */

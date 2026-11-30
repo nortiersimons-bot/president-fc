@@ -228,3 +228,37 @@ au lot H.
 - aucune vente du club du président à l'initiative du monde en mode président mandaté (elle existe en mode
   propriétaire : offres d'investisseurs) ;
 - hors Belgique, pas de rachats (fréquences non calées).
+
+## Lot F · Communauté et institutions (moteur 0.64.0)
+
+**Ce qui est fait** (`sim/community.ts`)
+- **Colère des tribunes contre la direction** :
+  - le dossier s'ouvre quand l'humeur des ultras est basse, avec des causes connues : classement sous l'objectif, ou
+    griefs récents tirés des événements d'image (vente d'un cadre, prix…) ;
+  - chaque option fait réagir les groupes **différemment** :
+    - recevoir les supporters : clubs officiels +6, abonnés +3, ultras +3 ;
+    - geste commercial : il coûte, et il est inscrit aux comptes ; abonnés +5, ultras +1 seulement ;
+    - fermeté : ultras −8, mais sponsors, médias, zone de police et commune en hausse ; le risque d'incident monte ;
+    - silence : tout le monde baisse un peu ; le risque d'incident monte aussi ;
+  - un point sur l'humeur est fait plus tard. L'ancien dilemme « ultras », en doublon, est retiré.
+- **Incidents au stade** :
+  - après un match à domicile, un incident est possible si les ultras sont à bout ;
+  - le barème suit l'ordre de grandeur des décisions réelles du comité disciplinaire : engins pyrotechniques
+    environ 3 500 €, match arrêté environ 10 000 € plus des déplacements sans supporters ;
+  - la sanction tombe environ deux semaines plus tard, inscrite aux comptes et reliée à l'incident ;
+  - la zone de police, la commune et les riverains se refroidissent ;
+  - un dossier de réponse suit, avec trois options : interdictions de stade, médiation avec les groupes, ou appel
+    (chance de réduction, frais de procédure inscrits aux comptes).
+
+**Commandes lancées** :
+- typecheck OK ;
+- 73 fichiers, 309 tests, tous verts (dont `simLotF.test.ts`, 2 tests) ;
+- build OK ;
+- e2e verts.
+
+**Mesure (330 jours, « seuils »)** : Standard 17 dossiers, Westerlo 19, Genk 17, soit environ 1,5 à 1,7 par mois.
+Le volume monte lot après lot, mais reste sous la cible de 5 (à régler au lot H).
+
+**Limites** :
+- les déplacements sans supporters sont annoncés, pas encore appliqués ;
+- l'incident ne touche que le club du président, pas les clubs de l'ordinateur.
