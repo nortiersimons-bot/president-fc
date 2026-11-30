@@ -1,9 +1,10 @@
 /**
  * Reprise 0.67 · lot 1 : scénarios de départ.
  *
- * Un scénario, c'est un club réel dans une situation réelle, avec un rôle (président nommé, propriétaire, associé,
+ * Un scénario, c'est un club réel dans une situation réelle, avec une forme de propriété (propriétaire, associé,
  * actionnaire minoritaire), une façon d'être financé et ce qui rendra la partie exigeante. Choix de Simon (30/11) :
- * la difficulté vient du scénario seul (pas de curseur), et le rôle découle du scénario.
+ * la difficulté vient du scénario seul (pas de curseur). Transformation immersive (30/11, 22 h 47) : le joueur est
+ * propriétaire-président dans tous les scénarios ; le rôle « président nommé » ne sert plus qu'aux anciennes parties.
  *
  * Les clubs proposés pour chaque archétype sont déduits des données réelles déjà dans le jeu : comptes annuels
  * publiés (BNB), rang attendu, passé glorieux, classement des licences jeunes, actionnariat connu. Un club sans
@@ -49,19 +50,22 @@ export const ROLE_LABEL_START: Record<StartRole, string> = {
 
 export const START_SCENARIOS: Record<StartScenarioId, Omit<StartScenario, 'id'>> = {
   'historique-declin': {
-    label: 'Club historique en déclin', role: 'nomme',
-    pitch: 'Un grand nom loin de son rang : le public attend le retour au premier plan, les moyens ne suivent pas.',
-    financing: 'Enveloppe de l’actionnaire, votée chaque saison.',
+    label: 'Club historique en déclin', role: 'proprietaire',
+    pitch: 'Vous héritez d’un grand nom loin de son rang : le public attend le retour au premier plan, vos liquidités ne suivent pas.',
+    financing: 'Un héritage peu liquide ; d’anciens actionnaires et des supporters gardent une part.',
+    owner: { profile: 'heritier', route: 'heritage', terms: 'serre' },
   },
   formateur: {
-    label: 'Petit club formateur', role: 'nomme',
-    pitch: 'Le club vit de sa formation et de ses ventes : il faut vendre chaque saison sans s’affaiblir.',
-    financing: 'Ventes de joueurs d’abord, enveloppe modeste de l’actionnaire.',
+    label: 'Petit club formateur', role: 'proprietaire',
+    pitch: 'Vous rachetez un club qui vit de sa formation et de ses ventes : il faut vendre chaque saison sans s’affaiblir.',
+    financing: 'Ventes de joueurs d’abord ; votre entreprise ne peut pas tout couvrir.',
+    owner: { profile: 'entrepreneur', route: 'rachat', terms: 'serre' },
   },
   'ambitieux-endette': {
-    label: 'Club ambitieux endetté', role: 'nomme',
-    pitch: 'Des ambitions européennes et une dette lourde : intérêts, licence et échéances dictent le rythme.',
-    financing: 'Banque et actionnaire ; la dette reste dans le club.',
+    label: 'Club ambitieux endetté', role: 'proprietaire',
+    pitch: 'Vous reprenez des ambitions européennes et une dette lourde : intérêts, licence et échéances dictent le rythme.',
+    financing: 'Votre portefeuille et la banque ; la dette reste dans le club.',
+    owner: { profile: 'financier', route: 'rachat', terms: 'serre' },
   },
   'stable-a-grandir': {
     label: 'Club stable à faire grandir', role: 'proprietaire',
@@ -70,9 +74,10 @@ export const START_SCENARIOS: Record<StartScenarioId, Omit<StartScenario, 'id'>>
     owner: { profile: 'entrepreneur', route: 'rachat', terms: 'confortable' },
   },
   'riche-sous-pression': {
-    label: 'Club riche sous pression', role: 'nomme',
-    pitch: 'Les moyens d’un favori et une seule attente : gagner. Après la saison de grâce, l’actionnaire jugera.',
-    financing: 'Grosse enveloppe de l’actionnaire, à condition de résultats.',
+    label: 'Club riche sous pression', role: 'proprietaire',
+    pitch: 'Vous rachetez un favori : une seule attente, gagner. Supporters, partenaires et valeur du club jugeront chaque saison.',
+    financing: 'Une grande fortune familiale ; chaque saison manquée coûte en image et en valeur.',
+    owner: { profile: 'famille', route: 'rachat', terms: 'confortable' },
   },
   reconstruction: {
     label: 'Club à reconstruire après crise', role: 'proprietaire',
@@ -94,7 +99,7 @@ export const START_SCENARIOS: Record<StartScenarioId, Omit<StartScenario, 'id'>>
   },
 };
 
-/** Rangs que l'actionnaire exige au-dessus de la valeur de l'effectif (présidents nommés). */
+/** Rangs d'ambition au-dessus de la valeur de l'effectif : l'objectif sportif de référence du scénario. */
 const SCENARIO_AMBITION: Partial<Record<StartScenarioId, number>> = { 'historique-declin': 3, 'ambitieux-endette': 1, 'riche-sous-pression': 2 };
 
 export const startScenario = (id: StartScenarioId): StartScenario => ({ id, ...START_SCENARIOS[id] });

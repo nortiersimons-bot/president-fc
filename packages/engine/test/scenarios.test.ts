@@ -27,8 +27,8 @@ describe('scénarios de départ', () => {
     expect(riches).toContain('club-brugge');
   });
 
-  it('le rôle découle du scénario', () => {
-    expect(isOwnerMode(make('riche-sous-pression'))).toBe(false);
+  it('propriétaire-président dans tous les scénarios ; la forme de propriété découle du scénario', () => {
+    for (const id of ['historique-declin', 'formateur', 'ambitieux-endette', 'riche-sous-pression', 'reconstruction'] as const) expect(isOwnerMode(make(id))).toBe(true);
     const stable = make('stable-a-grandir');
     expect(controlLevel(ownerState(stable))).toBe('statuts');
     expect(presidentAccountable(stable)).toBe(false);
