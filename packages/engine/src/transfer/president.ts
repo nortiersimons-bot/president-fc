@@ -24,6 +24,7 @@ import {
   playerAcceptance,
   releasePlayer,
   sellerAcceptance,
+  SALE_REINVESTMENT,
   valueOf,
   wageDemand,
   weakestNeed,
@@ -112,6 +113,13 @@ function sell(c: Career, p: Player, buyerClubId: string | null, buyerLabel: stri
     years: 3,
     ...(buyer ? {} : { abroadBuyer: buyerLabel }),
   });
+  // Comme les clubs belges formateurs, la moitié de la vente revient au budget de recrutement de la saison.
+  const add = cents(Math.round((fee * SALE_REINVESTMENT) / 100_000) * 100_000);
+  if (add > 0) {
+    const f = finance(c);
+    f.budget = { ...f.budget, transfers: cents(f.budget.transfers + add) };
+    postMessage(c, { kind: 'finance', title: 'Budget de recrutement relevé', body: `${dafLabel(c)} reverse ${formatEuros(add)} au budget transferts (la moitié de la vente de ${pname(p)}). Vous pouvez le modifier dans Finances.` });
+  }
 }
 
 function handleOffer(c: Career, o: IncomingOffer): void {
@@ -335,13 +343,16 @@ function dsRecruitment(c: Career): void {
   if (!isWindowOpen(c.world.currentDate)) return;
   if (pendingProposals(c).some((x) => x.kind === 'player-shortlist')) return;
   const cl = club(c);
-  const need = weakestNeed(c.world, cl);
-  if (!need) return;
   const budget = transferBudgetLeft(c);
   const room = wageRoom(c);
+  // Grosse marge salariale inutilisée : le DS vise un cran au-dessus du niveau habituel du club.
+  const ambition = room > finance(c).budget.wagesMonthly * 0.2 ? 1 : 0;
+  const need = weakestNeed(c.world, cl, ambition);
+  if (!need) return;
   const pool = searchMarket(c, { position: need.position, minPerceived: need.minAbility - 0.3 }, 200)
     .filter((x) => x.ask <= Math.max(0, budget) && x.wage <= Math.max(0, room) && x.sellerProbability * x.playerProbability >= 0.2)
-    .sort((a, b) => b.perceived - a.perceived || a.ask - b.ask)
+    // Le DS privilégie les dossiers qui ont de vraies chances d'aboutir (3 points de niveau pour 100 % de chances).
+    .sort((a, b) => b.perceived + 3 * b.sellerProbability * b.playerProbability - (a.perceived + 3 * a.sellerProbability * a.playerProbability) || a.ask - b.ask)
     .slice(0, 3);
   if (pool.length === 0) {
     postMessage(c, { kind: 'report', title: `Recrutement : pas de ${POSITION_LABEL[need.position]} abordable`, body: `${dsLabel(c)} cherche un ${POSITION_LABEL[need.position]}, mais aucun profil intéressant ne rentre dans le budget restant (${formatEuros(cents(Math.max(0, budget)))}, marge salariale ${perMonth(cents(Math.max(0, room)))}). Vous pouvez relever le budget ou chercher vous-même dans l’écran Mercato.` });
@@ -626,6 +637,9 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
 /* Routine quotidienne                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Points de recrutement du DS : ouverture de chaque fenêtre, puis toutes les deux semaines. */
+const DS_REVIEW_DAYS = ['07-03', '07-17', '07-31', '08-14', '08-28', '01-08', '01-22'];
+
 export function transferDailyForPresident(c: Career): void {
   const today = c.world.currentDate;
   const md = today.slice(5);
@@ -642,7 +656,7 @@ export function transferDailyForPresident(c: Career): void {
     for (const x of pendingProposals(c)) if (x.kind === 'player-offer' || x.kind === 'player-shortlist') close(c, x, 'withdrawn', 'Fermeture du mercato');
   }
   // Recrutement : le DS fait le point à l'ouverture de chaque fenêtre, puis toutes les deux semaines.
-  if (isWindowOpen(today) && (md === '07-03' || md === '01-08' || md === '08-01') && !isCooling(c, 'ds-shortlist')) dsRecruitment(c);
+  if (isWindowOpen(today) && DS_REVIEW_DAYS.includes(md) && !isCooling(c, 'ds-shortlist')) dsRecruitment(c);
   // Contrats de joueurs qui s'achèvent le 30 juin.
   if (md === '01-15') proposePlayerRenewals(c);
   // Alerte de trésorerie le 1er du mois.
