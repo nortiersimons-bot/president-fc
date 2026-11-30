@@ -10,3 +10,10 @@
 
 ## Statut
 À livrer en 3B. En 0.40, tout est en EUR : chaque opération du journal personnel porte déjà `currency: 'EUR'`.
+
+## Livré en 0.41
+- `packages/engine/src/currency.ts` : `Money`, décimales ISO, arrondi « demi loin de zéro », garde contre les devises mélangées, `convert` daté, `fxMonthly`.
+- Taux de départ réels : BCE 19/11/2026, Bank Al-Maghrib 11/11/2026 (panier 60 % euro, 40 % dollar), EUR/ARS 30/11/2026, parités fixes et ancrages officiels.
+- Volatilités et dérives : estimations du jeu, signalées comme telles dans le code.
+- Une devise sans taux réel n'a pas de taux : la conversion lève une erreur.
+- Migration 4 → 5 : clubs `country: 'BEL'`, `currency: 'EUR'` ; état des taux créé à la date de la partie.

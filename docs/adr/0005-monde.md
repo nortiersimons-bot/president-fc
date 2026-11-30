@@ -22,3 +22,6 @@ Les pays sans données vérifiées figurent au répertoire, mais ne sont pas jou
 
 ## Statut
 À livrer en 3B (modèle) et 3C (ligues).
+
+## Livré en 0.41
+`packages/engine/src/world/geo.ts` : les 6 confédérations et les 211 associations de la FIFA (code FIFA, nom, devise ISO 4217). Belgique jouable ; Argentine, Mexique, Maroc, Japon, Nouvelle-Zélande et France prévues avec leur calendrier réel ; les autres pays sont au répertoire seulement.

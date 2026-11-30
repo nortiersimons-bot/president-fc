@@ -361,6 +361,7 @@ async function runOwner(width, height = 760) {
   await p.waitForTimeout(250);
   check(await p.locator('[data-testid=wealth]').count() === 1 && await p.locator('[data-testid=assets] .asset-row').count() >= 3, 'propriétaire : patrimoine personnel et actifs');
   check(await overflowFree(p), 'Club / Mon patrimoine sans défilement horizontal');
+  check(await p.locator('[data-testid=fx] li').count() === 7, 'propriétaire : devises des grands championnats face à l’euro');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `proprio-patrimoine-${width}.png`), fullPage: true });
   await p.click('.segmented >> text=Propriété');
   await p.waitForTimeout(250);

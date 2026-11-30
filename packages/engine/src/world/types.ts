@@ -1,3 +1,4 @@
+import type { FxState } from '../currency.ts';
 import type { PublishedAccounts } from './accounts.ts';
 import type { StaffMember, StaffRole } from '../staff/staff.ts';
 import type { ClubFinance, Transaction } from '../finance/ledger.ts';
@@ -94,6 +95,9 @@ export interface Club {
   stadiumCapacity: number;
   /** Nom du stade. */
   stadiumName?: string;
+  /** Pays (code FIFA) et devise fonctionnelle des comptes (ISO 4217). Écrits par la génération et la migration 4 → 5. */
+  country?: string;
+  currency?: string;
   /** Équipe U23 : club parent. Une équipe U23 ne peut pas monter en première division. */
   reserveOf?: string;
   /** Passé glorieux d'un club aujourd'hui loin de son rang. */
@@ -141,6 +145,8 @@ export interface World {
   academyTerritoryBonus?: Record<string, number>;
   /** Paiements du club au propriétaire (prêts d'actionnaire) en attente d'écriture dans son patrimoine. */
   ownerReceipts?: { date: IsoDate; loanId: string; interest: number; principal: number }[];
+  /** Taux de change (phase 3B). */
+  fx?: FxState;
   seed: string;
   currentDate: IsoDate;
   seasonYear: number;

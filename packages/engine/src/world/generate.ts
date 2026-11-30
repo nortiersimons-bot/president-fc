@@ -1,3 +1,4 @@
+import { initFx } from '../currency.ts';
 /**
  * Génération de l'univers fictif : divisions, clubs et effectifs.
  * Entièrement déterministe à partir de la graine de la carrière.
@@ -289,6 +290,8 @@ export function generateWorld(spec: WorldSpec): World {
     ledger: {},
     finance: {},
   };
+  for (const c of Object.values(world.clubs)) { c.country = 'BEL'; c.currency = 'EUR'; }
+  world.fx = initFx(world.currentDate);
   generateWorldStaff(world);
   initFinances(world);
   refreshAbroadPool(world);

@@ -49,11 +49,12 @@ import { surprisesDaily, surpriseToday, type SurpriseState } from './surprises.t
 import { postMatchDaily, type PostMatchState } from './postMatch.ts';
 import { territoryDaily, type TerritoryState } from './territory.ts';
 import { commitmentsDaily, type CommitmentState } from './commitments.ts';
+import { fxMonthly, initFx } from './currency.ts';
 import { becomeOwner, isOwnerMode, ownerDaily, type OwnerStart, type OwnerState } from './owner.ts';
 import { presidencyDaily, presidencySeasonClosed, presidencySeasonReview, type PresidencyState } from './presidency.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
 
-export const CAREER_SCHEMA_VERSION = 4;
+export const CAREER_SCHEMA_VERSION = 5;
 
 export interface Career {
   schemaVersion: number;
@@ -410,6 +411,7 @@ function stepDay(career: Career): Fixture[] {
   territoryDaily(career);
   commitmentsDaily(career);
   presidencyDaily(career);
+  fxMonthly(world);
   ownerDaily(career);
   monthlyDaily(career);
   transferDailyForPresident(career);
@@ -542,6 +544,13 @@ export function validateCareer(data: unknown): Career {
   if (c.schemaVersion === 2) migrateV2toV3(c as Career);
   // 3 → 4 : modes de carrière. Une ancienne partie reste en président mandaté, sans patrimoine inventé.
   if (c.schemaVersion === 3) { (c as Career).mode ??= 'president'; c.schemaVersion = 4; }
+  // 4 → 5 : monde et devises. Tous les montants existants sont des euros : on l'écrit explicitement,
+  // sans réinterpréter aucun nombre. Les taux partent des taux réels de départ, à la date de la partie.
+  if (c.schemaVersion === 4 && c.world) {
+    for (const cl of Object.values(c.world.clubs ?? {})) { cl.country ??= 'BEL'; cl.currency ??= 'EUR'; }
+    c.world.fx ??= initFx(c.world.currentDate);
+    c.schemaVersion = 5;
+  }
   if (c.schemaVersion !== CAREER_SCHEMA_VERSION) throw new Error(`Version de sauvegarde non prise en charge (${String(c.schemaVersion)})`);
   if (!c.world || !c.season || !c.clubId || !c.world.clubs?.[c.clubId]) throw new Error('Sauvegarde incomplète ou corrompue');
   // Sauvegardes antérieures au module partenariats : directeurs commerciaux et contrats.

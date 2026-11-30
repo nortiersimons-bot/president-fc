@@ -18,6 +18,7 @@
  * immeuble revendu dans les 5 ans (16,5 %), frais d'acquisition (3 %), prime de contrôle (10 %).
  */
 import { cents, formatEuros } from './money.ts';
+import { clubCurrency, convert, money, type CurrencyCode } from './currency.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { annuity, balanceSheet, overdueDebts, record } from './finance/ledger.ts';
@@ -26,7 +27,6 @@ import { clubValuation, shareholdingOf, INVESTOR_PROFILES, type InvestorOffer } 
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 
-export type CurrencyCode = 'EUR';
 export type WealthProfile = 'entrepreneur' | 'heritier' | 'financier' | 'famille';
 export type AcquisitionRoute = 'rachat' | 'heritage' | 'consortium';
 export type Difficulty = 'serre' | 'confortable' | 'aise';
@@ -210,16 +210,22 @@ export function ownerLoansToClub(c: Career): number {
   return (c.world.finance[c.clubId]!.loans ?? []).filter((l) => l.lender === 'owner').reduce((a, l) => a + l.outstanding, 0);
 }
 
+/** Montant des comptes du club (sa devise) exprimé dans la devise de référence du propriétaire, au taux du jour. */
+export function clubToOwner(c: Career, minor: number): number {
+  const o = ownerState(c);
+  return convert(c.world, money(round(minor), clubCurrency(c.world, c.clubId)), o.currency).money.minor;
+}
+
 export function wealth(c: Career): WealthView {
   const o = ownerState(c);
   const liquid = o.assets.filter((a) => ASSET_CLASSES[a.kind].saleDays <= 3).reduce((s, a) => s + a.value, 0);
   const illiquid = o.assets.filter((a) => ASSET_CLASSES[a.kind].saleDays > 3).reduce((s, a) => s + a.value, 0);
-  const clubStake = round(clubEquityValue(c) * stakePct(o));
-  const clubLoans = ownerLoansToClub(c);
+  const clubStake = clubToOwner(c, clubEquityValue(c) * stakePct(o));
+  const clubLoans = clubToOwner(c, ownerLoansToClub(c));
   const debts = o.loans.reduce((s, l) => s + l.outstanding, 0);
   const guarantees = o.guarantees.filter((g) => !g.called).reduce((s, g) => {
     const l = c.world.finance[c.clubId]!.loans?.find((x) => x.id === g.loanId);
-    return s + (l?.outstanding ?? 0);
+    return s + clubToOwner(c, l?.outstanding ?? 0);
   }, 0);
   const monthlyOut = o.livingMonthly + o.loans.reduce((s, l) => s + l.monthlyPayment, 0) - o.salaryMonthly * (1 - BE_TAX.salary);
   return {

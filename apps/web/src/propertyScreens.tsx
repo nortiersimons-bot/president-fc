@@ -11,6 +11,8 @@ import {
   controlLevel,
   distributable,
   formatEuros,
+  fxOf,
+  perEur,
   fundingNeed,
   guaranteeCapacity,
   me,
@@ -135,6 +137,8 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
         <button className="secondary block" disabled={ended || loanAmount <= 0 || loanAmount * 100 > cap} onClick={() => actions.onBorrow(loanKind, loanAmount)}>Emprunter à {pct(loanKind === 'lombard' ? OWNER_RULES.lombardRate : OWNER_RULES.mortgageRate)}</button>
       </section>
 
+      <FxCard career={career} />
+
       <section className="card" data-testid="wealth-journal">
         <h2>Journal personnel</h2>
         <ul className="ledger small">
@@ -142,6 +146,36 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
         </ul>
       </section>
     </>
+  );
+}
+
+/** Les devises des grands championnats : un club ou un joueur à l'étranger se paie dans sa monnaie. */
+function FxCard({ career }: { career: Career }) {
+  const o = ownerState(career);
+  const fx = fxOf(career.world);
+  const start = fx.history[0]!;
+  const rows = ['USD', 'GBP', 'JPY', 'MXN', 'ARS', 'MAD', 'NZD'].map((c) => {
+    const now = perEur(career.world, c)!;
+    const then = perEur(career.world, c, start.date)!;
+    return { c, now, change: then / now - 1 };
+  });
+  return (
+    <section className="card" data-testid="fx">
+      <h2>Devises</h2>
+      <p className="small">Votre patrimoine est tenu en {o.currency}. Pour 1 € aujourd’hui :</p>
+      <ul className="ledger small">
+        {rows.map((r) => (
+          <li key={r.c}>
+            <span>{r.c}</span>
+            <strong>{r.now.toLocaleString('fr-FR', { maximumFractionDigits: r.now >= 100 ? 0 : 3 })}</strong>
+            <span style={{ color: Math.abs(r.change) < 0.005 ? undefined : r.change > 0 ? 'var(--win)' : 'var(--loss)', minWidth: 64, textAlign: 'right' }}>
+              {Math.abs(r.change) < 0.0005 ? '=' : `${r.change > 0 ? '+' : ''}${(r.change * 100).toFixed(1).replace('.', ',')} %`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">Variation de chaque devise face à l’euro depuis le {shortDate(start.date)}. Les taux bougent chaque mois.</p>
+    </section>
   );
 }
 

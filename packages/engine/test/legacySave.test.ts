@@ -48,7 +48,7 @@ describe('sauvegardes des anciennes versions', () => {
   });
   it('ouvre la sauvegarde témoin 0.39 en président mandaté, sans patrimoine inventé, et la rejoue', async () => {
     const c = await load('save-0.39.json.gz');
-    expect(c.schemaVersion).toBe(4);
+    expect(c.schemaVersion).toBe(5);
     expect(c.mode).toBe('president');
     expect(c.owner).toBeUndefined();
     play(c, '2027-10-15');

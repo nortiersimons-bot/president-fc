@@ -67,5 +67,7 @@ export * from './postMatch.ts';
 export * from './territory.ts';
 export * from './presidency.ts';
 export * from './owner.ts';
+export * from './currency.ts';
+export * from './world/geo.ts';
 export * from './commitments.ts';
 export * from './briefing.ts';
