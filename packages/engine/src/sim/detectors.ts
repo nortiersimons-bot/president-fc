@@ -25,6 +25,7 @@ import { applyImage } from '../finance/image.ts';
 import { imageOf } from '../imagePresident.ts';
 import { cents, formatEuros, type Cents } from '../money.ts';
 import { LOT_B_DETECTORS } from './initiatives.ts';
+import { LOT_D_DETECTORS } from './crisis.ts';
 import { findBorrower, LOT_C_DETECTORS, loanOut, minutesSince } from './careers.ts';
 import { personaOf, shiftLoyalty } from './people.ts';
 import {
@@ -447,6 +448,8 @@ const treasury: Detector = {
   kind: 'tresorerie',
   cooldownDays: 60,
   detect(c) {
+    // Crise déjà ouverte (dettes échues) : c'est le dossier de crise qui porte le sujet (lot D).
+    if (simOf(c).crisis) return [];
     const frozen = simOf(c).lastOpened[`daf-gel:${c.clubId}`];
     if (frozen && c.world.currentDate < simAddDays(frozen, 45)) return [];
     const fc = cashForecast(c, 4);
@@ -570,7 +573,7 @@ const veteran: Detector = {
   },
 };
 
-export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran, ...LOT_B_DETECTORS, ...LOT_C_DETECTORS];
+export const DETECTORS: Detector[] = [youth, youthLeaving, reinforcement, treasury, veteran, ...LOT_B_DETECTORS, ...LOT_C_DETECTORS, ...LOT_D_DETECTORS];
 
 /** Les anciens dilemmes que les dossiers remplacent (même situation, deux mécaniques : doublon retiré). */
 export const REPLACED_DILEMMAS = ['jeune', 'tresorerie'] as const;

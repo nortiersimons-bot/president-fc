@@ -18,7 +18,7 @@ import type { ImageGauge, SupporterGroup } from '../finance/image.ts';
 import type { Involvement } from '../involvement.ts';
 
 export type Certainty = 'fait' | 'estimation' | 'rumeur' | 'projection';
-export type SystemTag = 'sport' | 'effectif' | 'finances' | 'staff' | 'conseil' | 'supporters' | 'image' | 'mercato' | 'formation' | 'monde' | 'stade' | 'presse' | 'ville';
+export type SystemTag = 'sport' | 'effectif' | 'finances' | 'staff' | 'conseil' | 'supporters' | 'image' | 'mercato' | 'formation' | 'monde' | 'stade' | 'presse' | 'ville' | 'licence';
 
 export interface EffectNote { system: SystemTag; label: string; delta?: number }
 
@@ -147,6 +147,8 @@ export interface SimState {
   personas?: Record<string, number>;
   /** Lot C : parcours saison par saison des joueurs du club (niveau, minutes, club, prêt). */
   careers?: Record<string, CareerLine[]>;
+  /** Lot D : crise financière en cours (dettes échues), avec ses causes, pour constater la sortie de crise. */
+  crisis?: { since: string; causes: number[]; peak: number };
 }
 
 /** Lot C : une ligne de parcours d'un joueur, arrêtée à la fin de chaque saison. */

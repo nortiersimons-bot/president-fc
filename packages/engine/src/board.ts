@@ -20,6 +20,7 @@ import { playerAbility } from './world/positions.ts';
 import { requiredEquity } from './licence.ts';
 import { isOwnerMode, ownerFinanceAlert } from './owner.ts';
 import type { Career } from './career.ts';
+import { journalRecord, simOf } from './sim/core.ts';
 import type { IsoDate } from './world/types.ts';
 
 export type FundingPurpose = 'dettes' | 'fonds-propres' | 'recrutement';
@@ -237,7 +238,17 @@ export function financeDirectorRequests(c: Career): void {
   const need = fundingNeed(c);
   // En mode propriétaire, le DAF alerte ; il ne prend jamais l'argent du propriétaire de lui-même.
   if (isOwnerMode(c)) { if (day.endsWith('-25') || day === '06-15') ownerFinanceAlert(c, need.debts, need.equity); return; }
-  if (day.endsWith('-25') && need.debts > 0) requestFunding(c, 'dettes', Math.ceil(need.debts * 1.1 / step(10_000)) * step(10_000));
+  if (day.endsWith('-25') && need.debts > 0) {
+    const r = requestFunding(c, 'dettes', Math.ceil(need.debts * 1.1 / step(10_000)) * step(10_000));
+    // Reconstruction (lot D) : l'appel de fonds du DAF est une initiative, inscrite au journal et rattachée à la crise.
+    const id = journalRecord(c, {
+      kind: 'initiative', title: r.granted > 0 ? `Le directeur financier obtient ${formatEuros(cents(r.granted * 100))} de l’actionnaire pour les dettes échues` : 'Le directeur financier demande un apport : l’actionnaire refuse',
+      detail: r.answer, actors: ['Directeur financier', cap(boardOf(c).ownerLabel)], causes: [], systems: ['finances', 'conseil'],
+      effects: r.granted > 0 ? [{ system: 'finances', label: 'Apport en capital', delta: r.granted * 100 }] : [], certainty: 'fait', major: true, by: 'initiative',
+    });
+    const s = simOf(c);
+    if (s.crisis && !s.crisis.causes.includes(id)) s.crisis.causes.push(id);
+  }
   if (day === '06-15' && need.equity > 0) requestFunding(c, 'fonds-propres', Math.ceil(need.equity * 1.05 / step(10_000)) * step(10_000));
 }
 

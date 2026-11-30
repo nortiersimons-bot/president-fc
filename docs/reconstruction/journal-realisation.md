@@ -133,3 +133,51 @@ par mois. Des dossiers d'offres concurrentes apparaissent naturellement (Genk 5,
 - le président automatique des mesures ne choisit jamais le prêt, donc les prêts ne sont vérifiés que par le test ;
 - le club du joueur ne peut pas encore emprunter ;
 - le volume reste sous la cible.
+
+## Lot D · Crise financière et redressement (moteur 0.62.0)
+
+**Ce qui est fait**
+- **Dossier de crise financière** (`sim/crisis.ts`) :
+  - il s'ouvre quand des dettes échues existent (découvert au-delà de ce que la banque tolère), ou quand la licence est
+    refusée en première instance ;
+  - le texte suit le calendrier réel de la Commission des licences, déjà modélisé dans `licence.ts` : contrôle du
+    2 mars (3 points), décision du 24 avril, recours jusqu'au 22 mai ;
+  - chaque option passe par des écritures :
+    - augmentation de capital : le propriétaire vend d'abord ses placements liquides, chaque vente étant inscrite à
+      son patrimoine ; les fonds propres du club remontent ;
+    - prêt d'actionnaire : la trésorerie est sauvée, mais pas les fonds propres ;
+    - vente forcée d'un joueur pendant le mercato, à 25 % sous sa valeur ;
+    - cession des créances de transferts à 12 % de décote, la décote étant inscrite en perte ;
+    - plan d'économies : recrutement gelé, budget salarial −10 %, deux gros salaires mis en vente ;
+    - attendre ;
+  - un point est fait 30 jours plus tard. Si la crise continue, c'est inscrit au journal et le conseil perd confiance ;
+  - la **sortie de crise** est constatée quand les dettes sont soldées, reliée à ses causes (décisions, apports),
+    avec durée et pic de la crise ;
+  - pendant une crise, l'ancienne alerte « la trésorerie ne tiendra pas » n'est pas reproposée.
+- **L'appel de fonds automatique du DAF** (président mandaté, le 25 de chaque mois) est désormais une initiative
+  visible au journal (accordé ou refusé), rattachée à la crise. Avant, l'argent arrivait sans explication.
+- **Vérification des comptes** (test) : sur une saison de crise d'un club en mode propriétaire, chaque jour :
+  - trésorerie du club = trésorerie de la veille + somme des écritures du jour ;
+  - bilan équilibré ;
+  - liquidités du propriétaire = celles de la veille + somme de ses mouvements.
+  Aucun écart.
+
+**Commandes lancées** :
+- typecheck OK ;
+- 71 fichiers, 306 tests, tous verts (dont `simLotD.test.ts`, 3 tests) ;
+- build OK ;
+- `rc-lotA.cjs` et `p5-tranche.cjs` verts.
+
+Les 3 tests de `simLotD.test.ts` :
+- **S4** : crise survenue d'elle-même à Westerlo, augmentation de capital, sortie de crise, licence accordée ;
+- **sans réaction** : appels de fonds coupés, 3 points le 2 mars, licence refusée le 24 avril ;
+- **comptes vérifiés jour par jour**.
+
+**Constat** : en mode propriétaire avec les choix par défaut, Westerlo entre en crise dès la fin août et y revient
+chaque mois. Les pertes du club sont structurelles : c'est conforme à ses comptes publiés, mais c'est à surveiller
+au lot H.
+
+**Limites** :
+- pas encore de procédure de réorganisation judiciaire (PRJ) ni de faillite. Une licence perdue met fin à la partie,
+  comme avant ;
+- le choc du test « sans réaction » est provoqué par une écriture explicite, signalée comme telle.
