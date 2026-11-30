@@ -84,7 +84,7 @@ export interface Valuation {
   equity: { low: number; mid: number; high: number };
 }
 
-const REVENUE_CATS = ['tv', 'sponsorship', 'season-tickets', 'ticketing', 'matchday-extras', 'cup-prize', 'uefa-prize', 'transfer-sale'] as const;
+const REVENUE_CATS = ['tv', 'sponsorship', 'season-tickets', 'ticketing', 'matchday-extras', 'cup-prize', 'uefa-prize', 'continental-prize', 'transfer-sale'] as const;
 
 /** Produits de la dernière saison close du jeu, ou des derniers comptes publiés au départ. */
 function revenueBase(c: Career): { euros: number; basis: string } {

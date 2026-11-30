@@ -36,9 +36,10 @@ import type { Fixture } from './competition/types.ts';
 import { daysBetween } from './world/dates.ts';
 import { BELGIAN_SPEC_DIVISIONS, generateWorld } from './world/generate.ts';
 import { isPackCountry, packWorldSpec } from './world/packs.ts';
-import { bindWorld, seasonName } from './world/context.ts';
+import { bindWorld, frDate, seasonName, u } from './world/context.ts';
 import type { Club, IsoDate, World } from './world/types.ts';
 import { COMP_NAME, STAGE_NAME } from './competition/europe.ts';
+import { CONT_NAME, contStageName } from './competition/continental.ts';
 import { delegateDaily, setInvolvement, type Involvement } from './involvement.ts';
 import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
 import { shareholdingDaily, type ShareholdingState } from './shareholding.ts';
@@ -374,6 +375,41 @@ function europeReport(career: Career, known: Set<string>, historyBefore: number)
   return played;
 }
 
+/** Messages continentaux du jour (packs hors Europe) : tirages, résultats, étapes du parcours. */
+function continentalReport(career: Career, known: Set<string>, historyBefore: number): boolean {
+  const ct = career.season.continental;
+  if (!ct) return false;
+  const { clubId, world } = career;
+  const run = ct.runs.find((r) => r.clubId === clubId);
+  if (!run) return false;
+  const comp = CONT_NAME[ct.comp];
+  const name = (id: string) => ct.teams[id]?.name ?? world.clubs[id]?.name ?? id;
+  const mine = ct.matches.filter((m) => m.homeId === clubId || m.awayId === clubId);
+  let played = false;
+  for (const m of mine.filter((x) => x.date === world.currentDate && x.result)) {
+    played = true;
+    const r = m.result!;
+    const gf = m.homeId === clubId ? r.home : r.away, ga = m.homeId === clubId ? r.away : r.home;
+    const outcome = gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
+    const extra = r.penalties ? ` (t.a.b. ${r.penalties.home}-${r.penalties.away})` : r.extraTime ? ' (a.p.)' : '';
+    postMessage(career, { kind: 'result', title: `${outcome} : ${name(m.homeId)} ${r.home}-${r.away} ${name(m.awayId)}${extra}`, body: `${comp}, ${contStageName(ct, m.stage)}${m.attendance ? ` · ${m.attendance} spectateurs` : ''}.` });
+  }
+  const fresh = mine.filter((m) => !known.has(m.id)).sort((a, b) => a.date.localeCompare(b.date));
+  if (fresh.length) {
+    const first = fresh[0]!;
+    const opps = [...new Set(fresh.map((m) => (m.homeId === clubId ? m.awayId : m.homeId)))];
+    const label = (id: string) => `${name(id)} (${ct.teams[id]?.country ?? ''})`;
+    postMessage(career, {
+      kind: 'cup-draw',
+      title: `${comp}, ${contStageName(ct, first.stage)} : ${opps.map(name).join(', ')}`,
+      body: `${opps.map(label).join(', ')}. Premier match le ${frDate(first.date)}${first.neutral ? ', sur terrain neutre' : first.homeId === clubId ? ', à domicile' : ', à l’extérieur'}.`,
+    });
+  }
+  for (const h of run.history.slice(historyBefore)) postMessage(career, { kind: 'info', title: h, body: `Primes continentales touchées cette saison : ${formatCompact(Math.round(u(run.prizeEuros)))}.` });
+  if (played) career.lastEuroMatchDay = world.currentDate;
+  return played;
+}
+
 /** Avance d'un seul jour en produisant les messages du président. */
 function stepDay(career: Career): Fixture[] {
   const { world, season, clubId } = career;
@@ -388,8 +424,11 @@ function stepDay(career: Career): Fixture[] {
   const euroKnown = new Set((season.europe?.matches ?? []).map((m) => m.id));
   const runBefore = season.europe?.runs.find((r) => r.clubId === clubId);
   const historyBefore = runBefore?.history.length ?? 0;
+  const contKnown = new Set((season.continental?.matches ?? []).map((m) => m.id));
+  const contHistoryBefore = season.continental?.runs.find((r) => r.clubId === clubId)?.history.length ?? 0;
   const played = advanceOneDay(world, season, clubId);
   europeReport(career, euroKnown, historyBefore);
+  continentalReport(career, contKnown, contHistoryBefore);
   const newCup = season.fixtures.filter((f) => f.competitionId === season.cup.id && !known.has(f.id));
   const mine = reportDay(career, played, newCup, before);
   // Brèves des autres clubs de la division (changements d'entraîneur).

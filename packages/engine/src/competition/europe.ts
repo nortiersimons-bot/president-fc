@@ -310,7 +310,7 @@ function playMatch(world: World, state: EuropeState, m: EuroMatch, knockout: { f
 }
 
 /** Fatigue et moral de l'onze belge après un match européen. */
-function belgianAfterMatch(world: World, clubId: string, gf: number, ga: number, seed: string): void {
+export function belgianAfterMatch(world: World, clubId: string, gf: number, ga: number, seed: string): void {
   const club = world.clubs[clubId]!;
   const lineup = selectLineup(club, world.players, Rng.fromSeed(seed), 'cup');
   for (const s of lineup.starters) {

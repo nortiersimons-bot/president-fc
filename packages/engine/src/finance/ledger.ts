@@ -15,7 +15,7 @@ import { cents, type Cents } from '../money.ts';
 import type { IsoDate, World } from '../world/types.ts';
 
 export type TransactionCategory =
-  | 'tv' | 'sponsorship' | 'season-tickets' | 'ticketing' | 'matchday-extras' | 'cup-prize' | 'uefa-prize'
+  | 'tv' | 'sponsorship' | 'season-tickets' | 'ticketing' | 'matchday-extras' | 'cup-prize' | 'uefa-prize' | 'continental-prize'
   | 'player-wages' | 'staff-wages' | 'other-staff-wages' | 'operations' | 'depreciation' | 'interest'
   | 'staff-compensation' | 'staff-compensation-received' | 'player-compensation'
   | 'transfer-purchase' | 'transfer-sale' | 'transfer-installment-paid' | 'transfer-installment-received'
@@ -29,6 +29,7 @@ export const CATEGORY_LABEL: Record<TransactionCategory, string> = {
   'matchday-extras': 'Buvettes et boutique',
   'cup-prize': 'Primes de coupe',
   'uefa-prize': 'Primes UEFA',
+  'continental-prize': 'Primes continentales',
   'player-wages': 'Salaires des joueurs',
   'staff-wages': 'Salaires du staff',
   'other-staff-wages': 'Salaires des autres employés',

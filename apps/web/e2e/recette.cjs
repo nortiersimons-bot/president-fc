@@ -495,6 +495,13 @@ async function runPack(width, height = 760) {
   check(await p.locator('h2:has-text("Apertura : phase finale")').count() === 1 && await p.locator('h3:has-text("Huitièmes de finale")').count() === 1, 'Argentine : tableau de la phase finale de l’Apertura');
   check(await overflowFree(p), 'Argentine : Apertura sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-apertura-${width}.png`), fullPage: true });
+  // 0.52 : Copa Libertadores 2027, Boca engagé, groupes et matchs.
+  await p.click('[data-testid=tab-continental]');
+  await p.waitForTimeout(250);
+  check(await p.locator('h2:has-text("Copa Libertadores")').count() === 1 && await p.locator('li.mine:has-text("Boca Juniors"):has-text("Phase de groupes")').count() === 1, 'Argentine : Copa Libertadores 2027, Boca engagé en phase de groupes');
+  check(/Premier match le .*2027/.test(await p.locator('[data-testid=continental-next]').textContent().catch(() => '')), 'Argentine : tirage des groupes annoncé, premier match en 2027');
+  check(await overflowFree(p), 'Argentine : Libertadores sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-libertadores-${width}.png`), fullPage: true });
   await p.click('.tabbar >> text=Club');
   check(!(await hasClubSection(p, 'Territoire')), 'Argentine : modules belges masqués (territoire)');
   // Phase 3D : comptes du club en pesos argentins.

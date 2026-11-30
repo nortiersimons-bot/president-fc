@@ -4,6 +4,7 @@
  * pas sur le seul classement. Le livre garde les records et les moments qui ont marqué le mandat.
  */
 import { u } from './world/context.ts';
+import { CONT_NAME } from './world/continentalData.ts';
 import { boardOf } from './board.ts';
 import { expectedPosition, myLeagueCompetitionId, type Career } from './career.ts';
 import { standingsFor, titleWinners, type SeasonSummary } from './competition/season.ts';
@@ -133,6 +134,13 @@ export function presidencySeasonReview(c: Career): PresidencyReview {
   if (c.season.cup.winnerId === id) { sport = clamp(sport + 15); sportText += ' Coupe remportée.'; highlights.push('Vainqueur de la coupe.'); }
   const run = c.season.europe?.runs.find((r) => r.clubId === id);
   if (run) { sport = clamp(sport + 5); sportText += ` Parcours européen : ${run.history.at(-1)?.toLowerCase() ?? 'engagé'}.`; }
+  const cont = c.season.continental?.runs.find((r) => r.clubId === id);
+  if (cont) {
+    const won = c.season.continental!.winnerId === id;
+    sport = clamp(sport + (won ? 15 : 5));
+    sportText += ` Parcours continental : ${cont.history.at(-1)?.replace(/^[^:]+: /, '') ?? 'engagé'}.`;
+    if (won) highlights.push(`Vainqueur de la ${CONT_NAME[c.season.continental!.comp]}.`);
+  }
 
   // Finances : résultat de la saison et trésorerie.
   const ledger = (w.ledger[id] ?? []).filter((t) => t.date >= from);
@@ -249,4 +257,6 @@ export function presidencySeasonClosed(c: Career, summary: SeasonSummary): void 
   if (down) push(`${season(y)} : descente en ${down.to}.`);
   const eu = summary.europe?.find((r) => r.clubId === id);
   if (eu) push(`${season(y)} : campagne européenne, ${eu.history.at(-1)?.toLowerCase() ?? 'engagé'}.`);
+  const ct = summary.continental?.runs.find((r) => r.clubId === id);
+  if (ct) push(`${season(y)} : ${summary.continental!.name}, ${ct.history.at(-1)?.replace(/^[^:]+: /, '') ?? 'engagé'}.`);
 }

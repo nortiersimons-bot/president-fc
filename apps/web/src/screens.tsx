@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { EuropeView } from './europeScreens.tsx';
+import { ContinentalView } from './continentalScreens.tsx';
 import { PositionChart } from './charts.tsx';
 import {
   isWindowOpen,
@@ -460,8 +461,10 @@ export function StandingsScreen({ career, onOpenMatch }: { career: Career; onOpe
         {season.playoff && <button className={tab === 'po' ? 'on' : ''} onClick={() => setTab('po')}>Barrages</button>}
         {bar && <button className={tab === 'bar' ? 'on' : ''} onClick={() => setTab('bar')}>Barrages</button>}
         {season.europe && <button className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Europe</button>}
+        {season.continental && <button data-testid="tab-continental" className={tab === 'cont' ? 'on' : ''} onClick={() => setTab('cont')}>Continent</button>}
       </div>
       {tab === 'europe' && season.europe && <EuropeView career={career} />}
+      {tab === 'cont' && season.continental && <ContinentalView career={career} />}
       {tab === 'cup' && <CupView career={career} cup={season.cup} onOpenMatch={onOpenMatch} note={cupNote(career)} />}
       {tab === 'po' && season.playoff && <CupView career={career} cup={season.playoff} onOpenMatch={onOpenMatch} note="Les quatre meilleurs clubs éligibles derrière le champion (2e à 5e hors U23) : demi-finales et finale en aller-retour, le mieux classé reçoit au retour. Le vainqueur monte en Jupiler Pro League." />}
       {tab === 'bar' && bar && fmt && <CupView career={career} cup={bar} onOpenMatch={onOpenMatch} note={barrageNote(career, fmt)} />}

@@ -1,0 +1,38 @@
+# Compétitions continentales des packs (0.52)
+
+Relevé du 30/11/2026. Ces données servent à construire le jeu ; elles ne sont pas affichées au joueur.
+
+## Formats et places
+
+| Pack | Compétition | Places dans le jeu | Format joué |
+|---|---|---|---|
+| Argentine | Copa Libertadores 2027 | 6 : 5 en groupes, 1 en phase 2 | Phases 2 et 3 aller-retour, 8 groupes de 4, élimination directe aller-retour sans prolongation, finale sur un match en terrain neutre |
+| Mexique | Coupe des champions de la Concacaf 2027 | 9 (27 clubs) : 2 exemptés en huitièmes, 7 au 1er tour | 1er tour à 22 clubs, 5 exemptés, aller-retour, finale sur un match chez le club au meilleur parcours |
+| Japon | Ligue des champions de l'AFC Élite 2026-27 | 4 directs, 1 au tour préliminaire (11/08/2026) | Zone Est de 16 clubs, 8 journées, 8 qualifiés en huitièmes aller-retour ; quarts, demies et finale (01/05/2027) centralisés |
+| Maroc | Ligue des champions de la CAF 2026-27 | Champion et 2e | 2 tours préliminaires aller-retour (buts à l'extérieur, puis tirs au but), 4 groupes de 4, puis aller-retour jusqu'à la finale |
+| Nouvelle-Zélande | Ligue des champions de l'OFC 2027 | 1 (champion) | 8 clubs en 2 groupes de 4 à Fidji, demies et finale |
+
+Sources : El Economista (05/03/2026) et ESPN (09/11/2026) pour l'Argentine (divergence sur la 6e place, non tranchée : le jeu suit l'ordre champions, coupe, classement) ; Concacaf (09/11/2026) et Excélsior (28/08/2026) ; J.League (01/05/2026) et règlement AFC ACL Élite 2026-27 ; CAF via Wikipedia (réf. 25/10/2026) ; OFC, bilan de l'édition 2026 (24/08/2026).
+
+Premiers engagés réels : Mexique (Cruz Azul, Toluca, Tigres, Pumas, América, Guadalajara, Pachuca, Monterrey, León), Japon (Kashima, Kobe, Kashiwa, Kyoto ; Gamba Osaka au tour préliminaire), Maroc (MAS Fès, RS Berkane), Nouvelle-Zélande (Auckland City). Argentine : liste 2027 incomplète au 30/11/2026, les six clubs de plus grande réputation sont engagés (estimation).
+
+## Estimations du jeu
+
+- Dates de la Libertadores, de la Concacaf et de l'OFC : calquées sur l'édition 2026. Journées intermédiaires de l'ACL Élite et dates des quarts et demies : entre les dates publiées.
+- Mexique : les 3 places de la Leagues Cup (non jouée) reviennent au classement ; les exemptés sont les champions des deux phases.
+- Préliminaires : joués par les seuls clubs du pack, contre un club de la moitié la moins forte de la réserve.
+- ACL Élite : la zone Ouest n'est pas jouée ; ses quatre qualifiés (clubs saoudiens, qatari, émirien, iranien) arrivent en quarts.
+- Niveau des clubs étrangers : régression, sur les packs, du niveau du meilleur club sur la note du championnat (Global Football Rankings, 29/11/2026), puis 4 points de moins du 1er au 18e rang. Notes estimées pour les championnats absents du classement (Canada, Guatemala, Panama, Nicaragua, Caraïbes, Thaïlande, Malaisie, Vietnam, Tanzanie, Angola, Côte d'Ivoire, Mali, Nigeria, RD Congo, Soudan). Océanie : niveaux estimés sous le club néo-zélandais le plus fort.
+- Billetterie à domicile : affluence habituelle majorée de 10 %, prix du championnat majoré de 20 %.
+
+## Primes (dollars, converties au taux de départ de 1,0992 $ pour 1 €)
+
+- Libertadores (CONMEBOL 2026) : phase 2 500 000, phase 3 600 000, groupes 3 000 000 (1 M$ par match à domicile, non confirmé), 340 000 par victoire en groupes, huitièmes 1 250 000, quarts 1 700 000, demies 2 300 000, finaliste 7 M, vainqueur 25 M.
+- Concacaf 2026 : vainqueur 5 M, finaliste 300 000 (bolavip, 30/05/2026). Autres tours non publiés : aucune prime.
+- ACL Élite 2026-27 : 50 000 par victoire, 10 000 par nul, huitièmes 100 000, quarts 150 000, demies 250 000, finaliste 2 M, vainqueur 4 M (World Soccer Talk, 15/09/2026). Participation : 800 000, barème 2024 (estimation).
+- CAF 2025-26, par stade atteint : préliminaires 100 000, groupes 700 000, quarts 900 000, demies 1,2 M, finaliste 2 M, vainqueur 6 M.
+- OFC : aucune prime publiée, aucune prime dans le jeu.
+
+## Pas encore joué
+
+Coupe intercontinentale de la FIFA, Copa Sudamericana, ACL Two, Coupe de la confédération CAF, coupes d'Europe des clubs français.
