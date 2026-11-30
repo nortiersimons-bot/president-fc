@@ -1,1 +1,1 @@
-export const ENGINE_VERSION_INTERNAL = '0.49.0';
+export const ENGINE_VERSION_INTERNAL = '0.50.0';

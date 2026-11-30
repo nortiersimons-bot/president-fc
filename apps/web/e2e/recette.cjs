@@ -425,6 +425,16 @@ async function runOwner(width, height = 760) {
   await p.click('[data-testid=holding] >> text=Créer ma holding');
   await p.waitForTimeout(300);
   check((await p.locator('[data-testid=holding] h2').textContent()).includes('Participations'), 'propriétaire : holding créée en cours de partie');
+  check(/\d+ ans/.test(await p.locator('[data-testid=family]').textContent()), 'propriétaire : âge et famille');
+  const relay = p.locator('[data-testid=family] button:has-text("Transmettre")');
+  if (await relay.count()) {
+    await p.click('[data-testid=family] >> text=+ 100 % de la fortune');
+    if (await relay.isEnabled()) {
+      await relay.click();
+      await p.waitForTimeout(400);
+      check((await p.locator('[data-testid=family]').textContent()).includes('Avant vous'), 'propriétaire : passage de relais à un enfant, la partie continue');
+    }
+  }
   check(await overflowFree(p), 'Club / Mon patrimoine avec holding sans défilement horizontal');
   await clubSection(p, 'Propriété');
   await p.waitForTimeout(250);

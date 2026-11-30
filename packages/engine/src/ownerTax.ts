@@ -43,6 +43,19 @@ export interface OwnerTaxRules {
     /** Régime de transmission d'entreprise : part de la valeur exonérée, ou taux forfaitaire. */
     business?: { label: string; exempt?: number; flatRate?: number; condition: string };
   };
+  /**
+   * Donation en ligne directe (parent → enfant), si elle diffère de la succession : abattement, tranches,
+   * régime d'entreprise et réduction liée à l'âge du donateur.
+   */
+  gift?: {
+    allowance?: number;
+    brackets?: Brackets;
+    business?: { label: string; exempt?: number; flatRate?: number; condition: string; /** Années pendant lesquelles l'héritier doit garder les actions (sinon l'avantage est repris). */ keepYears: number };
+    /** Réduction des droits si le donateur a moins de `age` ans. */
+    youngDonor?: { age: number; reduction: number };
+  };
+  /** Années de conservation exigées par le régime d'entreprise de la succession. */
+  businessKeepYears?: number;
   /** Holding : part des dividendes reçus de la filiale exonérée, et impôt des sociétés. */
   holding: { exempt: number; corporateRate: number; regime: string; /** Impôt effectif de la holding sur la plus-value de cession du club. */ gains: number };
 }
@@ -66,6 +79,9 @@ export const OWNER_TAX: Record<string, OwnerTaxRules> = {
       brackets: [[50_000, 0.03], [100_000, 0.08], [175_000, 0.09], [250_000, 0.18], [500_000, 0.24], [Infinity, 0.3]],
       business: { label: 'Transmission d’entreprise familiale (Bruxelles)', flatRate: 0.03, condition: 'au moins 50 % des droits de vote dans la famille' },
     },
+    // Donation mobilière en ligne directe à Bruxelles : 3 % ; entreprise familiale : 0 %, activité maintenue 3 ans.
+    gift: { allowance: 0, brackets: [[Infinity, 0.03]], business: { label: 'Donation d’entreprise familiale (Bruxelles, 0 %)', flatRate: 0, condition: 'au moins 50 % des droits de vote dans la famille', keepYears: 3 } },
+    businessKeepYears: 3,
     holding: { exempt: 1, corporateRate: 0.25, regime: 'Revenus définitivement taxés (100 %)' , gains: 0 },
   },
   FRA: {
@@ -80,6 +96,9 @@ export const OWNER_TAX: Record<string, OwnerTaxRules> = {
       brackets: [[8_072, 0.05], [12_109, 0.1], [15_932, 0.15], [552_324, 0.2], [902_838, 0.3], [1_805_677, 0.4], [Infinity, 0.45]],
       business: { label: 'Pacte Dutreil', exempt: 0.75, condition: 'engagement de conservation de 2 ans, puis 6 ans pour l’héritier' },
     },
+    // Donation : même barème et abattement ; Dutreil (engagement individuel de 6 ans) ; réduction de 50 % si le donateur a moins de 70 ans (estimation).
+    gift: { business: { label: 'Pacte Dutreil', exempt: 0.75, condition: 'actions détenues depuis au moins 2 ans', keepYears: 6 }, youngDonor: { age: 70, reduction: 0.5 } },
+    businessKeepYears: 6,
     holding: { exempt: 0.95, corporateRate: 0.25, regime: 'Régime mère-fille (95 %)' , gains: 0.03 },
   },
   ARG: {
@@ -112,6 +131,8 @@ export const OWNER_TAX: Record<string, OwnerTaxRules> = {
     substantial: [[Infinity, 0.2]], substantialLabel: 'Impôt sur la plus-value (20 %)',
     realEstateShortTerm: 0.2, rental: 0.15, salary: 0.37,
     inheritance: { allowance: 0, brackets: [[Infinity, 0]] },
+    // Droits d'enregistrement réduits sur les donations en ligne directe (environ 1,5 %, estimation).
+    gift: { allowance: 0, brackets: [[Infinity, 0.015]] },
     holding: { exempt: 1, corporateRate: 0.2, regime: 'Dividendes reçus déductibles à 100 %' , gains: 0.2 },
   },
   JPN: {
@@ -126,6 +147,9 @@ export const OWNER_TAX: Record<string, OwnerTaxRules> = {
       brackets: [[eurOf(10_000_000, JPY), 0.1], [eurOf(30_000_000, JPY), 0.15], [eurOf(50_000_000, JPY), 0.2], [eurOf(100_000_000, JPY), 0.3], [eurOf(200_000_000, JPY), 0.4], [eurOf(300_000_000, JPY), 0.45], [eurOf(600_000_000, JPY), 0.5], [Infinity, 0.55]],
       business: { label: 'Régime spécial de transmission d’entreprise', exempt: 1, condition: 'sursis de paiement sur les actions non cotées, plan déposé avant le 30/09/2027' },
     },
+    // Le sursis couvre aussi les donations d'actions non cotées (transmissions jusqu'au 31/12/2027) ; l'héritier garde les actions (5 ans, estimation).
+    gift: { business: { label: 'Régime spécial de transmission d’entreprise (sursis)', exempt: 1, condition: 'transmission avant le 31/12/2027', keepYears: 5 } },
+    businessKeepYears: 5,
     holding: { exempt: 1, corporateRate: 0.3543, regime: 'Exclusion des dividendes d’une filiale (100 %)' , gains: 0.3543 },
   },
   NZL: {

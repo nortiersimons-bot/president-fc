@@ -1,6 +1,6 @@
 /** Mode propriétaire : « Mon patrimoine » (fortune privée) et « Propriété » (actions du club, opérations avec le club). */
 import { useState } from 'react';
-import { ASSET_CLASSES, CONTROL_TEXT, OWNER_RULES, holdingSetupCost, investorLabel, shareholderPayer, taxOf, taxPct, wealthTaxBase, wealthTaxDue, borrowCapacity, cents, clubEquityValue, controlLevel, distributable, formatEuros, fxOf, perEur, fundingNeed, guaranteeCapacity, me, ownerLoansToClub, ownerState, pendingOffer, sharePrice, stakePct, totalShares, wealth, type AssetKind, type Career, currencySymbol, step } from '@president-fc/engine';
+import { ageOn, familyOf, ownerAge, transmissionPlan, ASSET_CLASSES, CONTROL_TEXT, OWNER_RULES, holdingSetupCost, investorLabel, shareholderPayer, taxOf, taxPct, wealthTaxBase, wealthTaxDue, borrowCapacity, cents, clubEquityValue, controlLevel, distributable, formatEuros, fxOf, perEur, fundingNeed, guaranteeCapacity, me, ownerLoansToClub, ownerState, pendingOffer, sharePrice, stakePct, totalShares, wealth, type AssetKind, type Career, currencySymbol, step } from '@president-fc/engine';
 import { shortDate } from './format.ts';
 import { compactEuros } from './ui.tsx';
 import { LicenceCard } from './ownerScreens.tsx';
@@ -28,6 +28,7 @@ export interface WealthActions {
   onCreateHolding: () => void;
   onFundHolding: (euros: number) => void;
   onHoldingPayOut: (euros: number, kind: 'compte-courant' | 'dividende') => void;
+  onTransmit: (childId: string, share: number) => void;
 }
 
 export function WealthScreen({ career, actions }: { career: Career; actions: WealthActions }) {
@@ -122,6 +123,8 @@ export function WealthScreen({ career, actions }: { career: Career; actions: Wea
 
       <HoldingCard career={career} actions={actions} />
 
+      <FamilyCard career={career} actions={actions} />
+
       <FxCard career={career} />
 
       <section className="card" data-testid="wealth-journal">
@@ -170,6 +173,52 @@ function HoldingCard({ career, actions }: { career: Career; actions: WealthActio
       <p className="small">{mode === 'apport' ? 'Vous prêtez à la holding (compte courant) : elle pourra financer le club, et vous rembourser plus tard sans impôt.' : mode === 'compte-courant' ? 'La holding vous rend l’argent que vous lui avez apporté : pas d’impôt.' : `Dividende de la holding : ${t.dividendLabel.toLowerCase()}.`}</p>
       <Amount label={`Montant (${currencySymbol()})`} value={amount} onChange={setAmount} max={max} />
       <button className="secondary block" disabled={ended || amount <= 0 || amount * 100 > max} onClick={() => (mode === 'apport' ? actions.onFundHolding(amount) : actions.onHoldingPayOut(amount, mode))}>Valider</button>
+    </section>
+  );
+}
+
+/** Âge, enfants et passage de relais : l'enfant reprend le club et la partie continue avec lui. */
+function FamilyCard({ career, actions }: { career: Career; actions: WealthActions }) {
+  const o = ownerState(career);
+  const f = familyOf(career);
+  const d = career.world.currentDate;
+  const adults = f.children.filter((x) => ageOn(x.birthYear, d) >= 18);
+  const [childId, setChildId] = useState(adults[0]?.id ?? '');
+  const [share, setShare] = useState(0.25);
+  const ended = career.phase === 'ended';
+  const cid = adults.some((x) => x.id === childId) ? childId : adults[0]?.id ?? '';
+  const plan = cid && !ended ? transmissionPlan(career, cid, share) : null;
+  return (
+    <section className="card" data-testid="family">
+      <span className="side-tag private">Vie privée</span>
+      <h2>Famille</h2>
+      <p className="small"><strong>{o.name}</strong>, {ownerAge(career)} ans.{f.children.length ? ` ${f.children.length > 1 ? 'Vos enfants' : 'Votre enfant'} : ${f.children.map((x) => `${x.name.split(' ')[0]} (${ageOn(x.birthYear, d)} ans)`).join(', ')}.` : ''}</p>
+      {f.predecessors.length > 0 && <p className="muted small">Avant vous : {f.predecessors.map((p) => `${p.name} (jusqu’au ${shortDate(p.to)}, à ${p.ageAtHandover} ans)`).join(', ')}.</p>}
+      {f.keep && <p className="small warn-text">{f.keep.label} : gardez les actions jusqu’au {shortDate(f.keep.until)}, sinon {k(f.keep.tax)} d’impôt évité seront repris.</p>}
+      {adults.length > 0 && !ended && plan && (
+        <>
+          <h3>Passer le relais</h3>
+          <p className="small">Vous donnez le club{o.holding ? ` (par ${o.holding.name})` : ''} à un enfant, avec une part de votre fortune. La partie continue avec lui ; ce que vous gardez quitte le jeu.</p>
+          {adults.length > 1 && (
+            <div className="segmented wrap">
+              {adults.map((x) => <button key={x.id} className={cid === x.id ? 'on' : ''} onClick={() => setChildId(x.id)}>{x.name.split(' ')[0]}</button>)}
+            </div>
+          )}
+          <div className="segmented wrap" aria-label="Part de la fortune donnée">
+            {[0, 0.25, 0.5, 1].map((x) => <button key={x} className={share === x ? 'on' : ''} onClick={() => setShare(x)}>{x === 0 ? 'Le club seul' : `+ ${Math.round(x * 100)} % de la fortune`}</button>)}
+          </div>
+          <ul className="ledger small">
+            <li><span>Club{o.holding ? ' et holding' : ''}, prêts au club compris</span><strong>{k(plan.clubPart + plan.loans)}</strong></li>
+            <li><span>Fortune donnée (nette des dettes)</span><strong>{k(plan.fortune)}</strong></li>
+            {plan.relief > 0 && <li><span>{plan.reliefLabel}</span><strong>−{k(plan.relief)}</strong></li>}
+            <li><span>Droits de donation</span><strong>{k(plan.duty)}</strong></li>
+          </ul>
+          <p className="muted small">{plan.duty > 0 ? `Vous réglez ${k(plan.paidByParent)} sur ce que vous gardez${plan.paidByChild > 0 ? `, ${plan.child.name.split(' ')[0]} paie ${k(plan.paidByChild)}` : ''}. ` : ''}{plan.keepYears > 0 && plan.relief > 0 ? `L’avantage exige de garder les actions ${plan.keepYears} ans.` : ''}</p>
+          {!plan.ok && <p className="small warn-text">{plan.reason}</p>}
+          <button className="secondary block" disabled={!plan.ok} onClick={() => actions.onTransmit(cid, share)}>Transmettre le club à {plan.child.name.split(' ')[0]}</button>
+        </>
+      )}
+      {adults.length === 0 && f.children.length > 0 && <p className="muted small">Vos enfants sont mineurs : la transmission attendra leur majorité.</p>}
     </section>
   );
 }

@@ -59,6 +59,7 @@ import {
   fundHolding,
   holdingPayOut,
   buyAnotherClub,
+  transmitToChild,
   rejectInvestorOffer,
   buyAsset,
   sellAsset,
@@ -564,6 +565,7 @@ export function App() {
                   onCreateHolding: () => void act((c) => createHolding(c), 'création de la holding'),
                   onFundHolding: (e) => void act((c) => fundHolding(c, e)),
                   onHoldingPayOut: (e, kind) => void act((c) => holdingPayOut(c, e, kind)),
+                  onTransmit: (id, share) => void act((c) => transmitToChild(c, id, share), 'passage de relais'),
                 }}
               />
             )}

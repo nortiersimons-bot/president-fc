@@ -29,6 +29,7 @@ import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 
 import { bracketTax, dividendRate, taxPct as pct, taxRules } from './ownerTax.ts';
+import { familyYearly, keepClawback, type FamilyState } from './ownerFamily.ts';
 
 export type WealthProfile = 'entrepreneur' | 'heritier' | 'financier' | 'famille';
 export type AcquisitionRoute = 'rachat' | 'heritage' | 'consortium';
@@ -153,12 +154,16 @@ export interface OwnerState {
   sold?: { clubId: string; date: IsoDate; phase: 'season' | 'season-end' };
   /** Dernier impôt annuel sur le patrimoine (année). */
   wealthTaxYear?: number;
+  /** Âge, enfants et transmissions (ownerFamily.ts). */
+  family?: FamilyState;
 }
 
 export const isOwnerMode = (c: Career) => c.mode === 'owner' && !!c.owner;
 
 export function ownerState(c: Career): OwnerState {
   if (!c.owner || c.mode !== 'owner') throw new Error('Cette partie n’est pas en mode propriétaire');
+  // Sauvegardes 0.40-0.45 : résidence « BE » quel que soit le pays ; la résidence est toujours le pays du club.
+  if (c.owner.residence === 'BE') c.owner.residence = c.world.country ?? 'BEL';
   return c.owner;
 }
 
@@ -761,11 +766,12 @@ export function sellClub(c: Career, buyer: string, price: number): string {
     const l = f.loans?.find((x) => x.id === g.loanId);
     if (l) delete l.guaranteedBy;
   }
+  const clawback = keepClawback(c);
   const clubName = c.world.clubs[c.clubId]!.name;
   me(o).shares = 0;
   delete o.forSale;
   o.sold = { clubId: c.clubId, date: d, phase: c.phase === 'season-end' ? 'season-end' : 'season' };
-  const outcome = `Vous vendez ${clubName} à ${buyer} : ${eur(proceeds)} pour vos actions${via === 'holding' ? `, encaissés par ${o.holding!.name}` : ''}${tax > 0 ? `, ${eur(tax)} d’impôt` : ', sans impôt'}, plus-value ${eur(gain)}.${repaid > 0 ? ` L’acheteur vous rembourse aussi ${eur(repaid)} de prêts au club.` : ''}`;
+  const outcome = `Vous vendez ${clubName} à ${buyer} : ${eur(proceeds)} pour vos actions${via === 'holding' ? `, encaissés par ${o.holding!.name}` : ''}${tax > 0 ? `, ${eur(tax)} d’impôt` : ', sans impôt'}, plus-value ${eur(gain)}.${repaid > 0 ? ` L’acheteur vous rembourse aussi ${eur(repaid)} de prêts au club.` : ''}${clawback > 0 ? ` Vendu trop tôt après la transmission : ${eur(clawback)} d’avantage fiscal repris.` : ''}`;
   c.phase = 'ended';
   c.ended = { date: d, reason: `${outcome} Vous gardez votre fortune (${eur(wealth(c).net)}) et pouvez racheter un autre club du pays.` };
   postMessage(c, { kind: 'info', title: 'Vous avez vendu le club', body: c.ended.reason });
@@ -889,6 +895,7 @@ function monthly(c: Career): void {
     }
   }
   wealthTax(c);
+  if (d.slice(5, 7) === '01') familyYearly(c);
   if (o.sold) return;
   // Garanties : la banque appelle la garantie après deux mois de dettes échues du club.
   const f = c.world.finance[c.clubId]!;
@@ -1012,3 +1019,7 @@ export function ownerFinanceAlert(c: Career, debts: number, equity: number): voi
   });
 }
 
+/* ---------- Accès internes pour la famille et la transmission (ownerFamily.ts) ---------- */
+export const ownerMove = move;
+export const ownerHoldingMove = hmove;
+export const ownerLog = log;
