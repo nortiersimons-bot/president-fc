@@ -35,3 +35,13 @@ Acceptée, livrée en 0.42.
 - La division inférieure n'est pas simulée : son classement (promus, adversaires des barrages) suit la réputation des clubs avec une part de hasard.
 - Les moyennes argentines commencent avec la première saison jouée ; la date de reprise de la seconde phase est projetée.
 - Nouvelle-Zélande : la seule Northern League, sans phase nationale.
+
+## Livré en 0.48 (phase 3D) : coupes nationales et deuxièmes divisions réelles
+- `competition/nationalCups.ts` : Coupe de France, Copa Argentina, Coupe du Trône, Coupe de l'Empereur et Chatham Cup, avec leurs tours, leurs dates réelles (ou projetées quand elles ne sont pas publiées) et leurs règles (terrain neutre en Argentine, tirs au but directs en France jusqu'aux demi-finales et en Argentine à tous les tours). Pas de coupe au Mexique.
+- Choix de Simon (carte du 30/11, option recommandée appliquée en attendant sa réponse) : les clubs de l'élite affrontent les vrais clubs de deuxième division (Ligue 2, Primera Nacional, Botola 2, J2, NRFL), ajoutés au réservoir de chaque pack. Les places des clubs amateurs deviennent des exemptions : le tableau commence au tour que les clubs connus remplissent.
+- Les tours se jouent le mercredi le plus proche de la vraie date, la finale à sa vraie date. Un match de championnat trop proche d'un match de coupe ou de phase finale est reporté au premier jour libre.
+- Les primes de coupe se comptent depuis la finale.
+
+### Limites
+- Stades, capacités et couleurs de la Botola 2 et de la NRFL en grande partie estimés.
+- Qualifications continentales des vainqueurs : en 0.50.

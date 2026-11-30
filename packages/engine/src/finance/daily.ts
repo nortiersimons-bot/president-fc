@@ -62,7 +62,10 @@ export function cupPrizes(world: World, cup: CupState, fixtures: Fixture[], play
     const legs = roundTies(fixtures, cup, f.round - 1).find((t) => t.some((x) => x.id === f.id));
     const w = legs ? tieWinner(legs) : null;
     if (!w) continue;
-    const prize = CUP_PRIZE_EUROS[Math.min(CUP_PRIZE_EUROS.length - 1, f.round)] ?? 0;
+    // Hors Belgique, les primes se comptent depuis la finale (le tableau commence plus ou moins tôt).
+    const last = CUP_PRIZE_EUROS.length - 1;
+    const idx = (world.country ?? 'BEL') === 'BEL' ? Math.min(last, f.round) : Math.max(0, last - (cup.rounds.length - f.round));
+    const prize = CUP_PRIZE_EUROS[idx] ?? 0;
     const label = f.round === cup.rounds.length ? `${cup.name} : prime du vainqueur` : `${cup.name} : prime de qualification (${cup.rounds[f.round - 1]!.name})`;
     recordFlow(world, w, world.currentDate, 'cup-prize', roundEuros(u(prize)), label);
   }

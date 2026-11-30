@@ -113,4 +113,39 @@ describe('Formats réels des packs (0.47)', () => {
       }
     }
   }, 300_000);
+
+  it('coupes nationales réelles (0.48) : vainqueur, terrain neutre en Argentine, pas de coupe au Mexique', () => {
+    for (const country of ['FRA', 'ARG', 'MAR', 'JPN', 'NZL'] as const) {
+      const { world, season } = play(country, 'cup');
+      const cup = season.cup;
+      expect(cup.rounds.length).toBeGreaterThanOrEqual(3);
+      expect(cup.winnerId).toBeTruthy();
+      expect(cup.rounds.at(-1)!.name).toBe('Finale');
+      // Les tours se suivent dans l'ordre.
+      const dates = cup.rounds.map((r) => r.dates[0]!);
+      expect([...dates].sort()).toEqual(dates);
+      const fx = season.fixtures.filter((f) => f.competitionId === cup.id);
+      if (country === 'ARG') expect(fx.every((f) => f.neutral && f.noExtraTime)).toBe(true);
+      if (country === 'FRA') expect(fx.filter((f) => f.noExtraTime).length).toBe(fx.length - 1);
+      const d1 = world.divisions.find((d) => d.level === 1)!;
+      for (const id of d1.clubIds) expect(cup.participants!.includes(id) || cup.byes.includes(id)).toBe(true);
+    }
+    const mex = createCareerWorld('cup-MEX', 2026, 'MEX');
+    bindWorld(mex);
+    expect(createSeason(mex).cup.rounds.length).toBe(0);
+  }, 120_000);
+
+  it('aucun club ne joue deux matchs à moins de deux jours d’intervalle', () => {
+    for (const country of ['FRA', 'ARG', 'MAR', 'JPN', 'NZL', 'MEX'] as const) {
+      const { season } = play(country, 'gap');
+      const byClub = new Map<string, string[]>();
+      for (const f of season.fixtures) for (const id of [f.homeId, f.awayId]) byClub.set(id, [...(byClub.get(id) ?? []), f.date]);
+      const clashes: string[] = [];
+      for (const [id, dates] of byClub) {
+        const d = [...dates].sort();
+        for (let i = 1; i < d.length; i++) if ((Date.parse(d[i]!) - Date.parse(d[i - 1]!)) / 86_400_000 < 2) clashes.push(`${country} ${id} ${d[i - 1]} ${d[i]}`);
+      }
+      expect(clashes).toEqual([]);
+    }
+  }, 120_000);
 });

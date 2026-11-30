@@ -67,8 +67,8 @@ describe('Packs de ligue (3C)', () => {
       const gap = daysBetween(p.firstMatch(2026), displayIso(first));
       expect(gap).toBeGreaterThanOrEqual(-1);
       expect(gap).toBeLessThanOrEqual(7);
-      // Pas de coupe nationale ni de coupes d'Europe simulées en 3C.
-      expect(c.season.cup.rounds.length).toBe(0);
+      // Coupe nationale réelle depuis 0.48 (aucune au Mexique) ; pas encore de coupes continentales.
+      expect(c.season.cup.rounds.length > 0).toBe(country !== 'MEX');
       expect(c.season.europe).toBeUndefined();
     });
   }
@@ -108,7 +108,7 @@ describe('Packs de ligue (3C)', () => {
     const d = newCareer({ world: ar, clubId: selectableClubs(ar)[0]!.club.id, presidentName: 'Test', now: '2026-11-30T00:00:00Z' });
     const n = ar.divisions.find((x) => x.level === 1)!.clubIds.length;
     // Format 2027 : aller simple et journée des clásicos (30 journées).
-    expect(d.season.fixtures.filter((f) => !f.competitionId.startsWith("KO-")).length).toBe((n * n) / 2);
+    expect(d.season.fixtures.filter((f) => f.competitionId.startsWith("D1-")).length).toBe((n * n) / 2);
   }, 120_000);
 
   it('une partie belge reste belge', () => {

@@ -462,7 +462,7 @@ export function StandingsScreen({ career, onOpenMatch }: { career: Career; onOpe
         {season.europe && <button className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Europe</button>}
       </div>
       {tab === 'europe' && season.europe && <EuropeView career={career} />}
-      {tab === 'cup' && <CupView career={career} cup={season.cup} onOpenMatch={onOpenMatch} note="Matchs secs avec prolongation et tirs au but. Demi-finales en aller-retour, sans règle des buts à l’extérieur. Finale sur terrain neutre. Les équipes U23 ne participent pas." />}
+      {tab === 'cup' && <CupView career={career} cup={season.cup} onOpenMatch={onOpenMatch} note={cupNote(career)} />}
       {tab === 'po' && season.playoff && <CupView career={career} cup={season.playoff} onOpenMatch={onOpenMatch} note="Les quatre meilleurs clubs éligibles derrière le champion (2e à 5e hors U23) : demi-finales et finale en aller-retour, le mieux classé reçoit au retour. Le vainqueur monte en Jupiler Pro League." />}
       {tab === 'bar' && bar && fmt && <CupView career={career} cup={bar} onOpenMatch={onOpenMatch} note={barrageNote(career, fmt)} />}
       {halves && tab.startsWith('half-') && (() => {
@@ -477,6 +477,16 @@ export function StandingsScreen({ career, onOpenMatch }: { career: Career; onOpe
       {leagues.some((c) => c.id === tab) && <LeagueTable career={career} competitionId={tab} />}
     </>
   );
+}
+
+function cupNote(career: Career): string {
+  const cup = career.season.cup;
+  if (!packFormat(career.world)) return 'Matchs secs avec prolongation et tirs au but. Demi-finales en aller-retour, sans règle des buts à l’extérieur. Finale sur terrain neutre. Les équipes U23 ne participent pas.';
+  const allNeutral = cup.rounds.every((r) => r.neutral);
+  const noEt = cup.rounds.filter((r) => r.noExtraTime).length;
+  const venue = allNeutral ? 'Tous les matchs sur terrain neutre.' : 'Matchs secs chez le premier club tiré, finale sur terrain neutre.';
+  const tie = noEt === cup.rounds.length ? 'Égalité : tirs au but directement, finale comprise.' : noEt > 0 ? 'Égalité : tirs au but directement, prolongation seulement en finale.' : 'Égalité : prolongation puis tirs au but.';
+  return `Clubs de l’élite et de deuxième division, tirage intégral. ${venue} ${tie}`;
 }
 
 function knockoutNote(fmt: PackFormat | null): string {

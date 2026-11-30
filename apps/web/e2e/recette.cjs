@@ -466,7 +466,7 @@ async function runPack(width, height = 760) {
   check(/2027/.test(await p.locator('.topbar .tb-id .muted.small').first().textContent().catch(() => '')), 'Argentine : date réelle affichée (janvier 2027 et après)');
   await p.click('.tabbar >> text=Classements');
   await p.waitForTimeout(250);
-  check(await p.locator('.segmented >> text=Coupe').count() === 0, 'Argentine : pas de coupe nationale simulée');
+  check(await p.locator('.segmented >> text=Coupe').count() === 1, 'Argentine : Copa Argentina simulée');
   check(await p.locator('table tr').count() >= 30, 'Argentine : classement des 30 clubs');
   check(await overflowFree(p), 'Argentine : classement sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-classement-${width}.png`), fullPage: true });

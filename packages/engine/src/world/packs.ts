@@ -73,8 +73,8 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     level: [12, 17.5], reputation: [62, 99],
     revenuePerClub: { euros: 167_000_000, estimate: false, source: 'Produits de la Ligue 1 2024-25 : 3 008 M€ pour 18 clubs (DNCG, via Calcio e Finanza, 09/04/2026)' },
     ticketScale: 1.15, indicator: 'points après 10 journées de 2026-27',
-    sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_1 (clubs, stades, capacités, classement au 08/11/2026)', 'https://www.calcioefinanza.it/2026/04/09/ligue-1-bilancio-2025-fatturato-costi/'],
-    simplified: ['La Ligue 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas de Coupe de France ni de coupes d’Europe'],
+    sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Ligue_1 (clubs, stades, capacités, classement au 08/11/2026)', 'https://www.calcioefinanza.it/2026/04/09/ligue-1-bilancio-2025-fatturato-costi/', 'https://www.footmercato.net/france/ligue-2/classement (Ligue 2, 30/11/2026)'],
+    simplified: ['La Ligue 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas encore de coupes d’Europe'],
     clubs: [
       r('psg', 'Paris Saint-Germain', 'Paris', 'Parc des Princes', 47_926, ['#004170', '#DA291C'], 23, undefined, 'PSG'),
       r('lille', 'LOSC Lille', 'Villeneuve-d’Ascq', 'Stade Pierre-Mauroy', 50_186, ['#E01E13', '#1F2C5C'], 21, undefined, 'Lille'),
@@ -102,6 +102,20 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
       r('saint-etienne', 'AS Saint-Étienne', 'Saint-Étienne', 'Stade Geoffroy-Guichard', 41_965, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'Saint-Étienne'),
       r('montpellier', 'Montpellier HSC', 'Montpellier', 'Stade de la Mosson', 32_900, ['#1D3F8C', '#F58220'], 0, ['capacity'], 'Montpellier'),
       r('reims', 'Stade de Reims', 'Reims', 'Stade Auguste-Delaune', 21_684, ['#E30613', '#FFFFFF'], 0, ['capacity'], 'Reims'),
+      // Deuxième division 2026-27 (2026 en Argentine et en Nouvelle-Zélande), dans l'ordre du classement (recherche du 30/11/2026).
+      r('nancy', 'AS Nancy Lorraine', 'Tomblaine (Nancy)', 'Stade Marcel-Picot', 20_087, ['#E2001A', '#FFFFFF'], 0, ['capacity'], 'Nancy'),
+      r('pau', 'Pau FC', 'Pau', 'Nouste Camp', 4_031, ['#FFD100', '#00205B'], 0, undefined, 'Pau'),
+      r('red-star', 'Red Star FC', 'Saint-Ouen-sur-Seine', 'Stade Bauer', 10_000, ['#00873E', '#FFFFFF'], 0, ['capacity'], 'Red Star'),
+      r('annecy', 'FC Annecy', 'Annecy', 'Parc des Sports', 15_660, ['#E30613', '#FFFFFF'], 0, undefined, 'Annecy'),
+      r('dijon', 'Dijon FCO', 'Dijon', 'Stade Gaston-Gérard', 15_459, ['#C8102E', '#FFFFFF'], 0, undefined, 'DFCO'),
+      r('dunkerque', 'USL Dunkerque', 'Dunkerque', 'Stade Marcel-Tribut', 4_933, ['#00529B', '#FFFFFF'], 0, undefined, 'Dunkerque'),
+      r('rodez', 'Rodez Aveyron Football', 'Rodez', 'Stade Paul-Lignon', 5_955, ['#C8102E', '#FFCD00'], 0, undefined, 'Rodez'),
+      r('guingamp', 'En Avant Guingamp', 'Guingamp', 'Stade de Roudourou', 18_378, ['#C8102E', '#000000'], 0, undefined, 'EAG'),
+      r('boulogne', 'US Boulogne Côte d’Opale', 'Boulogne-sur-Mer', 'Stade de la Libération', 14_500, ['#D0021B', '#000000'], 0, ['capacity'], 'Boulogne'),
+      r('laval', 'Stade Lavallois Mayenne FC', 'Laval', 'Stade Francis-Le Basser', 18_467, ['#F28C00', '#000000'], 0, undefined, 'Laval'),
+      r('clermont', 'Clermont Foot 63', 'Clermont-Ferrand', 'Stade Gabriel-Montpied', 11_980, ['#A6192E', '#002D72'], 0, undefined, 'Clermont'),
+      r('sochaux', 'FC Sochaux-Montbéliard', 'Montbéliard', 'Stade Auguste-Bonal', 20_005, ['#FFD700', '#00338D'], 0, undefined, 'Sochaux'),
+      r('grenoble', 'Grenoble Foot 38', 'Grenoble', 'Stade des Alpes', 20_068, ['#003F87', '#FFFFFF'], 0, undefined, 'GF38'),
     ],
   },
 
@@ -110,8 +124,8 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     level: [10.5, 14.6], reputation: [48, 93],
     revenuePerClub: { euros: 20_000_000, estimate: true, source: 'Estimation du jeu (pas de comptes consolidés publiés) d’après la valeur des effectifs' },
     ticketScale: 0.45, indicator: 'valeur des effectifs (Transfermarkt, janvier 2026, M USD)',
-    sources: ['https://en.wikipedia.org/wiki/2026_AFA_Liga_Profesional_de_F%C3%BAtbol', 'https://www.cronista.com/negocios/el-precio-del-poder-asi-quedaron-valuados-los-planteles-argentinos-en-este-mercado-de-pases', 'https://en.wikipedia.org/wiki/2026_Primera_Nacional'],
-    simplified: ['La Primera Nacional n’est pas simulée : ses promus suivent la réputation des clubs', 'Les moyennes sur trois saisons commencent avec la première saison jouée', 'Pas de Copa Argentina ni de Copa Libertadores'],
+    sources: ['https://en.wikipedia.org/wiki/2026_AFA_Liga_Profesional_de_F%C3%BAtbol', 'https://www.cronista.com/negocios/el-precio-del-poder-asi-quedaron-valuados-los-planteles-argentinos-en-este-mercado-de-pases', 'https://en.wikipedia.org/wiki/2026_Primera_Nacional', 'https://espndeportes.espn.com/futbol/tables?league=arg.2 (Primera Nacional 2026)'],
+    simplified: ['La Primera Nacional n’est pas simulée : ses promus suivent la réputation des clubs', 'Les moyennes sur trois saisons commencent avec la première saison jouée', 'Pas encore de Copa Libertadores'],
     clubs: [
       r('river', 'River Plate', 'Buenos Aires', 'Estadio Monumental', 83_196, ['#FFFFFF', '#E30613'], 111.9),
       r('racing', 'Racing Club', 'Avellaneda', 'El Cilindro', 55_880, ['#7FB2E5', '#FFFFFF'], 110.8),
@@ -156,6 +170,33 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
       r('gimnasia-j', 'Gimnasia y Esgrima de Jujuy', 'San Salvador de Jujuy', 'Estadio 23 de Agosto', 23_200, ['#1D3F8C', '#FFFFFF'], 0, undefined, 'Gimnasia J'),
       r('san-martin-t', 'San Martín de Tucumán', 'Tucumán', 'La Ciudadela', 30_250, ['#E30613', '#FFFFFF'], 0, undefined, 'San Martín T'),
       r('quilmes', 'Quilmes', 'Quilmes', 'Estadio Centenario', 35_200, ['#FFFFFF', '#1D3F8C'], 0),
+      // Deuxième division 2026-27 (2026 en Argentine et en Nouvelle-Zélande), dans l'ordre du classement (recherche du 30/11/2026).
+      r('deportivo-madryn', 'Club Social y Atlético Guillermo Brown / Deportivo Madryn', 'Puerto Madryn', 'Abel Sastre', 8_000, ['#000000', '#FFD100'], 0, undefined, 'Madryn'),
+      r('almirante-brown', 'Club Almirante Brown', 'Isidro Casanova', 'Fragata Presidente Sarmiento', 25_000, ['#FFD100', '#000000'], 0, undefined, 'Almirante Brown'),
+      r('ciudad-de-bolivar', 'Club Ciudad de Bolívar', 'San Carlos de Bolívar', 'Municipal Eva Perón', 4_000, ['#6CACE4', '#FFFFFF'], 0, undefined, 'Ciudad de Bolívar'),
+      r('estudiantes-ba', 'Club Atlético Estudiantes (Buenos Aires)', 'Caseros', 'Ciudad de Caseros', 16_740, ['#FFFFFF', '#000000'], 0, undefined, 'Estudiantes (BA)'),
+      r('chaco-for-ever', 'Club Atlético Chaco For Ever', 'Resistencia', 'Juan Alberto García', 23_000, ['#000000', '#FFFFFF'], 0, undefined, 'Chaco For Ever'),
+      r('los-andes', 'Club Atlético Los Andes', 'Lomas de Zamora', 'Eduardo Gallardón', 38_000, ['#D50000', '#FFFFFF'], 0, undefined, 'Los Andes'),
+      r('all-boys', 'Club Atlético All Boys', 'Buenos Aires (Floresta)', 'Islas Malvinas', 12_199, ['#FFFFFF', '#000000'], 0, undefined, 'All Boys'),
+      r('san-telmo', 'Club Atlético San Telmo', 'Dock Sud', 'Osvaldo Baletto', 2_000, ['#6CACE4', '#FFFFFF'], 0, undefined, 'San Telmo'),
+      r('mitre-sde', 'Club Atlético Mitre (Santiago del Estero)', 'Santiago del Estero', 'José y Antonio Castiglione', 10_500, ['#000000', '#FFD100'], 0, undefined, 'Mitre (SdE)'),
+      r('racing-cordoba', 'Club Atlético Racing (Córdoba)', 'Córdoba', 'Miguel Sancho', 15_000, ['#6CACE4', '#FFFFFF'], 0, undefined, 'Racing (C)'),
+      r('defensores-de-belgrano', 'Club Atlético Defensores de Belgrano', 'Buenos Aires (Núñez)', 'Juan Pasquale', 9_000, ['#D50000', '#000000'], 0, undefined, 'Defensores'),
+      r('central-norte', 'Club Atlético Central Norte', 'Salta', 'Padre Ernesto Martearena', 20_408, ['#000000', '#FFFFFF'], 0, undefined, 'Central Norte'),
+      r('acassuso', 'Club Atlético Acassuso', 'Boulogne Sur Mer', 'La Quema', 1_500, ['#6CACE4', '#FFFFFF'], 0, undefined, 'Acassuso'),
+      r('san-miguel', 'Club Atlético San Miguel', 'Los Polvorines', 'Malvinas Argentinas', 7_176, ['#00843D', '#FFFFFF'], 0, undefined, 'San Miguel'),
+      r('ferrocarril-midland', 'Club Ferrocarril Midland', 'Libertad (Merlo)', 'Ciudad de Libertad', 9_000, ['#000000', '#6CACE4'], 0, undefined, 'Midland'),
+      r('deportivo-maipu', 'Club Deportivo Maipú', 'Maipú (Mendoza)', 'Omar Higinio Sperdutti', 8_000, ['#D50000', '#FFFFFF'], 0, undefined, 'Dep. Maipú'),
+      r('colegiales', 'Club Atlético Colegiales', 'Florida Oeste (Munro)', 'Libertarios Unidos', 6_500, ['#003DA5', '#D50000'], 0, undefined, 'Colegiales'),
+      r('gimnasia-y-tiro', 'Club de Gimnasia y Tiro', 'Salta', 'Gigante del Norte', 24_300, ['#6CACE4', '#FFFFFF'], 0, undefined, 'Gimnasia y Tiro'),
+      r('san-martin-sj', 'Club Atlético San Martín (San Juan)', 'San Juan', 'Ingeniero Hilario Sánchez', 26_500, ['#00843D', '#000000'], 0, undefined, 'San Martín (SJ)'),
+      r('atletico-rafaela', 'Asociación Mutual Social y Deportiva Atlético de Rafaela', 'Rafaela', 'Nuevo Monumental', 16_000, ['#6CACE4', '#FFFFFF'], 0, undefined, 'Rafaela'),
+      r('agropecuario', 'Club Agropecuario Argentino', 'Carlos Casares', 'Ofelia Rosenzuaig', 8_000, ['#00843D', '#FFFFFF'], 0, undefined, 'Agropecuario'),
+      r('chacarita-juniors', 'Club Atlético Chacarita Juniors', 'Villa Maipú (San Martín)', 'Chacarita Juniors', 19_000, ['#D50000', '#000000'], 0, undefined, 'Chacarita'),
+      r('almagro', 'Club Almagro', 'José Ingenieros', 'Tres de Febrero', 12_500, ['#003DA5', '#000000'], 0, undefined, 'Almagro'),
+      r('patronato', 'Club Atlético Patronato de la Juventud Católica', 'Paraná', 'Presbítero Bartolomé Grella', 22_000, ['#D50000', '#000000'], 0, undefined, 'Patronato'),
+      r('nueva-chicago', 'Club Atlético Nueva Chicago', 'Buenos Aires (Mataderos)', 'Nueva Chicago', 28_500, ['#00843D', '#000000'], 0, undefined, 'Nueva Chicago'),
+      r('guemes', 'Club Atlético Güemes', 'Santiago del Estero', 'Arturo Miranda', 15_000, ['#003DA5', '#FFFFFF'], 0, undefined, 'Güemes'),
     ],
   },
 
@@ -195,8 +236,8 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     level: [9, 12.6], reputation: [34, 78],
     revenuePerClub: { euros: 5_540_000, estimate: false, source: 'Budget global des clubs de Botola Pro : 965 MDH pour 16 clubs (LNFP, via Hespress, 18/07/2026), converti à 10,892 MAD pour 1 €' },
     ticketScale: 0.25, indicator: 'points en 2025-26',
-    sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro', 'https://footclubsmaroc.com/stades-et-villes/', 'https://en.wikipedia.org/wiki/2025%E2%80%9326_Botola_Pro', 'https://fr.hespress.com/481876-botola-le-budget-global-des-clubs-a-atteint-965-mdh.html'],
-    simplified: ['La Botola 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas de Coupe du Trône ni de compétitions de la CAF'],
+    sources: ['https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro', 'https://footclubsmaroc.com/stades-et-villes/', 'https://en.wikipedia.org/wiki/2025%E2%80%9326_Botola_Pro', 'https://fr.hespress.com/481876-botola-le-budget-global-des-clubs-a-atteint-965-mdh.html', 'https://www.footlive.fr/classement/maroc/botola-2/ (Botola 2 2026-27 ; stades et capacités estimés)'],
+    simplified: ['La Botola 2 n’est pas simulée : son classement suit la réputation des clubs', 'Pas encore de compétitions de la CAF'],
     clubs: [
       r('mas-fes', 'Maghreb de Fès', 'Fès', 'Complexe sportif de Fès', 45_000, ['#FFD100', '#111111'], 59, undefined, 'MAS Fès'),
       r('berkane', 'RS Berkane', 'Berkane', 'Stade municipal de Berkane', 15_000, ['#F58220', '#111111'], 57, undefined, 'Berkane'),
@@ -220,9 +261,20 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
       r('dcheira', 'Olympique de Dcheira', 'Dcheira El Jihadia', 'Stade de Dcheira', 5_000, ['#E30613', '#FFFFFF'], 0, ['capacity'], 'Dcheira'),
       r('usym', 'US Yacoub El Mansour', 'Rabat', 'Stade Yacoub-El-Mansour', 5_000, ['#1D3F8C', '#FFFFFF'], 0, undefined, 'USYM'),
       r('ocs', 'Olympic de Safi', 'Safi', 'Stade El Massira de Safi', 15_000, ['#E30613', '#1D3F8C'], 0, ['capacity'], 'OC Safi'),
-      // Clubs de Botola Pro 2 2026-27 (classement livefoot.fr, 30/11/2026), pour les barrages.
-      r('rbm', 'Raja Beni Mellal', 'Béni Mellal', 'Stade d’honneur de Béni Mellal', 15_000, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'RBM'),
       r('cak', 'Chabab Atlas Khénifra', 'Khénifra', 'Stade municipal de Khénifra', 5_000, ['#00843D', '#E30613'], 0, ['capacity'], 'CA Khénifra'),
+      // Deuxième division 2026-27 (2026 en Argentine et en Nouvelle-Zélande), dans l'ordre du classement (recherche du 30/11/2026).
+      r('ittihad-khemisset', 'Ittihad Zemmouri de Khémisset', 'Khémisset', 'Stade du 18 Novembre', 10_000, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'IZK'),
+      r('wydad-fes', 'Wydad Athletic de Fès', 'Fès', 'Complexe sportif de Fès', 45_000, ['#D50000', '#FFFFFF'], 0, ['capacity'], 'WAF'),
+      r('olympique-khouribga', 'Olympique Club de Khouribga', 'Khouribga', 'Stade du Phosphate', 10_000, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'OCK'),
+      r('usm-oujda', 'Union Sportive Musulmane d’Oujda', 'Oujda', 'Stade d’Honneur d’Oujda', 35_000, ['#D50000', '#FFFFFF'], 0, ['capacity'], 'USMO'),
+      r('stade-marocain', 'Stade Marocain', 'Rabat', 'Stade Moulay Hassan (estimé)', 10_000, ['#003DA5', '#FFFFFF'], 0, ['capacity'], 'Stade Marocain'),
+      r('kac-kenitra', 'Kénitra Athletic Club', 'Kénitra', 'Stade Municipal de Kénitra', 15_000, ['#FFD100', '#00843D'], 0, ['capacity'], 'KAC'),
+      r('mouloudia-oujda', 'Mouloudia Club d’Oujda', 'Oujda', 'Stade d’Honneur d’Oujda', 35_000, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'MCO'),
+      r('js-massira', 'Jeunesse Sportive El Massira', 'Laâyoune', 'Stade Cheikh Mohamed Laghdaf', 30_000, ['#00843D', '#FFD100'], 0, ['capacity'], 'JSM'),
+      r('chabab-ben-guerir', 'Chabab Ben Guerir', 'Ben Guerir', 'Stade Municipal de Ben Guerir', 5_000, ['#003DA5', '#FFFFFF'], 0, ['capacity'], 'CBG'),
+      r('us-boujaad', 'Union Sportive de Boujaad', 'Boujaad', 'Stade Municipal de Boujaad', 3_000, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'USB'),
+      r('js-soualem', 'Jeunesse Sportive Soualem', 'Had Soualem', 'Stade Municipal de Had Soualem', 3_000, ['#003DA5', '#FFFFFF'], 0, ['capacity'], 'JS Soualem'),
+      r('chabab-mohammedia', 'Sporting Club Chabab Mohammédia', 'Mohammédia', 'Stade El Bachir', 15_000, ['#D50000', '#000000'], 0, ['capacity'], 'SCCM'),
     ],
   },
 
@@ -231,8 +283,8 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     level: [11.2, 14.2], reputation: [45, 82],
     revenuePerClub: { euros: 30_000_000, estimate: true, source: 'Estimation du jeu (rapport de gestion de la J.League non consulté) ; affluence moyenne réelle 2025 : 21 246' },
     ticketScale: 1, indicator: 'points en 2025 (promus : estimation)',
-    sources: ['https://wiki.krisyotam.com/content/wikipedia_en_all_nopic_2026-03/2026-27_J1_League', 'https://www.jleague.jp/en/outline/j1/', 'https://en.wikipedia.org/wiki/2025_J1_League'],
-    simplified: ['La J2 n’est pas simulée : ses trois promus suivent la réputation des clubs', 'Pas de coupes nationales ni de Ligue des champions de l’AFC'],
+    sources: ['https://wiki.krisyotam.com/content/wikipedia_en_all_nopic_2026-03/2026-27_J1_League', 'https://www.jleague.jp/en/outline/j1/', 'https://en.wikipedia.org/wiki/2025_J1_League', 'https://en.wikipedia.org/wiki/2026%E2%80%9327_J2_League'],
+    simplified: ['La J2 n’est pas simulée : ses trois promus suivent la réputation des clubs', 'Coupe Levain et Ligue des champions de l’AFC pas encore jouées'],
     clubs: [
       r('kashima', 'Kashima Antlers', 'Kashima', 'Kashima Soccer Stadium', 39_095, ['#B0003A', '#111111'], 76, undefined, 'Kashima'),
       r('kashiwa', 'Kashiwa Reysol', 'Kashiwa', 'Sankyo Frontier Kashiwa Stadium', 15_109, ['#FFD100', '#111111'], 75, undefined, 'Kashiwa'),
@@ -260,6 +312,24 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
       r('yokohama-fc', 'Yokohama FC', 'Yokohama', 'NHK Spring Mitsuzawa Stadium', 15_454, ['#2FAEE0', '#FFFFFF'], 0, ['capacity']),
       r('shonan', 'Shonan Bellmare', 'Hiratsuka', 'Lemon Gas Stadium Hiratsuka', 15_380, ['#00843D', '#2FAEE0'], 0, ['capacity'], 'Shonan'),
       r('niigata', 'Albirex Niigata', 'Niigata', 'Denka Big Swan Stadium', 42_300, ['#F58220', '#1D3F8C'], 0, ['capacity'], 'Niigata'),
+      // Deuxième division 2026-27 (2026 en Argentine et en Nouvelle-Zélande), dans l'ordre du classement (recherche du 30/11/2026).
+      r('kataller-toyama', 'Kataller Toyama', 'Toyama', 'Toyama Athletic Stadium', 18_588, ['#00479D', '#FFFFFF'], 0, undefined, 'Toyama'),
+      r('vegalta-sendai', 'Vegalta Sendai', 'Sendai', 'Yurtec Stadium Sendai', 19_694, ['#FFC20E', '#002E6E'], 0, undefined, 'Sendai'),
+      r('omiya-ardija', 'RB Omiya Ardija', 'Saitama', 'NACK5 Stadium Omiya', 15_491, ['#F25C05', '#0B1F4B'], 0, undefined, 'Omiya'),
+      r('tegevajaro-miyazaki', 'Tegevajaro Miyazaki', 'Shintomi', 'Ichigo Miyazaki Shintomi Football Stadium', 5_354, ['#E4007F', '#1A2B6D'], 0, undefined, 'Miyazaki'),
+      r('jubilo-iwata', 'Júbilo Iwata', 'Iwata', 'Yamaha Stadium', 15_156, ['#6CB4E4', '#FFFFFF'], 0, undefined, 'Iwata'),
+      r('consadole-sapporo', 'Hokkaido Consadole Sapporo', 'Sapporo', 'Sapporo Dome', 38_794, ['#D7001E', '#000000'], 0, undefined, 'Sapporo'),
+      r('sagan-tosu', 'Sagan Tosu', 'Tosu', 'Ekimae Real Estate Stadium', 20_805, ['#3A9BD9', '#E4007F'], 0, undefined, 'Tosu'),
+      r('iwaki-fc', 'Iwaki FC', 'Iwaki', 'Hawaiians Stadium Iwaki', 5_066, ['#E60012', '#0B1F4B'], 0, undefined, 'Iwaki'),
+      r('tokushima-vortis', 'Tokushima Vortis', 'Naruto', 'Pocari Sweat Stadium', 17_924, ['#12215C', '#00A040'], 0, undefined, 'Tokushima'),
+      r('blaublitz-akita', 'Blaublitz Akita', 'Akita', 'Soyu Stadium', 18_560, ['#0053A0', '#FFFFFF'], 0, undefined, 'Akita'),
+      r('oita-trinita', 'Oita Trinita', 'Ōita', 'Crasus Dome Oita', 31_997, ['#003FA0', '#FFD700'], 0, undefined, 'Oita'),
+      r('montedio-yamagata', 'Montedio Yamagata', 'Tendō', 'ND Soft Stadium', 20_638, ['#003C8A', '#FFFFFF'], 0, undefined, 'Yamagata'),
+      r('vanraure-hachinohe', 'Vanraure Hachinohe', 'Hachinohe', 'Prifoods Stadium', 5_124, ['#00894F', '#FFFFFF'], 0, undefined, 'Hachinohe'),
+      r('fujieda-myfc', 'Fujieda MYFC', 'Fujieda', 'Fujieda Soccer Stadium', 10_057, ['#5B2C83', '#FFFFFF'], 0, undefined, 'Fujieda'),
+      r('fc-imabari', 'FC Imabari', 'Imabari', 'ASICS Satoyama Stadium', 5_316, ['#004098', '#FFFFFF'], 0, undefined, 'Imabari'),
+      r('tochigi-city', 'Tochigi City FC', 'Tochigi', 'City Football Station', 5_129, ['#003DA5', '#FFFFFF'], 0, undefined, 'Tochigi City'),
+      r('ventforet-kofu', 'Ventforet Kofu', 'Kōfu', 'JIT Recycle Ink Stadium', 15_853, ['#003E8E', '#A40000'], 0, undefined, 'Kofu'),
     ],
   },
 
@@ -268,7 +338,7 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
     level: [5.2, 8.6], reputation: [14, 46],
     revenuePerClub: { euros: 250_000, estimate: true, source: 'Estimation du jeu : clubs amateurs, joueurs défrayés (au plus 150 NZD par semaine, Front Office Sports, 23/06/2025)' },
     ticketScale: 0.35, indicator: 'rang final de la Northern League 2026',
-    sources: ['https://en.wikipedia.org/wiki/2026_New_Zealand_National_League', 'https://wikwiand-revamp.pages.dev/en/2026_NRFL_Leagues', 'https://frontofficesports.com/article/day-jobs-weekly-stipends-behind-the-club-world-cups-only-amateur-team/'],
+    sources: ['https://en.wikipedia.org/wiki/2026_New_Zealand_National_League', 'https://wikwiand-revamp.pages.dev/en/2026_NRFL_Leagues', 'https://frontofficesports.com/article/day-jobs-weekly-stipends-behind-the-club-world-cups-only-amateur-team/', 'https://en.wikipedia.org/wiki/NRFL_Championship'],
     simplified: ['Seule la Northern League est jouable : ligues Central et Southern, phase nationale et Grand Final reportées', 'Capacités des terrains non publiées : estimations', 'Réserve d’Auckland FC traitée comme un club ordinaire'],
     clubs: [
       r('birkenhead', 'Birkenhead United', 'Auckland', 'Shepherds Park', 3_000, ['#E30613', '#FFFFFF'], 12, ['capacity'], 'Birkenhead'),
@@ -293,6 +363,12 @@ export const PACKS: Record<PackCountry, LeaguePack> = {
       r('west-coast-rangers', 'West Coast Rangers', 'Auckland', 'Fred Taylor Park', 1_500, ['#E30613', '#111111'], 0, ['capacity'], 'West Coast'),
       r('north-shore', 'North Shore United', 'Auckland', 'Allen Hill Stadium', 2_000, ['#111111', '#FFFFFF'], 0, ['capacity'], 'North Shore'),
       r('manurewa', 'Manurewa AFC', 'Auckland', 'War Memorial Park', 1_500, ['#E30613', '#111111'], 0, ['capacity'], 'Manurewa'),
+      // Deuxième division 2026-27 (2026 en Argentine et en Nouvelle-Zélande), dans l'ordre du classement (recherche du 30/11/2026).
+      r('hibiscus-coast', 'Hibiscus Coast AFC', 'Whangaparāoa, Auckland', 'Stanmore Bay Park', 1_500, ['#00843D', '#FFFFFF'], 0, ['capacity'], 'Hibiscus Coast'),
+      r('onehunga-mangere-united', 'Onehunga Mangere United AFC', 'Māngere Bridge, Auckland', 'Māngere Domain', 1_500, ['#003DA5', '#FFD100'], 0, ['capacity'], 'Onehunga Mangere'),
+      r('mount-albert-ponsonby', 'Mount Albert-Ponsonby AFC', 'Mount Albert, Auckland', 'Anderson Park', 1_500, ['#003DA5', '#FFD100'], 0, ['capacity'], 'MAP'),
+      r('cambridge', 'Cambridge FC', 'Cambridge (Waikato)', 'John Kerkhof Park', 1_500, ['#D50000', '#FFFFFF'], 0, ['capacity'], 'Cambridge'),
+      r('ellerslie', 'Ellerslie AFC', 'Ellerslie, Auckland', 'Michaels Avenue Reserve', 1_500, ['#D50000', '#000000'], 0, ['capacity'], 'Ellerslie'),
     ],
   },
 };
@@ -326,7 +402,12 @@ export function packDivisions(p: LeaguePack): DivisionSpec[] {
   const divs: DivisionSpec[] = [{ id: 'D1', name: p.league, level: 1, clubCount: top.length, reputation: [r0, r1], simulated: true, clubs: top }];
   if (p.reservoir.length) {
     // Réservoir : juste sous le plus faible club de la ligue (estimation).
-    const res = p.reservoir.map((c, i) => toReal(c, l0 - 0.6 - i * 0.1, r0 - 4 - i));
+    // Réservoir trié : relégués récents puis deuxième division dans l'ordre du classement ; niveau et
+    // réputation décroissent sur toute la liste (estimation).
+    const res = p.reservoir.map((c, i) => {
+      const k = p.reservoir.length > 1 ? i / (p.reservoir.length - 1) : 0;
+      return toReal(c, l0 - 0.6 - Math.min(p.reservoir.length * 0.1, 1.5) * k, r0 - 4 - Math.min(p.reservoir.length, 12) * k);
+    });
     divs.push({ id: 'N1', name: p.lower ?? 'Division inférieure', level: 2, clubCount: res.length, reputation: [r0 - 10, r0 - 4], simulated: false, clubs: res });
   }
   return divs;

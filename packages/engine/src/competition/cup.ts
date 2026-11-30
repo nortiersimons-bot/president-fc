@@ -11,12 +11,16 @@ import { Rng, deriveSeed } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import type { Fixture } from './types.ts';
+import { PACK_CUPS, packCupRealDate } from './nationalCups.ts';
+import type { PackCountry } from '../world/packs.ts';
 
 export interface CupRoundDef {
   name: string;
   /** Une date par manche (deux pour un aller-retour). */
   dates: IsoDate[];
   neutral: boolean;
+  /** Égalité : tirs au but sans prolongation. */
+  noExtraTime?: boolean;
 }
 
 export interface CupState {
@@ -53,8 +57,8 @@ export function cupRounds(year: number): CupRoundDef[] {
 }
 
 export function createCup(world: World, year: number): CupState {
-  // Hors Belgique (3C) : pas de coupe nationale simulée (reportée, ADR 0008).
-  if ((world.country ?? 'BEL') !== 'BEL') return { id: `CUP-${year}`, name: 'Coupe nationale', rounds: [], entrants: [], byes: [], participants: [], drawnRound: -1, winnerId: null };
+  // Hors Belgique : coupe nationale réelle du pack (0.48), aucune au Mexique.
+  if ((world.country ?? 'BEL') !== 'BEL') return createPackCup(world, year);
   const byRep = (a: string, b: string) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b);
   const simulated = world.divisions.filter((d) => d.simulated);
   const all = simulated.flatMap((d) => d.clubIds).filter((id) => !world.clubs[id]!.reserveOf);
@@ -79,6 +83,49 @@ export function createCup(world: World, year: number): CupState {
     drawnRound: -1,
     winnerId: null,
   };
+}
+
+/**
+ * Coupe d'un pack : le tableau commence au tour que les clubs connus remplissent (puissance de deux) ;
+ * les clubs restants, les moins réputés, jouent le tour précédent.
+ */
+function createPackCup(world: World, year: number): CupState {
+  const def = PACK_CUPS[world.country as PackCountry];
+  const empty: CupState = { id: `CUP-${year}`, name: def?.name ?? 'Coupe nationale', rounds: [], entrants: [], byes: [], participants: [], drawnRound: -1, winnerId: null };
+  if (!def) return empty;
+  const byRep = (a: string, b: string) => world.clubs[b]!.reputation - world.clubs[a]!.reputation || a.localeCompare(b);
+  const levelOf = (id: string) => world.divisions.find((d) => d.clubIds.includes(id))!.level;
+  const all = world.divisions.flatMap((d) => d.clubIds).filter((id) => !world.clubs[id]!.reserveOf)
+    .sort((a, b) => levelOf(a) - levelOf(b) || byRep(a, b))
+    .slice(0, 2 ** def.rounds.length);
+  if (all.length < 2) return empty;
+  const shift = world.calendarShift ?? 0;
+  let prev = '0000-01-01';
+  const rounds: CupRoundDef[] = def.rounds.map((r) => {
+    const raw = addDays(packCupRealDate(r, year), -shift);
+    // La finale garde sa vraie date (souvent un samedi, ou le 1er janvier au Japon).
+    const wed = r.name === 'Finale' ? raw : wednesdayNear(raw);
+    // Tours rapprochés (Coupe de l'Empereur fin décembre) : la vraie date si le mercredi ne suit pas le tour précédent.
+    const date = wed > prev ? wed : raw > prev ? raw : addDays(prev, 3);
+    prev = date;
+    return { r, date };
+  }).map(({ r, date }) => ({
+    name: r.name,
+    dates: [date],
+    neutral: !!r.neutral,
+    ...(r.noExtraTime ? { noExtraTime: true } : {}),
+  }));
+  const p = 2 ** Math.floor(Math.log2(all.length));
+  const start = def.rounds.length - Math.log2(p);
+  if (all.length === p) return { ...empty, rounds: rounds.slice(start), participants: [...all].sort() };
+  const lowest = [...all].sort(byRep).reverse().slice(0, (all.length - p) * 2);
+  return { ...empty, rounds: rounds.slice(start - 1), byes: all.filter((id) => !lowest.includes(id)), participants: [...lowest].sort() };
+}
+
+/** Mercredi le plus proche d'une date (les coupes se jouent en semaine). */
+function wednesdayNear(d: IsoDate): IsoDate {
+  const wd = weekday(d);
+  return addDays(d, wd === 0 ? 3 : 3 - wd);
 }
 
 /** Vainqueur d'une confrontation (un ou deux matchs). */
@@ -153,6 +200,8 @@ export function drawNextCupRound(world: World, cup: CupState, fixtures: Fixture[
     entrants = next === 1 ? [...cup.byes, ...q].sort() : q;
   }
   const def = cup.rounds[next]!;
+  // Sécurité : un tour tiré après sa date prévue (tour précédent en retard) se joue trois jours plus tard.
+  if (def.dates.some((d) => d <= world.currentDate)) def.dates = def.dates.map((_, i) => addDays(world.currentDate, 3 + i * 4));
   const rng = Rng.fromSeed(deriveSeed(world.seed, 'cup-draw', cup.id, next));
   const drawn = rng.shuffle(entrants);
   const created: Fixture[] = [];
@@ -164,7 +213,7 @@ export function drawNextCupRound(world: World, cup: CupState, fixtures: Fixture[
       created.push({ id: `${base}-L1`, competitionId: cup.id, round: next + 1, date: def.dates[0]!, homeId: a, awayId: b });
       created.push({ id: `${base}-L2`, competitionId: cup.id, round: next + 1, date: def.dates[1]!, homeId: b, awayId: a });
     } else {
-      created.push({ id: base, competitionId: cup.id, round: next + 1, date: def.dates[0]!, homeId: a, awayId: b });
+      created.push({ id: base, competitionId: cup.id, round: next + 1, date: def.dates[0]!, homeId: a, awayId: b, ...(def.neutral ? { neutral: true } : {}), ...(def.noExtraTime ? { noExtraTime: true } : {}) });
     }
   }
   cup.entrants[next] = entrants;

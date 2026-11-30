@@ -157,6 +157,7 @@ export function createSeason(world: World, europeEntries?: { clubId: string; com
     competitions.push({ id: playoff.id, name: `${second.name} : barrages de montée`, kind: 'playoff', divisionId: second.id, clubIds: [...second.clubIds], rules: DEFAULT_LEAGUE_RULES });
   }
   sortFixtures(fixtures);
+  if ((world.country ?? 'BEL') !== 'BEL') moveLeagueClashes({ competitions, fixtures } as SeasonState, world.currentDate);
   // Coupes d'Europe : en 2026-27, parcours réels des clubs belges ; ensuite, places gagnées la saison précédente.
   const hasD1 = world.divisions.some((d) => d.simulated && d.level === 1 && d.clubIds.includes('club-brugge'));
   const europe = europeEntries ? createEurope(world, world.seasonYear, europeEntries) : world.seasonYear === 2026 && hasD1 ? createEurope(world, 2026) : undefined;
@@ -295,6 +296,7 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
     season.fixtures.push(...next);
     sortFixtures(season.fixtures);
   }
+  if ((world.country ?? 'BEL') !== 'BEL') moveLeagueClashes(season, world.currentDate);
   // Le lundi, les clubs gérés par l'IA font le point sur leur staff.
   if (weekday(world.currentDate) === 1) {
     for (const text of aiStaffWeekly(world, humanClubId, leagueSituation(world, season))) season.news.push({ date: world.currentDate, text });
@@ -307,6 +309,28 @@ export function advanceOneDay(world: World, season: SeasonState, humanClubId: st
   cupPrizes(world, season.cup, season.fixtures, today);
   dailyEconomy(world, season, humanClubId);
   return today;
+}
+
+/**
+ * Hors Belgique : un match de championnat à moins de deux jours d'un match de coupe ou de phase finale
+ * du même club est reporté au premier jour libre pour les deux clubs (comme les ligues le font).
+ */
+function moveLeagueClashes(season: SeasonState, today: IsoDate): void {
+  const leagueIds = new Set(season.competitions.filter((c) => c.kind === 'league').map((c) => c.id));
+  const busy = (clubId: string, date: IsoDate, except: Fixture) => season.fixtures.some((g) => g !== except && (g.homeId === clubId || g.awayId === clubId) && Math.abs(daysBetween(g.date, date)) < 2);
+  let moved = false;
+  for (const k of season.fixtures) {
+    if (k.result || leagueIds.has(k.competitionId) || k.date <= today) continue;
+    for (const f of season.fixtures) {
+      if (f.result || !leagueIds.has(f.competitionId) || f.date <= today) continue;
+      if (![f.homeId, f.awayId].some((id) => id === k.homeId || id === k.awayId) || Math.abs(daysBetween(f.date, k.date)) >= 2) continue;
+      for (let d = 2; d <= 21; d++) {
+        const target = addDays(k.date, d);
+        if (!busy(f.homeId, target, f) && !busy(f.awayId, target, f)) { f.date = target; moved = true; break; }
+      }
+    }
+  }
+  if (moved) sortFixtures(season.fixtures);
 }
 
 /** Phases finales (Apertura, Clausura) et barrages des ligues des packs. */
