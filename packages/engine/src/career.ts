@@ -100,6 +100,8 @@ export interface Career {
   /** Imprévus à trancher sur le moment. */
   surprises?: SurpriseState;
   postMatch?: PostMatchState;
+  /** Un titulaire vient d'être vendu : le DS refait le point sur le recrutement dès le lendemain. */
+  pendingDsReview?: boolean;
   /** Négociation de transfert en cours (une à la fois). */
   negotiation?: Negotiation | null;
   /** Le directeur financier demande lui-même les apports nécessaires (vrai par défaut). */
@@ -157,7 +159,7 @@ function ownerIntro(b: BoardState): string {
   const o = b.owner;
   if (!o) return 'Le conseil d’administration (actionnariat non publié)';
   if (o.kind === 'association') return 'Le conseil d’administration de l’ASBL';
-  return `${o.name}, actionnaire de référence${o.since ? ` depuis ${o.since}` : ''},`;
+  return 'L’actionnaire principal';
 }
 
 export function newCareer(params: { world: World; clubId: string; presidentName: string; now?: string; involvement?: Involvement }): Career {

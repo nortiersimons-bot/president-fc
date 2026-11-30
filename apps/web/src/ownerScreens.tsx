@@ -64,14 +64,8 @@ export function OwnerScreen({ career, onRequest, onAutoFunding, onAdvise }: {
         <h2>Actionnaire</h2>
         {o ? (
           <>
-            <p><strong>{o.name}</strong></p>
-            <p className="small">
-              {KIND_LABEL[o.kind] ?? o.kind}, {o.country}
-              {o.since ? `, depuis ${o.since}` : ''}
-              {o.share !== undefined ? `, ${o.share} % des actions` : ''}.
-            </p>
-            {o.details && <p className="small">{o.details}</p>}
-            <Fine>Sources : {o.sources.join(' ; ')}.</Fine>
+            <p><strong>Actionnaire principal</strong> · {(KIND_LABEL[o.kind] ?? o.kind).toLowerCase()}</p>
+            <p className="small">Il fixe l’objectif de la saison, finance le club dans la limite de son enveloppe et juge votre mandat.</p>
           </>
         ) : (
           <p className="small">Le conseil d’administration représente les actionnaires.</p>

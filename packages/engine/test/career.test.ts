@@ -60,6 +60,7 @@ describe('Carrière du président', () => {
     expect(c.history).toHaveLength(1);
     expect(pendingDecisions(c)).toHaveLength(0);
     const r2 = run(c, { kind: 'next-match' });
+    expect(c.phase, c.ended?.reason).not.toBe('ended');
     expect(r2.stoppedBecause).toBe('match');
     expect(c.world.currentDate.startsWith('2027-')).toBe(true);
   });

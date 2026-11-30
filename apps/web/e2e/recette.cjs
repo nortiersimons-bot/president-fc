@@ -56,16 +56,16 @@ async function closeSheets(p) {
   }
 }
 
-async function run(width) {
+async function run(width, height = 760) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfc-e2e-'));
   const open = async () => {
-    const ctx = await chromium.launchPersistentContext(dir, { viewport: { width, height: 760 }, acceptDownloads: true });
+    const ctx = await chromium.launchPersistentContext(dir, { viewport: { width, height }, acceptDownloads: true });
     const p = ctx.pages()[0] || (await ctx.newPage());
     p.on('pageerror', (e) => check(false, `erreur JavaScript : ${e}`));
     p.on('dialog', (d) => d.accept());
     return { ctx, p };
   };
-  console.log(`\n— Largeur ${width} px —`);
+  console.log(`\n— Largeur ${width} px${height !== 760 ? ` × ${height}` : ''} —`);
   let { ctx, p } = await open();
   await p.goto(URL);
   await p.waitForSelector('text=Choisissez votre club');
@@ -232,7 +232,7 @@ async function run(width) {
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `image-${width}.png`), fullPage: true });
     }
     if (t === 'Actionnaire') {
-      check(await p.locator('text=SDL Holding').count() > 0, 'actionnaire réel affiché (SDL Holding)');
+      check(await p.locator('text=Actionnaire principal').count() > 0 && await p.locator('text=SDL Holding').count() === 0, 'actionnaire affiché sans son nom réel');
       check(await p.locator('text=Commission des licences').count() > 0, 'statut de licence affiché');
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `actionnaire-${width}.png`), fullPage: true });
     }
@@ -293,7 +293,8 @@ async function run(width) {
   const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
   try {
     await waitForServer();
-    for (const w of [360, 412]) await run(w);
+    const sizes = (process.env.E2E_SIZES || '360,412').split(',').map((x) => x.split('x').map(Number));
+    for (const [w, h] of sizes) await run(w, h || 760);
   } finally {
     server.kill();
   }

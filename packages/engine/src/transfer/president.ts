@@ -122,11 +122,39 @@ function sell(c: Career, p: Player, buyerClubId: string | null, buyerLabel: stri
   }
 }
 
+/** Effectif minimum : sous ce seuil, le directeur sportif refuse de vendre tant qu'aucun renfort n'arrive. */
+export const MIN_SQUAD = 18;
+
+/** Avis argumentés du directeur sportif et de l'entraîneur sur une offre reçue. */
+function saleAdvice(c: Career, p: Player, fee: Cents): { ds: string; coach: string; coachAgainst: boolean } {
+  const value = valueOf(c.world, p);
+  const ratio = fee / Math.max(1, value);
+  const samePos = club(c).playerIds.filter((id) => c.world.players[id]!.position === p.position).length;
+  const starter = depthRank(c.world, p) === 1;
+  const ds = ratio >= 1.15 ? `${dsLabel(c)} conseille d’accepter : l’offre dépasse nettement sa valeur.`
+    : ratio >= 0.95 ? `${dsLabel(c)} juge l’offre correcte, sans plus.`
+      : `${dsLabel(c)} conseille de refuser ou de demander davantage : l’offre est sous sa valeur.`;
+  const coachAgainst = starter || samePos <= 2;
+  const coach = starter ? `L’entraîneur s’y oppose : c’est un titulaire, et il ne resterait que ${samePos - 1} joueur(s) à son poste.`
+    : samePos <= 2 ? `L’entraîneur s’inquiète : il ne resterait que ${samePos - 1} joueur(s) à ce poste.`
+      : 'L’entraîneur ne s’y oppose pas.';
+  return { ds, coach, coachAgainst };
+}
+
+function squadTooShort(c: Career): boolean {
+  return club(c).playerIds.length <= MIN_SQUAD;
+}
+
 function handleOffer(c: Career, o: IncomingOffer): void {
   const p = c.world.players[o.playerId];
   if (!p || p.clubId !== c.clubId) return;
   if (isCooling(c, `offer-${p.id}`)) return;
   if (pendingProposals(c).some((x) => x.kind === 'player-offer' && x.data.playerId === p.id)) return;
+  if (squadTooShort(c)) {
+    c.cooldowns[`offer-${p.id}`] = addDays(c.world.currentDate, 21);
+    postMessage(c, { kind: 'transfer', title: `Offre déclinée pour ${pname(p)}`, body: `${buyerName(c, o)} proposait ${formatEuros(o.fee)}. ${dsLabel(c)} l’a déclinée : l’effectif ne compte plus que ${club(c).playerIds.length} joueurs (minimum ${MIN_SQUAD}). Recrutez d’abord.` });
+    return;
+  }
   const value = valueOf(c.world, p);
   const starter = depthRank(c.world, p) === 1;
   const mandate = mandateFor(c, 'DS', 'player-sale');
@@ -155,7 +183,8 @@ function handleOffer(c: Career, o: IncomingOffer): void {
     title: `${buyer} offre ${formatEuros(o.fee)} pour ${pname(p)}`,
     reasoning:
       `${pname(p)}, ${age} ans, ${POSITION_LABEL[p.position]}, ${starter ? 'titulaire' : 'remplaçant'}, niveau estimé ${perceivedAbility(c, p).toFixed(1)}/20, ` +
-      `contrat jusqu’au ${fr(p.contract?.end ?? null)}. Valeur estimée : ${formatEuros(value)} ; l’offre représente ${pct} % de cette valeur.`,
+      `contrat jusqu’au ${fr(p.contract?.end ?? null)}. Valeur estimée : ${formatEuros(value)} ; l’offre représente ${pct} % de cette valeur. ` +
+      `${saleAdvice(c, p, o.fee).ds} ${saleAdvice(c, p, o.fee).coach}`,
     alternatives: options.map((x) => `${x.label} : ${x.detail}`),
     costs: `Salaire économisé : ${perMonth(p.contract?.wageMonthly ?? cents(0))}.`,
     risks: starter ? 'Titulaire : il faudra le remplacer, idéalement avant la fermeture du mercato.' : 'Départ sans conséquence sportive majeure.',
@@ -537,6 +566,14 @@ export function releaseOwnPlayer(c: Career, playerId: string): string {
 /* Décisions sur les dossiers joueurs et budget                        */
 /* ------------------------------------------------------------------ */
 
+/** Vendre un titulaire contre l'avis de l'entraîneur se voit dans le vestiaire, et le DS cherche aussitôt un remplaçant. */
+function saleConsequences(c: Career, p: Player, fee: Cents): void {
+  const adv = saleAdvice(c, p, fee);
+  if (!adv.coachAgainst) return;
+  for (const id of club(c).playerIds) if (id !== p.id) { const x = c.world.players[id]!; x.morale = Math.max(0, x.morale - 2); }
+  c.pendingDsReview = true;
+}
+
 export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput): string {
   const optionId = input.action === 'option' ? input.optionId : input.action;
   if (prop.kind === 'player-offer') {
@@ -548,8 +585,13 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
     const buyerId = String(prop.data.buyerClubId) || null;
     const label = String(prop.data.buyerLabel);
     const buyer = buyerId ? c.world.clubs[buyerId]!.name : label;
+    if ((optionId === 'accept' || optionId === 'counter') && squadTooShort(c)) {
+      close(c, prop, 'withdrawn', 'Effectif trop court');
+      return `Vente impossible : l’effectif ne compte que ${club(c).playerIds.length} joueurs (minimum ${MIN_SQUAD}). Recrutez d’abord.`;
+    }
     if (optionId === 'accept') {
       const fee = cents(Number(prop.data.fee));
+      saleConsequences(c, p, fee);
       sell(c, p, buyerId, label, fee);
       close(c, prop, 'accepted', 'Vente acceptée');
       audit(c, 'Président', 'Vente acceptée', `${pname(p)} à ${buyer} pour ${formatEuros(fee)}`);
@@ -560,6 +602,7 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
       const counter = cents(Number(prop.data.counter));
       const prob = Math.max(0.05, Math.min(0.9, 1.7 - counter / Math.max(1, fee)));
       if (rollFor(c, 'counter', prop.id) < prob) {
+        saleConsequences(c, p, counter);
         sell(c, p, buyerId, label, counter);
         close(c, prop, 'accepted', `Contre-offre acceptée : ${formatEuros(counter)}`);
         audit(c, 'Président', 'Contre-offre acceptée', `${pname(p)} à ${buyer} pour ${formatEuros(counter)}`);
@@ -656,7 +699,10 @@ export function transferDailyForPresident(c: Career): void {
     for (const x of pendingProposals(c)) if (x.kind === 'player-offer' || x.kind === 'player-shortlist') close(c, x, 'withdrawn', 'Fermeture du mercato');
   }
   // Recrutement : le DS fait le point à l'ouverture de chaque fenêtre, puis toutes les deux semaines.
-  if (isWindowOpen(today) && DS_REVIEW_DAYS.includes(md) && !isCooling(c, 'ds-shortlist')) dsRecruitment(c);
+  if (isWindowOpen(today) && (DS_REVIEW_DAYS.includes(md) || c.pendingDsReview) && !isCooling(c, 'ds-shortlist')) {
+    c.pendingDsReview = false;
+    dsRecruitment(c);
+  }
   // Contrats de joueurs qui s'achèvent le 30 juin.
   if (md === '01-15') proposePlayerRenewals(c);
   // Alerte de trésorerie le 1er du mois.

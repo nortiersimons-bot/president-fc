@@ -12,7 +12,7 @@ import { cents, formatEuros } from './money.ts';
 import { record } from './finance/ledger.ts';
 import { applyImage, GAUGE_LABEL, GROUP_LABEL, type ImageEvent } from './finance/image.ts';
 import { imageOf } from './imagePresident.ts';
-import { boardOf, requestFunding } from './board.ts';
+import { boardOf, requestFunding, softConfidence } from './board.ts';
 import { isDerby } from './press.ts';
 import { takeSlot, mondayOf } from './agenda.ts';
 import { standingsFor } from './competition/season.ts';
@@ -369,7 +369,7 @@ export function chooseDilemma(c: Career, id: string, optionId: string, auto = fa
   if (player && o.fx.playerMorale) player.morale = Math.max(0, Math.min(100, player.morale + o.fx.playerMorale));
   if (o.fx.image) applyImage(imageOf(c), d, dl.title, o.fx.image);
   if (o.fx.cost) record(w, c.clubId, { date: d, category: 'operations', cash: cents(-o.fx.cost * 100), pnl: cents(-o.fx.cost * 100), label: `${dl.title} : ${o.label.toLowerCase()}` });
-  if (o.fx.confidence && !auto) { const b = boardOf(c); b.confidence = Math.max(0, Math.min(100, b.confidence + o.fx.confidence)); }
+  if (o.fx.confidence && !auto) softConfidence(c, o.fx.confidence);
   let due = addDays(d, 28);
   // Effets propres à chaque situation.
   if (dl.kind === 'prime' || dl.kind === 'affluence') {

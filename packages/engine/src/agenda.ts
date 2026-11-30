@@ -13,7 +13,7 @@ import { applyImage, type ImageEvent } from './finance/image.ts';
 import { imageOf } from './imagePresident.ts';
 import { formatEuros } from './money.ts';
 import { Rng, deriveSeed } from './rng.ts';
-import { boardOf } from './board.ts';
+import { boardOf, softConfidence } from './board.ts';
 import { changeRelation } from './press.ts';
 import { playerAbility } from './world/positions.ts';
 import type { Career } from './career.ts';
@@ -257,7 +257,7 @@ function applyFx(c: Career, r: MeetingRequest, fx: RequestFx, factor: number, la
     const d = k(fx.morale) + (young ? k(fx.youthMorale) : 0) + (pid === r.playerId ? k(fx.playerMorale) : 0);
     if (d) p.morale = Math.max(0, Math.min(100, p.morale + d));
   }
-  if (fx.confidence) { const b = boardOf(c); b.confidence = Math.max(0, Math.min(100, Math.round(b.confidence + k(fx.confidence)))); }
+  if (fx.confidence) softConfidence(c, k(fx.confidence));
   if (fx.relations) for (const id of r.clubIds ?? []) changeRelation(c, id, Math.round(k(fx.relations)));
 }
 

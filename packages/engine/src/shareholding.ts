@@ -17,7 +17,7 @@ import { Rng, deriveSeed } from './rng.ts';
 import { postMessage } from './inbox.ts';
 import { balanceSheet, record } from './finance/ledger.ts';
 import { leagueSituation } from './competition/season.ts';
-import { boardOf, fundingNeed } from './board.ts';
+import { boardOf, fundingNeed, softConfidence } from './board.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 import type { OwnerKind } from './world/owners.ts';
@@ -253,7 +253,7 @@ function resolveOffer(c: Career, o: InvestorOffer): boolean {
   if (o.kind === 'minoritaire') {
     record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(o.euros * 100), pnl: cents(0), label: `Augmentation de capital souscrite par ${p.label} (${o.stake} %)` });
     if (b.owner) b.owner = { ...b.owner, details: `${b.owner.details ? `${b.owner.details} ` : ''}Entrée au capital de ${p.label} (${String(o.stake).replace('.', ',')} %) en ${c.world.currentDate.slice(0, 4)} (dans le jeu).` };
-    if (o.advice === 'for') b.confidence = Math.min(100, b.confidence + 4);
+    if (o.advice === 'for') softConfidence(c, 4);
     o.outcome = `${cap(p.label)} entre au capital : ${fmt(o.euros)} versés au club.`;
     postMessage(c, { kind: 'info', title: 'Augmentation de capital réalisée', body: o.outcome });
     return false;

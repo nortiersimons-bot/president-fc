@@ -46,7 +46,7 @@ describe('Actionnaire et président', () => {
     // SDL Holding : apport publié de 28,7 M€ (L'Avenir, 06/06/2025).
     expect(b.envelopeEuros).toBe(28_700_000);
     expect(b.envelopeBasis).toMatch(/L’Avenir/);
-    expect(c.inbox.some((m) => m.body.includes('SDL Holding'))).toBe(true);
+    expect(c.inbox.some((m) => m.body.includes('SDL Holding'))).toBe(false);
   });
 
   it('refuse un apport pour des dettes qui n’existent pas, accorde celui qui couvre des dettes échues', () => {
@@ -68,7 +68,7 @@ describe('Actionnaire et président', () => {
     c.world.finance[c.clubId]!.cash = cents(-overdraftTolerance(c.world.finance[c.clubId]!) - 100_000_000);
     expect(boardMonthly(c)).toBe(true);
     expect(c.phase).toBe('ended');
-    expect(c.ended!.reason).toMatch(/SDL Holding/);
+    expect(c.ended!.reason).toMatch(/actionnaire principal/);
     expect(advance(c, { kind: 'day' }).days).toBe(0);
   });
 });

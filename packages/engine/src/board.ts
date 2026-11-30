@@ -12,6 +12,7 @@ import { cents, formatEuros, type Cents } from './money.ts';
 import { postMessage } from './inbox.ts';
 import { record, balanceSheet, overdueDebts, overdraftTolerance, totalBy } from './finance/ledger.ts';
 import { leagueSituation } from './competition/season.ts';
+import { DEFAULT_LEAGUE_RULES } from './competition/types.ts';
 import { ownerOf, type Owner } from './world/owners.ts';
 import { envelopeFor } from './finance/ownerFunding.ts';
 import { playerAbility } from './world/positions.ts';
@@ -43,6 +44,26 @@ export interface BoardState {
   objective: { position: number; label: string };
   warned: boolean;
   requests: FundingRequest[];
+  /** Effet cumulé des gestes de bureau (rendez-vous, dilemmes, avis) sur la confiance ce mois-ci. */
+  soft?: { month: string; sum: number };
+}
+
+/** Les gestes de bureau ne pèsent pas plus que ±2 points de confiance par mois : les résultats et les finances décident. */
+export const SOFT_CONFIDENCE_CAP = 2;
+export const SOFT_CONFIDENCE_CEILING = 70;
+
+/** Applique l'effet d'un geste (rendez-vous, dilemme, avis) sur la confiance, dans la limite mensuelle. Renvoie l'effet réel. */
+export function softConfidence(c: Career, delta: number): number {
+  const b = boardOf(c);
+  const month = c.world.currentDate.slice(0, 7);
+  if (!b.soft || b.soft.month !== month) b.soft = { month, sum: 0 };
+  const next = Math.max(-SOFT_CONFIDENCE_CAP, Math.min(SOFT_CONFIDENCE_CAP, b.soft.sum + delta));
+  let applied = Math.round(next - b.soft.sum);
+  // Les gestes entretiennent la relation ; seule la réussite du club porte la confiance au-delà de 70.
+  if (applied > 0) applied = Math.min(applied, Math.max(0, SOFT_CONFIDENCE_CEILING - b.confidence));
+  b.soft.sum += applied;
+  b.confidence = clamp(b.confidence + applied);
+  return applied;
 }
 
 /** Seuils de confiance (règles du jeu). */
@@ -63,14 +84,20 @@ export function fundingEnvelope(c: Career): { euros: number; basis: string } {
   return envelopeFor(c.world.clubs[c.clubId]!);
 }
 
+/** Libellé affiché de l'actionnaire : jamais le nom réel (le réel calibre l'enveloppe, il ne s'affiche pas). */
+export function genericOwnerLabel(owner: { kind: string } | null | undefined): string {
+  if (!owner) return 'le conseil d’administration';
+  return owner.kind === 'association' ? 'le conseil d’administration' : 'l’actionnaire principal';
+}
+
 export function boardOf(c: Career): BoardState {
-  if (c.board) return c.board;
+  if (c.board) { c.board.ownerLabel = genericOwnerLabel(c.board.owner); return c.board; }
   const club = c.world.clubs[c.clubId]!;
   const owner = ownerOf(c.clubId, club.reserveOf);
   const env = fundingEnvelope(c);
   c.board = {
     owner,
-    ownerLabel: owner ? (owner.kind === 'association' ? 'le conseil d’administration de l’ASBL' : owner.name) : 'les actionnaires du club (actionnariat non publié)',
+    ownerLabel: genericOwnerLabel(owner),
     confidence: BOARD_RULES.start,
     envelopeEuros: env.euros,
     envelopeBasis: env.basis,
@@ -108,8 +135,10 @@ export function objectiveFor(c: Career): { position: number; label: string } {
   if (rank <= 2) return { position: 3, label: div.level === 1 ? 'Jouer le titre' : 'Monter en D1' };
   if (rank <= 5) return { position: 6, label: div.level === 1 ? 'Finir dans le haut du classement' : 'Viser la montée' };
   if (rank <= half) return { position: half, label: 'Finir dans la première moitié' };
-  if (rank <= size - 4) return { position: size - 3, label: 'Maintien tranquille' };
-  return { position: size - 1, label: 'Se maintenir' };
+  const safe = size - DEFAULT_LEAGUE_RULES.relegatedCount;
+  if (rank <= size - 4) return { position: safe - 2, label: 'Maintien tranquille' };
+  // Se maintenir = finir hors des places de relégation.
+  return { position: safe, label: 'Se maintenir' };
 }
 
 export function fundingLeft(c: Career): number {
@@ -174,7 +203,7 @@ export function requestFunding(c: Career, purpose: FundingPurpose, euros: number
     }
   }
   if (granted > 0) {
-    record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport de ${b.owner?.name ?? 'l’actionnaire'} (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : 'fonds propres'})` });
+    record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport de ${b.ownerLabel} (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : 'fonds propres'})` });
     b.grantedThisSeason += granted;
     // Chaque apport entame la patience de l'actionnaire, d'autant plus qu'il est gros.
     b.confidence = clamp(b.confidence - (granted / b.envelopeEuros) * 10);
@@ -211,7 +240,10 @@ export function boardMonthly(c: Career): boolean {
   const b = boardOf(c);
   const sit = leagueSituation(c.world, c.season).get(c.clubId);
   let delta = 0;
-  if (sit && sit.played >= 4) delta += Math.max(-2, Math.min(2, (b.objective.position - sit.position) * 0.3));
+  if (sit && sit.played >= 4) {
+    delta += Math.max(-3, Math.min(2, (b.objective.position - sit.position) * 0.4));
+    if (inRelegationZone(c, sit.position)) delta -= 1;
+  }
   if (overdueDebts(c.world.finance[c.clubId]!) > 0) delta -= 3;
   else if (c.world.finance[c.clubId]!.cash < 0) delta -= 1;
   const penalties = (c.season.penalties ?? []).filter((p) => p.clubId === c.clubId && p.date > addMonthsAgo(c.world.currentDate));
@@ -227,10 +259,23 @@ function addMonthsAgo(d: IsoDate): IsoDate {
   return dt.toISOString().slice(0, 10);
 }
 
+/** Places de relégation de la division du club (les deux derniers, règle du championnat). */
+function inRelegationZone(c: Career, position: number, previousDivision = false): boolean {
+  const club = c.world.clubs[c.clubId]!;
+  const prev = previousDivision ? c.history.at(-1) : undefined;
+  const rows = prev ? Object.values(prev.tables).find((t) => t.some((r) => r.clubId === c.clubId)) : undefined;
+  const size = rows?.length ?? c.world.divisions.find((d) => d.id === club.divisionId)!.clubIds.length;
+  return position > size - DEFAULT_LEAGUE_RULES.relegatedCount;
+}
+
 /** Bilan de fin de saison de l'actionnaire, puis objectif de la saison suivante. */
 export function boardSeasonReview(c: Career, finalPosition: number | null, lostLicence: boolean): boolean {
   const b = boardOf(c);
-  if (finalPosition !== null) b.confidence = clamp(b.confidence + Math.max(-12, Math.min(12, (b.objective.position - finalPosition) * 2)));
+  if (finalPosition !== null) {
+    b.confidence = clamp(b.confidence + Math.max(-12, Math.min(12, (b.objective.position - finalPosition) * 2)));
+    // Finir dans les places de relégation reste un échec, même évité grâce à une licence refusée ailleurs.
+    if (inRelegationZone(c, finalPosition, true)) b.confidence = clamp(b.confidence - 10);
+  }
   if (lostLicence) b.confidence = clamp(b.confidence - 40);
   const ended = checkConfidence(c, b);
   if (ended) return true;

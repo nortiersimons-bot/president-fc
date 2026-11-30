@@ -73,6 +73,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.28 | Plan du stade dessiné vu du dessus : tribunes colorées selon le remplissage, loges, panneaux solaires, travaux en cours | Terminé |
 | V1.29 | Graphiques : courbe du parcours au classement journée après journée, produits et charges de la saison en barres ; l’accueil n’affiche plus le nom réel de l’actionnaire | Terminé |
 | V1.30 | Tribune : terrain dessiné avec le ballon, occasions tirées des statistiques du match, « BUT ! » animé ; réaction du président après le match (féliciter, soutenir, recadrer, se taire, critiquer l’arbitrage avec amende du Comité disciplinaire deux semaines plus tard, plus lourde en récidive) | Terminé |
+| V1.31 | Audit : la confiance de l’actionnaire dépend d’abord des résultats et des finances (gestes de bureau plafonnés à ±2 par mois et sans effet au-delà de 70), « se maintenir » = hors des places de relégation, finir relégable coûte 10 points ; ventes : avis argumenté du DS et du coach, effectif minimum de 18 joueurs, vendre un titulaire touche le vestiaire et relance le recrutement ; l’actionnaire n’est plus affiché sous son nom réel ; recette à 320, 390, 430 px, tablette et paysage | Terminé |
 
 ## Pour les développeurs
 
