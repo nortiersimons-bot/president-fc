@@ -2,6 +2,7 @@ import { agentsDaily, type AgentsState } from './agents.ts';
 import { recruitDaily, type RecruitState } from './recruitment.ts';
 import { boardroomDaily, type BoardroomState } from './boardroom.ts';
 import type { SaleState } from './saleDossier.ts';
+import type { DafState } from './dafDesk.ts';
 /**
  * Partie du joueur : le club présidé, le temps qui avance, la boîte de réception.
  * Tout l'état est sérialisable en JSON (sauvegarde sur l'appareil, export fichier).
@@ -143,6 +144,8 @@ export interface Career {
   boardroom?: BoardroomState;
   /** Phase 5 : entretiens avec les joueurs convoités (dossiers de vente). */
   sale?: SaleState;
+  /** Phase 5 : leviers du DAF utilisés (un par mois). */
+  daf?: DafState;
 }
 
 export interface SelectableClub {

@@ -71,6 +71,7 @@ import { MatchReport } from './MatchReport.tsx';
 import { Matchday } from './p5/Matchday.tsx';
 import { RecruitDossierSheet } from './p5/RecruitDossier.tsx';
 import { SaleDossierSheet } from './p5/SaleDossier.tsx';
+import { FinanceDesk } from './p5/FinanceDesk.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
@@ -566,6 +567,7 @@ export function App() {
               </>
             )}
             {clubTab === 'mercato' && <MercatoScreen career={career} onOpenTarget={setTarget} />}
+            {clubTab === 'finances' && p5 && <FinanceDesk career={career} run={(fn) => void act(fn)} />}
             {clubTab === 'finances' && (
               <FinancesScreen
                 career={career}

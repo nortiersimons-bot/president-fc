@@ -494,3 +494,42 @@
 .sd-voice.counter .sd-stance { color: var(--warn); }
 @media (min-width: 768px) { .sd-acts { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
 @media (max-width: 420px) { .sd-head { grid-template-columns: 1fr; } .sd-arrow { display: none; } }
+
+/* ── Lieu Finances : bureau du DAF ───────────────────────────────────────────────────────────────── */
+.fd { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.fd-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.fd-kpi { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-2) var(--sp-3); min-width: 0; }
+.fd-kpi small, .fd-kpi span { font-size: var(--fs-xs); color: var(--text-2); }
+.fd-kpi small { text-transform: uppercase; letter-spacing: .06em; }
+.fd-kpi strong { font-family: var(--font-display); font-size: clamp(1.3rem, 5vw, 2rem); line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fd-kpi strong.neg { color: var(--danger-text, var(--danger)); }
+.fd-body { display: grid; gap: var(--sp-3); }
+@media (min-width: 900px) { .fd-body { grid-template-columns: 3fr 2fr; align-items: start; } }
+.fd-chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-3); }
+.fd-chart svg { width: 100%; height: auto; max-height: 260px; display: block; margin: 0 auto; }
+.fd-chart figcaption { font-size: var(--fs-xs); color: var(--text-2); margin-top: 4px; }
+.fd-zero { stroke: var(--line-strong); stroke-width: 1; }
+.fd-tol { stroke: var(--danger); stroke-width: 1; stroke-dasharray: 4 3; opacity: .7; }
+.fd-bar { fill: var(--club-a); transition: opacity .15s; }
+.fd-bar.now { fill: var(--text-2); }
+.fd-bar.neg { fill: var(--warn); }
+.fd-bar.crit { fill: var(--danger); }
+.fd-axis { font-size: 10px; fill: var(--text-2); }
+.fd-val { font-size: 10px; font-weight: 700; fill: var(--text); }
+.fd-note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2); background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: var(--p5-radius); padding: var(--sp-2) var(--sp-3); }
+.fd-note.watch { border-left-color: var(--warn); }
+.fd-note.urgent { border-left-color: var(--danger); }
+.fd-note small { font-size: var(--fs-xs); color: var(--text-2); }
+.fd-note p { margin: 2px 0 0; font-size: var(--fs-sm); }
+.fd-levers { display: grid; gap: var(--sp-2); }
+.fd-levers h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; font-size: var(--fs-sm); color: var(--text-2); margin: 0; }
+.fd-lever { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: var(--p5-radius); padding: var(--sp-2) var(--sp-3); }
+.fd-lever.advised { border-left-color: var(--club-a); }
+.fd-lever b { display: block; }
+.fd-lever p { margin: 2px 0; font-size: var(--fs-sm); color: var(--text-2); }
+.fd-daf { font-size: var(--fs-xs); font-weight: 600; }
+.fd-lever.pour .fd-daf { color: var(--ok-text, var(--ok)); }
+.fd-lever.contre .fd-daf { color: var(--danger-text, var(--danger)); }
+.fd-lever button { min-height: 44px; white-space: nowrap; }
+.fd-none { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+@media (max-width: 520px) { .fd-lever { grid-template-columns: 1fr; } .fd-kpi strong { font-size: 1.2rem; } }
