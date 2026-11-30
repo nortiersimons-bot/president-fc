@@ -102,6 +102,26 @@ async function go(p, [place, section]) {
           await shotR('reunion-decision');
         } else { problems++; console.log(`✗ réunion introuvable (${ui} ${w}x${h})`); }
       }
+      if (ONLY && ONLY.includes('vente')) {
+        // Dossier de vente : offre reçue, ouverte depuis le bureau, puis entretien avec le joueur.
+        await p.click('.p5-nav button[data-place="bureau"]');
+        const row = p.locator('.p5-desk button:has-text("offre"), .p5-desk [role=button]:has-text("offre")');
+        if (await row.count()) {
+          await row.first().click();
+          await p.waitForSelector('[data-testid=sale-dossier]');
+          const shotV = async (n) => {
+            const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+            if (over) { problems++; console.log(`✗ débordement : ${n} ${ui} ${w}x${h}`); }
+            await p.screenshot({ path: path.join(OUT, `${n}__${save}__${ui}__${w}x${h}__${theme}.png`) });
+          };
+          await shotV('vente');
+          await p.locator('[data-testid=sale-dossier]').evaluate((el) => el.closest('.sheet').scrollTo(0, 99999));
+          await shotV('vente-voix');
+          if (await p.locator('[data-testid=sd-meet]').count()) { await p.click('[data-testid=sd-meet]'); await p.waitForTimeout(300); }
+          await p.locator('[data-testid=sale-dossier]').evaluate((el) => el.closest('.sheet').scrollTo(0, 99999));
+          await shotV('vente-entretien');
+        } else { problems++; console.log(`✗ dossier de vente introuvable (${ui} ${w}x${h})`); }
+      }
       if (ONLY && ONLY.includes('dossier')) {
         // Dossier de recrutement : ouvert depuis le bureau, puis rapport approfondi et négociation.
         await p.click('.p5-nav button[data-place="bureau"]');

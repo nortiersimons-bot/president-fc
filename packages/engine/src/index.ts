@@ -85,3 +85,4 @@ export * from './ownerFamily.ts';
 export * from './agents.ts';
 export * from './recruitment.ts';
 export * from './boardroom.ts';
+export * from './saleDossier.ts';

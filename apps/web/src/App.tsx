@@ -70,6 +70,7 @@ import {
 import { MatchReport } from './MatchReport.tsx';
 import { Matchday } from './p5/Matchday.tsx';
 import { RecruitDossierSheet } from './p5/RecruitDossier.tsx';
+import { SaleDossierSheet } from './p5/SaleDossier.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
@@ -675,6 +676,8 @@ export function App() {
       {boardroom && <BoardroomSheet career={career} onClose={() => setBoardroom(false)} run={(fn) => void act(fn)} />}
       {proposal && (p5 && career.proposals.find((x) => x.id === proposal)?.kind === 'player-shortlist'
         ? <RecruitDossierSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} run={(fn) => void act(fn)} />
+        : p5 && career.proposals.find((x) => x.id === proposal)?.kind === 'player-offer'
+        ? <SaleDossierSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} run={(fn) => void act(fn)} />
         : <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} run={(fn) => void act(fn)} />)}
 
       {menu && slotId && (

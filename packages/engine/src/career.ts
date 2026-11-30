@@ -1,6 +1,7 @@
 import { agentsDaily, type AgentsState } from './agents.ts';
 import { recruitDaily, type RecruitState } from './recruitment.ts';
 import { boardroomDaily, type BoardroomState } from './boardroom.ts';
+import type { SaleState } from './saleDossier.ts';
 /**
  * Partie du joueur : le club présidé, le temps qui avance, la boîte de réception.
  * Tout l'état est sérialisable en JSON (sauvegarde sur l'appareil, export fichier).
@@ -140,6 +141,8 @@ export interface Career {
   recruit?: RecruitState;
   /** Phase 5 : réunions de direction mensuelles. */
   boardroom?: BoardroomState;
+  /** Phase 5 : entretiens avec les joueurs convoités (dossiers de vente). */
+  sale?: SaleState;
 }
 
 export interface SelectableClub {
