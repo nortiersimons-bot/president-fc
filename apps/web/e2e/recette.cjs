@@ -566,6 +566,28 @@ async function runSaves(width, height = 760) {
     await ctx.close();
   }
   {
+    // 0.54 : RC Lens en Ligue des champions (clubs français en Europe).
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    const p = await ctx.newPage();
+    let errors = 0;
+    p.on('pageerror', (e) => { errors++; check(false, `erreur JavaScript (Europe France) : ${e}`); });
+    p.on('dialog', (d) => d.accept());
+    await p.goto(URL);
+    await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
+    await p.setInputFiles('input[type=file][accept*=json]', path.join(demo, 'fra-europe.json'));
+    await p.waitForSelector('.tabbar', { timeout: 30000 });
+    await closeSheets(p);
+    await p.click('.tabbar >> text=Classements');
+    await p.click('.segmented >> text=Europe');
+    await p.waitForTimeout(300);
+    const txt = await p.locator('main').textContent();
+    check(/Clubs français en Europe/.test(txt) && /RC Lens/.test(txt) && /Paris Saint-Germain/.test(txt), 'France : clubs français en coupes d’Europe (Lens, PSG)');
+    check(await overflowFree(p), 'France : Europe sans défilement horizontal');
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `europe-france-${width}.png`), fullPage: true });
+    check(errors === 0, 'Europe France : aucune erreur');
+    await ctx.close();
+  }
+  {
     // Club vendu : on garde sa fortune et on rachète un autre club du pays.
     const ctx = await browser.newContext({ viewport: { width, height } });
     const p = await ctx.newPage();

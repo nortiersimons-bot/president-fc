@@ -67,9 +67,10 @@ describe('Packs de ligue (3C)', () => {
       const gap = daysBetween(p.firstMatch(2026), displayIso(first));
       expect(gap).toBeGreaterThanOrEqual(-1);
       expect(gap).toBeLessThanOrEqual(7);
-      // Coupe nationale réelle depuis 0.48 (aucune au Mexique) ; pas encore de coupes continentales.
+      // Coupe nationale réelle depuis 0.48 (aucune au Mexique) ; coupes d'Europe en France (0.54), continentales ailleurs (0.52).
       expect(c.season.cup.rounds.length > 0).toBe(country !== 'MEX');
-      expect(c.season.europe).toBeUndefined();
+      expect(!!c.season.europe).toBe(country === 'FRA');
+      expect(!!c.season.continental).toBe(country !== 'FRA');
     });
   }
 

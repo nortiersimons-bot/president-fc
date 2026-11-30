@@ -16,7 +16,7 @@ import { openFinancialSeason } from '../finance/setup.ts';
 import { payPartnerBonuses } from '../finance/partners.ts';
 import { aiMarketDaily, closeWindowCleanup, contractsRollover, isWindowOpen, graduateReserves, purgeDeparted, refreshAbroadPool, signUnsignedPlayers, type IncomingOffer } from '../transfer/market.ts';
 import type { IsoDate, World } from '../world/types.ts';
-import { belgianEntries, createEurope, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
+import { belgianEntries, createEurope, frenchEntries, frenchEntries2026, europeDaily, isEuropeFinished, type EuropeState, type EuroStage } from './europe.ts';
 import type { EuroComp } from '../world/europeData.ts';
 import { icBusyDays, intercontinentalDaily, isIntercontinentalFinished } from './intercontinental.ts';
 import { continentalDaily, continentalEntries, createContinental, isContinentalFinished, type ContinentalState } from './continental.ts';
@@ -167,7 +167,10 @@ export function createSeason(world: World, europeEntries?: { clubId: string; com
   if ((world.country ?? 'BEL') !== 'BEL') moveLeagueClashes({ competitions, fixtures } as SeasonState, world.currentDate);
   // Coupes d'Europe : en 2026-27, parcours réels des clubs belges ; ensuite, places gagnées la saison précédente.
   const hasD1 = world.divisions.some((d) => d.simulated && d.level === 1 && d.clubIds.includes('club-brugge'));
-  const europe = europeEntries ? createEurope(world, world.seasonYear, europeEntries) : world.seasonYear === 2026 && hasD1 ? createEurope(world, 2026) : undefined;
+  const france = world.country === 'FRA' && world.seasonYear === 2026;
+  const europe = europeEntries ? createEurope(world, world.seasonYear, europeEntries)
+    : france ? createEurope(world, 2026, frenchEntries2026())
+    : world.seasonYear === 2026 && hasD1 ? createEurope(world, 2026) : undefined;
   // Compétition continentale des packs hors Europe : engagés réels en 2026, puis places gagnées en championnat.
   const continental = createContinental(world, contEntries);
   if (continental || world.intercontinental) moveContinentalClashes({ fixtures, competitions } as SeasonState, continental, world.currentDate, icBusyDays(world.intercontinental));
@@ -717,10 +720,11 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
   const d1 = world.divisions.find((d) => d.simulated && d.level === 1);
   const d1Table = d1 ? (tables[ordered.find((d) => d.level === 1)!.id] ?? []).map((r) => r.clubId).filter((id) => d1.clubIds.includes(id) && !world.clubs[id]!.reserveOf) : [];
   const cupWinner = season.cup.winnerId && d1?.clubIds.includes(season.cup.winnerId) ? season.cup.winnerId : null;
-  // Coupes d'Europe : clubs belges seulement ; ailleurs, les compétitions continentales sont reportées (ADR 0008).
+  // Coupes d'Europe : clubs belges en Belgique, clubs français en France ; ailleurs, compétitions continentales des packs.
   const belgian = (world.country ?? 'BEL') === 'BEL';
   const contNext = belgian ? undefined : continentalEntries(world, d1Table, cupWinner, titles.map((t) => t.clubId));
-  const next = createSeason(world, belgian ? (d1Table.length ? belgianEntries(d1Table, cupWinner) : []) : undefined, contNext);
+  const euroNext = belgian ? (d1Table.length ? belgianEntries(d1Table, cupWinner) : []) : world.country === 'FRA' ? frenchEntries(d1Table, cupWinner) : undefined;
+  const next = createSeason(world, euroNext, contNext);
   startPenalties(season, next);
   next.offers = season.offers.filter((o) => world.players[o.playerId]?.clubId === humanClubId);
   return { summary, next };

@@ -27,7 +27,7 @@ export function EuropeView({ career }: { career: Career }) {
   return (
     <>
       <section className="card">
-        <h2>Clubs belges en Europe {eu.year}-{String(eu.year + 1).slice(2)}</h2>
+        <h2>Clubs {career.world.country === 'FRA' ? 'français' : 'belges'} en Europe {eu.year}-{String(eu.year + 1).slice(2)}</h2>
         <ul className="list">
           {eu.runs.map((r) => (
             <li key={r.clubId} className={r.clubId === career.clubId ? 'mine' : ''}>

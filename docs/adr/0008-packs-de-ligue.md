@@ -52,4 +52,5 @@ Acceptée, livrée en 0.42.
 - L'état vit dans `SeasonState.continental` (champ facultatif : pas de changement de schéma, les anciennes sauvegardes l'obtiennent à la saison suivante). Toutes les éditions se jouent entre le 1er juillet et le 30 juin du calendrier interne.
 - Un match de championnat à moins de deux jours d'un match continental du même club est reporté au premier jour libre.
 - 0.53 : Coupe intercontinentale dans `competition/intercontinental.ts`, état dans `World.intercontinental` (champ facultatif) car elle chevauche deux saisons du jeu ; créée quand un club du pack gagne sa compétition continentale.
-- Restent : coupes secondaires (Sudamericana, ACL Two, Coupe de la confédération), coupes d'Europe des clubs français.
+- 0.54 : coupes d'Europe des clubs français (europe.ts : frenchEntries2026, frenchEntries).
+- Restent : coupes secondaires (Sudamericana, ACL Two, Coupe de la confédération), coefficients UEFA évolutifs.

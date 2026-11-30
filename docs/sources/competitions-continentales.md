@@ -43,3 +43,10 @@ Premiers engagés réels : Mexique (Cruz Azul, Toluca, Tigres, Pumas, América, 
 ## Pas encore joué
 
 Copa Sudamericana, ACL Two, Coupe de la confédération CAF, coupes d'Europe des clubs français.
+
+## Coupes d'Europe des clubs français (0.54)
+
+- 2026-27 : les sept clubs français du plateau réel (PSG, Lille et Lens en Ligue des champions ; Lyon, Marseille et Rennes en Ligue Europa ; Monaco en Ligue Conférence), tous en phase de ligue, jouent avec leur effectif.
+- Saisons suivantes, liste d'accès UEFA 2024-2027 (France 5e association) : 1er à 3e en phase de ligue de C1, 4e au 3e tour de C1 (relevé du 30/11). Vainqueur de la Coupe de France et 5e en phase de ligue de C3, 6e en barrage de C4 : estimation (non vérifié).
+- Part « valeur » des primes UEFA : montants observés pour des clubs belges, donc sous-estimée pour les clubs français (estimation à revoir). Coefficient plancher d'un club français sans coefficient propre : 14 (estimation).
+- Pas encore fait : évolution des coefficients UEFA des clubs et des associations au fil des saisons.

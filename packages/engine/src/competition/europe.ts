@@ -19,6 +19,7 @@ import { levelFromSkill } from '../world/belgium.ts';
 import { selectLineup, matchReadiness } from '../match/lineup.ts';
 import { recordFlow } from '../finance/ledger.ts';
 import { cents } from '../money.ts';
+import { u } from '../world/context.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import {
   BELGIAN_ENTRIES_2026, EURO_CALENDAR_2026, EURO_CLUBS_2026, QUALIFYING_OPPONENTS, QUALIFYING_PRIZES, UEFA_PRIZES, VALUE_PILLAR_EUROS,
@@ -210,11 +211,54 @@ export function belgianEntries(table: string[], cupWinnerId: string | null): { c
   return out;
 }
 
+/**
+ * Clubs français du plateau 2026-27 et leur identifiant dans le pack France (phase 3F). Dans une partie en
+ * France, ces clubs sont simulés avec leur effectif, comme les clubs belges dans une partie en Belgique.
+ */
+const FRENCH_IDS: Record<string, string> = {
+  'Paris Saint-Germain': 'fra-psg', Lille: 'fra-lille', 'RC Lens': 'fra-lens', 'Olympique lyonnais': 'fra-lyon',
+  'Olympique de Marseille': 'fra-marseille', 'Stade rennais': 'fra-rennes', 'AS Monaco': 'fra-monaco',
+};
+
+/** Pays du championnat simulé (Belgique ou France), tel qu'il est écrit dans le plateau européen. */
+function homeCountry(world: World): string {
+  return (world.country ?? 'BEL') === 'FRA' ? 'France' : 'Belgique';
+}
+
+/** Engagés français réels de 2026-27 : tous directement en phase de ligue. */
+export function frenchEntries2026(): { clubId: string; comp: EuroComp; stage: EuroStage }[] {
+  return EURO_CLUBS_2026.filter((c) => FRENCH_IDS[c.name]).map((c) => ({ clubId: FRENCH_IDS[c.name]!, comp: c.comp, stage: 'league' as EuroStage }));
+}
+
+/**
+ * Places françaises d'une saison suivante (liste d'accès UEFA 2024-2027, France 5e association) : 1er à 3e en
+ * phase de ligue de C1, 4e au 3e tour de C1 ; vainqueur de la Coupe de France et 5e en phase de ligue de C3 ;
+ * 6e en barrage de C4. Places de C3 et de C4 : ESTIMATION (non vérifiées). Un vainqueur de coupe déjà
+ * qualifié laisse sa place au club suivant du classement.
+ */
+export function frenchEntries(table: string[], cupWinnerId: string | null): { clubId: string; comp: EuroComp; stage: EuroStage }[] {
+  const slots: { comp: EuroComp; stage: EuroStage }[] = [
+    { comp: 'UCL', stage: 'league' }, { comp: 'UCL', stage: 'league' }, { comp: 'UCL', stage: 'league' }, { comp: 'UCL', stage: 'Q3' },
+    { comp: 'UEL', stage: 'league' }, { comp: 'UECL', stage: 'PO' },
+  ];
+  const out: { clubId: string; comp: EuroComp; stage: EuroStage }[] = [];
+  const cupOutside = cupWinnerId && table.includes(cupWinnerId) && !table.slice(0, 5).includes(cupWinnerId);
+  if (cupOutside) out.push({ clubId: cupWinnerId!, comp: 'UEL', stage: 'league' });
+  const league = table.filter((id) => id !== (cupOutside ? cupWinnerId : null));
+  const n = cupOutside ? slots.length : slots.length + 1;
+  const all = cupOutside ? slots : [...slots.slice(0, 5), { comp: 'UEL' as EuroComp, stage: 'league' as EuroStage }, slots[5]!];
+  all.slice(0, n).forEach((sl, i) => { if (league[i]) out.push({ clubId: league[i]!, ...sl }); });
+  return out;
+}
+
 // ——— Création ———
 
 export function createEurope(world: World, year: number, entries?: { clubId: string; comp: EuroComp; stage: EuroStage }[]): EuropeState {
   const teams: Record<string, EuroTeam> = {};
+  const home = homeCountry(world);
   for (const c of [...EURO_CLUBS_2026, ...QUALIFYING_OPPONENTS]) {
+    // Les clubs du championnat simulé ne figurent jamais comme clubs étrangers.
+    if (home === 'France' && c.country === 'France') continue;
     const t = teamFrom(c);
     if (t.belgian) continue;
     teams[t.id] = t;
@@ -227,8 +271,9 @@ export function createEurope(world: World, year: number, entries?: { clubId: str
   for (const e of list) {
     const club = world.clubs[e.clubId];
     if (!club) continue;
-    const real = EURO_CLUBS_2026.find((c) => c.belgianId === e.clubId);
-    teams[e.clubId] = { id: e.clubId, name: club.name, country: 'Belgique', coefficient: real?.coefficient ?? BELGIAN_FLOOR_COEF, belgian: true };
+    const real = EURO_CLUBS_2026.find((c) => c.belgianId === e.clubId || FRENCH_IDS[c.name] === e.clubId);
+    // Coefficient plancher : 20 % de celui de l'association (France : estimation à 14).
+    teams[e.clubId] = { id: e.clubId, name: club.name, country: home, coefficient: real?.coefficient ?? (home === 'France' ? 14 : BELGIAN_FLOOR_COEF), belgian: true };
     const opponents: Partial<Record<QualRound, string>> = {};
     for (const [r, name] of Object.entries(e.opponents) as [QualRound, string][]) {
       const t = Object.values(teams).find((x) => x.name === name);
@@ -242,8 +287,8 @@ export function createEurope(world: World, year: number, entries?: { clubId: str
 }
 
 /** Plateau de référence d'une compétition (clubs étrangers), hors clubs belges. */
-function basePool(comp: EuroComp): string[] {
-  return EURO_CLUBS_2026.filter((c) => c.comp === comp && !c.belgianId).map((c) => slug(c.name));
+function basePool(comp: EuroComp, state: EuropeState): string[] {
+  return EURO_CLUBS_2026.filter((c) => c.comp === comp && !c.belgianId).map((c) => slug(c.name)).filter((id) => state.teams[id]);
 }
 
 function scheduleQualifier(world: World, state: EuropeState, run: BelgianRun): void {
@@ -253,7 +298,7 @@ function scheduleQualifier(world: World, state: EuropeState, run: BelgianRun): v
   if (!opp || state.matches.some((m) => m.homeId === opp || m.awayId === opp)) {
     // Adversaire tiré parmi les clubs étrangers des chapeaux inférieurs de la compétition visée (ou de la C4).
     const pool = EURO_CLUBS_2026.filter((c) => !c.belgianId && c.pot >= 3 && (c.comp === run.comp || c.comp === 'UECL')).map((c) => slug(c.name))
-      .filter((id) => !state.matches.some((m) => m.homeId === id || m.awayId === id));
+      .filter((id) => state.teams[id] && !state.matches.some((m) => m.homeId === id || m.awayId === id));
     opp = rng.pick(pool);
   }
   const [d1, d2] = cal(run.comp, state.year).qualifying[round];
@@ -342,7 +387,7 @@ function gate(world: World, state: EuropeState, m: EuroMatch): number {
 
 function pay(world: World, state: EuropeState, clubId: string, euros: number, label: string): void {
   if (euros <= 0 || !state.teams[clubId]?.belgian || !world.finance[clubId]) return;
-  recordFlow(world, clubId, world.currentDate, 'uefa-prize', cents(Math.round(euros) * 100), label);
+  recordFlow(world, clubId, world.currentDate, 'uefa-prize', cents(Math.round(u(euros)) * 100), label);
   const run = state.runs.find((r) => r.clubId === clubId);
   if (run) run.prizeEuros += Math.round(euros);
 }
@@ -356,7 +401,7 @@ function drawLeague(world: World, state: EuropeState, comp: EuroComp): void {
   const winners = state.foreignQualified.filter((q) => q.comp === comp).map((q) => q.id);
   // Un club déjà tiré dans une autre compétition n'y figure pas deux fois.
   const used = new Set(COMPS.filter((k) => k !== comp).flatMap((k) => state.comps[k].league));
-  const ids = [...new Set([...winners, ...basePool(comp)])].filter((id) => !used.has(id));
+  const ids = [...new Set([...winners, ...basePool(comp, state)])].filter((id) => !used.has(id));
   const byCoef = (a: string, b: string) => state.teams[b]!.coefficient - state.teams[a]!.coefficient || a.localeCompare(b);
   const size = 36 - belgians.length;
   // Trop de clubs : on retire les plus faibles coefficients ; pas assez : on complète avec le plateau inférieur.
@@ -367,7 +412,7 @@ function drawLeague(world: World, state: EuropeState, comp: EuroComp): void {
     // Places libres : clubs des compétitions inférieures, puis adversaires des préliminaires, puis tout club inutilisé.
     const lowers = COMPS.slice(COMPS.indexOf(comp) + 1);
     const candidates = [
-      ...lowers.flatMap((k) => basePool(k).sort(byCoef)),
+      ...lowers.flatMap((k) => basePool(k, state).sort(byCoef)),
       ...QUALIFYING_OPPONENTS.map((c) => slug(c.name)),
       ...Object.keys(state.teams).filter((id) => !state.teams[id]!.belgian).sort(byCoef),
     ];
