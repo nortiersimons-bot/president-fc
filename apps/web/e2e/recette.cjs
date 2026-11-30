@@ -22,7 +22,7 @@ const check = (ok, label) => {
 /** Phase 4 : le Club se parcourt par familles puis sous-onglets. */
 const CLUB_IDS = { Effectif: 'squad', Mercato: 'mercato', Finances: 'finances', Stade: 'stadium', Image: 'image', Actionnaire: 'owner', Propriété: 'owner', 'Mon patrimoine': 'wealth', Territoire: 'territory', Staff: 'staff', Mandats: 'mandates', Historique: 'audit' };
 const hasClubSection = async (p, label) => (await p.locator(`.club-families [data-fam-ids~="${CLUB_IDS[label]}"]`).count()) > 0;
-/** Phase 4 : la nouvelle partie est un assistant en 4 étapes (Monde, Rôle, Club, Démarrage). */
+/** Phase 4 : la nouvelle partie est un assistant en 4 étapes (Monde, Scénario, Club, Démarrage). */
 const wizStep = async (p, label) => { await p.click(`[data-testid=wizard-steps] button:has-text("${label}")`); await p.waitForTimeout(150); };
 async function clubSection(p, label) {
   const id = CLUB_IDS[label];
@@ -94,7 +94,7 @@ async function run(width, height = 760) {
   await p.setInputFiles('[data-testid=squad-import] input[type=file]', { name: 'effectifs.csv', mimeType: 'text/csv', buffer: Buffer.from('club;prenom;nom;poste;naissance;note;potentiel\nstandard;Jean;Importé;G;1998-04-03;70;75\n') });
   await p.waitForTimeout(300);
   check((await p.locator('[data-testid=squad-import-report]').textContent()).includes('1 joueur(s) importé(s)'), 'vrais effectifs : import d’un fichier CSV privé');
-  await wizStep(p, 'Rôle');
+  await wizStep(p, 'Scénario');
   check(await p.locator('[data-testid=mode-pick] button.on:has-text("Propriétaire")').count() === 1, 'nouvelle partie : propriétaire par défaut');
   await p.click('[data-testid=mode-pick] >> text=Président mandaté');
   await wizStep(p, 'Club');
@@ -382,6 +382,40 @@ async function run(width, height = 760) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+/** Reprise 0.67 · lot 1 : partie créée depuis un scénario, avec l'aperçu de difficulté. */
+async function runScenario(width, height = 760) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfc-e2e-sc-'));
+  const ctx = await chromium.launchPersistentContext(dir, { viewport: { width, height } });
+  const p = ctx.pages()[0] || (await ctx.newPage());
+  p.on('pageerror', (e) => check(false, `erreur JavaScript (scénario) : ${e}`));
+  p.on('dialog', (d) => d.accept());
+  console.log(`\n— Scénario, ${width} px —`);
+  await p.goto(URL);
+  await p.waitForSelector('[data-testid=wizard-steps]');
+  await wizStep(p, 'Scénario');
+  check(await p.locator('[data-testid=scenario-pick] [role=radio]').count() >= 9, 'scénarios : au moins 8 archétypes et la partie libre');
+  check(await p.locator('text=curseur').count() === 0 && await p.locator('text=Très aisé').count() === 0, 'scénarios : pas de curseur de difficulté');
+  check(await overflowFree(p), 'scénarios sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `scenarios-${width}.png`), fullPage: true });
+  await p.click('[data-testid=scenario-pick] >> text=Club riche sous pression');
+  await wizStep(p, 'Club');
+  const n = await p.locator('.club-pick').count();
+  check(n >= 1 && n <= 6, `scénarios : clubs candidats filtrés (${n})`);
+  await p.locator('.club-pick').first().click();
+  await wizStep(p, 'Démarrage');
+  await p.waitForSelector('[data-testid=difficulty-preview]');
+  const prev = await p.locator('[data-testid=difficulty-preview]').textContent();
+  check(prev.includes('Attentes') && prev.includes('Trésorerie'), 'scénarios : aperçu de ce qui sera dur');
+  check(await p.locator('[data-testid=recap] >> text=Club riche sous pression').count() > 0, 'scénarios : scénario rappelé au récapitulatif');
+  check(await overflowFree(p), 'scénarios : récapitulatif sans défilement horizontal');
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `scenario-apercu-${width}.png`), fullPage: true });
+  await p.locator('.sticky-cta button.primary').click();
+  await p.waitForSelector('.tabbar, .p5-nav', { timeout: 30000 });
+  check(true, 'scénarios : la partie démarre');
+  await ctx.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 /** Partie en mode propriétaire : opération d'acquisition, patrimoine séparé, prêt au club. */
 async function runOwner(width, height = 760) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfc-e2e-own-'));
@@ -392,7 +426,7 @@ async function runOwner(width, height = 760) {
   console.log(`\n— Propriétaire, ${width} px —`);
   await p.goto(URL);
   await p.waitForSelector('[data-testid=wizard-steps]');
-  await wizStep(p, 'Rôle');
+  await wizStep(p, 'Scénario');
   await p.click('[data-testid=mode-pick] >> text=Consortium');
   await wizStep(p, 'Club');
   await p.click('text=KV Mechelen');
@@ -464,7 +498,7 @@ async function runPack(width, height = 760) {
   check(await p.locator('text=Liga Profesional').count() > 0, 'Argentine : Liga Profesional et ses vrais clubs');
   check(await overflowFree(p), 'nouvelle partie Pays → Club sans défilement horizontal');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `pays-argentine-${width}.png`), fullPage: true });
-  await wizStep(p, 'Rôle');
+  await wizStep(p, 'Scénario');
   await p.click('[data-testid=mode-pick] >> text=Président mandaté');
   await wizStep(p, 'Club');
   await p.click('text=Boca Juniors');
@@ -624,6 +658,7 @@ async function runSaves(width, height = 760) {
     const want = (k) => !only || only.includes(k);
     for (const [w, h] of sizes) {
       if (want('base')) await run(w, h || 760);
+      if (want('scenario')) await runScenario(w, h || 760);
       if (want('owner')) await runOwner(w, h || 760);
       if (want('pack')) await runPack(w, h || 760);
       if (want('saves')) await runSaves(w, h || 760);

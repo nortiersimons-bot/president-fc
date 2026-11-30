@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CONFEDERATIONS, DIFFICULTIES, OWNER_PROFILES, PACKS, ROUTES, acquisitionPlan, bindWorld, countriesOf, createCareerWorld, isPackCountry, expectationLabel, importSquads, newCareer, newOwnerCareer, selectableClubs, type AcquisitionRoute, type Career, type ConfederationId, type Difficulty, type Involvement, type SquadImportReport, type WealthProfile, formatEuros, cents } from '@president-fc/engine';
+import { CONFEDERATIONS, OWNER_PROFILES, ROLE_LABEL_START, START_SCENARIOS, availableScenarios, difficultyPreview, newScenarioCareer, scenarioCandidates, type PreviewLine, type StartScenarioId, PACKS, ROUTES, acquisitionPlan, bindWorld, countriesOf, createCareerWorld, isPackCountry, expectationLabel, importSquads, newCareer, newOwnerCareer, selectableClubs, type AcquisitionRoute, type Career, type ConfederationId, type Difficulty, type Involvement, type SquadImportReport, type WealthProfile, formatEuros, cents } from '@president-fc/engine';
 import { InvolvementPicker } from './InvolvementPicker.tsx';
 import { seasonLabel, thousands } from './format.ts';
 import { SlotList } from './SavesMenu.tsx';
@@ -31,7 +31,9 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const [mode, setMode] = useState<'owner' | 'president'>('owner');
   const [profile, setProfile] = useState<WealthProfile>('entrepreneur');
   const [route, setRoute] = useState<AcquisitionRoute>('rachat');
-  const [difficulty, setDifficulty] = useState<Difficulty>('confortable');
+  // Partie libre : pas de curseur de difficulté (choix de Simon, 30/11) ; moyens « confortables » par défaut.
+  const difficulty: Difficulty = 'confortable';
+  const [scenarioId, setScenarioId] = useState<StartScenarioId | null>(null);
   const [holding, setHolding] = useState(false);
   const [csv, setCsv] = useState<string | null>(null);
   const [csvReport, setCsvReport] = useState<SquadImportReport | null>(null);
@@ -49,19 +51,39 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
     setCsv(text);
     setCsvReport(importSquads(createCareerWorld(seed, 2026, countryCode), text));
   };
-  const clubs = selectableClubs(world).filter((c) => c.divisionId === division);
+  const scenarios = useMemo(() => availableScenarios(world), [world]);
+  const sc = scenarioId ? { id: scenarioId, ...START_SCENARIOS[scenarioId] } : null;
+  const clubs = sc ? scenarioCandidates(world, sc.id) : selectableClubs(world).filter((c) => c.divisionId === division);
   const pick = chosen ? selectableClubs(world).find((c) => c.club.id === chosen) : undefined;
+  const ownerMode = sc ? !!sc.owner : mode === 'owner';
+  const pickScenario = (id: StartScenarioId | null) => { setScenarioId(id); setChosen(null); };
+  // Aperçu de difficulté : calculé sur une partie jetable, identique à celle qui sera créée.
+  const preview = useMemo<PreviewLine[]>(() => {
+    if (!chosen) return [];
+    try {
+      const w = createCareerWorld(seed, 2026, countryCode);
+      const c = scenarioId
+        ? newScenarioCareer({ world: w, scenario: scenarioId, clubId: chosen, name: '' })
+        : mode === 'owner' ? newOwnerCareer({ world: w, clubId: chosen, name: '', profile, route, difficulty }) : newCareer({ world: w, clubId: chosen, presidentName: '' });
+      return difficultyPreview(c);
+    } catch {
+      return [];
+    } finally {
+      bindWorld(world);
+    }
+  }, [chosen, seed, countryCode, scenarioId, mode, profile, route, difficulty, world]);
   // Aperçu de l'opération d'acquisition (sur un monde jetable : la vraie partie est créée au démarrage).
   const plan = useMemo(() => {
-    if (mode !== 'owner' || !chosen) return null;
+    if (!ownerMode || !chosen) return null;
     try {
-      return acquisitionPlan(newCareer({ world: createCareerWorld(seed, 2026, countryCode), clubId: chosen, presidentName: '' }), { route, difficulty });
+      const terms = sc?.owner ? { route: sc.owner.route, difficulty: sc.owner.terms } : { route, difficulty };
+      return acquisitionPlan(newCareer({ world: createCareerWorld(seed, 2026, countryCode), clubId: chosen, presidentName: '' }), terms);
     } catch {
       return null;
     } finally {
       bindWorld(world);
     }
-  }, [mode, chosen, seed, route, difficulty, countryCode, world]);
+  }, [ownerMode, sc, chosen, seed, route, difficulty, countryCode, world]);
   const confCountries = countriesOf(conf);
   const playable = confCountries.filter((x) => x.status === 'jouable');
   const pack = isPackCountry(countryCode) ? PACKS[countryCode] : null;
@@ -70,13 +92,14 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
   const start = () => {
     if (!pick) return;
     const w = buildWorld();
+    if (sc) { onStart(newScenarioCareer({ world: w, scenario: sc.id, clubId: pick.club.id, name, involvement, holding })); return; }
     onStart(mode === 'owner'
       ? newOwnerCareer({ world: w, clubId: pick.club.id, name, profile, route, difficulty, involvement, holding })
       : newCareer({ world: w, clubId: pick.club.id, presidentName: name, involvement }));
   };
 
   const [step, setStep] = useState(0);
-  const STEPS = ['Monde', 'Rôle', 'Club', 'Démarrage'];
+  const STEPS = ['Monde', 'Scénario', 'Club', 'Démarrage'];
   const canGo = (i: number) => i < 3 || !!pick;
   const go = (i: number) => { if (canGo(i)) { setStep(i); window.scrollTo(0, 0); } };
   const others = confCountries.filter((x) => x.status !== 'jouable');
@@ -167,12 +190,39 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
 
       {step === 1 && (
         <>
-          <section className="card" data-testid="mode-pick">
-            <h2>Votre rôle</h2>
+          <section className="card" data-testid="scenario-pick">
+            <h2>Votre scénario</h2>
             <label className="field">
               <span>Votre nom de président</span>
               <input value={name} maxLength={40} placeholder="Président" onChange={(e) => setName(e.target.value)} />
             </label>
+            <p className="muted small">Un vrai club dans sa vraie situation. Le scénario fixe votre rôle, l’argent dont vous disposez et ce qui sera dur ; il n’y a pas d’autre réglage de difficulté.</p>
+            <div className="scenario-list" role="radiogroup" aria-label="Scénarios de départ">
+              {scenarios.map((x) => (
+                <button key={x.id} role="radio" aria-checked={scenarioId === x.id} className={`scenario-pick ${scenarioId === x.id ? 'on' : ''}`} onClick={() => pickScenario(x.id)}>
+                  <strong>{x.label}</strong>
+                  <span className="small">{x.pitch}</span>
+                  <span className="muted small">{ROLE_LABEL_START[x.role]} · {x.financing}</span>
+                </button>
+              ))}
+              <button role="radio" aria-checked={scenarioId === null} className={`scenario-pick ${scenarioId === null ? 'on' : ''}`} onClick={() => pickScenario(null)}>
+                <strong>Partie libre</strong>
+                <span className="small">N’importe quel club, propriétaire ou président mandaté.</span>
+              </button>
+            </div>
+          </section>
+          {sc ? (sc.owner && (
+            <section className="card">
+              <h2>Détention</h2>
+              <div className="segmented" data-testid="holding-choice">
+                <button className={!holding ? 'on' : ''} onClick={() => setHolding(false)}>En direct</button>
+                <button className={holding ? 'on' : ''} onClick={() => setHolding(true)}>Par une holding</button>
+              </div>
+              <p className="muted small">{holding ? 'Une société à vous détient vos actions : les dividendes y restent avec le régime des sociétés. Frais de création et de tenue.' : 'Vous détenez les actions vous-même. Vous pourrez créer une holding plus tard.'}</p>
+            </section>
+          )) : (
+          <section className="card" data-testid="mode-pick">
+            <h2>Votre rôle</h2>
             <div className="segmented">
               <button className={mode === 'owner' ? 'on' : ''} onClick={() => setMode('owner')}>Propriétaire</button>
               <button className={mode === 'president' ? 'on' : ''} onClick={() => setMode('president')}>Président mandaté</button>
@@ -187,13 +237,9 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
                 <p className="muted small">{OWNER_PROFILES[profile].text}</p>
                 <h3>Comment vous entrez au capital</h3>
                 <div className="segmented">
-                  {(Object.keys(ROUTES) as AcquisitionRoute[]).map((x) => <button key={x} className={route === x ? 'on' : ''} onClick={() => setRoute(x)}>{ROUTES[x].label}</button>)}
+                  {(Object.keys(ROUTES) as AcquisitionRoute[]).filter((x) => x !== 'minoritaire').map((x) => <button key={x} className={route === x ? 'on' : ''} onClick={() => setRoute(x)}>{ROUTES[x].label}</button>)}
                 </div>
                 <p className="muted small">{ROUTES[route].text}</p>
-                <h3>Moyens</h3>
-                <div className="segmented">
-                  {(Object.keys(DIFFICULTIES) as Difficulty[]).map((x) => <button key={x} className={difficulty === x ? 'on' : ''} onClick={() => setDifficulty(x)}>{DIFFICULTIES[x].label}</button>)}
-                </div>
                 <h3>Détention</h3>
                 <div className="segmented" data-testid="holding-choice">
                   <button className={!holding ? 'on' : ''} onClick={() => setHolding(false)}>En direct</button>
@@ -205,6 +251,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
               <p className="small">Un actionnaire vous confie la présidence : il décide des apports, vous rendez des comptes.</p>
             )}
           </section>
+          )}
           <section className="card">
             <h2>Votre implication</h2>
             <InvolvementPicker value={involvement} onChange={setInvolvement} />
@@ -215,7 +262,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
 
       {step === 2 && (
         <>
-          {divisions.length > 1 && (
+          {!sc && divisions.length > 1 && (
             <div className="segmented">
               {divisions.map((d) => (
                 <button key={d.id} className={division === d.id ? 'on' : ''} onClick={() => setDivision(d.id)}>{d.name}</button>
@@ -223,7 +270,8 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
             </div>
           )}
           <section className="card">
-            <h2>Choisissez votre club{pack ? ` · ${pack.league}` : ''}</h2>
+            <h2>{sc ? `Clubs dans cette situation · ${sc.label}` : `Choisissez votre club${pack ? ` · ${pack.league}` : ''}`}</h2>
+            {sc && <p className="muted small">Les clubs dont les comptes, le rang et l’actionnariat correspondent à ce scénario, du plus au moins représentatif.</p>}
             <ul className="club-list">
               {clubs.map(({ club, expectedPosition, scenario }) => (
                 <li key={club.id}>
@@ -232,7 +280,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
                     <span className="club-info">
                       <strong>{club.name}</strong>
                       <span className="muted small">{club.city} · {thousands(club.stadiumCapacity)} places{club.estimated?.includes('capacity') ? ' (estim.)' : ''} · réputation {club.reputation}</span>
-                      <span className="small"><span className="scenario">{scenario.label}</span> · {expectationLabel(expectedPosition, clubs.length, division === 'D1' ? 1 : 2)}</span>
+                      <span className="small"><span className="scenario">{scenario.label}</span> · {expectationLabel(expectedPosition, world.divisions.find((d) => d.clubIds.includes(club.id))!.clubIds.length, world.divisions.find((d) => d.clubIds.includes(club.id))!.level)}</span>
                       {scenario.id === 'indebted' && <span className="muted small">{scenario.challenge}</span>}
                       {club.heritage && <span className="muted small">{club.heritage}</span>}
                     </span>
@@ -251,11 +299,26 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
             <dl className="recap">
               <div><dt>Championnat</dt><dd>{leagueOf(countryCode) || countryCode} · saison {seasonLabel(world.seasonYear)}</dd></div>
               <div><dt>Club</dt><dd>{pick.club.name}</dd></div>
-              <div><dt>Rôle</dt><dd>{mode === 'owner' ? `Propriétaire · ${OWNER_PROFILES[profile].label} · ${ROUTES[route].label} · ${DIFFICULTIES[difficulty].label}${holding ? ' · holding' : ''}` : 'Président mandaté'}</dd></div>
+              {sc && <div><dt>Scénario</dt><dd>{sc.label}</dd></div>}
+              <div><dt>Rôle</dt><dd>{sc ? `${ROLE_LABEL_START[sc.role]}${sc.owner && holding ? ' · holding' : ''}` : mode === 'owner' ? `Propriétaire · ${OWNER_PROFILES[profile].label} · ${ROUTES[route].label}${holding ? ' · holding' : ''}` : 'Président mandaté'}</dd></div>
+              {sc && <div><dt>Financement</dt><dd>{sc.financing}</dd></div>}
               <div><dt>Président</dt><dd>{name.trim() || 'Président'}</dd></div>
               <div><dt>Vrais effectifs</dt><dd>{csvReport ? `${csvReport.players} joueur(s) importé(s)` : 'non (joueurs inventés)'}</dd></div>
             </dl>
           </section>
+          {preview.length > 0 && (
+            <section className="card" data-testid="difficulty-preview">
+              <h2>Ce qui sera dur</h2>
+              <ul className="preview-lines">
+                {preview.map((l) => (
+                  <li key={l.topic} className={`pressure-${l.level}`}>
+                    <span className={`pill ${l.level === 'forte' ? 'danger' : l.level === 'moyenne' ? 'warn' : 'ok'}`}>{l.level === 'forte' ? 'Fort' : l.level === 'moyenne' ? 'Moyen' : 'Faible'}</span>
+                    <span><b>{l.topic}.</b> {l.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {plan && (
             <section className="card" data-testid="acquisition">
               <h2>L’opération : {pick.club.name}</h2>
@@ -282,7 +345,7 @@ export function NewGame({ onStart, onImport, onCancel, slots = [], onResume }: {
           </button>
         ) : pick && (
           <button className="primary" onClick={start}>
-            {mode === 'owner' ? `Reprendre ${pick.club.name}` : `Présider ${pick.club.name}`}
+            {ownerMode ? `Reprendre ${pick.club.name}` : `Présider ${pick.club.name}`}
           </button>
         )}
       </div>

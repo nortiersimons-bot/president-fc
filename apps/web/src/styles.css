@@ -949,3 +949,13 @@ input[type='range'] { height: var(--tap); min-height: var(--tap); }
 .country-list .tag-test { display: inline-block; margin-left: 6px; font-style: normal; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--warn); border: 1px solid var(--warn); border-radius: 3px; padding: 0 4px; vertical-align: 1px; }
 .test-note { margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--warn); background: var(--surface-2); border-radius: 4px; font-size: var(--fs-sm); }
 .test-note ul { margin: 4px 0 0; padding-left: 1.2em; }
+
+/* Reprise 0.67 · lot 1 : scénarios de départ et aperçu de difficulté. */
+.scenario-list { display: grid; gap: var(--sp-2); }
+@media (min-width: 720px) { .scenario-list { grid-template-columns: 1fr 1fr; } }
+.scenario-pick { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); min-height: 64px; }
+.scenario-pick.on { border-color: var(--brand); background: var(--surface-3); box-shadow: inset 3px 0 0 var(--brand); }
+.scenario-pick:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.preview-lines { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
+.preview-lines li { display: flex; gap: var(--sp-2); align-items: flex-start; }
+.preview-lines li .pill { flex: none; min-width: 58px; justify-content: center; }

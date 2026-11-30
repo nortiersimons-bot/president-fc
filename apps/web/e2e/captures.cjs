@@ -145,7 +145,7 @@ async function captureNewGame(browser, sizes) {
     const c = { save: 'aucune', w, h };
     await shot(p, 'nouvelle-partie', c);
     const wiz = await p.locator('[data-testid=wizard-steps]').count();
-    if (wiz) { await p.click('[data-testid=wizard-steps] button:has-text("Rôle")'); await shot(p, 'nouvelle-partie-role', c); await p.click('[data-testid=wizard-steps] button:has-text("Club")'); }
+    if (wiz) { await p.click('[data-testid=wizard-steps] button:has-text("Scénario")'); await shot(p, 'nouvelle-partie-role', c); await p.click('[data-testid=wizard-steps] button:has-text("Club")'); }
     await p.click('text=Standard de Liège').catch(() => {});
     await shot(p, 'nouvelle-partie-club-choisi', c);
     if (wiz) { await p.click('[data-testid=wizard-steps] button:has-text("Démarrage")'); await shot(p, 'nouvelle-partie-demarrage', c); }

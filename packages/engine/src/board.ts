@@ -18,10 +18,10 @@ import { ownerOf, type Owner } from './world/owners.ts';
 import { aiCashForecast, aiEnvelopeLeft, envelopeFor } from './finance/ownerFunding.ts';
 import { playerAbility } from './world/positions.ts';
 import { requiredEquity } from './licence.ts';
-import { isOwnerMode, ownerFinanceAlert } from './owner.ts';
+import { controlLevel, isOwnerMode, ownerFinanceAlert } from './owner.ts';
 import type { Career } from './career.ts';
 import { journalRecord, simOf } from './sim/core.ts';
-import type { IsoDate } from './world/types.ts';
+import type { IsoDate, World } from './world/types.ts';
 
 export type FundingPurpose = 'dettes' | 'fonds-propres' | 'recrutement' | 'saison';
 
@@ -44,6 +44,11 @@ export interface BoardState {
   envelopeBasis: string;
   grantedThisSeason: number;
   year: number;
+  /**
+   * Reprise 0.67 (lot 1) : ambition de l'actionnaire, en rangs. L'objectif vise ce nombre de rangs au-dessus de la
+   * valeur de l'effectif (club historique, ambitieux, riche sous pression). Absent : 0.
+   */
+  ambition?: number;
   /** Première saison du mandat (absente des sauvegardes d'avant 0.67 : pas de saison de grâce). */
   since?: number;
   objective: { position: number; label: string };
@@ -121,14 +126,18 @@ export function boardOf(c: Career): BoardState {
  * que regarde un actionnaire qui fixe un objectif, plutôt que le palmarès du club.
  */
 export function squadRank(c: Career): number {
-  const club = c.world.clubs[c.clubId]!;
-  const div = c.world.divisions.find((d) => d.id === club.divisionId)!;
+  return squadRankIn(c.world, c.clubId);
+}
+
+export function squadRankIn(world: World, clubId: string): number {
+  const club = world.clubs[clubId]!;
+  const div = world.divisions.find((d) => d.id === club.divisionId)!;
   const strength = (id: string) => {
-    const lv = c.world.clubs[id]!.playerIds.map((p) => playerAbility(c.world.players[p]!)).sort((a, b) => b - a).slice(0, 14);
+    const lv = world.clubs[id]!.playerIds.map((p) => playerAbility(world.players[p]!)).sort((a, b) => b - a).slice(0, 14);
     return lv.reduce((a, b) => a + b, 0) / Math.max(1, lv.length);
   };
   const sorted = [...div.clubIds].map((id) => [id, strength(id)] as const).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return sorted.findIndex(([id]) => id === c.clubId) + 1;
+  return sorted.findIndex(([id]) => id === clubId) + 1;
 }
 
 /** Objectif de l'actionnaire : la tranche de classement que vaut l'effectif, avec le rang minimal à atteindre. */
@@ -136,7 +145,10 @@ export function objectiveFor(c: Career): { position: number; label: string } {
   const club = c.world.clubs[c.clubId]!;
   const div = c.world.divisions.find((d) => d.id === club.divisionId)!;
   const size = div.clubIds.length;
-  const rank = squadRank(c);
+  const pushed = squadRank(c) - (c.board?.ambition ?? 0);
+  // Favori dont l'actionnaire exige plus que sa valeur : le titre, ou au pire la deuxième place.
+  if (pushed <= 0) return { position: Math.max(1, 3 + pushed), label: div.level === 1 ? 'Gagner le titre' : 'Monter en D1' };
+  const rank = pushed;
   const half = Math.ceil(size / 2);
   if (rank <= 2) return { position: 3, label: div.level === 1 ? 'Jouer le titre' : 'Monter en D1' };
   if (rank <= 5) return { position: 6, label: div.level === 1 ? 'Finir dans le haut du classement' : 'Viser la montée' };
@@ -164,7 +176,17 @@ export function seasonGap(c: Career): Cents {
   const f = w.finance[c.clubId]!;
   const june = `${Number(w.currentDate.slice(5) >= '07-01' ? w.currentDate.slice(0, 4) : Number(w.currentDate.slice(0, 4)) - 1) + 1}-06-30`;
   const due = (xs: { date: IsoDate; amount: Cents }[]) => xs.filter((i) => i.date <= june).reduce((a, i) => a + i.amount, 0);
-  const forecast = aiCashForecast(w, c.clubId) - aiEnvelopeLeft(w, c.clubId) * 100 + due(f.receivables) - due(f.payables);
+  let forecast = aiCashForecast(w, c.clubId) - aiEnvelopeLeft(w, c.clubId) * 100 + due(f.receivables) - due(f.payables);
+  // Début de partie : ni 90 jours d'écritures ni saison close. Le DAF part du dernier exercice publié (recettes
+  // courantes moins charges et personnel, hors ventes de joueurs), au prorata des mois qui restent.
+  const ledger = w.ledger[c.clubId] ?? [];
+  const from90 = new Date(new Date(`${w.currentDate}T00:00:00Z`).getTime() - 90 * 86_400_000).toISOString().slice(0, 10);
+  const a = w.clubs[c.clubId]!.accounts;
+  if (a && !f.history.length && !(ledger.length && ledger[0]!.date <= from90)) {
+    const months = Math.max(0, (new Date(`${june}T00:00:00Z`).getTime() - new Date(`${w.currentDate}T00:00:00Z`).getTime()) / (30.4 * 86_400_000));
+    const yearly = (a.turnover ?? a.grossMargin ?? 0) - (a.turnover !== undefined ? a.goodsAndServices ?? 0 : 0) - a.personnel;
+    forecast += Math.round((yearly / 12) * months * 100);
+  }
   return cents(Math.max(0, Math.round(-(forecast + overdraftTolerance(f)))));
 }
 
@@ -275,6 +297,8 @@ export function financeDirectorRequests(c: Career): void {
 }
 
 export function boardMonthly(c: Career): boolean {
+  // Un propriétaire qui contrôle l'assemblée n'a pas de conseil au-dessus de lui.
+  if (!presidentAccountable(c)) return false;
   const b = boardOf(c);
   const sit = leagueSituation(c.world, c.season).get(c.clubId);
   let delta = 0;
@@ -317,10 +341,18 @@ function inRelegationZone(c: Career, position: number, previousDivision = false)
   return position > size - leagueRulesFor(c.world).relegatedCount;
 }
 
+/**
+ * Le président doit-il rendre des comptes à un actionnaire qui peut le renvoyer ? Oui s'il est nommé, ou s'il est
+ * actionnaire minoritaire (reprise 0.67, lot 1) : le majoritaire contrôle l'assemblée et peut lui retirer la présidence.
+ */
+export function presidentAccountable(c: Career): boolean {
+  return !isOwnerMode(c) || controlLevel(c.owner!) === 'minorite';
+}
+
 /** Bilan de fin de saison de l'actionnaire, puis objectif de la saison suivante. */
 export function boardSeasonReview(c: Career, finalPosition: number | null, lostLicence: boolean): boolean {
   const b = boardOf(c);
-  if (isOwnerMode(c)) {
+  if (!presidentAccountable(c)) {
     // Propriétaire : personne ne le révoque ; l'objectif sportif reste un repère pour la saison.
     b.year = c.season.year;
     b.objective = objectiveFor(c);

@@ -7,7 +7,7 @@ Chaque exigence du cahier y est reliée à un fichier, un test, une capture et u
 |---|---|---|---|---|
 | État des lieux vérifié sur HEAD | `docs/reprise-067/etat-des-lieux.md` | — | — | Fait (775ed5b, CI verte) |
 | Démonstrateur de 90 jours | `packages/engine/src/sim/demo.ts`, `scripts/demonstrateur.ts` | — (lot 6) | — | 0/5 partie remplit toutes les exigences (`demonstrateur-90-jours.md`) |
-| A · Scénarios de départ distincts | — | — | — | À faire (lot 1) |
+| A · Scénarios de départ distincts | `packages/engine/src/startScenarios.ts`, `apps/web/src/NewGame.tsx`, `scripts/banc-scenarios.ts` | `test/scenarios.test.ts` (6 cas), `e2e/recette.cjs` (scénario, 8 vérifications) | `apps/web/e2e/captures-reprise/scenarios-390.png`, `scenario-apercu-390.png` | Fait en 0.68.0 : 8 archétypes, aperçu, banc 8 × 10 × 3 distinct (`lot1-scenarios.md`) ; reconstruction trop dure pour le président automatique |
 | B · Personnages à objectifs | — | — | — | À faire (lot 2) |
 | B · Portraits illustrés | — | — | — | À faire (lot 2) |
 | C · Association vivante | — | — | — | À faire (lot 3) |

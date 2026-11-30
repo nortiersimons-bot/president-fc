@@ -32,7 +32,7 @@ import { bracketTax, dividendRate, taxPct as pct, taxRules } from './ownerTax.ts
 import { familyYearly, keepClawback, type FamilyState } from './ownerFamily.ts';
 
 export type WealthProfile = 'entrepreneur' | 'heritier' | 'financier' | 'famille';
-export type AcquisitionRoute = 'rachat' | 'heritage' | 'consortium';
+export type AcquisitionRoute = 'rachat' | 'heritage' | 'consortium' | 'minoritaire';
 export type Difficulty = 'serre' | 'confortable' | 'aise';
 export type AssetKind = 'monetaire' | 'actions' | 'obligations' | 'immobilier' | 'entreprise';
 
@@ -74,6 +74,7 @@ export const ROUTES: Record<AcquisitionRoute, { label: string; text: string; sta
   rachat: { label: 'Rachat', text: 'Vous rachetez 100 % des actions au prix du marché, en partie à crédit.', stake: 1 },
   consortium: { label: 'Consortium', text: 'Vous prenez 51 % avec deux associés qui détiennent le reste et suivront, ou non, les augmentations de capital.', stake: 0.51 },
   heritage: { label: 'Héritage', text: 'Vous héritez de 80 % du club ; des supporters et anciens actionnaires gardent 20 %. Pas de prix à payer, mais moins de liquidités.', stake: 0.8 },
+  minoritaire: { label: 'Minoritaire', text: 'Vous achetez 25 % des actions et la présidence ; l’actionnaire majoritaire garde le contrôle et peut vous la retirer.', stake: 0.25 },
 };
 
 export const DIFFICULTIES: Record<Difficulty, { label: string; wealth: number; acquisitionLoan: number }> = {
@@ -335,6 +336,10 @@ export function becomeOwner(c: Career, s: OwnerStart): OwnerState {
       { id: 'associe-1', label: 'Associé 1 (entrepreneur local)', kind: 'associe', shares: Math.floor(rest * 0.55), costBasis: round(plan.equityValue * 0.27), capacity: round(rev * 0.05) },
       { id: 'associe-2', label: 'Associé 2 (fonds régional)', kind: 'associe', shares: rest - Math.floor(rest * 0.55), costBasis: round(plan.equityValue * 0.22), capacity: round(rev * 0.03) },
     );
+  } else if (s.route === 'minoritaire') {
+    // Reprise 0.67 (lot 1) : l'actionnaire en place garde 75 % ; il peut suivre une augmentation de capital.
+    const rev = clubValuation(c).revenueEuros * 100;
+    holders.push({ id: 'majoritaire', label: 'Actionnaire majoritaire', kind: 'associe', shares: total - mine, costBasis: round(plan.equityValue * 0.75), capacity: round(rev * 0.2) });
   } else if (mine < total) holders.push({ id: 'minoritaires', label: 'Supporters et anciens actionnaires', kind: 'minoritaires', shares: total - mine, costBasis: 0 });
   const o: OwnerState = {
     name: s.name || 'Propriétaire', profile: s.profile, route: s.route, difficulty: s.difficulty, currency: clubCurrency(c.world, c.clubId), residence: c.world.country ?? 'BEL',

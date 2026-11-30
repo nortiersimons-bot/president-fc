@@ -47,7 +47,7 @@ import { COMP_NAME, STAGE_NAME } from './competition/europe.ts';
 import { CONT_NAME, contStageName } from './competition/continental.ts';
 import { IC_NAME, IC_STAGE_NAME } from './competition/intercontinental.ts';
 import { delegateDaily, setInvolvement, type Involvement } from './involvement.ts';
-import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, type BoardState } from './board.ts';
+import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, presidentAccountable, type BoardState } from './board.ts';
 import { shareholdingDaily, type ShareholdingState } from './shareholding.ts';
 import { academyDaily, type AcademyState } from './academy.ts';
 import { pressDaily, pressSeasonEnd, type PressState } from './press.ts';
@@ -74,6 +74,8 @@ export interface Career {
   schemaVersion: number;
   /** Rôle du joueur : propriétaire (fortune personnelle) ou président mandaté (absent : président mandaté). */
   mode?: 'owner' | 'president';
+  /** Reprise 0.67 (lot 1) : scénario de départ choisi (absent : partie libre ou ancienne sauvegarde). */
+  startScenario?: string;
   /** Patrimoine privé et actions du club du propriétaire (mode propriétaire seulement). */
   owner?: OwnerState;
   engineVersion: string;
@@ -492,7 +494,7 @@ function stepDay(career: Career): Fixture[] {
   // Étapes de la licence (contrôle intermédiaire, décision, recours).
   for (const e of season.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });
   // Point mensuel de l'actionnaire.
-  if (world.currentDate.slice(8) === '01' && career.phase === 'season' && !isOwnerMode(career)) boardMonthly(career);
+  if (world.currentDate.slice(8) === '01' && career.phase === 'season' && presidentAccountable(career)) boardMonthly(career);
   financeDirectorRequests(career);
   if (career.phase === 'season') shareholdingDaily(career);
   academyDaily(career);
