@@ -14,7 +14,7 @@ import { staffOf } from '../staff/president.ts';
 import { ROLE_LABEL } from '../staff/staff.ts';
 import { takeSlot } from '../agenda.ts';
 import {
-  ATTENTION_BUDGET, DOSSIER_HISTORY_LIMIT, simAddDays, monthKeyOf, journalRecord, simOf,
+  attentionLeft, spendAttention, COOLDOWN_FACTOR, CRITICAL_PRESSURE, DOSSIER_HISTORY_LIMIT, simAddDays, journalRecord, simOf,
   type Dossier, type DossierOption, type EffectNote, type ScheduledEffect, type SystemTag,
 } from './core.ts';
 import { DETECTORS, type Draft } from './detectors.ts';
@@ -90,11 +90,8 @@ function systemOf(fx: ScheduledEffect): SystemTag {
 export function openSimDossier(c: Career, draft: Draft): Dossier {
   const s = simOf(c);
   const today = c.world.currentDate;
-  const month = monthKeyOf(today);
-  if (s.pacing.month !== month) s.pacing = { month, shown: 0, routed: 0 };
   const cause = draft.causeId ?? journalRecord(c, { kind: 'signal', title: draft.causeTitle, detail: draft.causeDetail, actors: draft.causeActors ?? [], causes: [], systems: draft.stakes, effects: [], certainty: 'fait', by: draft.causeBy ?? 'monde' });
-  const budget = ATTENTION_BUDGET[involvementOf(c)];
-  const routed = s.pacing.shown >= budget;
+  const routed = attentionLeft(c) <= 0 && draft.pressure < CRITICAL_PRESSURE;
   const { causeTitle: _t, causeDetail: _d, causeActors: _a, causeBy: _b, causeId: _i, ...rest } = draft;
   const d: Dossier = { ...rest, id: s.nextDossierId++, opened: today, cause, status: 'ouvert', ...(routed ? { routedToStaff: true } : {}) };
   s.dossiers.push(d);
@@ -103,7 +100,7 @@ export function openSimDossier(c: Career, draft: Draft): Dossier {
     s.pacing.routed++;
     resolve(c, d, staffPick(c, d), 'delegue');
   } else {
-    s.pacing.shown++;
+    spendAttention(c);
     postMessage(c, { kind: 'decision', title: `Dossier : ${d.title}`, body: `${d.situation} Échéance : ${d.deadline.split('-').reverse().join('/')}. Sans décision, ${ownerName(c, d)} tranchera.` });
   }
   return d;
@@ -223,7 +220,7 @@ export function detectAll(c: Career, only?: (kind: string) => boolean): Draft[] 
     for (const draft of det.detect(c)) {
       if (s.dossiers.some((d) => d.status === 'ouvert' && d.key === draft.key)) continue;
       const last = s.lastOpened[draft.key];
-      if (last && today < simAddDays(last, det.cooldownDays)) continue;
+      if (last && today < simAddDays(last, Math.round(det.cooldownDays * COOLDOWN_FACTOR[involvementOf(c)]))) continue;
       out.push(draft);
     }
   }

@@ -21,11 +21,12 @@ import { takeSlot, mondayOf } from './agenda.ts';
 import { standingsFor } from './competition/season.ts';
 import { playerAbility } from './world/positions.ts';
 import { postMessage } from './inbox.ts';
+import { attentionLeft, COOLDOWN_FACTOR, spendAttention } from './sim/core.ts';
 import type { Career } from './career.ts';
 import type { Fixture } from './competition/types.ts';
 import type { IsoDate, Player } from './world/types.ts';
 
-export const DILEMMAS_PER_WEEK = { quotidien: 3, seuils: 2, stratege: 1 } as const;
+export const DILEMMAS_PER_WEEK = { quotidien: 4, seuils: 2, stratege: 1 } as const;
 export const DILEMMA_METHOD = 'Situations tirées de votre partie ; effets et coûts : règles du jeu, affichés avant de choisir. Sans réponse sous 7 jours, la dernière option s’applique.';
 
 export type DilemmaKind = 'prime' | 'moral' | 'ultras' | 'affluence' | 'serie' | 'tresorerie' | 'blessure' | 'jeune' | 'raclee';
@@ -337,13 +338,13 @@ export function dilemmasDaily(c: Career): void {
   // Rappels.
   for (const o of s.log) if (!o.later && d >= o.due) followUp(c, o);
   // Nouvelles situations.
-  if (s.thisWeek >= weeklyDilemmas(c)) return;
+  if (s.thisWeek >= weeklyDilemmas(c) || attentionLeft(c) <= 0) return;
   for (const draft of detect(c)) {
-    if (s.thisWeek >= weeklyDilemmas(c)) break;
+    if (s.thisWeek >= weeklyDilemmas(c) || attentionLeft(c) <= 0) break;
     // Reconstruction (lots A et F) : ces situations sont désormais des dossiers (sim/detectors.ts, REPLACED_DILEMMAS).
     if (draft.kind === 'jeune' || draft.kind === 'tresorerie' || draft.kind === 'ultras') continue;
     const last = s.last[draft.kind];
-    if (last && d < addDays(last, COOLDOWN_DAYS)) continue;
+    if (last && d < addDays(last, Math.round(COOLDOWN_DAYS * COOLDOWN_FACTOR[c.involvement ?? 'seuils']))) continue;
     if (s.pending.some((x) => x.kind === draft.kind)) continue;
     const fx = draft.fixtureId ? c.season.fixtures.find((x) => x.id === draft.fixtureId) : undefined;
     const dl: Dilemma = { ...draft, id: `D${s.nextId++}`, date: d, expires: fx && fx.date <= addDays(d, 7) ? addDays(fx.date, -1) : addDays(d, 7) };
@@ -352,6 +353,7 @@ export function dilemmasDaily(c: Career): void {
     if (fx) postMessage(c, { kind: 'decision', title: `À décider avant le match : ${dl.title}`, body: dl.situation, dilemmaId: dl.id });
     s.last[draft.kind] = d;
     s.thisWeek++;
+    spendAttention(c);
   }
 }
 

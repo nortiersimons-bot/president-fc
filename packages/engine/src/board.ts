@@ -208,9 +208,11 @@ export function requestFunding(c: Career, purpose: FundingPurpose, euros: number
   }
   if (granted > 0) {
     record(c.world, c.clubId, { date: c.world.currentDate, category: 'capital', cash: cents(granted * 100), pnl: cents(0), label: `Apport en capital (${purpose === 'recrutement' ? 'recrutement' : purpose === 'dettes' ? 'dettes échues' : 'fonds propres'})` });
+    // Chaque apport entame la patience de l'actionnaire, d'autant plus qu'il est gros. L'enveloppe votée en début de
+    // saison était prévue (4 points pour l'enveloppe entière) ; ce qui la dépasse coûte bien plus (10 points par enveloppe).
+    const within = Math.max(0, Math.min(granted, b.envelopeEuros - b.grantedThisSeason));
     b.grantedThisSeason += granted;
-    // Chaque apport entame la patience de l'actionnaire, d'autant plus qu'il est gros.
-    b.confidence = clamp(b.confidence - (granted / b.envelopeEuros) * 10);
+    b.confidence = clamp(b.confidence - (within / b.envelopeEuros) * 4 - ((granted - within) / b.envelopeEuros) * 10);
   }
   const req: FundingRequest = { date: c.world.currentDate, purpose, euros, granted, answer };
   b.requests.push(req);
@@ -260,8 +262,9 @@ export function boardMonthly(c: Career): boolean {
     delta += Math.max(-2, Math.min(2, (b.objective.position - sit.position) * 0.4));
     if (inRelegationZone(c, sit.position)) delta -= 1;
   }
+  // Seules les dettes échues inquiètent l'actionnaire : un découvert dans ce que la banque tolère est courant en
+  // Pro League (trésorerie saisonnière, lot H).
   if (overdueDebts(c.world.finance[c.clubId]!) > 0) delta -= 3;
-  else if (c.world.finance[c.clubId]!.cash < 0) delta -= 1;
   const penalties = (c.season.penalties ?? []).filter((p) => p.clubId === c.clubId && p.date > addMonthsAgo(c.world.currentDate));
   // Chaque point retiré par la Commission des licences pèse sur la confiance (5 par point).
   delta -= penalties.reduce((s, p) => s + p.points, 0) * 5;

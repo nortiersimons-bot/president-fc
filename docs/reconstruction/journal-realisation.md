@@ -290,3 +290,41 @@ Le volume monte lot après lot, mais reste sous la cible de 5 (à régler au lot
 - le parcours vérifie qu'aucun écran n'est vide ou cassé, pas que chaque écran est agréable : seul le test de Simon
   sur son téléphone le dira ;
 - les écrans de l'ancienne interface (« classic ») restent couverts par `recette.cjs`.
+
+## Lot H · Équilibrage (0.66.0)
+
+**Ce qui est fait**
+- Banc d'équilibrage (`packages/engine/scripts/banc-reconstruction.ts`) : graines, saisons et niveau d'implication
+  choisis à l'appel. Il mesure :
+  - les décisions difficiles par mois ;
+  - la survie du président ;
+  - l'écart à l'objectif ;
+  - les crises, les licences et les rachats ;
+  - la progression des jeunes ;
+  - la part tranchée par le staff ;
+  - les causes du journal.
+- **Budget d'attention unique** pour les dossiers, les dilemmes et les imprévus (10, 5 et 2 par mois selon
+  l'implication). Un dossier critique arrive toujours.
+- La fréquence des sujets suit l'implication.
+- L'actionnaire est plus patient pour un apport prévu dans son enveloppe et pour un découvert toléré par la banque.
+- Garde-fou `simLotH.test.ts` (3 tests) :
+  - l'ordre quotidien > seuils > stratège ;
+  - aucun mois au-delà du budget, sauf dossier critique ;
+  - la délégation au staff au-delà du budget.
+- Rapport complet : `docs/reconstruction/equilibrage.md`.
+
+**Résultats (10 graines × 3 saisons)** :
+- 8,2 / 4,4 / 2,1 décisions par mois (cibles : environ 10, 5 et 2) ;
+- survie du président : 5/10, 5/10 et 6/10.
+
+**Commandes lancées** :
+- typecheck OK ;
+- 74 fichiers, 312 tests, tous verts ;
+- build OK ;
+- `rc-parcours.cjs` vert.
+
+**Limites** :
+- le quotidien manque de situations nouvelles (8,2 au lieu de 10) ;
+- la survie du président est basse, surtout pour le Cercle et Malines dès la première saison. C'est un réglage de
+  la patience de l'actionnaire à décider avec Simon ;
+- le président automatique ne gère pas activement ses finances : la survie mesurée est une borne basse.

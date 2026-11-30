@@ -169,8 +169,38 @@ export interface CareerLine {
 export const JOURNAL_MINOR_LIMIT = 300;
 export const DOSSIER_HISTORY_LIMIT = 120;
 
-/** Budget mensuel de dossiers présentés au président, selon l'implication (choix de Simon, 30/11). */
+/**
+ * Budget mensuel d'attention du président, selon l'implication (choix de Simon, 30/11 : environ 10, 5 et 2 décisions
+ * difficiles par mois). Il compte ensemble les dossiers, les dilemmes et les imprévus ; les propositions chiffrées du
+ * staff (recrutement, prolongations, budget) viennent en plus, elles pèsent peu (moins d'une par mois au banc).
+ * Au-delà du budget, le responsable concerné tranche ; un dossier critique (pression 90 et plus) arrive toujours.
+ * Réglé au banc d'équilibrage (lot H, scripts/banc-reconstruction.ts).
+ */
 export const ATTENTION_BUDGET: Record<Involvement, number> = { quotidien: 10, seuils: 5, stratege: 2 };
+/** Pression à partir de laquelle un dossier n'est jamais délégué faute d'attention. */
+export const CRITICAL_PRESSURE = 90;
+/**
+ * Fréquence des situations selon l'implication : un président au quotidien entend parler plus tôt des mêmes sujets
+ * (délai de réapparition × 0,4), un stratège plus tard (× 1,5).
+ */
+export const COOLDOWN_FACTOR: Record<Involvement, number> = { quotidien: 0.4, seuils: 1, stratege: 1.5 };
+
+function pacingOf(c: Career): SimState['pacing'] {
+  const s = simOf(c);
+  const month = monthKeyOf(c.world.currentDate);
+  if (s.pacing.month !== month) s.pacing = { month, shown: 0, routed: 0 };
+  return s.pacing;
+}
+
+/** Attention restante ce mois-ci (dossiers, dilemmes et imprévus confondus). */
+export function attentionLeft(c: Career): number {
+  return ATTENTION_BUDGET[c.involvement ?? 'seuils'] - pacingOf(c).shown;
+}
+
+/** Une décision difficile de plus est présentée au président ce mois-ci. */
+export function spendAttention(c: Career): void {
+  pacingOf(c).shown++;
+}
 
 export function simOf(c: Career): SimState {
   c.sim ??= { version: 1, journal: [], nextJournalId: 1, effects: [], nextEffectId: 1, dossiers: [], nextDossierId: 1, pacing: { month: '', shown: 0, routed: 0 }, lastOpened: {} };

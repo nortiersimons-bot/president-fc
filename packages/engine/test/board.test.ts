@@ -59,7 +59,9 @@ describe('Actionnaire et président', () => {
     const r = requestFunding(c, 'dettes', need);
     expect(r.granted).toBe(need);
     expect(f.cash).toBeGreaterThanOrEqual(-overdraftTolerance(f));
-    expect(boardOf(c).confidence).toBeLessThan(BOARD_RULES.start);
+    // Un apport prévu dans l'enveloppe votée coûte peu (4 points pour l'enveloppe entière, lot H).
+    expect(boardOf(c).confidence).toBeLessThanOrEqual(BOARD_RULES.start);
+    expect(boardOf(c).confidence).toBeGreaterThanOrEqual(BOARD_RULES.start - 1);
   });
 
   it('démet le président quand la confiance tombe sous le seuil, et le temps s’arrête', () => {

@@ -15,10 +15,11 @@ import { imageOf } from './imagePresident.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { playerAbility } from './world/positions.ts';
 import { promise } from './commitments.ts';
+import { attentionLeft, spendAttention } from './sim/core.ts';
 import type { Career } from './career.ts';
 import type { IsoDate, Player } from './world/types.ts';
 
-export const SURPRISE_EVERY_DAYS = { quotidien: 7, seuils: 10, stratege: 20 } as const;
+export const SURPRISE_EVERY_DAYS = { quotidien: 4, seuils: 10, stratege: 20 } as const;
 
 export interface SurpriseFx {
   image?: ImageEvent['changes'];
@@ -169,6 +170,8 @@ export function surprisesDaily(c: Career): void {
   if (s.pending) return;
   const every = SURPRISE_EVERY_DAYS[c.involvement ?? 'seuils'];
   if (s.last && d < addDays(s.last, 3)) return;
+  // Budget d'attention du mois épuisé : l'imprévu est réglé sans le président (il n'apparaît pas).
+  if (attentionLeft(c) <= 0) return;
   const rng = Rng.fromSeed(deriveSeed(c.world.seed, `imprevu-${c.clubId}-${d}`));
   if (!rng.chance(1 / every)) return;
   const pool = candidates(c).filter((x) => !s.log.slice(0, 3).some((l) => l.title === x.title));
@@ -176,6 +179,7 @@ export function surprisesDaily(c: Career): void {
   const pick = pool[rng.int(0, pool.length - 1)]!;
   s.pending = { ...pick, id: `S${s.nextId++}`, date: d };
   s.last = d;
+  spendAttention(c);
 }
 
 export function pendingSurprise(c: Career): Surprise | null {

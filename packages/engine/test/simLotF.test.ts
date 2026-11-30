@@ -29,7 +29,8 @@ function angry(c: Career): void {
 
 function openAnger(c: Career) {
   let d = presidentDossiers(c).find((x) => x.kind === 'colere-tribunes');
-  for (let n = 0; n < 10 && !d; n++) { day(c, ['colere-tribunes']); d = presidentDossiers(c).find((x) => x.kind === 'colere-tribunes'); }
+  // Le test isole le détecteur du budget d'attention mensuel (lot H) : sinon le dossier peut être délégué.
+  for (let n = 0; n < 10 && !d; n++) { simOf(c).pacing.shown = 0; day(c, ['colere-tribunes']); d = presidentDossiers(c).find((x) => x.kind === 'colere-tribunes'); }
   return d!;
 }
 
