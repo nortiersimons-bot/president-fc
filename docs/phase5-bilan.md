@@ -113,7 +113,10 @@ Mission : stabiliser, pas ajouter. Matrice des écarts avant/après : `docs/phas
   `p5-captures.cjs` b et classic à 360 px, réunion comprise : 0 problème.
 - CI GitHub : la recette et les deux tranches passent depuis `8422f9d` ; les captures échouaient faute de serveur
   (le serveur du script précédent restait ouvert et Vite refusait d'en lancer un second). Corrigé dans `6e8a404`.
-  Résultat de la CI sur ce commit : voir la section suivante.
+  Sur `6e8a404`, la recette a échoué une fois sur la courbe du classement (l'avance s'arrêtait avant deux matchs) ;
+  le script tente désormais jusqu'à huit semaines. Sur `3617302`, la CI « Parcours dans le navigateur » est verte :
+  recette, deux tranches et quatre séries de captures, 0 problème (run 46478706346, artefact
+  `socle-3617302…`, gardé 14 jours).
 
 ### Captures
 
