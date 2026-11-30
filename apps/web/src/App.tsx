@@ -67,6 +67,7 @@ import { SurpriseSheet } from './surpriseScreens.tsx';
 import { AdminCard } from './adminScreens.tsx';
 import { SolarCard } from './solarScreens.tsx';
 import { TerritoryScreen } from './territoryScreens.tsx';
+import { CommitmentsCard } from './commitmentScreens.tsx';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
 type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'image' | 'owner' | 'territory' | 'staff' | 'mandates' | 'audit';
@@ -487,6 +488,7 @@ export function App() {
                 <ImageScreen career={career} />
                 <PressCard career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />
                 <RelationsCard career={career} onLunch={(id) => void act((c) => lunchWith(c, id))} />
+                <CommitmentsCard career={career} />
               </>
             )}
             {clubTab === 'owner' && (

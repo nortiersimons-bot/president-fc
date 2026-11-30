@@ -77,6 +77,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.32 | Jauges d’image et moral avec rendement décroissant (fin des jauges bloquées à 95-100), moral qui revient vers la normale après chaque match ; sauvegarde témoin 0.31 testée à chaque version ; agenda compact (une demande détaillée, les autres sur une ligne) ; titres de dilemmes lisibles ; animations du terrain coupées si le téléphone demande moins de mouvement | Terminé |
 | V1.33 | Recommandations argumentées du staff : liste du directeur sportif avec premier choix ★, risque et certitude du scouting ; avis du directeur financier (prudent, équilibré, ambitieux) en tête du budget. |
 | V1.34 | Territoire : sept acteurs locaux (commune, riverains, commerçants, police, club amateur, écoles, média local) avec relation, attentes et mémoire ; nouvelles demandes dans l’agenda ; six projets communs (mobilité, écoles, terrain synthétique subsidié, espace supporters, inclusion, commerçants) avec coût partagé, délai, conditions, risque de retard et effets livrés (affluence, buvettes, formation, image). Un acteur fâché se manifeste chaque mois. |
+| V1.35 | Registre des engagements : « viser haut » en conférence de presse, renforts promis, réaction promise au sponsor et remplacement d’un joueur vendu contre l’avis du coach sont vérifiés à l’échéance ; tenu = petit bonus, rompu = sanction plus forte ; carte « Vos engagements » dans Image et presse. |
 
 ## Pour les développeurs
 

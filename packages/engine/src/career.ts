@@ -48,6 +48,7 @@ import { monthlyDaily, type MonthlyState } from './monthly.ts';
 import { surprisesDaily, surpriseToday, type SurpriseState } from './surprises.ts';
 import { postMatchDaily, type PostMatchState } from './postMatch.ts';
 import { territoryDaily, type TerritoryState } from './territory.ts';
+import { commitmentsDaily, type CommitmentState } from './commitments.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
 
 export const CAREER_SCHEMA_VERSION = 3;
@@ -102,6 +103,7 @@ export interface Career {
   surprises?: SurpriseState;
   postMatch?: PostMatchState;
   territory?: TerritoryState;
+  commitments?: CommitmentState;
   /** Un titulaire vient d'être vendu : le DS refait le point sur le recrutement dès le lendemain. */
   pendingDsReview?: boolean;
   /** Négociation de transfert en cours (une à la fois). */
@@ -396,6 +398,7 @@ function stepDay(career: Career): Fixture[] {
   surprisesDaily(career);
   postMatchDaily(career);
   territoryDaily(career);
+  commitmentsDaily(career);
   monthlyDaily(career);
   transferDailyForPresident(career);
   commercialDaily(career);

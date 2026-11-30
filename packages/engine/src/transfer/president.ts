@@ -15,6 +15,7 @@ import { targetLevelForReputation } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position } from '../world/types.ts';
 import { checkPurchase, checkRenewal, checkSale, isMandateInForce, type Proposal, type ProposalOption } from '../staff/delegation.ts';
+import { promise } from '../commitments.ts';
 import { audit, close, fr, isCooling, mandateFor, newProposal, pendingProposals, rngFor, staffOf, type DecisionInput } from '../staff/president.ts';
 import {
   askingFee,
@@ -604,6 +605,8 @@ export function releaseOwnPlayer(c: Career, playerId: string): string {
 function saleConsequences(c: Career, p: Player, fee: Cents): void {
   const adv = saleAdvice(c, p, fee);
   if (!adv.coachAgainst) return;
+  const left = club(c).playerIds.filter((id) => id !== p.id && c.world.players[id]?.position === p.position).length;
+  promise.replace(c, p.position, left + 1);
   for (const id of club(c).playerIds) if (id !== p.id) { const x = c.world.players[id]!; x.morale = Math.max(0, x.morale - 2); }
   c.pendingDsReview = true;
 }

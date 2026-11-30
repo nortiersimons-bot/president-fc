@@ -237,6 +237,9 @@ async function run(width, height = 760) {
       await p.locator('[data-testid=relations] button:has-text("Déjeuner")').first().click();
       await p.waitForTimeout(250);
       check(await p.locator('[data-testid=relations] button:has-text("dès le")').count() > 0, 'relations : déjeuner avec un autre président');
+      check(await p.locator('[data-testid=commitments]').count() > 0, 'engagements : registre des promesses');
+      const amb = p.locator('[data-testid=press] button:has-text("Viser haut")').first();
+      if (await amb.count()) { await amb.click(); await p.waitForTimeout(250); check(await p.locator('[data-testid=commitments] >> text=Viser haut').count() > 0, 'engagements : la promesse d’interview est inscrite au registre'); }
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `image-${width}.png`), fullPage: true });
     }
     if (t === 'Actionnaire') {

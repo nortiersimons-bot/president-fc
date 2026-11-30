@@ -621,3 +621,7 @@ button.tile:active { background: var(--surface2); }
 .tp-figures { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0; }
 .tp-figures span { display: flex; flex-direction: column; }
 .tp-figures small { color: var(--muted, #94a3b8); font-size: 0.75rem; }
+.commit-list { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 8px; }
+.commit-list li { display: flex; flex-direction: column; gap: 2px; }
+.commit-list li .pill { align-self: flex-start; }
+.commit-list small { color: var(--muted, #94a3b8); }

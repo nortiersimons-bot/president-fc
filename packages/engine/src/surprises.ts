@@ -13,6 +13,7 @@ import { applyImage, type ImageEvent } from './finance/image.ts';
 import { imageOf } from './imagePresident.ts';
 import { Rng, deriveSeed } from './rng.ts';
 import { playerAbility } from './world/positions.ts';
+import { promise } from './commitments.ts';
 import type { Career } from './career.ts';
 import type { IsoDate, Player } from './world/types.ts';
 
@@ -127,7 +128,7 @@ function candidates(c: Career): Draft[] {
     text: '« Trois défaites de suite, mes clients m’en parlent. Qu’est-ce que vous comptez faire ? »',
     options: [
       opt('geste', 'Lui offrir des loges pour le prochain match', { cost: 20_000, image: { sponsors: 3 } }),
-      opt('promettre', 'Lui promettre une réaction de l’équipe', { image: { sponsors: 1 } }),
+      opt('promettre', 'Lui promettre une réaction de l’équipe (une victoire sur 3 matchs)', { image: { sponsors: 1 } }),
       opt('rien', '« Le football, c’est comme ça »', { image: { sponsors: -4 } }),
     ],
   });
@@ -190,6 +191,7 @@ export function answerSurprise(c: Career, optionId: string, auto = false): strin
   const w = c.world;
   const d = w.currentDate;
   s.pending = null;
+  if (x.kind === 'sponsor' && optionId === 'promettre') promise.reaction(c);
   if (o.fx.cost) record(w, c.clubId, { date: d, category: 'operations', cash: cents(-o.fx.cost * 100), pnl: cents(-o.fx.cost * 100), label: `${x.title} : ${o.label.toLowerCase()}` });
   if (o.fx.image) applyImage(imageOf(c), d, x.title, o.fx.image);
   const club = w.clubs[c.clubId]!;

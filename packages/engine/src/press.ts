@@ -14,6 +14,8 @@ import { postMessage } from './inbox.ts';
 import { applyImage, type ImageEvent } from './finance/image.ts';
 import { imageOf } from './imagePresident.ts';
 import { takeSlot } from './agenda.ts';
+import { promise } from './commitments.ts';
+import { boardOf } from './board.ts';
 import type { Career } from './career.ts';
 import type { IsoDate } from './world/types.ts';
 
@@ -158,7 +160,7 @@ export function answersFor(kind: InterviewKind): InterviewAnswer[] {
   switch (kind) {
     case 'presentation':
       return [
-        { id: 'ambition', label: 'Viser haut dès cette saison', effect: 'Public +3, ultras +3, médias +2', image: { public: 3, ultras: 3, media: 2 } },
+        { id: 'ambition', label: 'Viser haut dès cette saison', effect: 'Public +3, ultras +3, médias +2. Engagement jugé en fin de saison', image: { public: 3, ultras: 3, media: 2 } },
         { id: 'prudence', label: 'Construire pas à pas, finances saines', effect: 'Sponsors +3, médias +2', image: { sponsors: 3, media: 2 } },
         silent,
       ];
@@ -178,7 +180,7 @@ export function answersFor(kind: InterviewKind): InterviewAnswer[] {
     case 'fin-de-saison':
       return [
         { id: 'bilan', label: 'Faire un bilan honnête', effect: 'Médias +3, sponsors +1', image: { media: 3, sponsors: 1 } },
-        { id: 'promesses', label: 'Promettre des renforts', effect: 'Public +3, ultras +3, sponsors −1', image: { public: 3, ultras: 3, sponsors: -1 } },
+        { id: 'promesses', label: 'Promettre des renforts', effect: 'Public +3, ultras +3, sponsors −1. Engagement : deux recrues avant le 1er septembre', image: { public: 3, ultras: 3, sponsors: -1 } },
         silent,
       ];
   }
@@ -221,6 +223,8 @@ export function answerInterview(c: Career, id: string, answerId: string): string
   if (!a) throw new Error('Réponse inconnue');
   iv.status = answerId === 'sans' ? 'silent' : 'answered';
   applyAnswer(c, iv, a);
+  if (iv.kind === 'presentation' && answerId === 'ambition') promise.ambition(c, Math.max(1, boardOf(c).objective.position - 1));
+  if (iv.kind === 'fin-de-saison' && answerId === 'promesses') promise.signings(c);
   addReview(c, iv.outlet, answerId === 'sans' ? 'Le président ne souhaite pas s’exprimer.' : `Le président : « ${a.label} ».`);
   return `Interview donnée : ${a.label.toLowerCase()} (${a.effect}).`;
 }
