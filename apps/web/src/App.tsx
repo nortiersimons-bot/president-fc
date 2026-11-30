@@ -26,6 +26,7 @@ import {
   setDepartment,
   signSolar,
   startProject,
+  setProjectUpkeep,
   answerApproach,
   setTransferListed,
   setInvolvement,
@@ -501,7 +502,7 @@ export function App() {
                 onAdvise={(id, advice) => void act((c) => adviseOffer(c, id, advice))}
               />
             )}
-            {clubTab === 'territory' && <TerritoryScreen career={career} onStart={(id) => void act((c) => startProject(c, id), 'projet local')} />}
+            {clubTab === 'territory' && <TerritoryScreen career={career} onStart={(id) => void act((c) => startProject(c, id), 'projet local')} onUpkeep={(id, on) => void act((c) => setProjectUpkeep(c, id, on))} />}
             {clubTab === 'staff' && (
               <>
                 <StaffScreen career={career} onOpenStaff={setStaffSheet} onMarket={setMarketRole} />

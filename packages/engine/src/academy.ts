@@ -45,7 +45,7 @@ export interface AcademyQuality {
 export function academyQuality(world: World, club: Club): AcademyQuality {
   const id = club.reserveOf ?? club.id;
   const rank = ACADEMY_RANK[id] ?? null;
-  const bonus = (world.academyBonus?.[id] ?? 0) + (world.academyStaffBonus?.[id] ?? 0);
+  const bonus = (world.academyBonus?.[id] ?? 0) + (world.academyStaffBonus?.[id] ?? 0) + (world.academyTerritoryBonus?.[id] ?? 0);
   if (rank !== null) {
     const q = 18 - ((rank - 1) * 10) / (RANKED - 1);
     return { quality: Math.round(Math.min(20, q + bonus) * 10) / 10, rank, basis: `${rank}e du classement des licences jeunes de la Pro League` };

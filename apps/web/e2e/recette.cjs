@@ -203,8 +203,9 @@ async function run(width, height = 760) {
     if (t === 'Territoire') {
       check(await p.locator('[data-testid=territory] .actor').count() === 7, 'territoire : sept acteurs locaux avec leur relation');
       check(await p.locator('[data-testid=tproject]').count() === 6, 'territoire : projets avec coût, durée et conditions');
+      check(await p.locator('[data-testid=territory] svg.terr-map .terr-node').count() === 7, 'territoire : schéma du réseau avec les sept acteurs');
       await p.locator('[data-testid=territory] .actor-head').first().click();
-      check(await p.locator('[data-testid=territory] >> text=Attend :').count() > 0, 'territoire : fiche d’un acteur (attentes et mémoire)');
+      check(await p.locator('[data-testid=territory] >> text=Tempérament').count() > 0, 'territoire : fiche d’un acteur (attentes, tempérament, mémoire)');
       const ok = p.locator('[data-testid=tproject] button:has-text("Lancer le projet"):not([disabled])').first();
       if (await ok.count()) { await ok.click(); await p.waitForTimeout(250); check(await p.locator('[data-testid=tproject] .pill').count() > 0, 'territoire : projet lancé, livraison datée'); }
     }

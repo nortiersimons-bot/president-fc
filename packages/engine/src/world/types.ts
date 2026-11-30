@@ -137,6 +137,8 @@ export interface World {
   academyBonus?: Record<string, number>;
   /** Effet de l'encadrement de la formation (personnel du club du président) sur la qualité du centre. */
   academyStaffBonus?: Record<string, number>;
+  /** Bonus de qualité de formation venu des projets locaux (terrain partagé, écoles), selon leur état. */
+  academyTerritoryBonus?: Record<string, number>;
   seed: string;
   currentDate: IsoDate;
   seasonYear: number;

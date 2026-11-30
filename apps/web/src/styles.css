@@ -635,3 +635,13 @@ button.tile:active { background: var(--surface2); }
 .brief.urgent .brief-k { color: var(--loss); }
 .brief-go { min-width: 36px; min-height: 36px; }
 .linkish { background: none; border: 0; color: var(--accent); padding: 6px 0; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.terr-map { width: 100%; max-width: 460px; display: block; margin: 0 auto 6px; }
+.terr-club { fill: var(--accent); }
+.terr-club-t { fill: #111; font-size: 10px; font-weight: 600; }
+.terr-label { fill: var(--text); font-size: 9.5px; }
+.terr-node { cursor: pointer; }
+.terr-node:focus { outline: none; }
+.terr-node:focus-visible circle { stroke: var(--text); stroke-width: 2; }
+.terr-busy { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.actor-head .actor-who { grid-column: 1 / -1; }
+.toggle { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
