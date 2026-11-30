@@ -160,6 +160,24 @@ async function run(width) {
       if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `joueur-${width}.png`) });
       await p.click('.sheet-close');
     }
+    if (t === 'Mercato') {
+      const row = p.locator('[data-testid=market] li button').first();
+      if (await row.count()) {
+        await row.click();
+        await p.waitForTimeout(250);
+        await p.click('.sheet >> text=Ouvrir la négociation');
+        await p.waitForTimeout(250);
+        const n = p.locator('[data-testid=negotiation]');
+        await n.locator('input[type=range]').first().fill('0');
+        if (await n.locator('text=Envoyer l’offre au club').count()) await n.locator('text=Envoyer l’offre au club').click();
+        else await n.locator('text=Envoyer l’offre à l’agent').click();
+        await p.waitForTimeout(300);
+        check(await n.locator('.bubble').count() >= 3, 'négociation : offre, réponse et contre-proposition à la table');
+        if (process.env.SHOTS) await p.locator('.sheet').screenshot({ path: path.join(process.env.SHOTS, `negociation-${width}.png`) });
+        await p.click('.sheet >> text=Quitter la table').catch(() => {});
+        await closeSheets(p);
+      } else check(false, 'négociation : aucun joueur au mercato');
+    }
     if (t === 'Actionnaire') {
       check(await p.locator('[data-testid=valuation] >> text=Valeur du club').count() > 0, 'actionnariat : valeur du club par transactions réelles');
       check(await p.locator('[data-testid=ag] >> text=Assemblée générale').count() > 0, 'actionnariat : assemblée générale annuelle');

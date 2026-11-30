@@ -29,6 +29,7 @@ export * from './finance/daily.ts';
 export * from './transfer/market.ts';
 export * from './world/ids.ts';
 export * from './transfer/president.ts';
+export * from './transfer/negotiation.ts';
 export * from './world/belgium.ts';
 export * from './competition/playoff.ts';
 export * from './scenario.ts';

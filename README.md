@@ -68,6 +68,7 @@ en temps (menu ☰, « Exporter » ou « Envoyer… »).
 | V1.23 | Bilan animé de fin de mois (résultats, classement, trésorerie, jauges, décisions marquantes) ; les données réelles calibrent le jeu mais ne s’affichent plus (sources, propriétaires, colonnes « réel », méthodes) | Terminé |
 | V1.24 | Agenda refait : chaque semaine, des demandes de rendez-vous arrivent d’elles-mêmes (sponsor, supporters, ultras, bourgmestre, agent, joueur, entraîneur, presse, actionnaire, présidents), plus nombreuses que les créneaux ; refuser ou ignorer a un prix ; initiatives refaites à moitié d’effet ; un dilemme lié à un match arrête l’avance rapide avant le coup d’envoi | Terminé |
 | V1.25 | Imprévus à trancher sur le moment : appel d’un agent, fuite dans la presse, jeune supporter malade, sponsor inquiet, pelouse abîmée, stewards manquants ; la partie s’arrête et une fenêtre s’ouvre (environ un tous les 7, 10 ou 20 jours selon l’implication) | Terminé |
+| V1.26 | Négociation de transfert à deux tables : le club (indemnité, bonus, pourcentage à la revente) puis l’agent (salaire, prime à la signature, commission, durée), 3 tours chacune, humeur visible, contre-propositions et rupture possible ; pourcentage à la revente versé lors d’une vente future | Terminé |
 
 ## Pour les développeurs
 

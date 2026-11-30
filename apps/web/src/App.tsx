@@ -526,7 +526,7 @@ export function App() {
       {marketRole && <MarketSheet career={career} role={marketRole} onClose={() => setMarketRole(null)} onOpenStaff={setStaffSheet} />}
       {staffSheet && <StaffSheet career={career} staffId={staffSheet} onClose={() => setStaffSheet(null)} onDismiss={onDismiss} onOffer={onOffer} />}
       {playerSheet && <PlayerSheet career={career} playerId={playerSheet} onClose={() => setPlayerSheet(null)} onRenew={onRenewPlayer} onRelease={onReleasePlayer} onList={(id, on) => void act((c) => setTransferListed(c, id, on))} />}
-      {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} onOffer={onPlayerOffer} />}
+      {target && <TargetSheet career={career} playerId={target} onClose={() => setTarget(null)} run={(fn) => void act(fn)} />}
       {proposal && <ProposalSheet career={career} proposalId={proposal} onClose={() => setProposal(null)} onDecide={onDecide} />}
 
       {menu && slotId && (

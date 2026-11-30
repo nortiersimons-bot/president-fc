@@ -68,6 +68,8 @@ export interface Player {
   left?: string;
   /** Le club l'a placé sur la liste des transferts : les acheteurs savent qu'il est à vendre. */
   transferListed?: boolean;
+  /** Pourcentage à la revente dû à l'ancien club (négocié à l'achat). */
+  sellOn?: { clubId: string; pct: number };
 }
 
 export interface PlayerContract {

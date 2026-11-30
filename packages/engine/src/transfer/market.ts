@@ -106,6 +106,10 @@ export interface TransferDeal {
   years: number;
   /** Nom du club étranger acheteur, le cas échéant. */
   abroadBuyer?: string;
+  /** Commission d'agent négociée (sinon : règle par défaut). */
+  agentFee?: Cents;
+  /** Pourcentage à la revente accordé au club vendeur. */
+  sellOnPct?: number;
 }
 
 const UPFRONT_SHARE = 0.5;
@@ -156,6 +160,16 @@ export function executeTransfer(world: World, deal: TransferDeal): void {
     record(world, from.id, { date: today, category: 'transfer-sale', cash: pay.now, pnl: cents(deal.fee - nbv), label: `Vente de ${name} à ${dest} (${Math.round(deal.fee / 100).toLocaleString('fr-BE')} €)` });
     if (pay.later) f.receivables.push({ date: pay.later.date, amount: pay.later.amount, label: `Solde de la vente de ${name}` });
     from.playerIds = from.playerIds.filter((id) => id !== p.id);
+    // Pourcentage à la revente promis à l'ancien club.
+    if (p.sellOn && deal.fee > 0 && p.sellOn.clubId !== from.id) {
+      const due = cents(Math.round((deal.fee * p.sellOn.pct) / 100));
+      const old = world.clubs[p.sellOn.clubId];
+      if (due > 0) {
+        record(world, from.id, { date: today, category: 'transfer-purchase', cash: cents(-due), pnl: cents(-due), label: `Pourcentage à la revente de ${name} (${p.sellOn.pct} %)${old ? ` versé à ${old.name}` : ''}` });
+        if (old && world.finance[old.id]) record(world, old.id, { date: today, category: 'transfer-sale', cash: due, pnl: due, label: `Pourcentage à la revente de ${name} (${p.sellOn.pct} %)` });
+      }
+    }
+    delete p.sellOn;
   }
 
   // Acheteur
@@ -168,13 +182,14 @@ export function executeTransfer(world: World, deal: TransferDeal): void {
       f.registrations[p.id] = { playerId: p.id, cost: deal.fee, startDate: today, months: Math.max(12, deal.years * 12), amortized: cents(0) };
       f.transferSpent = cents(f.transferSpent + deal.fee);
     }
-    const agent = cents(Math.max(deal.fee * AGENT_FEE_SHARE, deal.wageMonthly * 2));
+    const agent = deal.agentFee ?? cents(Math.max(deal.fee * AGENT_FEE_SHARE, deal.wageMonthly * 2));
     recordFlow(world, to.id, today, 'agent-fees', cents(-Math.round(agent)), `Commission d’agent : ${name}`);
     to.playerIds.push(p.id);
     p.clubId = to.id;
     delete p.abroadClub;
     p.contract = { wageMonthly: deal.wageMonthly, end: `${sportingYearOf(today) + deal.years}-06-30` };
     p.morale = Math.min(100, p.morale + 10);
+    if (from && deal.sellOnPct) p.sellOn = { clubId: from.id, pct: deal.sellOnPct };
     p.yellowCards = 0;
   } else {
     // Départ à l'étranger : le joueur quitte le monde simulé (purgé à l'intersaison).

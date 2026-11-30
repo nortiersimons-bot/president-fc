@@ -26,6 +26,7 @@ import {
   type TransactionCategory,
 } from '@president-fc/engine';
 import { POSITION_LABEL, shortDate, thousands } from './format.ts';
+import { NegotiationPanel } from './negotiationScreens.tsx';
 import { InfoTip, Radar, Section, Sparkline, compactEuros, Fine } from './ui.tsx';
 import { playerAbility } from '@president-fc/engine';
 
@@ -245,7 +246,7 @@ export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpen
           </label>
           <label className="toggle"><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /><span>Joueurs libres seulement</span></label>
         </div>
-        <ul className="market">
+        <ul className="market" data-testid="market">
           {list.map((x) => (
             <li key={x.player.id}>
               <button onClick={() => onOpenTarget(x.player.id)}>
@@ -261,42 +262,26 @@ export function MercatoScreen({ career, onOpenTarget }: { career: Career; onOpen
   );
 }
 
-export function TargetSheet({ career, playerId, onClose, onOffer }: {
+export function TargetSheet({ career, playerId, onClose, run }: {
   career: Career;
   playerId: string;
   onClose: () => void;
-  onOffer: (playerId: string, fee: number, wage: number, years: number) => void;
+  run: (fn: (c: Career) => string) => void;
 }) {
   const view = searchMarket(career, {}, 100_000).find((x) => x.player.id === playerId);
-  const [fee, setFee] = useState(view ? Math.round(view.ask / 100) : 0);
-  const [wage, setWage] = useState(view ? Math.round(view.wage / 100) : 0);
-  const [years, setYears] = useState(3);
-  if (!view) return null;
-  const p = view.player;
-  const outlook = offerOutlookForPlayer(career, p.id, cents(fee * 100), cents(wage * 100), years);
+  const nego = career.negotiation && career.negotiation.playerId === playerId ? career.negotiation : null;
+  const p = view?.player ?? career.world.players[playerId];
+  if (!p) return null;
+  const close = () => { if (nego && (nego.stage === 'signed' || nego.stage === 'broken')) run((c) => { c.negotiation = null; return ''; }); onClose(); };
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={close}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
-        <p className="muted small">{view.clubName}</p>
+        <button className="sheet-close" onClick={close} aria-label="Fermer">✕</button>
+        {view && <p className="muted small">{view.clubName}</p>}
         <h2>{p.firstName} {p.lastName}</h2>
-        <p className="small">{POSITION_LABEL[p.position]}, {view.age} ans, {p.nationality}. Niveau estimé : <strong>{view.perceived.toFixed(1)}/20</strong>. Valeur estimée : {eur(view.value)}.</p>
-        <p className="small">Contrat actuel : {p.contract ? `jusqu’au ${shortDate(p.contract.end)}, ${eur(p.contract.wageMonthly)}/mois` : 'aucun (joueur libre)'}. Prix demandé : {view.ask > 0 ? eur(view.ask) : 'aucune indemnité'}. Salaire demandé : {eur(view.wage)}/mois.</p>
-        <div className="offer">
-          <label className="field"><span>Indemnité de transfert (€)</span>
-            <input type="number" inputMode="numeric" min={0} step={25_000} value={fee} onChange={(e) => setFee(Number(e.target.value))} />
-          </label>
-          <label className="field"><span>Salaire mensuel brut (€)</span>
-            <input type="number" inputMode="numeric" min={0} step={1_000} value={wage} onChange={(e) => setWage(Number(e.target.value))} />
-          </label>
-          <label className="field"><span>Durée</span>
-            <select value={years} onChange={(e) => setYears(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((y) => <option key={y} value={y}>{y} saison{y > 1 ? 's' : ''}</option>)}
-            </select>
-          </label>
-          <p className="small"><strong>{outlook.label}</strong> ({Math.round(outlook.probability * 100)} %). Paiement : moitié à la signature, moitié dans un an, plus la commission d’agent.</p>
-          <button className="primary block" onClick={() => onOffer(p.id, fee * 100, wage * 100, years)}>Faire l’offre</button>
-        </div>
+        {view && <p className="small">{POSITION_LABEL[p.position]}, {view.age} ans, {p.nationality}. Niveau estimé : <strong>{view.perceived.toFixed(1)}/20</strong>. Valeur estimée : {eur(view.value)}.</p>}
+        {view && !nego && <p className="small">Contrat actuel : {p.contract ? `jusqu’au ${shortDate(p.contract.end)}, ${eur(p.contract.wageMonthly)}/mois` : 'aucun (joueur libre)'}.</p>}
+        <NegotiationPanel career={career} playerId={playerId} run={run} />
       </div>
     </div>
   );
