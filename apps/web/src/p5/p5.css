@@ -617,3 +617,48 @@
 .od-flows dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .od-flows .sum { border-top: 1px solid var(--line); padding-top: 4px; }
 .od-flows dd.neg { color: var(--danger-text, var(--danger)); }
+
+/* ── Lieu Monde : course au classement ───────────────────────────────────────────────────────────── */
+.rv { --rv1: #257de0; --rv2: #f47230; --rv3: #00b894; --rv4: #6a4ce2; --rv5: #ec4647; display: grid; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+:root:not([data-theme='light']) .rv { --rv1: #338ced; --rv2: #e76624; --rv3: #00a888; --rv4: #9887ef; --rv5: #eb6263; }
+.rv-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--sp-2); }
+.rv-top > div { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-2) var(--sp-3); min-width: 0; }
+.rv-top small, .rv-top span { font-size: var(--fs-xs); color: var(--text-2); }
+.rv-top small { text-transform: uppercase; letter-spacing: .06em; }
+.rv-top strong { font-family: var(--font-display); font-size: clamp(1.3rem, 4.5vw, 1.9rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.rv-top .rv-pos strong { font-size: clamp(2rem, 7vw, 2.8rem); }
+.rv-top strong sup { font-size: .45em; }
+.rv-top strong.neg { color: var(--danger-text, var(--danger)); }
+.rv-top strong.warn { color: var(--warn); }
+.rv-top strong.pos { color: var(--ok-text, var(--ok)); }
+.rv-chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-3); display: grid; gap: var(--sp-2); }
+@media (min-width: 900px) { .rv-chart { grid-template-columns: 2fr 1fr; align-items: center; } }
+.rv-chart svg { width: 100%; height: auto; max-height: 340px; display: block; touch-action: pan-y; }
+.rv-grid { stroke: var(--line); stroke-width: 1; }
+.rv-cross { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.rv-axis { font-size: 10px; fill: var(--text-2); }
+.rv-end { font-size: 10px; fill: var(--text-2); }
+.rv-end.me { fill: var(--text); font-weight: 700; }
+.rv-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rv-line.moi { stroke-width: 3.5; }
+.rv-line.moi, .rv-dot.moi, .rv-key.moi { stroke: var(--text); fill: var(--text); background: var(--text); }
+.rv-line.leader, .rv-dot.leader, .rv-key.leader { stroke: var(--rv1); background: var(--rv1); }
+.rv-line.objectif, .rv-dot.objectif, .rv-key.objectif { stroke: var(--rv3); background: var(--rv3); }
+.rv-line.devant, .rv-dot.devant, .rv-key.devant { stroke: var(--rv4); background: var(--rv4); }
+.rv-line.derriere, .rv-dot.derriere, .rv-key.derriere { stroke: var(--rv2); background: var(--rv2); }
+.rv-line.relegation, .rv-dot.relegation, .rv-key.relegation { stroke: var(--rv5); background: var(--rv5); stroke-dasharray: 5 3; }
+.rv-line.moi { fill: none; }
+.rv-dot { stroke: var(--surface) !important; stroke-width: 2; }
+.rv-dot.leader { fill: var(--rv1); } .rv-dot.objectif { fill: var(--rv3); } .rv-dot.devant { fill: var(--rv4); } .rv-dot.derriere { fill: var(--rv2); } .rv-dot.relegation { fill: var(--rv5); }
+.rv-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-sm); }
+.rv-legend li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
+.rv-legend small { grid-column: 2; font-size: var(--fs-xs); color: var(--text-2); }
+.rv-key { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.rv-next h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; font-size: var(--fs-sm); color: var(--text-2); margin: 0 0 var(--sp-2); }
+.rv-next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rv-next li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: 6px var(--sp-3); font-size: var(--fs-sm); }
+.rv-next li.mine { border-left: 3px solid var(--club-a); }
+.rv-next li span { color: var(--text-2); font-size: var(--fs-xs); }
+.rv-next li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-next li b:nth-of-type(1) { text-align: right; }
+.rv-next li em { font-style: normal; color: var(--text-2); }

@@ -74,6 +74,7 @@ import { SaleDossierSheet } from './p5/SaleDossier.tsx';
 import { FinanceDesk } from './p5/FinanceDesk.tsx';
 import { StadiumLife } from './p5/StadiumLife.tsx';
 import { OwnerDesk } from './p5/OwnerDesk.tsx';
+import { RaceView } from './p5/RaceView.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
@@ -552,6 +553,7 @@ export function App() {
             )}
           </>
         )}
+        {tab === 'standings' && p5 && <RaceView career={career} />}
         {tab === 'standings' && <StandingsScreen career={career} onOpenMatch={setOpenMatch} />}
         {tab === 'club' && (
           <>
