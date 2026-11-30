@@ -395,3 +395,18 @@
 .br-opts > button, .br-side button, .rd-acts button:not(.primary), .rd-bottom button { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); }
 .br-opts > button { align-content: start; }
 .br-opts > button:hover, .br-side button:hover, .rd-acts button:not(.primary):hover, .rd-bottom button:hover { border-color: var(--club-a); }
+
+/* ============ Autres lieux : habillage commun (B + touches de A) et lisibilité sur téléphone ============ */
+.app[data-ui='b'] .kpis strong { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.15rem, 4.6vw, 1.6rem); line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: normal; white-space: nowrap; }
+.app[data-ui='b'] .kpis div { border-radius: calc(var(--p5-radius) - 4px); border-top: 2px solid var(--club-a); overflow: hidden; }
+.app[data-ui='b'] .card, .app[data-ui='b'] section.panel { border-radius: var(--p5-radius); }
+.app[data-ui='b'] main h2 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+/* Effectif et classements : sur téléphone, les noms passent avant les jauges et la forme. */
+@media (max-width: 480px) {
+  .app[data-ui='b'] .squad .note-cell .meter { display: none; }
+  .app[data-ui='b'] .squad th button { min-width: 34px; padding: 0 2px; }
+  .app[data-ui='b'] .squad th, .app[data-ui='b'] .squad td { padding-left: 3px; padding-right: 3px; }
+  .app[data-ui='b'] .squad .note-cell { width: auto; }
+  .app[data-ui='b'] .squad .note { grid-template-columns: auto; }
+  .app[data-ui='b'] .standings .form-col { display: none; }
+}

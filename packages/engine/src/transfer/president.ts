@@ -18,6 +18,7 @@ import { playerAbility } from '../world/positions.ts';
 import type { Club, IsoDate, Player, Position } from '../world/types.ts';
 import { checkPurchase, checkRenewal, checkSale, isMandateInForce, type Mandate, type Proposal, type ProposalOption } from '../staff/delegation.ts';
 import { promise } from '../commitments.ts';
+import { react } from '../agents.ts';
 import { audit, close, fr, isCooling, mandateFor, newProposal, pendingProposals, rngFor, staffOf, type DecisionInput } from '../staff/president.ts';
 import {
   askingFee,
@@ -708,6 +709,8 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
     }
     if (optionId === 'accept') {
       const fee = cents(Number(prop.data.fee));
+      react(c, 'COACH', -2, `Vente de ${pname(p)} acceptée.`, 'sell');
+      react(c, 'DAF', 2, `Vente de ${pname(p)} acceptée.`);
       saleConsequences(c, p, fee);
       sell(c, p, buyerId, label, fee);
       close(c, prop, 'accepted', 'Vente acceptée');
@@ -735,6 +738,7 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
       c.cooldowns[`offer-${p.id}`] = addDays(c.world.currentDate, 21);
       const big = Number(prop.data.fee) >= valueOf(c.world, p);
       if (big) p.morale = Math.max(0, p.morale - 8);
+      if (big) { react(c, 'DAF', -2, `Offre de ${buyer} pour ${pname(p)} refusée.`, 'sell'); react(c, 'COACH', 2, `${pname(p)} reste au club.`); }
       audit(c, 'Président', 'Offre refusée', `${pname(p)} : ${buyer}, ${formatEuros(cents(Number(prop.data.fee)))}`);
       return big ? `${pname(p)} reste, mais il espérait ce transfert.` : `${pname(p)} reste au club.`;
     }
@@ -787,6 +791,14 @@ export function decideTransfer(c: Career, prop: Proposal, input: DecisionInput):
     const w = cents(Number(prop.data[`w-${input.optionId}`]));
     finance(c).budget = { transfers: t, wagesMonthly: w };
     close(c, prop, 'accepted', `Budget ${input.optionId}`);
+    // Phase 5 : le DAF défend la prudence, le DS et l'entraîneur veulent des moyens.
+    const sign = input.optionId === 'ambitieux' ? 1 : input.optionId === 'prudent' ? -1 : 0;
+    if (sign) {
+      const label = `Budget ${input.optionId === 'ambitieux' ? 'ambitieux' : 'prudent'} adopté.`;
+      react(c, 'DAF', -3 * sign, label, sign > 0 ? 'spend' : undefined);
+      react(c, 'DS', 2 * sign, label, sign < 0 ? 'spend' : undefined);
+      react(c, 'COACH', 2 * sign, label, sign < 0 ? 'spend' : undefined);
+    }
     audit(c, 'Président', 'Budget adopté', `${formatEuros(t)} de transferts, ${perMonth(w)} de salaires`);
     return `Budget adopté : ${formatEuros(t)} pour les transferts, masse salariale jusqu’à ${perMonth(w)}.`;
   }

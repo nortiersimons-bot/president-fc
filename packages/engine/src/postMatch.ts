@@ -8,6 +8,7 @@
  * avec sursis ; suspension d'un dirigeant en cas de récidive), rendues environ deux semaines après le match.
  * Rien de ces cas réels n'est affiché : ils calibrent les montants.
  */
+import { react, type AgentKind, type Topic } from './agents.ts';
 import { roundTo, u } from './world/context.ts';
 import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
@@ -143,6 +144,15 @@ export function reactAfterMatch(c: Career, fixtureId: string, optionId: PostMatc
   }
   s.log.unshift({ date: d, fixtureId, choice: opt.label, effect: opt.effect });
   if (s.log.length > 30) s.log.length = 30;
+  // Phase 5 : les personnages concernés retiennent la réaction du président.
+  const who: Record<PostMatchOption['id'], [AgentKind, number, Topic?][]> = {
+    soutenir: [['COACH', 2], ['star', 2], ['veteran', 2]],
+    feliciter: [['COACH', 1], ['star', 2], ['prospect', 1]],
+    recadrer: [['COACH', -2, 'prudence'], ['star', -3, 'prudence'], ['veteran', -1, 'prudence']],
+    arbitre: [['DAF', -2, 'prudence']],
+    silence: [],
+  };
+  for (const [k, delta, topic] of who[optionId] ?? []) react(c, k, delta, `Après le match : « ${opt.label} ».`, topic);
   return opt.effect;
 }
 

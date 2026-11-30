@@ -8,6 +8,7 @@
  * Chaque choix a un effet immédiat, puis un rappel plus tard (« votre décision du … a donné ceci »).
  * Sans réponse sous 7 jours, la dernière option (ne rien faire) s'applique.
  */
+import { agentsOf, react } from './agents.ts';
 import { frDate, roundTo, u } from './world/context.ts';
 import { bumpMorale } from './morale.ts';
 import { cents, formatEuros } from './money.ts';
@@ -374,6 +375,12 @@ export function chooseDilemma(c: Career, id: string, optionId: string, auto = fa
   if (o.fx.image) applyImage(imageOf(c), d, dl.title, o.fx.image);
   if (o.fx.cost) record(w, c.clubId, { date: d, category: 'operations', cash: cents(-o.fx.cost * 100), pnl: cents(-o.fx.cost * 100), label: `${dl.title} : ${o.label.toLowerCase()}` });
   if (o.fx.confidence && !auto) softConfidence(c, o.fx.confidence);
+  // Phase 5 : le joueur concerné, s'il fait partie du noyau, et le directeur financier, si l'option coûte, s'en souviennent.
+  if (!auto) {
+    const ag = player ? Object.values(agentsOf(c).agents).find((a) => a.refId === player.id) : undefined;
+    if (ag && o.fx.playerMorale) react(c, ag.id, Math.sign(o.fx.playerMorale) * Math.min(4, Math.abs(o.fx.playerMorale)), `${dl.title} : « ${o.label} ».`);
+    if (o.fx.cost && o.fx.cost > 0) react(c, 'DAF', -1, `${dl.title} : « ${o.label} » (dépense).`, 'spend');
+  }
   let due = addDays(d, 28);
   // Effets propres à chaque situation.
   if (dl.kind === 'prime' || dl.kind === 'affluence') {
