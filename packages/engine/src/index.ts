@@ -110,3 +110,4 @@ export { loanedOut, minutesSince, findBorrower, loanLine, type LoanOffer } from 
 export { activeTakeover, TAKEOVERS_PER_YEAR } from './sim/worldLife.ts';
 export * from './scene.ts';
 export * from './commands.ts';
+export * from './daily.ts';

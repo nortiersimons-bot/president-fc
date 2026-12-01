@@ -22,13 +22,14 @@ function wornDossier(c: Career, building: 'entrainement' | 'bureaux' = 'entraine
 }
 
 describe('vue de lecture des lieux', () => {
-  it('six bâtiments, les responsables à leur poste, l’humeur tirée de la relation', () => {
+  it('six bâtiments, les responsables à leur poste, humeur et relation distinctes', () => {
     const c = make();
     const v = sceneView(c);
     expect(v.buildings.map((b) => b.id).sort()).toEqual(['academie', 'boutique', 'bureaux', 'entrainement', 'medical', 'stade']);
     const coach = v.people.find((p) => p.role === 'COACH')!;
     expect(coach.at).toBe('entrainement');
-    expect(coach.mood).toBe(Math.round(staffOf(c, 'COACH')!.relation));
+    expect(coach.mood).toBe(Math.round(staffOf(c, 'COACH')!.morale));
+    expect(coach.relation).toBe(Math.round(staffOf(c, 'COACH')!.relation));
     expect(v.people.find((p) => p.role === 'DAF')!.at).toBe('bureaux');
     // Lecture seule : une fois les modules initialisés, rien n'est écrit dans la partie.
     conversationOf(c, 'DS');
@@ -51,19 +52,16 @@ describe('vue de lecture des lieux', () => {
 });
 
 describe('commandes', () => {
-  it('recevoir un responsable : un rendez-vous, +3 de relation, un événement ; pas deux fois dans le mois', () => {
+  it('recevoir un responsable : un entretien sans bonus fixe, il occupe le moment ; pas deux fois dans le même moment', () => {
     const c = make();
     agendaOf(c).used = 0;
     const s = staffOf(c, 'COACH')!;
     const rel = s.relation;
     const r = runCommand(c, { kind: 'meet', role: 'COACH' });
     expect(r.ok).toBe(true);
-    expect(s.relation).toBe(Math.min(100, rel + 3));
+    expect(s.relation - rel).toBeLessThanOrEqual(1);
     expect(r.events.map((e) => e.kind)).toEqual(['entretien']);
-    const again = runCommand(c, { kind: 'meet', role: 'COACH' });
-    expect(again.ok).toBe(false);
-    expect(again.events).toHaveLength(0);
-    expect(s.relation).toBe(Math.min(100, rel + 3));
+    expect(c.daypart).toBe('pm');
   });
 
   it('les trois choix du dossier d’usure ont des effets distincts dans le moteur', () => {

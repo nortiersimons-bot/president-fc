@@ -59,13 +59,15 @@ jobs:
           OUT=e2e-out/rc-parcours node apps/web/e2e/rc-parcours.cjs 2>&1 | tee e2e-out/rc-parcours.log
           W=360 H=740 OUT=e2e-out/rc-parcours-360 node apps/web/e2e/rc-parcours.cjs 2>&1 | tee e2e-out/rc-parcours-360.log
         timeout-minutes: 15
-      - name: Transformation · campus en scène, jeune joueur, illustrations (320, 390, 1280 px)
+      - name: Transformation · campus en scène, jeune joueur, journée, illustrations (320 à 1280 px)
         run: |
           set -o pipefail
           W=320 H=700 OUT=e2e-out/tr-campus-320 node apps/web/e2e/tr-campus.cjs 2>&1 | tee e2e-out/tr-campus-320.log
           W=390 H=844 OUT=e2e-out/tr-campus-390 node apps/web/e2e/tr-campus.cjs 2>&1 | tee e2e-out/tr-campus-390.log
           W=1280 H=800 OUT=e2e-out/tr-campus-1280 node apps/web/e2e/tr-campus.cjs 2>&1 | tee e2e-out/tr-campus-1280.log
           W=390 H=844 OUT=e2e-out/tr-jeune-390 node apps/web/e2e/tr-jeune.cjs 2>&1 | tee e2e-out/tr-jeune-390.log
+          W=360 H=760 OUT=e2e-out/tr-journee node apps/web/e2e/tr-journee.cjs 2>&1 | tee e2e-out/tr-journee-360.log
+          W=1280 H=800 OUT=e2e-out/tr-journee node apps/web/e2e/tr-journee.cjs 2>&1 | tee e2e-out/tr-journee-1280.log
           W=360 H=760 OUT=e2e-out/tr-images node apps/web/e2e/tr-images.cjs 2>&1 | tee e2e-out/tr-images-360.log
           W=1280 H=800 OUT=e2e-out/tr-images node apps/web/e2e/tr-images.cjs 2>&1 | tee e2e-out/tr-images-1280.log
         timeout-minutes: 15

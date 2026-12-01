@@ -20,6 +20,8 @@ import { simOf, type Dossier } from './sim/core.ts';
 import { ageAt } from './world/dates.ts';
 import { POSITION_LABEL } from './transfer/president.ts';
 import type { IsoDate } from './world/types.ts';
+import { currentPart, nextMeetable, PART_LABEL, presenceOf, topicOf, staffTrust } from './daily.ts';
+import { bookingsOf, isFree } from './agenda.ts';
 
 export type DayLight = 'matin' | 'journee' | 'soir';
 
@@ -43,10 +45,18 @@ export interface ScenePerson {
   roleLabel: string;
   name: string;
   age: number;
-  /** Relation avec le président, 0-100. */
+  /** Humeur du moment (moral), 0-100 : varie avec les événements récents. */
   mood: number;
-  /** Le bâtiment où on le trouve. */
+  /** Relation durable avec le président, 0-100. */
+  relation: number;
+  /** Confiance dans la parole du président, 0-100. */
+  trust: number;
+  /** Son poste habituel. */
   at: BuildingId;
+  /** Au club à ce moment de la journée ? Sinon, où il est. */
+  present: boolean;
+  where: string;
+  doing: string;
   /** Ce qu'il attend de vous, s'il attend quelque chose. */
   waiting: string | null;
   dossierId: number | null;
@@ -67,6 +77,9 @@ export interface ScenePlayer {
 
 export interface SceneView {
   date: IsoDate;
+  /** Moment de la journée (matin, après-midi, soir). */
+  part: 'am' | 'pm' | 'eve';
+  partLabel: string;
   light: DayLight;
   colors: [string, string];
   clubName: string;
@@ -81,12 +94,9 @@ const SCENE_ROLES: StaffRole[] = ['COACH', 'DS', 'DAF', 'DG', 'SCOUT', 'COM'];
 const AGENT_OF: Partial<Record<StaffRole, AgentKind>> = { DS: 'DS', COACH: 'COACH', DAF: 'DAF' };
 
 function lightOf(c: Career): DayLight {
-  // Le jour du moteur n'a pas d'heure : la lumière suit le jour de la semaine (matin le lundi des briefings,
-  // soir les jours de match, journée sinon).
-  const d = c.world.currentDate;
-  const match = c.season.fixtures.some((f) => f.date === d && (f.homeId === c.clubId || f.awayId === c.clubId));
-  if (match) return 'soir';
-  return new Date(`${d}T12:00:00Z`).getUTCDay() === 1 ? 'matin' : 'journee';
+  // Lot B : la lumière suit le moment de la journée du président.
+  const p = currentPart(c);
+  return p === 'am' ? 'matin' : p === 'pm' ? 'journee' : 'soir';
 }
 
 function openDossiers(c: Career): Dossier[] {
@@ -135,12 +145,18 @@ export function sceneView(c: Career): SceneView {
     if (!s) continue;
     const name = `${s.firstName} ${s.lastName}`;
     const wait = waitingFor(c, role, s.id, name);
+    const pres = presenceOf(c, role, s.id, c.world.currentDate, currentPart(c));
     people.push({
       id: s.id, role, roleLabel: ROLE_LABEL[role], name, age: ageAt(s.birthDate, c.world.currentDate),
-      mood: Math.round(s.relation), at: POST_OF[role] ?? 'bureaux', waiting: wait?.text ?? null, dossierId: wait?.dossierId ?? null,
+      mood: Math.round(s.morale), relation: Math.round(s.relation), trust: staffTrust(c, s.id),
+      at: pres.at ?? POST_OF[role] ?? 'bureaux', present: !!pres.at, where: pres.where, doing: pres.doing,
+      waiting: wait?.text ?? null, dossierId: wait?.dossierId ?? null,
     });
   }
-  return { date: c.world.currentDate, light: lightOf(c), colors: (club.colors ?? ['#1f6f43', '#ffffff']) as [string, string], clubName: club.name, buildings, people, players: playersWaiting(c) };
+  const part = currentPart(c);
+  // Le soir, les joueurs sont rentrés : ils reviendront demain à l'entraînement.
+  const players = part === 'eve' ? [] : playersWaiting(c);
+  return { date: c.world.currentDate, part, partLabel: PART_LABEL[part], light: lightOf(c), colors: (club.colors ?? ['#1f6f43', '#ffffff']) as [string, string], clubName: club.name, buildings, people, players };
 }
 
 /* ------------------------------------------------------------------ */
@@ -149,6 +165,8 @@ export function sceneView(c: Career): SceneView {
 
 export type SceneCommand =
   | { kind: 'meet'; role: StaffRole }
+  | { kind: 'book'; role: StaffRole }
+  | { kind: 'promise'; role: StaffRole; dossierId: number }
   | { kind: 'study'; building: BuildingId; works: WorksKind }
   | { kind: 'fund'; building: BuildingId; works: WorksKind }
   | { kind: 'visit'; building: BuildingId }
@@ -157,6 +175,7 @@ export type SceneCommand =
 export interface ConversationChoice { label: string; detail: string; command?: SceneCommand; openDossier?: number; openPerson?: StaffRole }
 export interface Conversation { person: ScenePerson; lines: string[]; choices: ConversationChoice[] }
 
+const simAddDaysLocal = (d: IsoDate, n: number): IsoDate => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const lc = (t: string) => (/^[A-ZÀÉ][a-zàâçéèêëîïôûùüÿœ’' ]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
 export function conversationOf(c: Career, role: StaffRole): Conversation | null {
@@ -168,8 +187,22 @@ export function conversationOf(c: Career, role: StaffRole): Conversation | null 
   // Humeur : la relation, et le dernier souvenir qui l'explique.
   const agent = AGENT_OF[role] ? agentsOf(c).agents[AGENT_OF[role]!] : undefined;
   const last = agent?.memory[0];
-  if (person.mood < 40) lines.push(last && last.delta < 0 ? `Je vais être franc, je n’ai pas digéré ceci : ${lc(last.text)}.` : 'Je vais être franc : je ne me sens pas soutenu ces temps-ci.');
-  else if (person.mood >= 70) lines.push(last && last.delta > 0 ? `Je n’oublie pas : ${lc(last.text)}. On avance bien ensemble.` : 'On avance bien ensemble, président.');
+  if (!person.present) lines.push(`(${person.name} n’est pas au club : ${person.where}. Vous l’avez au téléphone.)`);
+  if (person.relation < 40) lines.push(last && last.delta < 0 ? `Je vais être franc, je n’ai pas digéré ceci : ${lc(last.text)}.` : 'Je vais être franc : je ne me sens pas soutenu ces temps-ci.');
+  else if (person.relation >= 70) lines.push(last && last.delta > 0 ? `Je n’oublie pas : ${lc(last.text)}. On avance bien ensemble.` : 'On avance bien ensemble, président.');
+  // Humeur du moment, distincte de la relation.
+  if (person.mood < 35) lines.push('Excusez-moi si je suis tendu, la période est dure.');
+  // Ce dont il se souvient : notre dernier échange, les promesses.
+  const st = c.sim;
+  const met = st?.lastMet?.[person.id];
+  const promises = (st?.promises ?? []).filter((x) => x.staffId === person.id);
+  const pending = promises.find((x) => x.status === 'pending');
+  const lastBroken = promises.filter((x) => x.status === 'broken').at(-1);
+  const lastKept = promises.filter((x) => x.status === 'kept').at(-1);
+  if (pending) lines.push(`Vous m’avez promis une décision avant le ${pending.due.split('-').reverse().join('/')}. Je compte dessus.`);
+  else if (lastBroken && lastBroken.due >= simAddDaysLocal(c.world.currentDate, -30)) lines.push(`Vous m’aviez promis une décision avant le ${lastBroken.due.split('-').reverse().join('/')}. Je n’ai rien vu venir.`);
+  else if (lastKept && lastKept.due >= simAddDaysLocal(c.world.currentDate, -30)) lines.push('Vous avez tenu parole l’autre jour. Ça compte.');
+  else if (met && met >= simAddDaysLocal(c.world.currentDate, -6) && met < c.world.currentDate) lines.push(`On s’est vus le ${met.split('-').reverse().join('/')}.`);
   // Ce qu'il attend.
   const d = person.dossierId ? simOf(c).dossiers.find((x) => x.id === person.dossierId) : undefined;
   // Le bâtiment de la personne (sert aussi à dire le dossier à la première personne).
@@ -198,8 +231,20 @@ export function conversationOf(c: Career, role: StaffRole): Conversation | null 
   } else if (canExtend(raw) && raw.studies.extension === undefined && person.mood >= 55) {
     lines.push(`Si un jour on veut aller plus loin, ${b.label.toLowerCase()} peut grandir.`);
   }
-  if (!lines.length) lines.push('Rien de particulier, président. Le travail suit son cours.');
-  choices.push({ label: 'Prendre le temps de l’écouter', detail: 'Un rendez-vous de votre agenda. Il s’en souviendra (+3 de relation, une fois par mois).', command: { kind: 'meet', role } });
+  if (lines.length === (person.present ? 0 : 1)) lines.push('Rien de particulier, président. Le travail suit son cours.');
+  // Promettre une décision : seulement sur un dossier ouvert, une promesse à la fois.
+  if (d && !pending) choices.push({ label: 'Promettre une décision rapide', detail: `Avant le ${[simAddDaysLocal(c.world.currentDate, 5), d.deadline].sort()[0]!.split('-').reverse().join('/')}. Tenue, il vous fera davantage confiance ; oubliée, il s’en souviendra.`, command: { kind: 'promise', role, dossierId: d.id } });
+  const topic = staffOf(c, role) ? topicOf(c, staffOf(c, role)!) : null;
+  const recent = !!met && met >= simAddDaysLocal(c.world.currentDate, -6);
+  const effect = topic ? 'Il pourra vous exposer ce qui le préoccupe.' : recent ? 'Vous vous êtes vus il y a peu et il n’a rien de neuf : il risque de trouver le temps long.' : 'Un point sur le travail courant.';
+  const now = { date: c.world.currentDate, part: currentPart(c) };
+  const booked = bookingsOf(c).find((b) => b.who === person.id && !b.done);
+  if (booked) choices.push({ label: `Rendez-vous prévu le ${booked.date.split('-').reverse().join('/')} (${PART_LABEL[booked.part].toLowerCase()})`, detail: 'Il aura lieu à ce moment-là.' });
+  else if (person.present && isFree(c, now)) choices.push({ label: 'Le recevoir maintenant', detail: `Prend votre ${PART_LABEL[now.part].toLowerCase()} et un rendez-vous de la semaine. ${effect}`, command: { kind: 'meet', role } });
+  else {
+    const m = nextMeetable(c, role);
+    if (m) choices.push({ label: 'Prendre rendez-vous', detail: `Le ${m.date.split('-').reverse().join('/')}, ${PART_LABEL[m.part].toLowerCase()} : il sera au club. ${effect}`, command: { kind: 'book', role } });
+  }
   return { person, lines, choices };
 }
 

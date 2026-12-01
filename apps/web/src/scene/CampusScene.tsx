@@ -13,7 +13,6 @@ import { artUrl, pickArt, useArtManifest } from './assets.ts';
 import { artIsComplete, rasterGeometry, svgGeometry, type PlaceGeometry } from './geometry.ts';
 
 export const MOOD_LABEL: Record<Mood, string> = { content: 'de bonne humeur', neutre: 'neutre', inquiet: 'inquiet', contrarie: 'contrarié' };
-const LIGHT_LABEL = { matin: 'matin', journee: 'journée', soir: 'soir de match' } as const;
 
 /** Ce qui a changé entre deux vues : sert au signal visuel et à la phrase lue par les lecteurs d'écran. */
 export interface SceneChange { kind: 'building' | 'person'; key: string; text: string }
@@ -32,7 +31,8 @@ function diff(a: SceneView, b: SceneView): SceneChange[] {
   for (const np of b.people) {
     const op = a.people.find((x) => x.id === np.id);
     if (!op) { out.push({ kind: 'person', key: np.role, text: `${np.name} arrive (${np.roleLabel.toLowerCase()})` }); continue; }
-    if (np.mood !== op.mood) out.push({ kind: 'person', key: np.role, text: `${np.name} : relation ${op.mood} → ${np.mood}` });
+    if (np.relation !== op.relation) out.push({ kind: 'person', key: np.role, text: `${np.name} : relation ${op.relation} → ${np.relation}` });
+    if (np.mood !== op.mood) out.push({ kind: 'person', key: np.role, text: `${np.name} : humeur ${op.mood} → ${np.mood}` });
     if (op.waiting && !np.waiting) out.push({ kind: 'person', key: np.role, text: `${np.name} n’attend plus de réponse` });
   }
   for (const op of a.players) if (!b.players.some((x) => x.id === op.id)) out.push({ kind: 'person', key: op.id, text: `${op.name} n’attend plus de réponse` });
@@ -181,7 +181,7 @@ export function CampusScene({ career, onBuilding, onPerson, onPlayer }: {
 }) {
   const view = sceneView(career);
   const uid = useId().replace(/:/g, '');
-  const sig = JSON.stringify([view.buildings.map((b) => [b.level, b.state, b.works?.kind, b.alert]), view.people.map((p) => [p.id, p.mood, p.waiting]), view.players.map((p) => [p.id, p.mood])]);
+  const sig = JSON.stringify([view.buildings.map((b) => [b.level, b.state, b.works?.kind, b.alert]), view.people.map((p) => [p.id, p.mood, p.relation, p.waiting, p.present]), view.players.map((p) => [p.id, p.mood])]);
   const prev = useRef<SceneView | null>(null);
   const [changes, setChanges] = useState<SceneChange[]>([]);
   useEffect(() => {
@@ -261,7 +261,8 @@ export function CampusScene({ career, onBuilding, onPerson, onPlayer }: {
   const flashP = new Set(changes.filter((c) => c.kind === 'person').map((c) => c.key));
   // Deux personnes au même poste restent séparées d'au moins 46 px à l'écran : leurs zones ne se chevauchent pas.
   const gap = Math.max(PERSON_GAP, 46 / pxPerUnit);
-  const people = placePeople(g, view.people, gap);
+  // Seules les personnes présentes à ce moment de la journée sont sur le campus.
+  const people = placePeople(g, view.people.filter((p) => p.present), gap);
   const waiting = view.people.filter((p) => p.waiting).length + view.players.length;
   const players = view.players.map((p, i) => { const [x, y] = g.pitch(i * gap); return { p, x, y }; });
   // Sur un petit écran, deux personnes de postes voisins peuvent se recouvrir : on les écarte à l'horizontale
@@ -274,7 +275,7 @@ export function CampusScene({ career, onBuilding, onPerson, onPlayer }: {
   return (
     <section className={`cs light-${view.light}`} aria-labelledby={`${uid}-h`} data-testid="campus-scene">
       <header className="cs-head">
-        <h2 id={`${uid}-h`}>Le campus <small>· {LIGHT_LABEL[view.light]}</small></h2>
+        <h2 id={`${uid}-h`}>Le campus <small>· {view.partLabel.toLowerCase()}</small></h2>
           <div className="cs-zoom" role="group" aria-label="Zoom du campus">
           <button type="button" onClick={() => zoomTo(Math.min(3, zoom + 1))} disabled={zoom >= 3} aria-label="Zoomer">+</button>
           <button type="button" onClick={() => zoomTo(Math.max(1, zoom - 1))} disabled={zoom <= 1} aria-label="Dézoomer">−</button>
@@ -318,12 +319,12 @@ export function CampusScene({ career, onBuilding, onPerson, onPlayer }: {
           </li>
         ))}
         {view.people.map((p) => (
-          <li key={p.id}>
-            <button onClick={() => onPerson(p.role)} data-person-card={p.role} className={`${p.waiting ? 'waiting' : ''}${flashP.has(p.role) ? ' cs-flash' : ''}`}>
+          <li key={p.id} className={p.present ? '' : 'absent'}>
+            <button onClick={() => onPerson(p.role)} data-person-card={p.role} data-present={p.present ? '1' : '0'} className={`${p.waiting ? 'waiting' : ''}${flashP.has(p.role) ? ' cs-flash' : ''}`}>
               <svg viewBox="4 2 24 30" className="cs-face" aria-hidden="true" dangerouslySetInnerHTML={{ __html: figureSvg(p.id, p.age, p.role, moodOf(p.mood), view.colors) }} />
               <span>
                 <strong>{p.name}</strong>
-                <small>{p.roleLabel} · {MOOD_LABEL[moodOf(p.mood)]} ({p.mood})</small>
+                <small>{p.roleLabel} · {p.present ? p.doing : `absent, ${p.where}`}</small>
                 {p.waiting && (firstOn.get(p.dossierId ?? -1) ?? p.id) !== p.id
                   ? <em className="also">Même dossier que {view.people.find((q) => q.id === firstOn.get(p.dossierId!))?.name}</em>
                   : p.waiting && <em>Attend : {p.waiting}</em>}

@@ -51,7 +51,8 @@ import { boardMonthly, boardOf, boardSeasonReview, financeDirectorRequests, pres
 import { shareholdingDaily, type ShareholdingState } from './shareholding.ts';
 import { academyDaily, type AcademyState } from './academy.ts';
 import { pressDaily, pressSeasonEnd, type PressState } from './press.ts';
-import { agendaDaily, type AgendaState } from './agenda.ts';
+import { agendaDaily, type AgendaState, type DayPart } from './agenda.ts';
+import { holdDueMeetings, promisesDaily } from './daily.ts';
 import { adminDaily, type AdminState } from './admin.ts';
 import { solarDaily, type SolarState } from './solar.ts';
 import { dilemmasDaily, matchDilemmaToday, type DilemmaState } from './dilemmas.ts';
@@ -114,6 +115,8 @@ export interface Career {
   press?: PressState;
   /** Créneaux libres de la semaine et rendez-vous pris. */
   agenda?: AgendaState;
+  /** Transformation v2 · lot B : moment de la journée du président (matin par défaut). */
+  daypart?: DayPart;
   /** Personnel administratif par service. */
   admin?: AdminState;
   /** Panneaux solaires du stade. */
@@ -503,6 +506,10 @@ function stepDay(career: Career): Fixture[] {
   imageDaily(career, situation);
   pressDaily(career, situation);
   agendaDaily(career);
+  // Lot B : un nouveau jour commence le matin ; les rendez-vous manqués ou du matin ont lieu.
+  career.daypart = 'am';
+  holdDueMeetings(career);
+  promisesDaily(career);
   adminDaily(career);
   solarDaily(career);
   dilemmasDaily(career);

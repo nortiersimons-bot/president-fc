@@ -97,7 +97,13 @@ export interface MeetingRequest {
 }
 
 /** Rendez-vous inscrit dans l'agenda (demande reçue, initiative, déjeuner, interview, dilemme). */
-export interface Booking extends Moment { label: string; kind: 'request' | 'initiative' | 'other' }
+export interface Booking extends Moment {
+  label: string;
+  kind: 'request' | 'initiative' | 'other';
+  /** Lot B : rendez-vous avec un responsable (identifiant), tenu ou non. */
+  who?: string;
+  done?: boolean;
+}
 
 export interface AgendaEntry {
   date: IsoDate;

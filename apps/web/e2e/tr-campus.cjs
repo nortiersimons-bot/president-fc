@@ -133,19 +133,19 @@ async function waitForServer() {
     check(await jr.count() >= 1, '7. la décision est au journal (« Vous retenez : … »)');
     if (await jr.count()) { await jr.first().scrollIntoViewIfNeeded(); await shot('journal'); }
 
-    // 8. Rendez-vous avec une autre personne : l'humeur change dans la scène.
-    const other = await p.locator('[data-person-card]').evaluateAll((els, w) => els.map((e) => e.getAttribute('data-person-card')).find((r) => r !== w), who);
+    // 8. Entretien avec une autre personne présente : pas de bonus fixe, l'humeur change dans la scène.
+    const other = await p.locator('[data-person-card][data-present="1"]').evaluateAll((els, w) => els.map((e) => e.getAttribute('data-person-card')).find((r) => r !== w), who);
     await p.locator('[data-testid=campus-scene]').scrollIntoViewIfNeeded();
     await p.locator(`.cs-person[data-person=${other}]`).click();
     await p.waitForSelector('[data-testid=conversation]');
     await p.locator('[data-testid=conversation] [data-choice=meet]').click();
     await p.waitForTimeout(250);
     const out = await p.locator('[data-testid=command-outcome], [data-testid=conversation] .error').first().textContent();
-    check(/relation|apprécie/i.test(out ?? ''), `8. rendez-vous avec ${other} : ${out?.slice(0, 90)}`);
+    check(/humeur|travail courant|préoccupe/i.test(out ?? ''), `8. entretien avec ${other} : ${out?.slice(0, 90)}`);
     await shot('rendez-vous');
     await closeSheets();
     await p.waitForTimeout(200);
-    check(/relation/.test((await p.locator('[data-testid=scene-changes]').textContent()) ?? ''), '8. la scène signale le changement de relation');
+    check(/humeur|relation/.test((await p.locator('[data-testid=scene-changes]').textContent()) ?? ''), '8. la scène signale le changement d’humeur');
 
     // Clavier : on atteint un bâtiment avec Tab et on l'ouvre avec Entrée.
     await p.locator('[data-building=stade]').focus();

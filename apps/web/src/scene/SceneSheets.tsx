@@ -63,7 +63,8 @@ export function ConversationSheet({ career, role, onClose, onAct, onOpenDossier,
           <div>
             <span className="p5-kicker">{person.roleLabel} · {person.age} ans</span>
             <h2>{person.name}</h2>
-            <span className={`cs-mood-tag m-${mood}`}>{MOOD_LABEL[mood]} · relation {person.mood}/100</span>
+            <span className={`cs-mood-tag m-${mood}`}>{MOOD_LABEL[mood]} · humeur {person.mood}</span>
+            <span className="cs-dims small" data-testid="person-dims">Relation {person.relation}/100 · confiance {person.trust}/100{person.present ? '' : ` · ${person.where}`}</span>
           </div>
         </header>
         <div className="cs-lines">

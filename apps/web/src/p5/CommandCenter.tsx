@@ -31,6 +31,7 @@ import {
   presidentDossiers, ambitionOfPerson, ambitionView } from '@president-fc/engine';
 import { SimDossierSheet } from './SimDossier.tsx';
 import { CampusScene } from '../scene/CampusScene.tsx';
+import { DayStrip } from '../scene/DayStrip.tsx';
 /** Prototype de mesure (ADR scène) : chargé seulement avec ?scene=phaser. */
 const PhaserCampus = lazy(() => import('../scene/PhaserCampus.tsx'));
 const usePhaser = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scene') === 'phaser';
@@ -236,6 +237,7 @@ export function CommandCenter(props: {
   return (
     <div className={`p5-cc da-${mode}`} data-testid="home">
       {hero}
+      {career.phase === 'season' && <DayStrip career={career} onAct={props.onAct} onNextDay={() => props.onAdvance({ kind: 'day' })} />}
       {usePhaser ? (
         <Suspense fallback={<section className="cs" data-testid="campus-loading">Chargement du campus…</section>}>
           <PhaserCampus career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} />

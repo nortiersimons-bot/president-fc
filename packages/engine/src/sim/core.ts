@@ -149,6 +149,11 @@ export interface SimState {
   lastOpened: Record<string, IsoDate>;
   /** Transformation : dernier entretien du président avec chaque responsable (une fois par mois). */
   lastMet?: Record<string, IsoDate>;
+  /** Transformation v2 · lot B : confiance de chaque responsable dans la parole du président (0-100, 50 au départ). */
+  trust?: Record<string, number>;
+  /** Transformation v2 · lot B : promesses faites aux responsables (décision avant une date). */
+  promises?: import('../daily.ts').Promise_[];
+  nextPromiseId?: number;
   /** Suites ouvertes par une initiative (un agent qui annonce un départ…), traitées par le détecteur concerné. */
   pendingFollowUps?: { kind: string; ref: string; cause: number }[];
   /** Lot B : décalage de loyauté des joueurs dû aux faits de la partie (people.ts). */
