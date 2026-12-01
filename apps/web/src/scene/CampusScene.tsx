@@ -7,7 +7,7 @@
  * geste, ce qui a changé dans la scène est signalé (contour qui pulse, ligne « Ce qui vient de changer »).
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { sceneView, type BuildingId, type Career, type SceneBuilding, type ScenePerson, type ScenePlayer, type SceneView, type StaffRole } from '@president-fc/engine';
+import { dayView, sceneView, type BuildingId, type Career, type SceneBuilding, type ScenePerson, type ScenePlayer, type SceneView, type StaffRole } from '@president-fc/engine';
 import { buildingSvg, campusGround, depthOf, duskVeil, figureSvg, moodOf, skyOf, type Mood } from './art.ts';
 import { artUrl, pickArt, useArtManifest } from './assets.ts';
 import { artIsComplete, rasterGeometry, svgGeometry, type PlaceGeometry } from './geometry.ts';
@@ -204,11 +204,13 @@ export function CampusScene({ career, onBuilding, onPerson, onPlayer }: {
    */
   // Illustration générée si elle existe pour ce moment et ce format d'écran, dessin SVG sinon.
   const manifest = useArtManifest();
+  const matchEve = view.light === 'soir' && dayView(career).identity.kind === 'match';
   const narrow = useNarrow();
   const g = useMemo<PlaceGeometry>(() => {
-    const e = pickArt(manifest, 'campus', view.light, narrow);
+    // L'image du soir a ses projecteurs allumés : réservée aux soirs de match à domicile ; sinon, la journée assombrie.
+    const e = pickArt(manifest, 'campus', view.light === 'soir' && !matchEve ? 'journee' : view.light, narrow);
     return e && artIsComplete(e) ? rasterGeometry(e, artUrl(e.src)) : svgGeometry;
-  }, [manifest, view.light, narrow]);
+  }, [manifest, view.light, narrow, matchEve]);
   const vb0 = g.vb;
   const [zoom, setZoom] = useState(1);
   const [center, setCenter] = useState<[number, number]>([vb0.x + vb0.w / 2, vb0.y + vb0.h / 2]);
