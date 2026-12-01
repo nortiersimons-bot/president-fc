@@ -52,7 +52,9 @@ chaque geste appelle une action existante.
   de l'académie sans potentiel ; une bâche par organisation, la rencontre se voit sur la bâche, la bâche mène à la
   fiche ; salle de presse : répondre ou donner une interview ajoute une coupure et bloque la suivante trois semaines ;
   pas de défilement horizontal ; aucune erreur JavaScript. Ajouté à la CI (320 et 1 280 px).
-- Parcours existants : voir le résultat en bas de ce document.
+- Parcours existants verts après le lot : recette, p5-tranche, rc-lotA, rc-parcours, tr-bureau, tr-stade, tr-campus,
+  tr-journee, tr-jeune, tr-images. tr-lieux a échoué une fois à 320 px (délai dépassé au premier lancement), puis est
+  passé vert trois fois de suite à cette largeur.
 - Captures : `captures-lotE/`.
 
 ## Limites connues
