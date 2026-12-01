@@ -1,0 +1,197 @@
+cinq-1 historique-declin lierse : 5/5 saisons en place · 6 s
+cinq-2 formateur oh-leuven : 5/5 saisons en place · 6 s
+cinq-3 ambitieux-endette la-louviere : 5/5 saisons en place · 6 s
+cinq-4 stable-a-grandir sint-truiden : 5/5 saisons en place · 6 s
+cinq-5 riche-sous-pression club-brugge : 5/5 saisons en place · 6 s
+cinq-6 reconstruction lommel : 4/5 saisons en place (2030-07-01 : Licence refusée : Lommel SK quitte le football professionnel et rejoint la Di) · 4 s
+cinq-7 consortium-familial cercle-brugge : 5/5 saisons en place · 6 s
+cinq-8 minoritaire club-brugge : 3/5 saisons en place (2029-07-01 : L’actionnaire principal met fin à votre mandat de président (confiance : 13/1) · 3 s
+cinq-9 historique-declin lokeren : 5/5 saisons en place · 6 s
+cinq-10 formateur westerlo : 5/5 saisons en place · 6 s
+cinq-11 ambitieux-endette westerlo : 5/5 saisons en place · 6 s
+cinq-12 stable-a-grandir sint-truiden : 5/5 saisons en place · 6 s
+cinq-13 riche-sous-pression anderlecht : 5/5 saisons en place · 6 s
+cinq-14 reconstruction dender : 5/5 saisons en place · 6 s
+cinq-15 consortium-familial genk : 5/5 saisons en place · 6 s
+cinq-16 minoritaire anderlecht : 5/5 saisons en place · 6 s
+cinq-17 historique-declin rfc-liege : 5/5 saisons en place · 6 s
+cinq-18 formateur cercle-brugge : 5/5 saisons en place · 6 s
+cinq-19 ambitieux-endette gent : 5/5 saisons en place · 6 s
+cinq-20 stable-a-grandir sint-truiden : 5/5 saisons en place · 6 s
+
+## cinq-1 · historique-declin · lierse
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 13/11 | 0.79 | 1.17 | 4.38 | 0 | 0 | 1.78 | 15 (7, 3)
+2027 | D2 | 10/11 | 1.7 | 2 | 14.21 | 0 | 0 | 1.8 | 21 (10, 6)
+2028 | D2 | 7/6 | 2.66 | 2.48 | 14.69 | 0 | 0 | 1.35 | 16 (10, 1)
+2029 | D2 | 7/3 | 4.71 | 5.92 | 16.36 | 0 | 0 | 3.62 | 14 (5, 1)
+2030 | D2 | 2/6 | 9.19 | 15.8 | 25.16 | 0 | 0 | 11.8 | 18 (9, 1)
+rivaux : {"transfert-ailleurs":35,"entraineur-ailleurs":25,"rachat":10,"rival-reaction":8,"debauchage":2} · modèles changés : 11 · faits du club reliés : 98 % (journal entier 69 %)
+
+## cinq-2 · formateur · oh-leuven
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 16/14 | -1.15 | 14.14 | 66.56 | 0.62 | 3 | 25.85 | 23 (12, 1)
+2027 | D1 | 18/14 | 7.91 | 21.35 | 121.88 | 0 | 1 | 26.96 | 17 (10, 1)
+2028 | D2 | 2/3 | 11.05 | 9.46 | 112.39 | 0 | 0 | 7.64 | 20 (7, 3)
+2029 | D1 | 12/16 | 4.25 | 5.62 | 36.52 | 0 | 0 | 14.46 | 21 (8, 2)
+2030 | D1 | 17/14 | 4.3 | 12.07 | 89.94 | 0 | 0 | 29.43 | 19 (7, 2)
+rivaux : {"transfert-ailleurs":39,"entraineur-ailleurs":9,"rival-reaction":4,"rachat":9} · modèles changés : 15 · faits du club reliés : 99 % (journal entier 74 %)
+
+## cinq-3 · ambitieux-endette · la-louviere
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 11/9 | 6.47 | 22.01 | 3.39 | 0 | 0 | 14.42 | 13 (5, 0)
+2027 | D1 | 12/14 | 15.12 | 29.17 | 64.66 | 0 | 0 | 9.31 | 9 (4, 1)
+2028 | D1 | 10/9 | 27.83 | 49.32 | 75.23 | 0 | 0 | 19.94 | 16 (6, 3)
+2029 | D1 | 14/14 | 40.97 | 60.63 | 107.18 | 0 | 0 | 12.04 | 15 (6, 3)
+2030 | D1 | 15/16 | 39.54 | 54.17 | 86.4 | 0 | 0 | 0 | 17 (6, 4)
+rivaux : {"transfert-ailleurs":44,"entraineur-ailleurs":24,"rival-reaction":15,"rachat":4} · modèles changés : 11 · faits du club reliés : 98 % (journal entier 63 %)
+
+## cinq-4 · stable-a-grandir · sint-truiden
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 4/6 | 15 | 10.81 | 131.5 | 0 | 0 | 0 | 9 (5, 1)
+2027 | D1 | 7/6 | 11.17 | 13.99 | 149.43 | 0 | 0 | 13.12 | 23 (8, 2)
+2028 | D1 | 9/9 | 25.63 | 40.25 | 200.7 | 0 | 0 | 32.24 | 16 (6, 3)
+2029 | D1 | 9/9 | 47.35 | 62.39 | 261.47 | 0 | 0 | 33.44 | 19 (8, 2)
+2030 | D1 | 8/9 | 54.6 | 77.34 | 280.39 | 0 | 0 | 37.57 | 21 (7, 2)
+rivaux : {"transfert-ailleurs":85,"rachat":9,"entraineur-ailleurs":25,"rival-reaction":22,"debauchage":5} · modèles changés : 15 · faits du club reliés : 98 % (journal entier 66 %)
+
+## cinq-5 · riche-sous-pression · club-brugge
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 1/2 | 44.34 | 207.97 | 1138.82 | 0 | 0 | 71.11 | 20 (8, 1)
+2027 | D1 | 6/2 | 24.55 | 234.71 | 1180.23 | 0 | 0 | 37.91 | 20 (9, 5)
+2028 | D1 | 2/2 | -6.55 | 231.18 | 977.72 | 18.74 | 6 | 28.24 | 23 (10, 2)
+2029 | D1 | 3/2 | 45.55 | 276.09 | 892.64 | 0 | 0 | 29.78 | 27 (9, 2)
+2030 | D1 | 5/2 | 99.57 | 342.67 | 1117.58 | 0 | 0 | 69.84 | 16 (6, 2)
+rivaux : {"entraineur-ailleurs":21,"transfert-ailleurs":54,"rachat":5} · modèles changés : 8 · faits du club reliés : 99 % (journal entier 73 %)
+
+## cinq-6 · reconstruction · lommel · FIN 2030-07-01 : Licence refusée : Lommel SK quitte le football professionnel et rejoint la Division 1 amateur.
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 17/16 | -0.95 | -2.32 | 3.33 | 0 | 6 | 17.02 | 25 (11, 4)
+2027 | D2 | 7/6 | 3.88 | -3.91 | 49.87 | 0.38 | 23 | 11.94 | 24 (9, 3)
+2028 | D1 | 18/16 | -0.41 | -13.3 | 15.08 | 0 | 0 | 2.61 | 22 (8, 2)
+2029 | D2 | 8/3 | -3.1 | -5.93 | 14.08 | 0.15 | 71 | 19.16 | 21 (7, 1)
+rivaux : {"transfert-ailleurs":38,"rachat":11,"rival-reaction":2,"entraineur-ailleurs":5,"debauchage":1} · modèles changés : 13 · faits du club reliés : 98 % (journal entier 71 %)
+
+## cinq-7 · consortium-familial · cercle-brugge
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 13/14 | -0.26 | 9.67 | 57.1 | 3.44 | 8 | 6.82 | 18 (10, 2)
+2027 | D1 | 13/6 | 0.2 | 27.55 | 57.52 | 0 | 1 | 37.76 | 22 (11, 4)
+2028 | D1 | 12/6 | 10.34 | 28.33 | 95.68 | 0 | 0 | 20.81 | 20 (8, 2)
+2029 | D1 | 9/9 | 17.36 | 34.28 | 78.78 | 0 | 0 | 21.96 | 21 (10, 4)
+2030 | D1 | 10/9 | 19.61 | 49.62 | 82.27 | 0 | 0 | 38.98 | 24 (11, 2)
+rivaux : {"rival-reaction":16,"rachat":6,"transfert-ailleurs":52,"entraineur-ailleurs":24,"debauchage":2} · modèles changés : 16 · faits du club reliés : 99 % (journal entier 75 %)
+
+## cinq-8 · minoritaire · club-brugge · FIN 2029-07-01 : L’actionnaire principal met fin à votre mandat de président (confiance : 13/100).
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 1/3 | -0.26 | 153.54 | 306.27 | 0 | 0 | 50.35 | 16 (5, 1)
+2027 | D1 | 10/3 | -0.34 | 247.5 | 336.16 | 0 | 0 | 135.53 | 20 (8, 2)
+2028 | D1 | 8/3 | 5.12 | 254.51 | 324.32 | 5.37 | 4 | 63.67 | 22 (12, 1)
+rivaux : {"transfert-ailleurs":32,"rachat":6,"entraineur-ailleurs":3} · modèles changés : 6 · faits du club reliés : 98 % (journal entier 70 %)
+
+## cinq-9 · historique-declin · lokeren
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 5/6 | 0.66 | 1.14 | 5.24 | 0 | 0 | 0.9 | 15 (5, 4)
+2027 | D2 | 7/6 | 0.84 | 0.7 | 10.34 | 0 | 0 | 0 | 7 (2, 1)
+2028 | D2 | 3/3 | 0.84 | 0.98 | 9.52 | 0 | 0 | 1.06 | 15 (7, 2)
+2029 | D2 | 3/3 | 3.48 | 8.43 | 14.38 | 0 | 0 | 9.29 | 21 (9, 3)
+2030 | D2 | 5/2 | 7.69 | 10.37 | 32.25 | 0 | 0 | 3.48 | 12 (5, 1)
+rivaux : {"rival-reaction":5,"entraineur-ailleurs":19,"transfert-ailleurs":29,"rachat":9,"debauchage":3} · modèles changés : 13 · faits du club reliés : 97 % (journal entier 69 %)
+
+## cinq-10 · formateur · westerlo
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 18/9 | -2.04 | 6.33 | 32.48 | 0.83 | 10 | 26.79 | 19 (9, 4)
+2027 | D2 | 1/3 | -0.31 | -5.72 | 72.62 | 1.2 | 6 | 6.39 | 27 (13, 4)
+2028 | D1 | 16/14 | 7.96 | 21.04 | 32.31 | 0 | 0 | 50.28 | 23 (7, 2)
+2029 | D1 | 17/16 | 34.01 | 44.43 | 182.97 | 0 | 0 | 46.88 | 21 (8, 3)
+2030 | D2 | 6/3 | 50.97 | 44.57 | 178.23 | 0 | 0 | 17.02 | 23 (9, 4)
+rivaux : {"transfert-ailleurs":39,"entraineur-ailleurs":17,"rival-reaction":3,"rachat":14} · modèles changés : 17 · faits du club reliés : 99 % (journal entier 71 %)
+
+## cinq-11 · ambitieux-endette · westerlo
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 15/9 | -1.03 | 7.58 | 32.62 | 0 | 1 | 31.25 | 14 (6, 0)
+2027 | D1 | 16/14 | 4.7 | 2.25 | 103.62 | 0 | 1 | 21.46 | 22 (8, 5)
+2028 | D1 | 15/14 | 3.87 | -5.13 | 83.86 | 0 | 0 | 15.22 | 25 (9, 5)
+2029 | D1 | 15/14 | -1.58 | -13.13 | 64.38 | 2.62 | 3 | 10.42 | 27 (11, 3)
+2030 | D1 | 18/14 | -1.62 | -14.32 | 51.68 | 3.12 | 18 | 14.77 | 29 (11, 2)
+rivaux : {"transfert-ailleurs":48,"entraineur-ailleurs":16,"rachat":7,"rival-reaction":7} · modèles changés : 10 · faits du club reliés : 99 % (journal entier 70 %)
+
+## cinq-12 · stable-a-grandir · sint-truiden
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 11/9 | 18.14 | 18.24 | 139.72 | 0 | 0 | 8.29 | 19 (8, 4)
+2027 | D1 | 16/9 | 37.47 | 49.34 | 241.4 | 0 | 0 | 35.71 | 18 (8, 2)
+2028 | D1 | 14/16 | 53.68 | 50.4 | 279.87 | 0 | 0 | 16.98 | 14 (5, 1)
+2029 | D1 | 14/16 | 46.35 | 47.03 | 222.66 | 0 | 0 | 6.31 | 18 (6, 3)
+2030 | D1 | 11/16 | 42.24 | 55.79 | 199.8 | 0 | 0 | 19.67 | 16 (7, 2)
+rivaux : {"transfert-ailleurs":53,"rival-reaction":7,"entraineur-ailleurs":24,"rachat":6} · modèles changés : 15 · faits du club reliés : 98 % (journal entier 66 %)
+
+## cinq-13 · riche-sous-pression · anderlecht
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 2/3 | 14.33 | 5.26 | 444.54 | 0 | 0 | 0 | 12 (6, 1)
+2027 | D1 | 3/2 | 24.34 | 18 | 521.61 | 0 | 0 | 17.35 | 12 (4, 1)
+2028 | D1 | 1/2 | 53.4 | 37.64 | 546.4 | 0 | 0 | 0 | 8 (3, 0)
+2029 | D1 | 2/2 | 142.92 | 132.23 | 657.85 | 0 | 0 | 8.1 | 12 (5, 0)
+2030 | D1 | 2/2 | 152.04 | 160.74 | 844.84 | 0 | 0 | 27.67 | 17 (7, 1)
+rivaux : {"transfert-ailleurs":54,"entraineur-ailleurs":28,"rival-reaction":1,"rachat":7,"debauchage":1} · modèles changés : 12 · faits du club reliés : 97 % (journal entier 52 %)
+
+## cinq-14 · reconstruction · dender
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 1/3 | 3.3 | -9.41 | 3.03 | 0 | 0 | 11.61 | 20 (8, 3)
+2027 | D1 | 11/16 | 26.66 | 13.12 | 56.42 | 0 | 0 | 7.5 | 17 (11, 3)
+2028 | D1 | 16/14 | 44.12 | 30.27 | 110.72 | 0 | 0 | 1.94 | 20 (8, 2)
+2029 | D1 | 14/14 | 56.55 | 45.02 | 118.96 | 0 | 0 | 1.87 | 17 (8, 3)
+2030 | D1 | 13/9 | 74.22 | 62.88 | 138.63 | 0 | 0 | 0 | 16 (9, 2)
+rivaux : {"transfert-ailleurs":40,"rachat":5,"entraineur-ailleurs":20,"rival-reaction":28,"debauchage":2} · modèles changés : 18 · faits du club reliés : 98 % (journal entier 72 %)
+
+## cinq-15 · consortium-familial · genk
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 6/9 | 1.45 | 49.79 | 200.69 | 3.5 | 3 | 19.43 | 20 (9, 0)
+2027 | D1 | 13/9 | 11.99 | 57.31 | 175.33 | 0 | 0 | 41.66 | 22 (7, 3)
+2028 | D1 | 2/6 | 21.92 | 55.91 | 203.89 | 0 | 0 | 26.98 | 19 (5, 3)
+2029 | D1 | 5/6 | 78.83 | 121.98 | 222.07 | 0 | 0 | 39.99 | 21 (6, 0)
+2030 | D1 | 2/3 | 118.62 | 201.27 | 393.66 | 0 | 0 | 119.82 | 18 (8, 1)
+rivaux : {"transfert-ailleurs":57,"rachat":3,"rival-reaction":9,"entraineur-ailleurs":19,"debauchage":4} · modèles changés : 12 · faits du club reliés : 98 % (journal entier 63 %)
+
+## cinq-16 · minoritaire · anderlecht
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 4/9 | 15.05 | 10.11 | 138.83 | 0 | 0 | 6.53 | 14 (8, 2)
+2027 | D1 | 5/6 | 38.35 | 33 | 172.81 | 0 | 0 | 24.69 | 14 (7, 3)
+2028 | D1 | 8/14 | 51.51 | 36.91 | 199.63 | 0 | 0 | 8.23 | 22 (8, 4)
+2029 | D1 | 10/9 | 53.89 | 53.03 | 166.39 | 0 | 0 | 26.91 | 19 (9, 1)
+2030 | D1 | 3/6 | 53.07 | 46.44 | 154.54 | 0 | 0 | 14.15 | 25 (9, 3)
+rivaux : {"transfert-ailleurs":64,"rachat":10,"entraineur-ailleurs":15,"rival-reaction":1,"debauchage":3} · modèles changés : 8 · faits du club reliés : 98 % (journal entier 70 %)
+
+## cinq-17 · historique-declin · rfc-liege
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 2/3 | 1.33 | 5.25 | 3.74 | 0 | 0 | 4.03 | 24 (9, 1)
+2027 | D2 | 9/3 | 5.5 | 12.77 | 19.65 | 0 | 0 | 8.58 | 19 (9, 4)
+2028 | D2 | 5/3 | 6.77 | 13.33 | 27.11 | 0 | 0 | 3.36 | 23 (9, 4)
+2029 | D2 | 3/2 | 5.44 | 9.95 | 15.79 | 0 | 0 | 0.28 | 16 (7, 3)
+2030 | D2 | 4/2 | 9.32 | 17.65 | 17.75 | 0 | 0 | 9.44 | 17 (7, 1)
+rivaux : {"transfert-ailleurs":32,"entraineur-ailleurs":11,"rival-reaction":7,"rachat":11,"debauchage":4} · modèles changés : 15 · faits du club reliés : 98 % (journal entier 77 %)
+
+## cinq-18 · formateur · cercle-brugge
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 17/14 | 5.89 | 28 | 54.15 | 0 | 0 | 30.99 | 17 (9, 2)
+2027 | D2 | 1/3 | 12.57 | 19.49 | 104.75 | 0 | 0 | 6.52 | 20 (7, 4)
+2028 | D1 | 14/14 | 10.71 | 21.18 | 29.28 | 0 | 0 | 15.71 | 17 (8, 0)
+2029 | D1 | 18/14 | 10 | 18.4 | 67.17 | 0 | 0 | 12.83 | 18 (9, 3)
+2030 | D2 | 6/3 | 5.81 | 10.84 | 50.62 | 0 | 0 | 5.92 | 29 (8, 7)
+rivaux : {"transfert-ailleurs":39,"entraineur-ailleurs":13,"rival-reaction":7,"rachat":4} · modèles changés : 15 · faits du club reliés : 98 % (journal entier 76 %)
+
+## cinq-19 · ambitieux-endette · gent
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 3/3 | 3.93 | 27.56 | 135.06 | 0 | 0 | 43.67 | 20 (5, 2)
+2027 | D1 | 2/6 | 28.94 | 47.1 | 193.09 | 0 | 0 | 41.54 | 21 (9, 3)
+2028 | D1 | 6/3 | 47.57 | 70.4 | 239.18 | 0 | 0 | 43.17 | 25 (10, 3)
+2029 | D1 | 8/6 | 45.27 | 80.03 | 237.42 | 0 | 0 | 44.73 | 21 (8, 3)
+2030 | D1 | 7/3 | 31.86 | 65.19 | 185.81 | 0 | 0 | 27.87 | 24 (7, 4)
+rivaux : {"transfert-ailleurs":52,"rachat":10,"entraineur-ailleurs":19,"rival-reaction":6,"debauchage":3} · modèles changés : 10 · faits du club reliés : 98 % (journal entier 75 %)
+
+## cinq-20 · stable-a-grandir · sint-truiden
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 3/9 | 13.97 | 17.92 | 137.29 | 0 | 0 | 15.89 | 21 (9, 2)
+2027 | D1 | 5/9 | 26.07 | 40.75 | 221.21 | 0 | 0 | 33.63 | 20 (9, 1)
+2028 | D1 | 11/9 | 62.2 | 85.14 | 294.56 | 0 | 0 | 46.83 | 19 (7, 1)
+2029 | D1 | 8/9 | 74.15 | 83.12 | 392.24 | 0 | 0 | 17.14 | 15 (5, 0)
+2030 | D1 | 17/9 | 64.66 | 73.67 | 310.38 | 0 | 0 | 8.13 | 16 (9, 3)
+rivaux : {"transfert-ailleurs":48,"rachat":11,"entraineur-ailleurs":14,"rival-reaction":12,"debauchage":2} · modèles changés : 15 · faits du club reliés : 98 % (journal entier 68 %)
