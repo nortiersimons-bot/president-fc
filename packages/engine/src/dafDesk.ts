@@ -57,7 +57,11 @@ const lastDay = (key: string) => { const x = new Date(`${key}-01T12:00:00Z`); x.
  * moyenne des matchs à domicile de la saison. Le premier mois ne compte que ce qui reste après aujourd'hui.
  * Ce qui n'est pas connu n'est pas inventé : primes de coupe ou d'Europe, transferts non signés, nouveaux contrats.
  */
-export function cashForecast(c: Career, n = 6): Forecast {
+/**
+ * Prévision de trésorerie. `gateFactor` : lecture de la recette d'un match par celui qui prévoit (1 = la moyenne
+ * constatée ; le DAF peut la voir trop belle ou trop sombre, voir licencePlan.ts).
+ */
+export function cashForecast(c: Career, n = 6, gateFactor = 1): Forecast {
   const w = c.world;
   const f = w.finance[c.clubId]!;
   const club = w.clubs[c.clubId]!;
@@ -74,8 +78,8 @@ export function cashForecast(c: Career, n = 6): Forecast {
   const playedHome = mine.filter((x) => x.result && x.homeId === c.clubId && !x.neutral);
   const gates = playedHome.map((x) => ledger.filter((t) => t.date === x.date && (t.category === 'ticketing' || t.category === 'matchday-extras')).reduce((s, t) => s + t.cash, 0)).filter((v) => v > 0).slice(-6);
   const gate = gates.length
-    ? { amount: cents(Math.round(gates.reduce((a, b) => a + b, 0) / gates.length)), from: 'saison' as const }
-    : { amount: cents(Math.round(Math.max(0, club.stadiumCapacity * 0.5 - f.seasonTicketHolders * 0.85) * f.prices.matchday)), from: 'estimation' as const };
+    ? { amount: cents(Math.round((gates.reduce((a, b) => a + b, 0) / gates.length) * gateFactor)), from: 'saison' as const }
+    : { amount: cents(Math.round(Math.max(0, club.stadiumCapacity * 0.5 - f.seasonTicketHolders * 0.85) * f.prices.matchday * gateFactor)), from: 'estimation' as const };
   const lastOf = (cat: string) => { for (let i = ledger.length - 1; i >= 0; i--) if (ledger[i]!.category === cat && ledger[i]!.cash < 0) return -ledger[i]!.cash; return 0; };
   const ops = lastOf('operations'), others = lastOf('other-staff-wages');
   const staff = staffWageBill(w, club);

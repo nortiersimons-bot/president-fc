@@ -96,6 +96,7 @@ import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { PropertyScreen, WealthScreen } from './propertyScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
 import { SportSquad } from './p5/SportSquad.tsx';
+import { LicenceDesk } from './p5/LicenceDesk.tsx';
 import { AcademyBoard, PressRoom, SupportersLocal, TrainingGround } from './scene/Grounds.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaScreen, AgendaStrip } from './agendaScreens.tsx';
@@ -584,6 +585,7 @@ export function App() {
             )}
             {clubTab === 'mercato' && <MercatoScreen career={career} onOpenTarget={setTarget} />}
             {clubTab === 'finances' && p5 && <FinanceDesk career={career} run={(fn) => void act(fn)} />}
+            {clubTab === 'finances' && p5 && <LicenceDesk career={career} run={(fn) => void act(fn, 'plan de licence')} />}
             {clubTab === 'finances' && (
               <FinancesScreen
                 career={career}

@@ -4,9 +4,8 @@
  *
  * Une partie par graine, en faisant tourner les huit scénarios de départ. Le président automatique suit l'avis du
  * responsable dans les dossiers, prend l'option la plus sobre dans les dilemmes et les imprévus, et accepte les
- * propositions chiffrées du staff. S'il est propriétaire, il recapitalise le club quand des dettes échues
- * apparaissent ou quand la trésorerie dépasse le découvert toléré, avec ses liquidités puis en vendant ses
- * actifs liquides. Mesures par saison : classement face à l'objectif, trésorerie, fonds propres, fortune, apports,
+ * propositions chiffrées du staff. Le 1er et le 15 du mois, il lit le plan de licence du DAF et applique sa
+ * recommandation (lot F), en mobilisant son patrimoine s'il est propriétaire. Mesures par saison : classement face à l'objectif, trésorerie, fonds propres, fortune, apports,
  * jours de crise, ventes, dossiers (sujets distincts, titres répétés), actions des rivaux et monde.
  */
 import { writeFileSync } from 'node:fs';
@@ -17,8 +16,9 @@ import { decideDossier, staffPick } from '../src/sim/engine.ts';
 import { chooseDilemma, pendingDilemmas } from '../src/dilemmas.ts';
 import { answerSurprise, pendingSurprise } from '../src/surprises.ts';
 import { boardOf } from '../src/board.ts';
-import { balanceSheet, overdraftTolerance, overdueDebts } from '../src/finance/ledger.ts';
-import { capitalIncrease, isOwnerMode, ownerState, sellAsset, wealth } from '../src/owner.ts';
+import { balanceSheet, overdueDebts } from '../src/finance/ledger.ts';
+import { isOwnerMode, ownerState, sellAsset, wealth } from '../src/owner.ts';
+import { applyLicenceOption, licencePlan } from '../src/licencePlan.ts';
 import { ASSET_CLASSES } from '../src/owner.ts';
 import { clubModelOf } from '../src/clubModels.ts';
 import { START_SCENARIOS, newScenarioCareer, scenarioCandidates, type StartScenarioId } from '../src/startScenarios.ts';
@@ -40,20 +40,31 @@ interface Run {
   story: string[];
 }
 
-function ownerRescue(c: Career): number {
-  if (!isOwnerMode(c) || c.phase === 'ended') return 0;
-  const f = c.world.finance[c.clubId]!;
-  const need = Math.max(overdueDebts(f), -f.cash - overdraftTolerance(f));
-  if (need <= 0) return 0;
-  const o = ownerState(c);
-  // Liquidités d'abord, puis actifs liquides vendus un à un.
-  for (const a of [...o.assets].filter((x) => ASSET_CLASSES[x.kind].saleDays <= 3).sort((x, y) => y.value - x.value)) {
-    if (o.cash >= need) break;
-    try { sellAsset(c, a.id); } catch { /* actif invendable : on continue */ }
+/**
+ * Lot F : le président automatique lit le plan de licence du DAF, comme un joueur. Propriétaire : s'il manque des
+ * liquidités pour l'option recommandée, il vend ses actifs liquides (il n'emprunte pas à titre personnel), puis
+ * applique la recommandation. Président salarié : il applique la recommandation (apport demandé à
+ * l'actionnaire, crédit, vente). Renvoie l'argent apporté par le propriétaire (centimes).
+ */
+function licenceRescue(c: Career): number {
+  if (c.phase === 'ended') return 0;
+  let plan = licencePlan(c);
+  if (plan.risk !== 'points' && plan.risk !== 'refus') return 0;
+  const owner = isOwnerMode(c);
+  if (owner) {
+    const o = ownerState(c);
+    const need = Math.max(plan.cashNeed, plan.equityNeed) + (plan.owner?.reserve ?? 0);
+    for (const a of [...o.assets].filter((x) => ASSET_CLASSES[x.kind].saleDays <= 3).sort((x, y) => y.value - x.value)) {
+      if (o.cash >= need) break;
+      try { sellAsset(c, a.id); } catch { /* actif invendable : on continue */ }
+    }
+    plan = licencePlan(c);
   }
-  const euros = Math.floor(Math.min(need * 1.1, o.cash) / 100);
-  if (euros < 10_000) return 0;
-  try { capitalIncrease(c, euros); return euros * 100; } catch { return 0; }
+  const id = plan.daf.recommends;
+  if (!id) return 0;
+  const before = owner ? ownerState(c).cash : 0;
+  try { applyLicenceOption(c, id); } catch { return 0; }
+  return owner ? Math.max(0, before - ownerState(c).cash) : 0;
 }
 
 function runOne(i: number): Run {
@@ -76,7 +87,7 @@ function runOne(i: number): Run {
     while (c.phase === 'season') {
       advance(c, { kind: 'day' });
       if (overdueDebts(c.world.finance[c.clubId]!) > 0) crisisDays++;
-      if (c.world.currentDate.endsWith('-01') || c.world.currentDate.endsWith('-15')) injected += ownerRescue(c);
+      if (c.world.currentDate.endsWith('-01') || c.world.currentDate.endsWith('-15')) injected += licenceRescue(c);
       for (const d of simOf(c).dossiers.filter((x) => x.status === 'ouvert' && !x.routedToStaff)) {
         dossiers++; kinds.add(d.kind); titles.set(d.title, (titles.get(d.title) ?? 0) + 1);
         if (decideDossier(c, d.id, staffPick(c, d))) decideDossier(c, d.id, d.options.find((o) => !o.actions.some((a) => a.kind === 'slot'))!.id);

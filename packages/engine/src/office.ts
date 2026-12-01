@@ -18,6 +18,7 @@ import { myNextFixture } from './career.ts';
 import { agentViews, AGENT_LABEL, type AgentKind } from './agents.ts';
 import { bookingsOf, meetingRequests } from './agenda.ts';
 import { currentMeeting, type Meeting } from './boardroom.ts';
+import { licencePlan } from './licencePlan.ts';
 import { weeklyBriefing, type BriefingLevel, type BriefingTarget } from './briefing.ts';
 import { currentPart, dayView, PART_LABEL } from './daily.ts';
 import { pendingDilemmas } from './dilemmas.ts';
@@ -125,6 +126,9 @@ export function officeView(c: Career): OfficeView {
     const n = daysBetween(date, d.deadline);
     briefing.push({ level: n <= 1 ? 'urgent' : 'watch', area: 'Échéance', text: `${d.title} : ${n <= 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`}`, target: 'dossier', dossierId: d.id });
   }
+  // Lot F : la licence au briefing dès que des points ou la licence elle-même sont en jeu.
+  const lic = licencePlan(c);
+  if (lic.risk === 'points' || lic.risk === 'refus') briefing.push({ level: lic.risk === 'refus' ? 'urgent' : 'watch', area: 'Licence', text: lic.verdict, target: 'club:finances' });
   for (const p of day.promises) briefing.push({ level: 'watch', area: 'Promesse', text: `Décision promise à ${p.name} avant le ${frDate(p.due)} : ${p.title}` });
   for (const x of weeklyBriefing(c).items.filter((i) => i.level !== 'ok' && i.area !== 'Dossiers').slice(0, 3)) briefing.push({ level: x.level, area: x.area, text: x.text, ...(x.target ? { target: x.target } : {}) });
 

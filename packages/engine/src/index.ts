@@ -114,3 +114,4 @@ export * from './daily.ts';
 export * from './office.ts';
 export * from './stadiumScene.ts';
 export * from './grounds.ts';
+export * from './licencePlan.ts';

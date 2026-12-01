@@ -282,6 +282,17 @@ export function wealth(c: Career): WealthView {
   };
 }
 
+/**
+ * Réserve personnelle que le DAF ne propose pas d'entamer : deux ans de train de vie et d'échéances d'emprunts
+ * personnels, nets du salaire (règle du jeu). Sans elle, un propriétaire qui vide ses comptes pour le club devient
+ * insolvable à titre personnel (banc 20 × 5, lot F). Le DAF ne propose de l'entamer que pour sauver la licence.
+ */
+export function personalReserve(c: Career): number {
+  const o = ownerState(c);
+  const monthly = o.livingMonthly + o.loans.reduce((s, l) => s + l.monthlyPayment, 0) - o.salaryMonthly * (1 - taxOf(o).salary);
+  return Math.max(0, Math.round(monthly * 24));
+}
+
 /* ---------- Création d'une partie propriétaire ---------- */
 
 export interface OwnerStart { profile: WealthProfile; route: AcquisitionRoute; difficulty: Difficulty; name: string; /** Détenir le club par une holding personnelle dès le départ. */ holding?: boolean }
@@ -311,7 +322,7 @@ export function acquisitionPlan(c: Career, s: Pick<OwnerStart, 'route' | 'diffic
   const ownFunds = price + fees - loan;
   const f = c.world.finance[c.clubId]!;
   const bs = balanceSheet(f);
-  const needEq = Math.max(0, requiredEquity(c.world.clubs[c.clubId]!, c.season.year + 1) * 100 - bs.equity);
+  const needEq = Math.max(0, requiredEquity(c.world.clubs[c.clubId]!, c.season.year + 1) - bs.equity);
   const clubNeeds = round(overdueDebts(f) + needEq);
   // La fortune hors club suit la taille du club et ses besoins : on ne reprend pas un club endetté sans
   // pouvoir le recapitaliser. Base : la part achetée, 60 % des produits, ou les besoins de licence plus
@@ -549,7 +560,7 @@ export function guaranteeBankLoan(c: Career, euros: number, years = 5): string {
 export function distributable(c: Career): { amount: number; reason: string } {
   const f = c.world.finance[c.clubId]!;
   const bs = balanceSheet(f);
-  const reqEq = requiredEquity(c.world.clubs[c.clubId]!, c.season.year + 1) * 100;
+  const reqEq = requiredEquity(c.world.clubs[c.clubId]!, c.season.year + 1);
   if (overdueDebts(f) > 0) return { amount: 0, reason: 'Le club a des dettes échues : aucune distribution possible.' };
   const byEquity = Math.min(bs.equity - Math.max(0, f.capital), bs.equity - Math.max(0, reqEq));
   const amount = Math.max(0, Math.min(byEquity, f.cash));

@@ -154,6 +154,8 @@ export interface Career {
   sale?: SaleState;
   /** Phase 5 : leviers du DAF utilisés (un par mois). */
   daf?: DafState;
+  /** Lot F : seconde analyse du plan de licence demandée (réviseur). */
+  licenceReview?: { date: IsoDate };
   /** Reconstruction : journal causal, effets différés, dossiers (sim/core.ts). */
   sim?: SimState;
 }
