@@ -6,7 +6,7 @@ import { InfoTip, Meter, Fine } from './ui.tsx';
 const eur = (euros: number) => formatEuros(cents(Math.round(euros) * 100));
 
 /** Formation : qualité réelle du centre, budget supplémentaire, équipe U23, approches étrangères. */
-export function AcademyCard({ career, onBudget, onAnswer }: { career: Career; onBudget: (euros: number) => void; onAnswer: (id: string, keep: boolean) => void }) {
+export function AcademyCard({ career, onBudget, onAnswer, hideApproach }: { career: Career; onBudget: (euros: number) => void; onAnswer: (id: string, keep: boolean) => void; hideApproach?: boolean }) {
   const club = career.world.clubs[career.clubId]!;
   const q = academyQuality(career.world, club);
   const a = academyOf(career);
@@ -21,7 +21,7 @@ export function AcademyCard({ career, onBudget, onAnswer }: { career: Career; on
       <p className="small">Qualité du centre : <strong>{q.quality.toFixed(1).replace('.', ',')}/20</strong> ({q.basis}).</p>
       <Meter value={q.quality * 5} />
       {u23 && <p className="small">Équipe U23 : <strong>{u23.name}</strong> en D2{u23Pos && u23Pos.played > 0 ? `, ${u23Pos.position}e` : ''}. Elle ne peut pas monter en D1 mais peut descendre.</p>}
-      {pending && (() => {
+      {pending && !hideApproach && (() => {
         const p = career.world.players[pending.playerId]!;
         return (
           <div className="offer">

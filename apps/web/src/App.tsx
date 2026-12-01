@@ -96,6 +96,7 @@ import { CareerEndedScreen, OwnerScreen } from './ownerScreens.tsx';
 import { PropertyScreen, WealthScreen } from './propertyScreens.tsx';
 import { AcademyCard } from './academyScreens.tsx';
 import { SportSquad } from './p5/SportSquad.tsx';
+import { AcademyBoard, PressRoom, SupportersLocal, TrainingGround } from './scene/Grounds.tsx';
 import { PressCard, RelationsCard } from './pressScreens.tsx';
 import { AgendaScreen, AgendaStrip } from './agendaScreens.tsx';
 import { TodayPanel } from './dilemmaScreens.tsx';
@@ -569,6 +570,7 @@ export function App() {
             {!p5 && <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />}
             {clubTab === 'squad' && (
               <>
+                {p5 && <TrainingGround career={career} onOpenPlayer={setPlayerSheet} onAct={(fn) => void act(fn)} />}
                 {p5 && (
                   <div className="segmented sq-view" role="radiogroup" aria-label="Affichage de l’effectif">
                     <button role="radio" aria-checked={squadView === 'cards'} className={squadView === 'cards' ? 'on' : ''} onClick={() => setSquadView('cards')}>Cartes</button>
@@ -576,7 +578,8 @@ export function App() {
                   </div>
                 )}
                 {p5 && squadView === 'cards' ? <SportSquad career={career} onOpenPlayer={setPlayerSheet} /> : <ClubScreen career={career} onOpenPlayer={setPlayerSheet} />}
-                <AcademyCard career={career} onBudget={(e) => void act((c) => setAcademyBudget(c, e))} onAnswer={(id, keep) => void act((c) => answerApproach(c, id, keep), 'réponse à une approche')} />
+                {p5 && <AcademyBoard career={career} onOpenPlayer={setPlayerSheet} onAnswer={(id, keep) => void act((c) => answerApproach(c, id, keep), 'réponse à une approche')} />}
+                <AcademyCard hideApproach={p5} career={career} onBudget={(e) => void act((c) => setAcademyBudget(c, e))} onAnswer={(id, keep) => void act((c) => answerApproach(c, id, keep), 'réponse à une approche')} />
               </>
             )}
             {clubTab === 'mercato' && <MercatoScreen career={career} onOpenTarget={setTarget} />}
@@ -606,9 +609,11 @@ export function App() {
             {clubTab === 'gazette' && <GazettePanel career={career} />}
             {clubTab === 'image' && (
               <>
+                {p5 && <SupportersLocal career={career} />}
                 <AssociationPanel career={career} run={(fn) => void act(fn)} />
                 <ImageScreen career={career} />
-                <PressCard career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />
+                {p5 && <PressRoom career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />}
+                {!p5 && <PressCard career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />}
                 <RelationsCard career={career} onLunch={(id) => void act((c) => lunchWith(c, id))} />
                 <CommitmentsCard career={career} />
               </>
