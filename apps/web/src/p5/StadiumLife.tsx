@@ -4,36 +4,11 @@
  * du président (1 créneau chacun). Lecture de stadiumLife.ts (moteur), actions de l'agenda existant.
  */
 import { useState } from 'react';
-import { ACTIVITIES, activityAvailable, activityEffect, doActivity, formatEuros, GROUP_LABEL, stadiumLife, stadiumSectors, type Career, type HomeGate } from '@president-fc/engine';
+import { ACTIVITIES, activityAvailable, activityEffect, doActivity, formatEuros, GROUP_LABEL, stadiumLife, stadiumScene, stadiumSectors, type Career, type HomeGate } from '@president-fc/engine';
+import { StadiumView } from '../scene/StadiumView.tsx';
+import { artUrl, pickBuildingArt, useArtManifest } from '../scene/assets.ts';
 import { compactEuros } from '../ui.tsx';
 import { shortDate } from '../format.ts';
-
-/** Tribunes : quatre côtés, remplis dans l'ordre abonnés → billets → vide. */
-function Bowl({ gate, capacity }: { gate: HomeGate | undefined; capacity: number }) {
-  const hold = gate ? gate.holders / capacity : 0, tick = gate ? gate.tickets / capacity : 0;
-  const side = (x0: number, y0: number, horizontal: boolean, n: number, rows: number, key: string) => {
-    const out = [];
-    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
-      const k = ((i * 7 + r * 13) % n) / n; // mélange pour ne pas remplir un côté d'un seul bloc
-      const cls = k < hold ? 'h' : k < hold + tick ? 't' : 'e';
-      out.push(<rect key={`${key}${r}-${i}`} x={horizontal ? x0 + i * 4 : x0 + r * 4} y={horizontal ? y0 + r * 4 : y0 + i * 4} width={3} height={3} rx={0.8} className={`sl-seat ${cls}`} />);
-    }
-    return out;
-  };
-  return (
-    <svg className="sl-bowl" viewBox="0 0 300 190" role="img" aria-label={gate ? `${gate.attendance} spectateurs sur ${capacity} places : ${gate.holders} abonnés, ${gate.tickets} billets, ${gate.empty} places vides` : `${capacity} places`}>
-      <rect x={58} y={46} width={184} height={98} rx={4} className="sl-pitch" />
-      <line x1={150} x2={150} y1={46} y2={144} className="sl-line" />
-      <circle cx={150} cy={95} r={14} className="sl-line" fill="none" />
-      <rect x={58} y={76} width={18} height={38} className="sl-line" fill="none" />
-      <rect x={224} y={76} width={18} height={38} className="sl-line" fill="none" />
-      {side(30, 14, true, 60, 6, 'n')}
-      {side(30, 154, true, 60, 6, 's')}
-      {side(28, 35, false, 30, 6, 'w')}
-      {side(250, 35, false, 30, 6, 'e')}
-    </svg>
-  );
-}
 
 function Gates({ gates, capacity }: { gates: HomeGate[]; capacity: number }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -73,13 +48,18 @@ const mood = (v: number) => (v >= 70 ? 'Enthousiastes' : v >= 55 ? 'Satisfaits' 
 
 export function StadiumLife({ career, run }: { career: Career; run: (fn: (c: Career) => string) => void }) {
   const s = stadiumLife(career);
-  const last = s.gates.at(-1);
+  const view = stadiumScene(career);
+  const club = career.world.clubs[career.clubId]!;
+  const lastFx = view.match ? career.season.fixtures.find((f) => f.id === view.match!.id) : undefined;
+  const opp = lastFx ? career.world.clubs[lastFx.awayId] : undefined;
+  const manifest = useArtManifest();
+  const ext = pickBuildingArt(manifest, 'stade', view.building.level, view.building.state, view.building.works);
   return (
     <section className="sl" data-testid="stadium-life">
       <div className="sl-hero">
         <div className="sl-hero-bowl">
-          <Bowl gate={last} capacity={s.capacity} />
-          <p className="sl-cap-line"><b>{s.name}</b> · {s.capacity.toLocaleString('fr-BE')} places{last ? ` · dernier match : ${last.attendance.toLocaleString('fr-BE')} (${Math.round(last.fill * 100)} %)` : ''}</p>
+          <StadiumView view={view} colors={club.colors} awayColors={opp?.colors ?? ['#8a919b', '#ffffff']} />
+          {ext && <img className="sl-ext" src={artUrl(ext.src)} alt={`${s.name} vu de l’extérieur${view.building.works ? ', en chantier' : view.building.state < 45 ? ', installations usées' : ''}`} data-testid="stadium-exterior" />}
         </div>
         <div className="sl-kpis">
           <div><small>Affluence moyenne</small><strong>{s.avgAttendance ? s.avgAttendance.toLocaleString('fr-BE') : '–'}</strong><span>{s.gates.length ? `${Math.round(s.avgFill * 100)} % de remplissage` : 'aucun match'}</span></div>

@@ -97,14 +97,15 @@ export interface Sector {
  * réputation de l'adversaire ; l'ambiance vient des organisations de supporters et des jauges d'image ; les incidents
  * de la saison sont ceux du journal.
  */
-export function stadiumSectors(c: Career): Sector[] {
+export function stadiumSectors(c: Career, fixtureId?: string): Sector[] {
   const club = c.world.clubs[c.clubId]!;
   const cap = club.stadiumCapacity;
   const caps: Record<SectorId, number> = {
     principale: Math.round(cap * 0.34), opposee: Math.round(cap * 0.3), virage: Math.round(cap * 0.2), visiteurs: 0,
   };
   caps.visiteurs = cap - caps.principale - caps.opposee - caps.virage;
-  const last = myFixtures(c).filter((x) => x.result && x.homeId === c.clubId && !x.neutral && x.attendance !== undefined).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const played = myFixtures(c).filter((x) => x.result && x.homeId === c.clubId && !x.neutral && x.attendance !== undefined);
+  const last = (fixtureId ? played.find((x) => x.id === fixtureId) : undefined) ?? played.sort((a, b) => b.date.localeCompare(a.date))[0];
   const att = last?.attendance ?? 0;
   const opp = last ? c.world.clubs[last.awayId] : undefined;
   const img = imageOf(c);
@@ -112,8 +113,15 @@ export function stadiumSectors(c: Career): Sector[] {
   let home = att - away;
   const ultraFill = Math.min(1, 0.55 + img.groups.ultras / 200);
   const virage = Math.min(caps.virage, Math.round(caps.virage * ultraFill), home); home -= virage;
-  const principale = Math.min(caps.principale, home); home -= principale;
-  const opposee = Math.min(caps.opposee, home);
+  // Les deux tribunes latérales se partagent le public, la principale (abonnés, familles, loges) un peu plus remplie :
+  // un stade à moitié plein n'a pas une tribune vide en face.
+  const sideCap = caps.principale + caps.opposee;
+  let principale = Math.min(caps.principale, Math.round(home * Math.min(1, (caps.principale / Math.max(1, sideCap)) * 1.2)));
+  const opposee = Math.min(caps.opposee, home - principale);
+  principale = Math.min(caps.principale, home - opposee); home -= principale + opposee;
+  // Stade presque plein : le reste du public trouve place dans le virage, puis dans le parcage.
+  const virageAll = virage + Math.min(caps.virage - virage, home); home -= virageAll - virage;
+  const awayAll = away + Math.min(caps.visiteurs - away, Math.max(0, home));
   const assoc = c.sim?.association;
   const trustOf = (k: string, fallback: number) => assoc?.orgs.find((o) => o.kind === k)?.trust ?? fallback;
   const seasonStart = c.season.fixtures.reduce((m, f) => (f.date < m ? f.date : m), c.world.currentDate);
@@ -122,7 +130,7 @@ export function stadiumSectors(c: Career): Sector[] {
   return [
     mk('principale', 'Tribune principale', principale, (img.groups.subscribers + trustOf('familles', img.public)) / 2, 'Abonnés, familles, loges'),
     mk('opposee', 'Tribune opposée', opposee, (img.groups.official + trustOf('federation', img.groups.official)) / 2, 'Clubs de supporters, billets'),
-    mk('virage', 'Virage', virage, (img.groups.ultras + trustOf('ultras', img.groups.ultras)) / 2, 'Groupe ultra', incidents),
-    mk('visiteurs', 'Parcage visiteurs', away, 50, opp ? `Supporters de ${opp.shortName ?? opp.name}` : 'Visiteurs'),
+    mk('virage', 'Virage', virageAll, (img.groups.ultras + trustOf('ultras', img.groups.ultras)) / 2, 'Groupe ultra', incidents),
+    mk('visiteurs', 'Parcage visiteurs', awayAll, 50, opp ? `Supporters de ${opp.shortName ?? opp.name}` : 'Visiteurs'),
   ];
 }

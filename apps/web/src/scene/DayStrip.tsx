@@ -3,12 +3,20 @@
  * Ce qui fait la journée (match, veille, rendez-vous, journée calme assumée), ses trois moments, ce qui occupe
  * chacun, les promesses et les échéances proches ; « Moment suivant » fait avancer la journée.
  */
-import { currentPart, dayView, nextMoment, type Career } from '@president-fc/engine';
+import { ACTIVITIES, activityAvailable, activityEffect, currentPart, dayView, doActivity, myNextFixture, nextMoment, type ActivityId, type Career } from '@president-fc/engine';
+
+const DAY = 86_400_000;
+/** Lot D · avant le match : ce que le président peut faire dans son rôle (vestiaire, supporters, partenaires en loge). */
+const PRE_MATCH: ActivityId[] = ['vestiaire', 'supporters', 'partenaires'];
 import { shortDate } from '../format.ts';
 
 export function DayStrip({ career, onAct, onNextDay }: { career: Career; onAct: (fn: (c: Career) => string) => void; onNextDay: () => void }) {
   const v = dayView(career);
   const last = currentPart(career) === 'eve';
+  const next = career.phase === 'season' ? myNextFixture(career) : undefined;
+  const inDays = next ? Math.round((Date.parse(`${next.date}T12:00:00Z`) - Date.parse(`${career.world.currentDate}T12:00:00Z`)) / DAY) : 99;
+  const opp = next ? career.world.clubs[next.homeId === career.clubId ? next.awayId : next.homeId] : undefined;
+  const preMatch = next && !next.result && inDays >= 1 && inDays <= 3 && opp ? `${inDays === 1 ? 'demain' : `dans ${inDays} jours`}, ${next.homeId === career.clubId ? 'contre' : 'à'} ${opp.shortName ?? opp.name}` : null;
   return (
     <section className={`ds-day k-${v.identity.kind}`} aria-labelledby="ds-day-h" data-testid="day-strip" data-part={v.part}>
       <div className="ds-id">
@@ -29,6 +37,21 @@ export function DayStrip({ career, onAct, onNextDay }: { career: Career; onAct: 
           {v.promises.map((p) => <li key={`p${p.name}${p.due}`}>Promis à {p.name} : décision avant le {shortDate(p.due)}</li>)}
           {v.deadlines.map((d) => <li key={`d${d.id}`}>Échéance le {shortDate(d.deadline)} : {d.title}</li>)}
         </ul>
+      )}
+      {preMatch && (
+        <div className="ds-pre" data-testid="pre-match">
+          <span className="p5-kicker">Avant le match · {preMatch}</span>
+          <div className="ds-pre-acts">
+            {PRE_MATCH.map((id) => {
+              const why = activityAvailable(career, id);
+              return (
+                <button key={id} className="secondary" disabled={why !== null} onClick={() => onAct((c) => doActivity(c, id))} data-activity={id}>
+                  {ACTIVITIES[id].label}<small>{why ?? `1 créneau · ${activityEffect(career, id)}`}</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
       {career.phase === 'season' && (
         <button className="primary ds-next" data-testid="next-moment"

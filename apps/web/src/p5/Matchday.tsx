@@ -14,6 +14,10 @@ import {
   matchEve,
   myLeagueCompetitionId,
   standingsFor,
+  stadiumScene,
+  activityAvailable,
+  doActivity,
+  ACTIVITIES,
   type Career,
   type Fixture,
   type MatchEvent,
@@ -24,6 +28,7 @@ import { longDate, ordinal } from '../format.ts';
 import { PostMatchReaction } from '../postMatchScreens.tsx';
 import { Avatar } from './Avatar.tsx';
 import { StadiumScene } from './CommandCenter.tsx';
+import { StadiumView } from '../scene/StadiumView.tsx';
 
 type Phase = 'poster' | 'live' | 'report';
 const SPEEDS = [
@@ -105,6 +110,9 @@ function Poster({ career, fx, onKick, onSkip }: { career: Career; fx: Fixture; o
         </div>
         <p className="md-venue">{venue}{fx.attendance ? ` · ${fx.attendance.toLocaleString('fr-BE')} spectateurs${cap ? ` pour ${cap.toLocaleString('fr-BE')} places` : ''}` : ''}</p>
         {stakes.length > 0 && <ul className="md-stakes">{stakes.map((s) => <li key={s}>{s}</li>)}</ul>}
+        {fx.homeId === clubId && !fx.neutral && fx.attendance !== undefined && (
+          <div className="md-stadium" data-testid="md-stadium"><StadiumView view={stadiumScene(career, fx.id)} colors={me.colors} awayColors={opp.colors} /></div>
+        )}
         {(eve.absent.length > 0 || eve.bonus) && (
           <div className="md-eve" data-testid="md-eve">
             {eve.absent.length > 0 && <p><b>Absents</b> {eve.absent.map((x) => `${x.name} (${x.detail})`).join(' · ')}</p>}
@@ -155,7 +163,27 @@ function feedText(career: Career, fx: Fixture, e: MatchEvent, name: (id: string 
   }
 }
 
-function Live({ career, fx, onEnd }: { career: Career; fx: Fixture; onEnd: () => void }) {
+/**
+ * Mi-temps d'un match à domicile, le jour même : le président peut recevoir les partenaires en loge (rendez-vous de
+ * l'agenda, 1 créneau). Il ne touche ni au onze ni à la tactique.
+ */
+function HalfTime({ career, fx, onAct }: { career: Career; fx: Fixture; onAct: (fn: (c: Career) => string) => void }) {
+  const [done, setDone] = useState<string | null>(null);
+  if (fx.homeId !== career.clubId || fx.neutral || fx.date !== career.world.currentDate) return null;
+  const why = activityAvailable(career, 'partenaires');
+  return (
+    <div className="md-ht-act" data-testid="md-halftime">
+      <span>Mi-temps, en tribune présidentielle.</span>
+      {done ? <small>{done}</small> : (
+        <button className="secondary" disabled={why !== null} onClick={() => { let msg = ''; onAct((c) => (msg = doActivity(c, 'partenaires'))); setDone(msg || 'Partenaires reçus en loge.'); }} data-testid="md-loge">
+          {ACTIVITIES.partenaires.label}<small>{why ? ` · ${why}` : ' · 1 créneau · sponsors +2'}</small>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Live({ career, fx, onEnd, onAct }: { career: Career; fx: Fixture; onEnd: () => void; onAct?: ((fn: (c: Career) => string) => void) | undefined }) {
   const r = fx.result!;
   const { world, clubId } = career;
   const h = world.clubs[fx.homeId]!, a = world.clubs[fx.awayId]!;
@@ -195,6 +223,7 @@ function Live({ career, fx, onEnd }: { career: Career; fx: Fixture; onEnd: () =>
         {SPEEDS.map((s) => <button key={s.id} className={speed === s.id ? 'on' : ''} aria-pressed={speed === s.id} onClick={() => pick(s.id)}>{s.label}</button>)}
         <button onClick={onEnd} data-testid="md-skip">Résultat</button>
       </div>
+      {onAct && minute >= 45 && minute < end && <HalfTime career={career} fx={fx} onAct={onAct} />}
       <ul className="md-feed" aria-live="polite">
         {feed.map(({ e, i }) => (
           <li key={i} className={`t-${e.type} ${(e.side === 'home' ? fx.homeId : fx.awayId) === clubId ? 'mine' : ''}`}>
@@ -277,6 +306,20 @@ function Report({ career, fx, onReact }: { career: Career; fx: Fixture; onReact?
           {r.events.filter((e) => e.type === 'goal').map((e, i) => <li key={i} className={e.side}>{e.minute}’ {name((e as { playerId: string }).playerId)}</li>)}
         </ul>
       </div>
+      {side === 'home' && !fx.neutral && fx.attendance !== undefined && (() => {
+        const sv = stadiumScene(career, fx.id);
+        return (
+          <section className="md-sec" data-testid="md-stands">
+            <h3>Dans les tribunes</h3>
+            <StadiumView view={sv} colors={world.clubs[clubId]!.colors} awayColors={(side === 'home' ? a : h).colors} />
+            {sv.incidents.length > 0 && (
+              <ul className="md-incidents" data-testid="md-incidents">
+                {sv.incidents.map((x) => <li key={x.title}><b>{x.title}</b> {x.detail}</li>)}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
       <section className="md-sec">
         <h3>Conséquences</h3>
         <div className="md-cons">
@@ -316,7 +359,7 @@ function Report({ career, fx, onReact }: { career: Career; fx: Fixture; onReact?
   );
 }
 
-export function Matchday({ career, fixture, live, onClose, onReact }: { career: Career; fixture: Fixture; live: boolean; onClose: () => void; onReact?: (fixtureId: string, optionId: PostMatchOption['id']) => string | undefined }) {
+export function Matchday({ career, fixture, live, onClose, onReact, onAct }: { career: Career; fixture: Fixture; live: boolean; onClose: () => void; onReact?: (fixtureId: string, optionId: PostMatchOption['id']) => string | undefined; onAct?: (fn: (c: Career) => string) => void }) {
   const played = !!fixture.result;
   const [phase, setPhase] = useState<Phase>(live && played ? 'poster' : 'report');
   const toReport = useMemo(() => () => setPhase('report'), []);
@@ -326,7 +369,7 @@ export function Matchday({ career, fixture, live, onClose, onReact }: { career: 
         <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
         {!played && <NotPlayed career={career} fx={fixture} />}
         {played && phase === 'poster' && <Poster career={career} fx={fixture} onKick={() => setPhase('live')} onSkip={toReport} />}
-        {played && phase === 'live' && <Live career={career} fx={fixture} onEnd={toReport} />}
+        {played && phase === 'live' && <Live career={career} fx={fixture} onEnd={toReport} onAct={onAct} />}
         {played && phase === 'report' && <Report career={career} fx={fixture} onReact={onReact} />}
       </div>
     </div>

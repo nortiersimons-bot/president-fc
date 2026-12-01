@@ -175,3 +175,33 @@ svg.of-visitor { overflow: visible; }
   .p5-cc > .ds-day .ds-next { grid-column: 3; grid-row: 1; }
 }
 .p5-cc > .p5-hero { align-self: stretch; }
+
+/* ============ Lot D : avant le match, stade ============ */
+.ds-pre { display: grid; gap: var(--sp-1); }
+.p5-cc > .ds-day .ds-pre { grid-column: 1 / -1; }
+.ds-pre-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ds-pre-acts button { display: grid; justify-items: start; gap: 2px; min-height: 44px; padding: 6px 12px; text-align: left; }
+.ds-pre-acts button small { font-weight: 500; color: var(--text-2); }
+.sv { margin: 0; display: grid; gap: 6px; }
+.sv svg { display: block; width: 100%; height: auto; border-radius: calc(var(--p5-radius) - 4px); }
+.sv-shell { fill: #2b3240; stroke: #11161f; stroke-width: 0.6; }
+.sv-roof { fill: #3a4252; }
+.sv-mast { stroke: #8892a2; stroke-width: 1.4; }
+.sv-lamp { fill: #fff6cf; filter: drop-shadow(0 0 4px #fff3b0); }
+.sv-lines { stroke: rgb(255 255 255 / 0.75); stroke-width: 0.8; fill: none; }
+.sv-boards rect { fill: #10151d; }
+.sv-board-t { font: 700 3.1px/1 system-ui, sans-serif; fill: #e9eef5; letter-spacing: 0.02em; }
+.sv-board-t.big { font-size: 3.6px; }
+.sv-lab { font: 800 9px/1 system-ui, sans-serif; fill: #fff; paint-order: stroke; stroke: rgb(0 0 0 / 0.65); stroke-width: 2.4px; }
+.sv-works rect { fill: #d08b2c; }
+.sv-works text { font: 700 7px/1 system-ui, sans-serif; fill: #1d1d1d; }
+.sv-cap { font-size: var(--fs-sm); color: var(--text-2); }
+.sv-cap b { color: var(--text); }
+.md-stadium { margin: var(--sp-2) 0; }
+.md-stadium .sv-cap { color: inherit; opacity: 0.85; }
+.md-stadium .sv-cap b { color: inherit; }
+.md-incidents { margin: var(--sp-2) 0 0; padding-left: 18px; font-size: var(--fs-sm); }
+.md-incidents b { color: var(--danger, #c43c3c); }
+.md-ht-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2); margin: var(--sp-2) 0; border: 1px dashed var(--line-strong); border-radius: 8px; }
+.md-ht-act button { min-height: 44px; }
+.sl-ext { display: block; width: min(100%, 360px); height: auto; margin: var(--sp-2) auto 0; }

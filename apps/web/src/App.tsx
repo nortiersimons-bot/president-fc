@@ -689,7 +689,7 @@ export function App() {
       </nav>}
 
       {fixture && (p5
-        ? <Matchday career={career} fixture={fixture} live={liveMatch} onReact={onReact} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />
+        ? <Matchday career={career} fixture={fixture} live={liveMatch} onReact={onReact} onAct={(fn) => void act(fn)} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />
         : <MatchReport career={career} fixture={fixture} live={liveMatch} onReact={onReact} onClose={() => { setOpenMatch(null); setLiveMatch(false); }} />)}
       {!fixture && career.surprises?.pending && <SurpriseSheet career={career} surprise={career.surprises.pending} onAnswer={(o) => void act((c) => answerSurprise(c, o))} />}
       {!fixture && !career.surprises?.pending && career.monthly?.pending && <MonthlyRecapSheet career={career} recap={career.monthly.pending} onClose={() => void act((c) => dismissMonthly(c))} />}
