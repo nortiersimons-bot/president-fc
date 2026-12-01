@@ -22,13 +22,15 @@ import { useNarrow } from './CampusScene.tsx';
 import { SimDossierSheet } from '../p5/SimDossier.tsx';
 
 const eur = (e: number) => formatEuros(cents(Math.round(e) * 100));
-const lum = (hex: string) => {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return 0.5;
+/** Encre lisible sur un fond : noir ou blanc, celle qui contraste le plus (WCAG). */
+const ink = (bg: string) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(bg.trim());
+  if (!m) return '#fff';
   const n = parseInt(m[1]!, 16);
-  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  const ch = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+  return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? '#111' : '#fff';
 };
-const ink = (bg: string) => (lum(bg) > 0.6 ? '#111' : '#fff');
 const initials = (last: string) => last.replace(/^(van |de |le |la |du |da )/i, '').slice(0, 3).toUpperCase();
 
 /* ------------------------------------------------------------------ */
@@ -331,7 +333,7 @@ export function SupportersLocal({ career }: { career: Career }) {
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); (el as HTMLElement).classList.add('flash'); setTimeout(() => (el as HTMLElement).classList.remove('flash'), 1200); }
   };
   return (
-    <section className="sl" data-testid="supporters-local">
+    <section className="sl sup-local" data-testid="supporters-local">
       <header className="sl-head">
         <span className="p5-kicker">Local des supporters</span>
         <h2>{v.orgs.length} organisations autour du club</h2>

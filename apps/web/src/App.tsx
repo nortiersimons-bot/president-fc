@@ -117,7 +117,7 @@ import { AgentSheet } from './p5/AgentSheet.tsx';
 import type { AgentKind } from '@president-fc/engine';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'campus' | 'image' | 'gazette' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit' | 'rivals' | 'alumni' | 'history';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'campus' | 'image' | 'gazette' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit' | 'rivals' | 'alumni' | 'history' | 'press';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -618,8 +618,15 @@ export function App() {
                 {p5 && <SupportersLocal career={career} />}
                 <AssociationPanel career={career} run={(fn) => void act(fn)} />
                 <ImageScreen career={career} />
-                {p5 && <PressRoom career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />}
                 {!p5 && <PressCard career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />}
+                {!p5 && <RelationsCard career={career} onLunch={(id) => void act((c) => lunchWith(c, id))} />}
+                {!p5 && <CommitmentsCard career={career} />}
+              </>
+            )}
+            {/* Lot H : la presse et les relations ont leur propre espace dans l'interface par lieux. */}
+            {clubTab === 'press' && (
+              <>
+                <PressRoom career={career} onAnswer={(id, a) => void act((c) => answerInterview(c, id, a))} onFree={(t) => void act((c) => giveFreeInterview(c, t))} />
                 <RelationsCard career={career} onLunch={(id) => void act((c) => lunchWith(c, id))} />
                 <CommitmentsCard career={career} />
               </>

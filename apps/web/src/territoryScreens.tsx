@@ -16,7 +16,7 @@ function TerritoryMap({ career, onPick }: { career: Career; onPick: (id: ActorId
   const pos = (i: number) => ({ x: cx + R * 1.35 * Math.cos((i / ids.length) * 2 * Math.PI - Math.PI / 2), y: cy + R * Math.sin((i / ids.length) * 2 * Math.PI - Math.PI / 2) });
   const running = new Set(t.projects.filter((r) => r.status === 'running').flatMap((r) => Object.keys(territoryProjects(career).find((p) => p.id === r.id)!.needs)));
   return (
-    <svg className="terr-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Schéma du territoire : ${ids.map((k) => `${SHORT[k]} ${Math.round(t.relations[k])}`).join(', ')}`}>
+    <svg className="terr-map" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Schéma du territoire : ${ids.map((k) => `${SHORT[k]} ${Math.round(t.relations[k])}`).join(', ')}`}>
       {ids.map((k, i) => {
         const p = pos(i);
         const v = t.relations[k];

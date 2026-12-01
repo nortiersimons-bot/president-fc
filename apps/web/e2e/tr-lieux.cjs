@@ -112,6 +112,7 @@ async function waitForServer() {
     check(await noHScroll(), '3. pas de défilement horizontal');
 
     // 4. Salle de presse.
+    await p.locator('[data-section=press]').click();
     const pr = p.locator('[data-testid=press-room]');
     await pr.scrollIntoViewIfNeeded();
     const pending = Number(await pr.getAttribute('data-pending'));

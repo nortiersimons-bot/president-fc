@@ -24,7 +24,7 @@ const PLACES = [
   ['mercato', ['mercato']],
   ['monde', ['standings', 'calendar']],
   ['finances', ['finances']],
-  ['vie', ['stadium', 'campus', 'image', 'gazette', 'territory']],
+  ['vie', ['stadium', 'campus', 'image', 'press', 'gazette', 'territory']],
   ['propriete', ['owner', 'wealth', 'audit']],
 ];
 const MOBILE_MAIN = ['bureau', 'sport', 'mercato', 'monde'];

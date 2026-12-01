@@ -1,0 +1,233 @@
+{
+ "width": 844,
+ "height": 390,
+ "save": "bel-monde.json",
+ "throttle": 4,
+ "sections": [
+  {
+   "place": "bureau",
+   "section": "home",
+   "panels": 10,
+   "screens": 9,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "sport",
+   "section": "squad",
+   "panels": 4,
+   "screens": 9.6,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "sport",
+   "section": "staff",
+   "panels": 3,
+   "screens": 4,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "sport",
+   "section": "mandates",
+   "panels": 8,
+   "screens": 9.5,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "mercato",
+   "section": "mercato",
+   "panels": 2,
+   "screens": 4.1,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "monde",
+   "section": "standings",
+   "panels": 3,
+   "screens": 9.1,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "monde",
+   "section": "rivals",
+   "panels": 1,
+   "screens": 2.7,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "monde",
+   "section": "calendar",
+   "panels": 1,
+   "screens": 2.4,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "monde",
+   "section": "alumni",
+   "panels": 1,
+   "screens": 4.2,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "monde",
+   "section": "history",
+   "panels": 1,
+   "screens": 2.5,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "finances",
+   "section": "finances",
+   "panels": 5,
+   "screens": 7.5,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "vie",
+   "section": "stadium",
+   "panels": 6,
+   "screens": 11.3,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "vie",
+   "section": "campus",
+   "panels": 2,
+   "screens": 3.4,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "vie",
+   "section": "image",
+   "panels": 5,
+   "screens": 8.8,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "vie",
+   "section": "press",
+   "panels": 3,
+   "screens": 6.3,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "vie",
+   "section": "gazette",
+   "panels": 1,
+   "screens": 1.4,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "vie",
+   "section": "territory",
+   "panels": 2,
+   "screens": 6.3,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "propriete",
+   "section": "owner",
+   "panels": 8,
+   "screens": 4.6,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  },
+  {
+   "place": "propriete",
+   "section": "audit",
+   "panels": 3,
+   "screens": 7.5,
+   "hScroll": false,
+   "unnamed": 0,
+   "smallTargets": 0,
+   "smallSample": [],
+   "axe": []
+  }
+ ],
+ "perf": {
+  "resumeMs": 618,
+  "navigation": {
+   "domContentLoaded": 124,
+   "load": 124,
+   "transfer": 0
+  },
+  "nextMomentMs": 467,
+  "heapMB": 18,
+  "domNodes": 510
+ },
+ "errors": [],
+ "keyboard": {
+  "stops": 24,
+  "visibleFocus": 24
+ }
+}

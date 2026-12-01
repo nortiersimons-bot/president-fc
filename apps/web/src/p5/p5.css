@@ -364,7 +364,7 @@
 .rd-rival { margin: 0; font-size: var(--fs-sm); padding: 6px var(--sp-2); border-left: 3px solid var(--danger); background: var(--danger-bg, var(--surface-2)); border-radius: 4px; }
 .rd-acts { display: grid; gap: 6px; margin-top: auto; }
 .rd-acts button, .rd-bottom button { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); text-align: left; min-height: 44px; }
-.rd-acts button small, .rd-bottom button small { font-weight: 400; opacity: 0.8; font-size: var(--fs-xs); }
+.rd-acts button small, .rd-bottom button small { font-weight: 400; font-size: var(--fs-xs); }
 .rd-acts .primary { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; font-size: 1.05rem; }
 .rd-bottom { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
 @media (min-width: 768px) { .rd-bottom { grid-template-columns: 2fr 1fr; } }
@@ -425,7 +425,7 @@
 .sq-alerts li.hot { border-color: var(--danger); }
 .sq-alerts li.hot b { color: var(--danger); }
 .sq-alerts li.warn { border-color: var(--warn); }
-.sq-alerts li.warn b { color: var(--warn); }
+.sq-alerts li.warn b { color: var(--warn-text); }
 .sq-coach { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
 .sq-lines { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
 .sq-line { background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-2) var(--sp-3); display: grid; gap: 4px; min-width: 0; }
@@ -455,7 +455,7 @@
 .sq-level small { font-size: 10px; color: var(--text-2); text-transform: uppercase; }
 .sq-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: var(--fs-xs); color: var(--text-2); }
 .sq-meta .bad { color: var(--danger-text, var(--danger)); font-weight: 600; }
-.sq-meta .warn { color: var(--warn); font-weight: 600; }
+.sq-meta .warn { color: var(--warn-text); font-weight: 600; }
 .sq-meta .muted { margin-left: auto; }
 .sq-role { font-weight: 700; color: var(--text); }
 .sq-role.titulaire { color: var(--ok-text, var(--ok)); }
@@ -576,7 +576,7 @@
 .sl-groups small { font-size: var(--fs-xs); color: var(--text-2); min-width: 72px; text-align: right; }
 .sl-acts { display: grid; gap: var(--sp-2); }
 .sl-acts button { display: grid; gap: 2px; text-align: left; min-height: 44px; }
-.sl-acts button small { font-weight: 400; opacity: .8; font-size: var(--fs-xs); }
+.sl-acts button small { font-weight: 400; font-size: var(--fs-xs); }
 
 /* ── Lieu Propriété : bilan du propriétaire ──────────────────────────────────────────────────────── */
 .od { --od1: #257de0; --od2: #f47230; --od3: #00b894; --od4: #f2a600; display: grid; gap: var(--sp-3); margin-bottom: var(--sp-4); }
@@ -587,7 +587,7 @@
 .od-top small { text-transform: uppercase; letter-spacing: .06em; }
 .od-top strong { font-family: var(--font-display); font-size: clamp(1.3rem, 4.5vw, 1.9rem); line-height: 1; font-variant-numeric: tabular-nums; }
 .od-top strong.neg { color: var(--danger-text, var(--danger)); }
-.od-top strong.warn { color: var(--warn); }
+.od-top strong.warn { color: var(--warn-text); }
 .od-grid { display: grid; gap: var(--sp-3); }
 @media (min-width: 900px) { .od-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .od-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-3); display: grid; gap: var(--sp-2); align-content: start; }
@@ -629,7 +629,7 @@
 .rv-top .rv-pos strong { font-size: clamp(2rem, 7vw, 2.8rem); }
 .rv-top strong sup { font-size: .45em; }
 .rv-top strong.neg { color: var(--danger-text, var(--danger)); }
-.rv-top strong.warn { color: var(--warn); }
+.rv-top strong.warn { color: var(--warn-text); }
 .rv-top strong.pos { color: var(--ok-text, var(--ok)); }
 .rv-chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--p5-radius); padding: var(--sp-3); display: grid; gap: var(--sp-2); }
 @media (min-width: 900px) { .rv-chart { grid-template-columns: 2fr 1fr; align-items: center; } }
@@ -803,3 +803,14 @@
 .pill.cm-vendeur { background: color-mix(in srgb, var(--warn) 22%, transparent); }
 .pill.cm-acheteur { background: color-mix(in srgb, var(--danger) 18%, transparent); }
 .pill.cm-formateur { background: color-mix(in srgb, var(--ok) 22%, transparent); }
+
+/* Lot H : premiers pas */
+.p5-cc section.p5-first { border-left: 4px solid var(--club-line, var(--line)); }
+.p5-h small { margin-left: auto; font-weight: 700; letter-spacing: 0; color: var(--text); }
+.p5-first-list { list-style: none; margin: var(--sp-2) 0; padding: 0; display: grid; gap: var(--sp-2); }
+.p5-first-list li { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; }
+.p5-first-list li.done { color: var(--text-2); }
+.p5-first-mark { width: 1.4em; text-align: center; font-weight: 700; color: var(--club-text); flex: none; }
+.p5-first-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.p5-first-t small { font-size: var(--fs-xs); color: var(--text-2); }
+.p5-first-list button { flex: none; min-height: 44px; }

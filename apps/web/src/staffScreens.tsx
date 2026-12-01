@@ -284,13 +284,16 @@ export function MandatesScreen({ career, onUpdate, onInvolvement }: { career: Ca
 
 export function AuditScreen({ career, onOpenProposal }: { career: Career; onOpenProposal: (id: string) => void }) {
   const decided = career.proposals.filter((p) => p.status !== 'pending');
+  // Lot H : les quinze plus récents d'abord ; le reste à la demande (la page faisait quinze écrans sur téléphone).
+  const [moreD, setMoreD] = useState(15);
+  const [moreA, setMoreA] = useState(15);
   return (
     <>
       <section className="card">
         <h2>Dossiers traités</h2>
         {decided.length === 0 && <p className="muted">Aucun dossier pour l’instant.</p>}
         <ul className="inbox">
-          {decided.slice(0, 60).map((p) => (
+          {decided.slice(0, Math.min(60, moreD)).map((p) => (
             <li key={p.id}>
               <button className="inbox-item" onClick={() => onOpenProposal(p.id)}>
                 <span className="muted small">{shortDate(p.decidedOn ?? p.createdOn)} · {STATUS_LABEL[p.status]}</span>
@@ -299,14 +302,16 @@ export function AuditScreen({ career, onOpenProposal }: { career: Career; onOpen
             </li>
           ))}
         </ul>
+        {decided.length > moreD && moreD < 60 && <button className="secondary" onClick={() => setMoreD(60)}>Afficher les {Math.min(60, decided.length) - moreD} suivants</button>}
       </section>
       <section className="card">
         <h2>Journal des décisions</h2>
         <ul className="audit">
-          {career.audit.slice(0, 100).map((a, i) => (
+          {career.audit.slice(0, Math.min(100, moreA)).map((a, i) => (
             <li key={i}><span className="muted small">{shortDate(a.date)} · {a.actor}</span><br />{a.action} : {a.detail}</li>
           ))}
         </ul>
+        {career.audit.length > moreA && moreA < 100 && <button className="secondary" onClick={() => setMoreA(100)}>Afficher les {Math.min(100, career.audit.length) - moreA} suivantes</button>}
       </section>
     </>
   );

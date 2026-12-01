@@ -17,7 +17,7 @@ import type { IsoDate } from './world/types.ts';
 export type BriefingLevel = 'urgent' | 'watch' | 'ok';
 export type BriefingArea = 'Sport' | 'Finances' | 'Dossiers' | 'Gouvernance' | 'Territoire' | 'Vestiaire' | 'Échéances';
 /** Où le joueur peut agir (onglet de l'application). */
-export type BriefingTarget = 'home' | 'standings' | 'club:finances' | 'club:owner' | 'club:territory' | 'club:squad' | 'club:image' | 'club:wealth';
+export type BriefingTarget = 'home' | 'standings' | 'club:finances' | 'club:owner' | 'club:territory' | 'club:squad' | 'club:image' | 'club:press' | 'club:wealth';
 
 export interface BriefingItem { level: BriefingLevel; area: BriefingArea; text: string; target?: BriefingTarget }
 export interface Briefing { weekOf: IsoDate; items: BriefingItem[]; urgent: number; watch: number }
@@ -78,7 +78,7 @@ export function weeklyBriefing(c: Career): Briefing {
   const dil = pendingDilemmas(c).length;
   const iv = c.press?.interviews.filter((i) => i.status === 'pending').length ?? 0;
   if (props + dil) add('urgent', 'Dossiers', `${props + dil} décision${props + dil > 1 ? 's' : ''} attend${props + dil > 1 ? 'ent' : ''} au bureau${props ? ` dont ${props} dossier${props > 1 ? 's' : ''} du staff` : ''}.`, 'home');
-  if (iv) add('watch', 'Dossiers', `${iv} demande${iv > 1 ? 's' : ''} d’interview sans réponse.`, 'club:image');
+  if (iv) add('watch', 'Dossiers', `${iv} demande${iv > 1 ? 's' : ''} d’interview sans réponse.`, 'club:press');
 
   // Gouvernance.
   const b = boardOf(c);
@@ -112,7 +112,7 @@ export function weeklyBriefing(c: Career): Briefing {
 
   // Échéances à 30 jours : engagements et chantiers locaux.
   const soon = addDays(d, 30);
-  for (const k of c.commitments?.list ?? []) if (k.status === 'open' && k.dueOn <= soon) add('watch', 'Échéances', `Promesse à tenir avant le ${fr(k.dueOn)} : ${k.text.toLowerCase()}.`, 'club:image');
+  for (const k of c.commitments?.list ?? []) if (k.status === 'open' && k.dueOn <= soon) add('watch', 'Échéances', `Promesse à tenir avant le ${fr(k.dueOn)} : ${k.text.toLowerCase()}.`, 'club:press');
   for (const r of c.territory?.projects ?? []) if (r.status === 'running' && r.doneOn <= soon) add('ok', 'Échéances', `Livraison prévue le ${fr(r.doneOn)} : ${PROJECTS.find((p) => p.id === r.id)?.label.toLowerCase()}.`, 'club:territory');
 
   items.sort((a, b2) => ORDER[a.level] - ORDER[b2.level]);

@@ -12,7 +12,7 @@ export type SectionId =
   | 'squad' | 'staff' | 'mandates'
   | 'mercato'
   | 'finances'
-  | 'stadium' | 'campus' | 'image' | 'gazette' | 'territory'
+  | 'stadium' | 'campus' | 'image' | 'press' | 'gazette' | 'territory'
   | 'owner' | 'wealth' | 'audit'
   | 'standings' | 'calendar' | 'rivals' | 'alumni' | 'history';
 
@@ -24,7 +24,7 @@ export const PLACES: Place[] = [
   { id: 'mercato', label: 'Cellule de recrutement', short: 'Mercato', icon: 'transfer', sections: [{ id: 'mercato', label: 'Mercato' }] },
   { id: 'monde', label: 'Monde du football', short: 'Monde', icon: 'globe', sections: [{ id: 'standings', label: 'Classements' }, { id: 'rivals', label: 'Rivaux' }, { id: 'calendar', label: 'Calendrier' }, { id: 'alumni', label: 'Anciens joueurs' }, { id: 'history', label: 'Histoire' }] },
   { id: 'finances', label: 'Direction financière', short: 'Finances', icon: 'euro', sections: [{ id: 'finances', label: 'Finances' }] },
-  { id: 'vie', label: 'Stade et vie du club', short: 'Stade', icon: 'stadium', sections: [{ id: 'stadium', label: 'Stade' }, { id: 'campus', label: 'Campus et maillots' }, { id: 'image', label: 'Supporters et presse' }, { id: 'gazette', label: 'Gazette' }, { id: 'territory', label: 'Territoire' }] },
+  { id: 'vie', label: 'Stade et vie du club', short: 'Stade', icon: 'stadium', sections: [{ id: 'stadium', label: 'Stade' }, { id: 'campus', label: 'Campus et maillots' }, { id: 'image', label: 'Supporters' }, { id: 'press', label: 'Presse et relations' }, { id: 'gazette', label: 'Gazette' }, { id: 'territory', label: 'Territoire' }] },
   { id: 'propriete', label: 'Propriété et gouvernance', short: 'Propriété', icon: 'crown', sections: [{ id: 'owner', label: 'Gouvernance' }, { id: 'wealth', label: 'Patrimoine' }, { id: 'audit', label: 'Historique' }] },
 ];
 

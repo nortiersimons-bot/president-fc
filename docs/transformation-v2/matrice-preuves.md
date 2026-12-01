@@ -19,3 +19,24 @@ Chaque critère d'acceptation du cahier (§ 15), avec ce qui le prouve aujourd'h
 | Robustesse | `saveCodec.test.ts`, tests de sauvegarde du lot 6 | partiel | Ancienne sauvegarde (0.74) chargée dans le navigateur ; export/import ; reprise |
 | Test humain | — | non fait | Protocole fourni ; exécuté par une personne, jamais simulé |
 | Android réel | — | non fait | Checklist fournie ; exécutée par Simon |
+
+## Fin du mandat (0.84.0, lot H)
+
+| Critère | Preuve à 0.84.0 | Statut |
+| --- | --- | --- |
+| Campus mobile entier à 320-430 px | `tr-campus.cjs` et `tr-images.cjs` : 6 bâtiments et toutes les personnes dans le cadre, zones de 44 px, aux 7 largeurs, à 430 px et en paysage (lots A et H) | prouvé dans Chromium |
+| Qualité visuelle | Règles et avant/après 0.76 → 0.84 (`regles-graphiques.md`, `avant-apres/`), captures de chaque lot | fait ; aucun regard extérieur |
+| Conversations | Tests moteur : chaque réponse change un état ; promesse suivie dans la journée (lots B et C) ; `tr-journee`, `tr-campus` | prouvé |
+| Présence | Présences selon le moment de la journée et le jour de match (`tr-journee`) | partiel : plannings par métier, pas par personne (lot B) |
+| Boucle quotidienne | Trois moments, rendez-vous, « Terminer la journée » (`tr-journee`), premiers pas (`tr-sauvegardes`) | prouvé |
+| Bureau / conseil / stade | `tr-bureau`, `tr-stade`, `tr-lieux` : décision prise dans le lieu, effet moteur vérifié | prouvé |
+| Jour de match | `tr-stade` : avant, mi-temps, après ; événements du moteur | prouvé ; match calculé au début de sa journée |
+| Systèmes accessibles | `carte-navigation.md` ; un parcours par lieu ; `audit-h.cjs` passe par les 19 espaces | prouvé |
+| Causalité | Journal causal ; « Ce qui a bougé » des rivaux (lot G) | prouvé |
+| Économie | `licencePlan.test.ts` (4 scénarios du cahier + garde-fou du propriétaire), `tr-licence`, banc 20 × 5 | prouvé ; Lommel « serré » perd sa licence (documenté) |
+| Monde | Banc 20 × 5 lot G : anomalies classées par cause, 3 corrigées ; `tr-monde` | prouvé |
+| Robustesse | `tr-sauvegardes` : sauvegardes 0.39 et 0.42, partie récente, export/import, reprise ; `recette` : sauvegarde endommagée, hors ligne | prouvé dans Chromium |
+| Accessibilité | `audit-h.cjs` : 0 défaut axe (WCAG 2.1 AA), 0 contrôle sans nom, 0 cible < 24 px, focus 24/24, à 390, 430, paysage, sombre et 1440 | prouvé par outil ; pas de lecteur d'écran réel |
+| Performance | Processeur ÷ 4 : reprise 0,6-1,2 s, moment suivant 0,4-0,6 s, 18 Mo | mesuré dans Chromium ; pas sur téléphone |
+| Test humain | `protocole-test-humain.md` | **non fait** |
+| Android réel | `checklist-android.md` | **non fait** |

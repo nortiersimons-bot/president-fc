@@ -72,7 +72,7 @@ export function Avatar({ kind, colors, label, size = 48, mood, seed, age }: {
   const id = `av-${(seed ?? label ?? kind).replace(/[^a-zA-Z0-9]/g, '')}-${a.replace('#', '')}${b.replace('#', '')}`;
   const mouth = mood === undefined || (mood >= 40 && mood < 65) ? 'M22.3 24.4h3.4' : mood >= 65 ? 'M22 24q2 1.6 4 0' : 'M22 24.9q2-1.3 4 0';
   return (
-    <svg className="p5-avatar" width={size} height={size} viewBox="0 0 48 48" role="img" aria-label={label ?? ''}>
+    <svg className="p5-avatar" width={size} height={size} viewBox="0 0 48 48" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <defs>
         <clipPath id={`${id}-c`}><circle cx="24" cy="24" r="22" /></clipPath>
       </defs>

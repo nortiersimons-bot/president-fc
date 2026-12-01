@@ -221,11 +221,13 @@ export function CampusScene({ career, onBuilding, onPerson, onPlayer }: {
   useEffect(() => {
     const el = svgRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setPx(el.clientWidth / (vb0.w / zoom)));
+    // L'illustration garde ses proportions : en paysage, c'est la hauteur (68 % de l'écran) qui la limite.
+    const measure = () => setPx(Math.min(el.clientWidth / (vb0.w / zoom), el.clientHeight > 0 ? el.clientHeight / (vb0.h / zoom) : Infinity));
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setPx(el.clientWidth / (vb0.w / zoom));
+    measure();
     return () => ro.disconnect();
-  }, [zoom, vb0.w]);
+  }, [zoom, vb0.w, vb0.h]);
   const camW = vb0.w / zoom, camH = vb0.h / zoom;
   const clampC = ([x, y]: [number, number]): [number, number] => [
     Math.min(vb0.x + vb0.w - camW / 2, Math.max(vb0.x + camW / 2, x)),

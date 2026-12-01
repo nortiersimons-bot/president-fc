@@ -157,6 +157,8 @@ export interface Career {
   daf?: DafState;
   /** Lot F : seconde analyse du plan de licence demandée (réviseur). */
   licenceReview?: { date: IsoDate };
+  /** Transformation v2 · lot H : premiers pas d'une partie neuve (firstSteps.ts). */
+  firstSteps?: { start: IsoDate; dismissed?: boolean };
   /** Reconstruction : journal causal, effets différés, dossiers (sim/core.ts). */
   sim?: SimState;
 }
@@ -243,6 +245,7 @@ export function newCareer(params: { world: World; clubId: string; presidentName:
     lastWages: {},
     budgetYear: null,
     scenario: clubScenario(world, div.level, pos0, club),
+    firstSteps: { start: world.currentDate },
   };
   career.world.finance[clubId]!.image ??= newImage();
   const sc = career.scenario!;

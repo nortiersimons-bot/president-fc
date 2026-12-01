@@ -28,7 +28,7 @@ import {
   agentViews,
   currentMeeting,
   type AgentKind,
-  presidentDossiers, ambitionOfPerson, ambitionView } from '@president-fc/engine';
+  presidentDossiers, ambitionOfPerson, ambitionView, firstSteps, dismissFirstSteps } from '@president-fc/engine';
 import { SimDossierSheet } from './SimDossier.tsx';
 import { CampusScene } from '../scene/CampusScene.tsx';
 import { DayStrip } from '../scene/DayStrip.tsx';
@@ -234,7 +234,7 @@ export function CommandCenter(props: {
     if (b.target === 'dossier' && b.dossierId !== undefined) return setSimOpen(b.dossierId);
     const map: Record<string, [PlaceId, SectionId]> = {
       standings: ['monde', 'standings'], 'club:finances': ['finances', 'finances'], 'club:owner': ['propriete', 'owner'], 'club:territory': ['vie', 'territory'],
-      'club:squad': ['sport', 'squad'], 'club:image': ['vie', 'image'], 'club:wealth': ['propriete', 'wealth'],
+      'club:squad': ['sport', 'squad'], 'club:image': ['vie', 'image'], 'club:press': ['vie', 'press'], 'club:wealth': ['propriete', 'wealth'],
     };
     const to = b.target ? map[b.target] : undefined;
     if (to) onGo(to[0], to[1]);
@@ -305,6 +305,7 @@ export function CommandCenter(props: {
       </section>
 
       <div className="p5-col c1">
+      <FirstStepsCard career={career} onGo={onGo} onAct={props.onAct} />
       <section className="p5-desk" aria-labelledby="p5-desk-h">
         <h2 id="p5-desk-h" className="p5-h"><Icon name="briefcase" size={16} />Sur votre bureau</h2>
         <PostMatchReaction career={career} onReact={props.onReact} />
@@ -366,7 +367,7 @@ export function CommandCenter(props: {
 
       </div>
       <div className="p5-col c3">
-      <JournalPanel career={career} onOpenDossier={setSimOpen} onAct={props.onAct} />
+      <JournalPanel career={career} onOpenDossier={setSimOpen} onAct={props.onAct} limit={4} />
       <section className="p5-next" aria-labelledby="p5-next-h">
         <h2 id="p5-next-h" className="p5-h"><Icon name="calendar" size={16} />Les 14 prochains jours</h2>
         {items.length === 0 ? <p className="small muted-c">Rien de prévu.</p> : (
@@ -390,3 +391,25 @@ export function CommandCenter(props: {
   );
 }
 
+
+/** Lot H : premiers pas d'une nouvelle partie, cochés d'après ce que le moteur a enregistré. */
+function FirstStepsCard({ career, onGo, onAct }: { career: Career; onGo: (place: PlaceId, section?: SectionId) => void; onAct: (fn: (c: Career) => string) => void }) {
+  const v = firstSteps(career);
+  if (!v) return null;
+  return (
+    <section className="p5-first" aria-labelledby="p5-first-h" data-testid="first-steps">
+      <h2 id="p5-first-h" className="p5-h"><Icon name="step" size={16} />Premiers pas <small>{v.done}/{v.total}</small></h2>
+      {v.finished ? <p className="small">Vous avez fait le tour de la boucle : la journée, les gens, l’agenda, les décisions, le match. La suite vous appartient.</p> : <p className="small muted-c">Cinq gestes pour prendre vos marques. Ils se cochent quand vous les faites vraiment.</p>}
+      <ol className="p5-first-list">
+        {v.steps.map((st) => (
+          <li key={st.id} className={st.done ? 'done' : ''} data-step={st.id}>
+            <span className="p5-first-mark" aria-hidden="true">{st.done ? '✓' : '○'}</span>
+            <span className="p5-first-t"><strong>{st.label}</strong>{!st.done && <small>{st.how}</small>}<span className="sr-only">{st.done ? ' (fait)' : ' (à faire)'}</span></span>
+            {!st.done && <button className="secondary small" onClick={() => onGo(st.go.place as PlaceId, st.go.section as SectionId)}>Y aller</button>}
+          </li>
+        ))}
+      </ol>
+      <button className="link small" onClick={() => onAct(dismissFirstSteps)}>{v.finished ? 'Fermer' : 'Masquer ces conseils'}</button>
+    </section>
+  );
+}

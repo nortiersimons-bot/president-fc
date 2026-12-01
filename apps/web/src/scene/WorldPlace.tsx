@@ -12,13 +12,15 @@ import { useState } from 'react';
 import { alumniView, divisionHistory, rivalBoard, worldScope, type Career, type RivalCard } from '@president-fc/engine';
 import { useNarrow } from './CampusScene.tsx';
 
-const lum = (hex: string) => {
-  const h = hex.replace('#', '');
-  const n = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16) / 255) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/** Encre lisible sur un fond : noir ou blanc, celle qui contraste le plus (WCAG). */
+const ink = (bg: string) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(bg.trim());
+  if (!m) return '#fff';
+  const n = parseInt(m[1]!, 16);
+  const ch = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+  return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? '#111' : '#fff';
 };
-const ink = (bg: string) => (lum(bg) > 0.6 ? '#111' : '#fff');
 const main = (cols: [string, string]) => (cols[0].toLowerCase() === '#ffffff' ? cols[1] : cols[0]);
 const ord = (n: number) => (n === 1 ? '1er' : `${n}e`);
 const dmy = (iso: string) => iso.split('-').reverse().join('/');
