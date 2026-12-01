@@ -115,3 +115,4 @@ export * from './office.ts';
 export * from './stadiumScene.ts';
 export * from './grounds.ts';
 export * from './licencePlan.ts';
+export * from './worldView.ts';

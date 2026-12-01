@@ -14,7 +14,7 @@ export type SectionId =
   | 'finances'
   | 'stadium' | 'campus' | 'image' | 'gazette' | 'territory'
   | 'owner' | 'wealth' | 'audit'
-  | 'standings' | 'calendar';
+  | 'standings' | 'calendar' | 'rivals' | 'alumni' | 'history';
 
 export interface Place { id: PlaceId; label: string; short: string; icon: string; sections: { id: SectionId; label: string }[] }
 
@@ -22,7 +22,7 @@ export const PLACES: Place[] = [
   { id: 'bureau', label: 'Bureau du président', short: 'Bureau', icon: 'desk', sections: [{ id: 'home', label: 'Centre de commandement' }, { id: 'inbox', label: 'Messages' }, { id: 'agenda', label: 'Agenda' }] },
   { id: 'sport', label: 'Pôle sportif', short: 'Sport', icon: 'users', sections: [{ id: 'squad', label: 'Effectif' }, { id: 'staff', label: 'Staff' }, { id: 'mandates', label: 'Mandats' }] },
   { id: 'mercato', label: 'Cellule de recrutement', short: 'Mercato', icon: 'transfer', sections: [{ id: 'mercato', label: 'Mercato' }] },
-  { id: 'monde', label: 'Monde du football', short: 'Monde', icon: 'globe', sections: [{ id: 'standings', label: 'Classements' }, { id: 'calendar', label: 'Calendrier' }] },
+  { id: 'monde', label: 'Monde du football', short: 'Monde', icon: 'globe', sections: [{ id: 'standings', label: 'Classements' }, { id: 'rivals', label: 'Rivaux' }, { id: 'calendar', label: 'Calendrier' }, { id: 'alumni', label: 'Anciens joueurs' }, { id: 'history', label: 'Histoire' }] },
   { id: 'finances', label: 'Direction financière', short: 'Finances', icon: 'euro', sections: [{ id: 'finances', label: 'Finances' }] },
   { id: 'vie', label: 'Stade et vie du club', short: 'Stade', icon: 'stadium', sections: [{ id: 'stadium', label: 'Stade' }, { id: 'campus', label: 'Campus et maillots' }, { id: 'image', label: 'Supporters et presse' }, { id: 'gazette', label: 'Gazette' }, { id: 'territory', label: 'Territoire' }] },
   { id: 'propriete', label: 'Propriété et gouvernance', short: 'Propriété', icon: 'crown', sections: [{ id: 'owner', label: 'Gouvernance' }, { id: 'wealth', label: 'Patrimoine' }, { id: 'audit', label: 'Historique' }] },

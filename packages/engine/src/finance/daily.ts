@@ -9,11 +9,11 @@ import type { Fixture } from '../competition/types.ts';
 import { addDays } from '../world/dates.ts';
 import type { IsoDate, World } from '../world/types.ts';
 import { CUP_PRIZE_EUROS, OVERDRAFT_RATE, operatingCostsEuros, demandRate, referenceMatchPrice, roundEuros, spendPerFan } from './economy.ts';
-import { attendanceMultiplierOf, record, recordFlow, type ClubFinance } from './ledger.ts';
+import { annuity, attendanceMultiplierOf, balanceSheet, overdraftTolerance, record, recordFlow, type ClubFinance } from './ledger.ts';
 import { divisionLevel, isSimulatedClub, playerWageBill } from './setup.ts';
 import { aiOwnerFunds } from './ownerFunding.ts';
 import { partnersDaily } from './partners.ts';
-import { stadiumMonthly } from './stadium.ts';
+import { loanRate, stadiumMonthly } from './stadium.ts';
 import { attendanceFactor } from './image.ts';
 
 /** Recette d'un match à domicile. Renvoie l'affluence. */
@@ -139,6 +139,7 @@ export function financeDaily(world: World, humanClubId: string | null): void {
     if (f.cash < 0) recordFlow(world, club.id, today, 'interest', cents(-Math.round((-f.cash * OVERDRAFT_RATE) / 12)), 'Intérêts sur découvert');
     // L'actionnaire d'un club de l'ordinateur comble le découvert, dans la limite de son enveloppe de la saison.
     if (club.id !== humanClubId && f.cash < 0) aiOwnerFunds(world, club.id, -f.cash / 100 + u(500_000), 'Apport des actionnaires');
+    if (club.id !== humanClubId) aiBankCredit(world, club.id, f, today);
   }
 }
 
@@ -157,4 +158,28 @@ export function payLoans(world: World, clubId: string, f: ClubFinance, today: Is
     if (loan.lender === 'owner' && interest + principal > 0) (world.ownerReceipts ??= []).push({ date: today, loanId: loan.id, interest, principal, ...(loan.viaHolding ? { holding: true } : {}) });
   }
   f.loans = f.loans.filter((l) => l.outstanding > 0);
+}
+
+/**
+ * Transformation v2 · lot G : un club de l'ordinateur a droit à la même ligne de crédit de trésorerie que le club du
+ * joueur (24 mois), au plus une fois par trimestre, quand l'actionnaire ne comble plus le découvert et que celui-ci dépasse la moitié
+ * de ce que la banque tolère. La banque ne prête qu'à un club aux fonds propres positifs, et au plus la moitié de ceux-ci. Sans cette parité, le banc
+ * 20 × 5 voyait un club sain sur le papier (Cercle : fonds propres positifs, enveloppe épuisée) perdre sa licence une
+ * saison sur deux, soit une licence refusée par saison dans la division.
+ */
+function aiBankCredit(world: World, clubId: string, f: ClubFinance, today: IsoDate): void {
+  const tol = overdraftTolerance(f);
+  if (f.cash >= -tol * 0.5) return;
+  if (balanceSheet(f).equity <= 0) return;
+  const lines = (f.loans ?? []).filter((l) => l.id.startsWith('ai-credit-'));
+  const last = lines.map((l) => l.startDate).sort().at(-1);
+  if (last && addDays(last, 90) > today) return;
+  const club = world.clubs[clubId]!;
+  // La banque prête au plus la moitié des fonds propres, tous crédits de trésorerie confondus.
+  const room = balanceSheet(f).equity * 0.5 - lines.reduce((a, l) => a + l.outstanding, 0);
+  const amount = Math.min(Math.floor(room / 10_000_000) * 10_000_000, Math.ceil((-f.cash + playerWageBill(world, club) * 2) / 10_000_000) * 10_000_000);
+  if (amount < 10_000_000) return;
+  const rate = loanRate(f);
+  (f.loans ??= []).push({ id: `ai-credit-${today}`, label: 'Ligne de crédit de trésorerie', outstanding: cents(amount), rate, monthlyPayment: cents(Math.round(annuity(amount, rate, 24))), startDate: today });
+  record(world, clubId, { date: today, category: 'loan', cash: cents(amount), pnl: cents(0), label: 'Ligne de crédit de trésorerie' });
 }

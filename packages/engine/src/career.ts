@@ -66,6 +66,7 @@ import { acquireClub, becomeOwner, isOwnerMode, ownerDaily, type OwnerStart, typ
 import { presidencyDaily, presidencySeasonClosed, presidencySeasonReview, type PresidencyState } from './presidency.ts';
 import type { Negotiation } from './transfer/negotiation.ts';
 import { careersSeasonClose } from './sim/careers.ts';
+import { alumniSeasonClose, trackDepartures } from './worldView.ts';
 import { simDaily } from './sim/engine.ts';
 import { presidentDossiers, type SimState } from './sim/core.ts';
 
@@ -602,6 +603,8 @@ export function closeSeason(career: Career): SeasonSummary {
   const prev = career.season;
   // Lot C : parcours arrêtés et retours de prêt avant les contrats échus et la progression.
   careersSeasonClose(career);
+  trackDepartures(career);
+  alumniSeasonClose(career);
   archiveOccupancy(career);
   const { summary, next } = endSeasonAndStartNext(career.world, career.season, career.clubId);
   for (const e of prev.licenceEvents?.splice(0) ?? []) postMessage(career, { kind: 'info', title: e.title, body: e.body });

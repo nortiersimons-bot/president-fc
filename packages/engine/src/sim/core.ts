@@ -160,6 +160,9 @@ export interface SimState {
   personas?: Record<string, number>;
   /** Lot C : parcours saison par saison des joueurs du club (niveau, minutes, club, prêt). */
   careers?: Record<string, CareerLine[]>;
+  /** Transformation v2 · lot G : effectif suivi (pour constater les départs) et anciens joueurs du club. */
+  squadSeen?: Record<string, { n: string; pos: string; b: string; since: string }>;
+  alumni?: Record<string, import('../worldView.ts').Alumnus>;
   /** Lot D : crise financière en cours (dettes échues), avec ses causes, pour constater la sortie de crise. */
   crisis?: { since: string; causes: number[]; peak: number };
   /** Lot E : dernier état connu de la division (entraîneurs, deux meilleurs joueurs par club). */

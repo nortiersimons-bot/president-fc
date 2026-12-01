@@ -50,6 +50,8 @@ export interface PlanOption {
   daf: 'pour' | 'contre' | 'neutre';
   /** L'option entame la réserve personnelle du propriétaire (deux ans de train de vie). */
   reserveHit?: boolean;
+  /** Lot G : après l'opération, le propriétaire aurait moins de six mois d'échéances personnelles devant lui. */
+  floorBreach?: boolean;
 }
 
 export interface LicencePlan {
@@ -206,12 +208,13 @@ function buildOptions(c: Career, cashNeed: Cents, equityNeed: Cents, owner: Lice
     const spare = Math.max(0, have - owner.reserve);
     const short = (x: number) => `Il vous manque ${eur(x - have)} de liquidités : vendez des actifs (${eur(owner.liquid)} vendables vite) ou empruntez (${eur(owner.borrow)} possibles) dans votre patrimoine, ou choisissez une autre option.`;
     const hit = ` Attention : cela entame votre réserve personnelle (${eur(owner.reserve)}, deux ans de train de vie et d’échéances) ; sans elle, vous risquez l’insolvabilité.`;
+    const hitFor = (x: number) => (have >= x && have - x < owner.reserve / 4 ? ` Attention : il ne vous resterait pas six mois de train de vie et d’échéances ; vos créanciers pourraient faire vendre vos biens.` : have >= x && spare < x ? hit : '');
     out.push({
       id: 'capital', label: 'Augmentation de capital', amount, covers: { tresorerie: true, fondsPropres: true },
       clubSide: 'La caisse et les fonds propres montent du même montant.',
       ownerSide: `L’argent sort de vos liquidités (${eur(have)} disponibles) contre de nouvelles actions.`,
-      consequence: `L’argent reste dans le club : il ne revient que par des dividendes (s’il y a des bénéfices) ou à la vente.${have >= amount && spare < amount ? hit : ''}`,
-      available: need > 0 && have >= amount, why: need <= 0 ? 'Rien à couvrir.' : have >= amount ? null : short(amount), reserveHit: spare < amount,
+      consequence: `L’argent reste dans le club : il ne revient que par des dividendes (s’il y a des bénéfices) ou à la vente.${hitFor(amount)}`,
+      available: need > 0 && have >= amount, why: need <= 0 ? 'Rien à couvrir.' : have >= amount ? null : short(amount), reserveHit: spare < amount, floorBreach: have - amount < owner.reserve / 4,
       daf: 'neutre',
     });
     if (cashNeed > 0) {
@@ -219,8 +222,8 @@ function buildOptions(c: Career, cashNeed: Cents, equityNeed: Cents, owner: Lice
         id: 'pret', label: 'Prêt d’actionnaire', amount: cashNeed, covers: { tresorerie: true, fondsPropres: false },
         clubSide: 'La caisse monte ; le club vous doit ce montant, avec intérêts, sur cinq ans.',
         ownerSide: `L’argent sort de vos liquidités (${eur(have)} disponibles) ; il vous revient chaque mois.`,
-        consequence: `${equityNeed > 0 ? 'Règle les dettes échues, mais pas les fonds propres : un point de pénalité reste possible.' : 'Règle les dettes échues ; les fonds propres ne bougent pas.'}${have >= cashNeed && spare < cashNeed ? hit : ''}`,
-        available: have >= cashNeed, why: have >= cashNeed ? null : short(cashNeed), reserveHit: spare < cashNeed, daf: 'neutre',
+        consequence: `${equityNeed > 0 ? 'Règle les dettes échues, mais pas les fonds propres : un point de pénalité reste possible.' : 'Règle les dettes échues ; les fonds propres ne bougent pas.'}${hitFor(cashNeed)}`,
+        available: have >= cashNeed, why: have >= cashNeed ? null : short(cashNeed), reserveHit: spare < cashNeed, floorBreach: have - cashNeed < owner.reserve / 4, daf: 'neutre',
       });
       out.push({
         id: 'garantie', label: 'Prêt bancaire garanti par vous', amount: cashNeed, covers: { tresorerie: true, fondsPropres: false },
@@ -266,10 +269,12 @@ function buildOptions(c: Career, cashNeed: Cents, equityNeed: Cents, owner: Lice
 
 /** Ce que le DAF recommande : régler ce qui est menacé avec la solution la plus sûre qu'on peut payer. */
 function pick(options: PlanOption[], cashNeed: Cents, equityNeed: Cents, risk: LicenceRisk): OptionId | null {
-  // La réserve personnelle n'est entamée que pour sauver la licence.
-  const ok = (id: OptionId) => options.find((o) => o.id === id && o.available && (!o.reserveHit || risk === 'refus'));
-  if (equityNeed > 0) return (ok('capital') ?? ok('actionnaire') ?? ok('vente'))?.id ?? null;
-  if (cashNeed > 0) return (ok('capital') ?? ok('actionnaire') ?? ok('pret') ?? ok('garantie') ?? ok('credit') ?? ok('vente') ?? ok('gel'))?.id ?? null;
+  // Sans toucher à la réserve personnelle d'abord ; la réserve n'est entamée que pour sauver la licence, et jamais au
+  // point de laisser le propriétaire à moins de six mois de ses échéances (lot G : banc 20 × 5, Lommel insolvable).
+  const safe = (id: OptionId) => options.find((o) => o.id === id && o.available && !o.reserveHit);
+  const last = (id: OptionId) => options.find((o) => o.id === id && o.available && o.reserveHit && !o.floorBreach && risk === 'refus');
+  if (equityNeed > 0) return (safe('capital') ?? safe('actionnaire') ?? last('capital') ?? safe('vente'))?.id ?? null;
+  if (cashNeed > 0) return (safe('capital') ?? safe('actionnaire') ?? safe('pret') ?? safe('garantie') ?? safe('credit') ?? last('pret') ?? last('capital') ?? safe('vente') ?? safe('gel'))?.id ?? null;
   return null;
 }
 

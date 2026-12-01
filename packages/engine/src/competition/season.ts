@@ -92,6 +92,8 @@ export interface SeasonSummary {
   continental2?: { comp: ContComp; name: string; winner: string; runs: { clubId: string; stage: string; out: boolean; prizeEuros: number; history: string[] }[] };
   /** Titres des phases (Apertura, Clausura) remportés en phase finale. */
   titles?: { name: string; clubId: string }[];
+  /** Transformation v2 · lot G : clubs dont la licence a été refusée (relégués d'office). */
+  licenceRefused?: string[];
   /** Barrages contre la division inférieure. */
   barrages?: { upper: string; lower: string; winner: string }[];
 }
@@ -724,6 +726,7 @@ export function endSeasonAndStartNext(world: World, season: SeasonState, humanCl
     retiredCount: retired.length,
     youthCount: youth.length,
     contractsExpired: leftHuman,
+    ...(refused.size ? { licenceRefused: [...refused] } : {}),
     ...(titles.length ? { titles } : {}),
     ...(season.barrages?.outcomes.length ? { barrages: season.barrages.outcomes.map((o) => ({ ...o })) } : {}),
     ...(season.europe ? {

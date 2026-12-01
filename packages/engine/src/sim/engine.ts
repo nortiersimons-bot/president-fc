@@ -19,6 +19,7 @@ import {
 } from './core.ts';
 import { DETECTORS, type Draft } from './detectors.ts';
 import { careersDaily, DAILY_KINDS } from './careers.ts';
+import { trackDepartures } from '../worldView.ts';
 import { worldLifeDaily } from './worldLife.ts';
 import { communityDaily } from './community.ts';
 import { associationDaily } from './association.ts';
@@ -254,6 +255,7 @@ export function simDaily(c: Career): number {
   const s = simOf(c);
   const today = c.world.currentDate;
   careersDaily(c);
+  trackDepartures(c);
   worldLifeDaily(c);
   communityDaily(c);
   ambitionsDaily(c);

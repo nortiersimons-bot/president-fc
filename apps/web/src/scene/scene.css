@@ -383,3 +383,59 @@ svg.of-visitor { overflow: visible; }
 .ld-daf button { min-height: var(--tap, 44px); }
 .ld-second { margin: 0; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-2); border-radius: 6px; }
 .ld-second.ok { background: var(--ok-bg); } .ld-second.diff { background: var(--warn-bg); }
+
+/* Transformation v2 · lot G : le lieu « Monde du football ». */
+.wr { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border: 1px solid var(--line); border-radius: var(--p5-radius); background: linear-gradient(#1d2733, #141c25 60%); overflow: hidden; }
+.wr-head, .wh-head, .wa-head { padding: var(--sp-3) var(--sp-3) var(--sp-1); }
+.wr-head h2, .wh-head h2, .wa-head h2 { margin: 2px 0; font-size: var(--fs-lg, 1.15rem); }
+.wr-head p, .wa-head p { margin: 0; color: var(--text-2); }
+.wr-wire { height: 2px; margin: var(--sp-2) var(--sp-2) 0; background: #8a96a3; box-shadow: 0 2px 3px rgb(0 0 0 / 0.5); }
+.wr-pennants { list-style: none; margin: 0; padding: 0 var(--sp-2); display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--sp-2) 6px; }
+.wr-pennant { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; min-height: 96px; padding: 12px 2px 30px; border: 0; cursor: pointer; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.25); transition: transform 0.15s; }
+.wr-pennant strong { font-size: 0.7rem; line-height: 1.1; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.wr-pos { font-weight: 800; font-size: var(--fs-md); }
+.wr-flags { font-size: 0.7rem; letter-spacing: 1px; }
+.wr-pennant.on { transform: translateY(6px) scale(1.06); filter: drop-shadow(0 0 0 #fff); }
+.wr-pennant.on::after { content: ''; position: absolute; inset: 0; border-top: 4px solid var(--brand); }
+.wr-pennant.me .wr-pos::before { content: '★ '; }
+.wr-pennant:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .wr-pennant { transition: none; } }
+.wr-legend { margin: var(--sp-2) var(--sp-3) 0; color: var(--text-3); }
+.wr-file { margin: var(--sp-3) var(--sp-3) 0; padding: var(--sp-3); border: 1px solid var(--line); border-top: 6px solid var(--club); border-radius: var(--p5-radius); background: var(--surface); }
+.wr-file h3 { margin: 2px 0; }
+.wr-file h4 { margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.wr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--sp-3); margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }
+.wr-facts dt { color: var(--text-3); }
+.wr-facts dd { margin: 0; }
+.wr-meter { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--sp-2); align-items: center; margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--text-3); }
+.wr-meter i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--brand), var(--ok)); }
+.wr-spark { width: 100%; max-width: 360px; height: auto; display: block; }
+.wr-spark-line { fill: none; stroke: var(--brand); stroke-width: 2; }
+.wr-spark-div { stroke: var(--line-strong); stroke-dasharray: 3 3; }
+.wr-spark circle { fill: var(--brand); } .wr-spark circle.cur { fill: var(--surface); stroke: var(--brand); stroke-width: 2; }
+.wr-spark text { font-size: 10px; fill: var(--text-2); } .wr-spark text.yr { fill: var(--text-3); }
+.wr-moves { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.wr-moves li.mine { color: var(--warn-text); }
+@media (min-width: 900px) { .wr-pennants { grid-template-columns: repeat(9, 1fr); } }
+
+.wh, .wa { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border: 1px solid var(--line); border-radius: var(--p5-radius); background: var(--surface); }
+.wh-bump { display: block; width: calc(100% - 2 * var(--sp-2)); height: auto; margin: 0 var(--sp-2); background: var(--sunken); border-radius: 8px; }
+.wh-bump polyline { fill: none; stroke-width: 1.6; opacity: 0.75; }
+.wh-bump g.me polyline { stroke-width: 3.5; opacity: 1; }
+.wh-div { stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.wh-lbl { font-size: 10px; fill: var(--text-3); }
+.wh-name { font-size: 9px; fill: var(--text-2); }
+.wh-bump g.me .wh-name { font-weight: 700; fill: var(--text); font-size: 10px; }
+.wh > p { margin: var(--sp-1) var(--sp-3); }
+.wh-seasons { list-style: none; margin: var(--sp-2) var(--sp-3) 0; padding: 0; display: grid; gap: var(--sp-2); }
+.wh-seasons > li { display: grid; gap: 2px; padding: var(--sp-2); border-left: 4px solid var(--brand); background: var(--surface-2); border-radius: 6px; }
+.ws { margin: var(--sp-3) var(--sp-3) 0; padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--line-strong); border-radius: 8px; }
+.ws summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.ws ul { margin: var(--sp-1) 0; padding-left: 1.1em; }
+
+.wa-list { list-style: none; margin: var(--sp-2) var(--sp-3) 0; padding: 0; display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wa-list > li { display: grid; gap: 4px; align-content: start; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); opacity: 0.8; }
+.wa-list > li.on { opacity: 1; border-color: var(--club-line); }
+.wa-id { display: grid; gap: 2px; }
+.wa-now { margin: 0; font-weight: 600; }
+.wa-past { margin: 0; padding-left: 1.1em; color: var(--text-2); }

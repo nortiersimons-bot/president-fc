@@ -99,6 +99,23 @@ describe('plan de licence', () => {
     expect(p.steps.find((s) => s.checks === 'fonds-propres')!.date).toBe('2027-06-30');
   });
 
+  it('lot G : le DAF ne propose pas de vider les comptes du propriétaire quand une garantie suffit', () => {
+    const c = make(true);
+    at(c, '2027-04-20');
+    const f = fin(c);
+    f.cash = cents(-overdraftTolerance(f) - 2_000_000_00);
+    const o = ownerState(c);
+    o.assets = []; // fortune placée vendue : il ne reste que les liquidités
+    const before = licencePlan(c);
+    o.cash = before.options.find((x) => x.id === 'capital')!.amount + 10_000_00; // de quoi payer, mais plus rien derrière
+    const p = licencePlan(c);
+    const cap = p.options.find((x) => x.id === 'capital')!;
+    expect(cap.available).toBe(true);
+    expect(cap.floorBreach).toBe(true);
+    expect(cap.consequence).toMatch(/six mois/);
+    expect(['capital', 'pret']).not.toContain(p.daf.recommends);
+  });
+
   it('le DAF peut se tromper ; la seconde analyse refait la prévision sans son biais et prend un créneau', () => {
     const c = make(true);
     const daf = staffOf(c, 'DAF')!;

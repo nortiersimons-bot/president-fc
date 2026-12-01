@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Icon, Ticker, clubAccent, compactEuros } from './ui.tsx';
-import { ClubTiles } from './clubTiles.tsx';
+import { ClubTiles, type ClubTabId } from './clubTiles.tsx';
 import {
   advance,
   closeSeason,
@@ -80,6 +80,7 @@ import { GazettePanel } from './p5/Gazette.tsx';
 import { OwnerDesk } from './p5/OwnerDesk.tsx';
 import { RaceView } from './p5/RaceView.tsx';
 import { ClubModelsPanel } from './p5/ClubModels.tsx';
+import { AlumniBoard, DivisionHistory, RivalsRoom } from './scene/WorldPlace.tsx';
 import { BoardroomSheet } from './p5/Boardroom.tsx';
 import { NewGame } from './NewGame.tsx';
 import { CalendarScreen, ClubScreen, HomeScreen, InboxScreen, SeasonEndScreen, StandingsScreen, type Tab } from './screens.tsx';
@@ -116,7 +117,7 @@ import { AgentSheet } from './p5/AgentSheet.tsx';
 import type { AgentKind } from '@president-fc/engine';
 import { AuditScreen, MandatesScreen, MarketSheet, ProposalSheet, StaffScreen, StaffSheet } from './staffScreens.tsx';
 
-type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'campus' | 'image' | 'gazette' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit';
+type ClubTab = 'squad' | 'mercato' | 'finances' | 'stadium' | 'campus' | 'image' | 'gazette' | 'owner' | 'wealth' | 'territory' | 'staff' | 'mandates' | 'audit' | 'rivals' | 'alumni' | 'history';
 
 type Status = 'loading' | 'new' | 'game';
 
@@ -568,7 +569,7 @@ export function App() {
         {tab === 'standings' && p5 && <ClubModelsPanel career={career} />}
         {tab === 'club' && (
           <>
-            {!p5 && <ClubTiles career={career} current={clubTab} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />}
+            {!p5 && <ClubTiles career={career} current={clubTab as ClubTabId} onPick={(id) => { setClubTab(id); window.scrollTo(0, 0); }} />}
             {clubTab === 'squad' && (
               <>
                 {p5 && <TrainingGround career={career} onOpenPlayer={setPlayerSheet} onAct={(fn) => void act(fn)} />}
@@ -583,6 +584,9 @@ export function App() {
                 <AcademyCard hideApproach={p5} career={career} onBudget={(e) => void act((c) => setAcademyBudget(c, e))} onAnswer={(id, keep) => void act((c) => answerApproach(c, id, keep), 'réponse à une approche')} />
               </>
             )}
+            {clubTab === 'rivals' && <RivalsRoom career={career} />}
+            {clubTab === 'alumni' && <AlumniBoard career={career} />}
+            {clubTab === 'history' && <DivisionHistory career={career} />}
             {clubTab === 'mercato' && <MercatoScreen career={career} onOpenTarget={setTarget} />}
             {clubTab === 'finances' && p5 && <FinanceDesk career={career} run={(fn) => void act(fn)} />}
             {clubTab === 'finances' && p5 && <LicenceDesk career={career} run={(fn) => void act(fn, 'plan de licence')} />}

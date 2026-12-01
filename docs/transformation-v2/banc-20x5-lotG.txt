@@ -1,0 +1,242 @@
+cinq-1 historique-declin lierse : 5/5 saisons en place · 7 s
+cinq-2 formateur oh-leuven : 5/5 saisons en place · 7 s
+cinq-3 ambitieux-endette la-louviere : 5/5 saisons en place · 7 s
+cinq-4 stable-a-grandir sint-truiden : 5/5 saisons en place · 7 s
+cinq-5 riche-sous-pression club-brugge : 5/5 saisons en place · 7 s
+cinq-6 reconstruction lommel : 1/5 saisons en place (2027-07-01 : Licence refusée : Lommel SK quitte le football professionnel et rejoint la Di) · 1 s
+cinq-7 consortium-familial cercle-brugge : 5/5 saisons en place · 7 s
+cinq-8 minoritaire club-brugge : 5/5 saisons en place · 6 s
+cinq-9 historique-declin lokeren : 5/5 saisons en place · 6 s
+cinq-10 formateur westerlo : 5/5 saisons en place · 7 s
+cinq-11 ambitieux-endette westerlo : 5/5 saisons en place · 6 s
+cinq-12 stable-a-grandir sint-truiden : 5/5 saisons en place · 6 s
+cinq-13 riche-sous-pression anderlecht : 5/5 saisons en place · 7 s
+cinq-14 reconstruction dender : 5/5 saisons en place · 7 s
+cinq-15 consortium-familial genk : 5/5 saisons en place · 7 s
+cinq-16 minoritaire anderlecht : 5/5 saisons en place · 6 s
+cinq-17 historique-declin rfc-liege : 5/5 saisons en place · 6 s
+cinq-18 formateur cercle-brugge : 5/5 saisons en place · 6 s
+cinq-19 ambitieux-endette gent : 5/5 saisons en place · 6 s
+cinq-20 stable-a-grandir sint-truiden : 5/5 saisons en place · 6 s
+
+## cinq-1 · historique-declin · lierse
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 13/11 | 0.79 | 1.17 | 4.38 | 0 | 0 | 1.78 | 15 (7, 3)
+2027 | D2 | 11/11 | 2.31 | 4.68 | 15.49 | 0 | 0 | 6.55 | 22 (11, 5)
+2028 | D2 | 13/6 | 3.59 | 3.48 | 23.33 | 0 | 0 | 0 | 13 (5, 2)
+2029 | D2 | 3/6 | 3.44 | 2.95 | 11 | 0 | 0 | 0 | 21 (7, 4)
+2030 | D1 | 18/16 | 10.56 | 12.4 | 18.92 | 0 | 0 | 4.52 | 11 (6, 0)
+rivaux : {"transfert-ailleurs":29,"entraineur-ailleurs":22,"rachat":10,"rival-reaction":5,"debauchage":1} · modèles changés : 14 · faits du club reliés : 97 % (journal entier 70 %)
+monde : 10 rachats, 34 clubs ont changé d'entraîneur, 14 de modèle, 20 montées, 19 descentes · champions Anderlecht, Anderlecht, Genk, Anderlecht, Club Brugge · licences refusées Cercle 2027, Cercle 2029 · club D2:13 D2:11 D2:13 D2:3 D1:18 · anciens 21 (dont 2 suivis)
+flux du propriétaire (M€) : Train de vie et charges privées -0.44 · Loyers nets 0.08 · Vente partielle 0.24
+
+## cinq-2 · formateur · oh-leuven
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 13/14 | -1.01 | 10.91 | 70.1 | 0 | 0 | 25.85 | 23 (11, 3)
+2027 | D1 | 18/14 | -0.22 | 2.4 | 119.02 | 0 | 1 | 16.19 | 20 (12, 4)
+2028 | D2 | 4/3 | -0.4 | 11.63 | 101.99 | 0 | 0 | 32.94 | 21 (8, 5)
+2029 | D2 | 8/3 | -0.03 | 10.46 | 117.26 | 0 | 0 | 23.8 | 27 (11, 3)
+2030 | D2 | 3/6 | 0.2 | -1.35 | 106.3 | 0 | 4 | 12.75 | 26 (8, 3)
+rivaux : {"transfert-ailleurs":41,"rival-reaction":4,"rachat":9,"entraineur-ailleurs":11,"debauchage":1} · modèles changés : 13 · faits du club reliés : 99 % (journal entier 76 %)
+monde : 9 rachats, 33 clubs ont changé d'entraîneur, 13 de modèle, 20 montées, 19 descentes · champions STVV, Standard, Club Brugge, Standard, Anderlecht · licences refusées RAEC Mons 2029, Cercle 2030 · club D1:13 D1:18 D2:4 D2:8 D2:3 · anciens 38 (dont 2 suivis)
+flux du propriétaire (M€) : Mensualité -21.46 · Précompte mobilier -4.53 · Augmentation de capital du club -1.78 · Impôt et cotisations sur la rémunération -0.65 · Train de vie et charges privées -0.61 · Loyers nets 0.46 · Rémunération de dirigeant 1.43 · Dividendes 3.77 · Vente 7.39 · Dividende du club 15.1
+
+## cinq-3 · ambitieux-endette · la-louviere
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 11/9 | 6.47 | 22.01 | 3.39 | 0 | 0 | 14.42 | 13 (5, 0)
+2027 | D1 | 7/14 | 17.64 | 33.49 | 68.46 | 0 | 0 | 12.39 | 9 (4, 1)
+2028 | D1 | 8/9 | 39.56 | 66.19 | 102.83 | 0 | 0 | 32.78 | 14 (7, 2)
+2029 | D1 | 10/9 | 51.6 | 63.65 | 143.08 | 0 | 0 | 0 | 14 (6, 5)
+2030 | D1 | 14/14 | 50.26 | 79.4 | 87.1 | 0 | 0 | 29.83 | 21 (8, 3)
+rivaux : {"transfert-ailleurs":57,"entraineur-ailleurs":32,"rival-reaction":23,"rachat":4,"debauchage":1} · modèles changés : 15 · faits du club reliés : 97 % (journal entier 62 %)
+monde : 4 rachats, 36 clubs ont changé d'entraîneur, 15 de modèle, 20 montées, 20 descentes · champions Anderlecht, Club Brugge, Club Brugge, Club Brugge, Club Brugge · licences refusées Cercle 2027, Cercle 2029 · club D1:11 D1:7 D1:8 D1:10 D1:14 · anciens 22 (dont 4 suivis)
+flux du propriétaire (M€) : Mensualité -0.78 · Train de vie et charges privées -0.44 · Dividendes 0.08 · Vente partielle 1.03
+
+## cinq-4 · stable-a-grandir · sint-truiden
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 4/6 | 15 | 10.81 | 131.5 | 0 | 0 | 0 | 9 (5, 1)
+2027 | D1 | 5/6 | 13.31 | 13.23 | 153.23 | 0 | 0 | 11.82 | 22 (8, 3)
+2028 | D1 | 6/9 | 28.62 | 40.92 | 200.9 | 0 | 0 | 33.14 | 13 (5, 1)
+2029 | D1 | 4/9 | 37.15 | 36.83 | 241.77 | 0 | 0 | 6.15 | 10 (5, 0)
+2030 | D1 | 6/9 | 50.27 | 56.36 | 212.79 | 0 | 0 | 13.74 | 12 (6, 1)
+rivaux : {"transfert-ailleurs":63,"rachat":9,"entraineur-ailleurs":21,"rival-reaction":18,"debauchage":5} · modèles changés : 15 · faits du club reliés : 97 % (journal entier 61 %)
+monde : 9 rachats, 32 clubs ont changé d'entraîneur, 15 de modèle, 20 montées, 20 descentes · champions Anderlecht, Anderlecht, Anderlecht, Anderlecht, Anderlecht · licences refusées aucune · club D1:4 D1:5 D1:6 D1:4 D1:6 · anciens 22 (dont 2 suivis)
+flux du propriétaire (M€) : Mensualité -14.46 · Impôt et cotisations sur la rémunération -1.81 · Train de vie et charges privées -1.7 · Intérêts 0.85 · Vente partielle 1.37 · Loyers nets 1.59 · Rémunération de dirigeant 4.03 · Dividendes 7.39
+
+## cinq-5 · riche-sous-pression · club-brugge
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 1/2 | 44.34 | 207.97 | 1138.82 | 0 | 0 | 71.11 | 20 (8, 1)
+2027 | D1 | 5/2 | 32.48 | 247.17 | 1189.23 | 0 | 0 | 48.11 | 18 (8, 5)
+2028 | D1 | 12/3 | -11.91 | 250.53 | 1040.6 | 7.5 | 4 | 51.94 | 29 (12, 6)
+2029 | D1 | 2/2 | -2.82 | 284.4 | 930.21 | 0 | 4 | 102.88 | 23 (10, 2)
+2030 | D1 | 3/2 | 98.79 | 364.46 | 1105.75 | 0 | 0 | 70.25 | 21 (8, 3)
+rivaux : {"transfert-ailleurs":48,"entraineur-ailleurs":25,"rachat":5} · modèles changés : 9 · faits du club reliés : 99 % (journal entier 74 %)
+monde : 5 rachats, 33 clubs ont changé d'entraîneur, 9 de modèle, 20 montées, 19 descentes · champions Club Brugge, Anderlecht, Anderlecht, Anderlecht, Anderlecht · licences refusées Cercle 2027, Zulte Waregem 2027, Cercle 2029 · club D1:1 D1:5 D1:12 D1:2 D1:3 · anciens 41 (dont 4 suivis)
+flux du propriétaire (M€) : Mensualité -111.79 · Augmentation de capital du club -13.9 · Train de vie et charges privées -13.18 · Impôt et cotisations sur la rémunération -5.75 · Taxe annuelle sur les comptes-titres -0.51 · Intérêts 3.42 · Rémunération de dirigeant 12.79 · Loyers nets 24.54 · Dividendes 56.81 · Vente 104.61
+
+## cinq-6 · reconstruction · lommel · FIN 2027-07-01 : Licence refusée : Lommel SK quitte le football professionnel et rejoint la Division 1 amateur.
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 8/16 | -4.36 | -7.45 | 2.83 | 0 | 68 | 12.52 | 26 (12, 4)
+rivaux : {"transfert-ailleurs":17,"rachat":4,"rival-reaction":6,"debauchage":1} · modèles changés : 11 · faits du club reliés : 100 % (journal entier 56 %)
+monde : 4 rachats, 7 clubs ont changé d'entraîneur, 11 de modèle, 4 montées, 3 descentes · champions Club Brugge · licences refusées Lommel 2026 · club D1:8 · anciens 5 (dont 5 suivis)
+flux du propriétaire (M€) : Augmentation de capital du club -0.57 · Mensualité -0.17 · Train de vie et charges privées -0.09 · Dividendes 0.05 · Vente 0.62 · Vente d’office (décote) 1.23
+
+## cinq-7 · consortium-familial · cercle-brugge
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 13/14 | -0.26 | 9.67 | 57.12 | 2.7 | 8 | 6.82 | 19 (10, 2)
+2027 | D1 | 9/6 | 0.54 | 30.19 | 56.76 | 0 | 1 | 43.29 | 24 (11, 3)
+2028 | D1 | 10/6 | 22.24 | 42.65 | 117.87 | 0 | 0 | 27.86 | 27 (10, 4)
+2029 | D1 | 12/14 | 35.84 | 57.59 | 104.71 | 0 | 0 | 31.47 | 27 (11, 5)
+2030 | D1 | 11/9 | 42.61 | 85.92 | 121.66 | 0 | 0 | 52.18 | 24 (10, 3)
+rivaux : {"rival-reaction":19,"rachat":6,"transfert-ailleurs":41,"entraineur-ailleurs":13,"debauchage":1} · modèles changés : 17 · faits du club reliés : 99 % (journal entier 79 %)
+monde : 7 rachats, 31 clubs ont changé d'entraîneur, 17 de modèle, 20 montées, 20 descentes · champions Anderlecht, Club Brugge, Club Brugge, Club Brugge, Club Brugge · licences refusées aucune · club D1:13 D1:9 D1:10 D1:12 D1:11 · anciens 37 (dont 6 suivis)
+flux du propriétaire (M€) : Augmentation de capital du club -7.84 · Mensualité -6.45 · Train de vie et charges privées -0.76 · Impôt et cotisations sur la rémunération -0.33 · Rémunération de dirigeant 0.74 · Loyers nets 1.24 · Dividendes 3.04 · Vente 10.28
+
+## cinq-8 · minoritaire · club-brugge
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 1/3 | -0.26 | 153.54 | 306.27 | 0 | 0 | 50.35 | 16 (5, 1)
+2027 | D1 | 4/3 | 20.35 | 269.38 | 285.88 | 5.25 | 0 | 134.89 | 16 (6, 1)
+2028 | D1 | 5/3 | -8.77 | 251.86 | 313.64 | 0 | 3 | 54.03 | 22 (11, 1)
+2029 | D1 | 2/3 | 29.06 | 291.98 | 244.2 | 5.9 | 0 | 79.81 | 21 (7, 3)
+2030 | D1 | 5/3 | 32.66 | 287.89 | 271.35 | 0 | 0 | 94 | 28 (10, 6)
+rivaux : {"transfert-ailleurs":48,"rachat":9,"entraineur-ailleurs":11} · modèles changés : 11 · faits du club reliés : 98 % (journal entier 72 %)
+monde : 9 rachats, 29 clubs ont changé d'entraîneur, 11 de modèle, 20 montées, 19 descentes · champions Club Brugge, Malines, Charleroi, Standard, Charleroi · licences refusées Cercle 2028 · club D1:1 D1:4 D1:5 D1:2 D1:5 · anciens 53 (dont 6 suivis)
+flux du propriétaire (M€) : Mensualité -27.91 · Augmentation de capital du club -11.15 · Train de vie et charges privées -3.73 · Impôt sur la plus-value -2.3 · Taxe annuelle sur les comptes-titres -0.5 · Dividendes 1.69 · Intérêts 2.92 · Coupons 3.92 · Vente 131.68
+
+## cinq-9 · historique-declin · lokeren
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 5/6 | 0.66 | 1.14 | 5.24 | 0 | 0 | 0.9 | 15 (5, 4)
+2027 | D2 | 10/8 | 0.66 | 0.51 | 10.04 | 0.05 | 0 | 0 | 8 (3, 1)
+2028 | D2 | 2/2 | 1.38 | 1.67 | 8.35 | 0.85 | 0 | 1.32 | 16 (6, 2)
+2029 | D1 | 17/14 | 6.01 | 6.88 | 14.42 | 0 | 0 | 2.17 | 17 (8, 2)
+2030 | D2 | 1/2 | 7.28 | 14.11 | 33.48 | 0 | 0 | 9.91 | 15 (6, 0)
+rivaux : {"rival-reaction":5,"entraineur-ailleurs":14,"transfert-ailleurs":32,"rachat":9,"debauchage":1} · modèles changés : 12 · faits du club reliés : 97 % (journal entier 66 %)
+monde : 9 rachats, 30 clubs ont changé d'entraîneur, 12 de modèle, 20 montées, 20 descentes · champions Club Brugge, Anderlecht, Anderlecht, Anderlecht, Anderlecht · licences refusées Patro Eisden 2029 · club D2:5 D2:10 D2:2 D1:17 D2:1 · anciens 19 (dont 3 suivis)
+flux du propriétaire (M€) : Augmentation de capital du club -0.9 · Train de vie et charges privées -0.44 · Loyers nets 0.1 · Vente 1.23
+
+## cinq-10 · formateur · westerlo
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 18/9 | 2.64 | 3.46 | 35.3 | 0 | 0 | 26.79 | 17 (8, 3)
+2027 | D2 | 1/3 | -1.89 | -11.51 | 76.1 | 0 | 4 | 5.1 | 25 (10, 5)
+2028 | D1 | 11/14 | -1.9 | -2.37 | 23.4 | 0 | 5 | 32.06 | 28 (11, 1)
+2029 | D1 | 11/14 | -1.14 | -3.73 | 109.45 | 0 | 9 | 24.28 | 28 (10, 5)
+2030 | D1 | 8/14 | -1.91 | -4.06 | 96.04 | 0 | 4 | 25.36 | 18 (8, 1)
+rivaux : {"transfert-ailleurs":50,"entraineur-ailleurs":16,"rival-reaction":14,"rachat":14} · modèles changés : 20 · faits du club reliés : 98 % (journal entier 67 %)
+monde : 14 rachats, 31 clubs ont changé d'entraîneur, 20 de modèle, 20 montées, 20 descentes · champions Gent, Anderlecht, Gent, Standard, Gent · licences refusées Malines 2030, Olympic Charleroi 2030 · club D1:18 D2:1 D1:11 D1:11 D1:8 · anciens 37 (dont 7 suivis)
+flux du propriétaire (M€) : Mensualité -11.89 · Précompte mobilier -3.54 · Augmentation de capital du club -3.17 · Train de vie et charges privées -0.44 · Impôt et cotisations sur la rémunération -0.36 · Loyers nets 0.26 · Rémunération de dirigeant 0.8 · Vente partielle 0.87 · Dividendes 1.93 · Vente 3.18 · Dividende du club 11.8
+
+## cinq-11 · ambitieux-endette · westerlo
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 15/9 | -1.03 | 7.58 | 32.62 | 0 | 1 | 31.25 | 14 (6, 0)
+2027 | D1 | 16/14 | 4.7 | 2.25 | 103.62 | 0 | 1 | 21.46 | 22 (8, 5)
+2028 | D1 | 12/14 | 12.65 | 3.99 | 77.63 | 9.4 | 0 | 16.8 | 27 (8, 7)
+2029 | D1 | 9/14 | 1.7 | -10.41 | 54.64 | 0 | 0 | 8.53 | 22 (8, 4)
+2030 | D1 | 17/14 | 0.52 | -3.3 | 51.03 | 0 | 0 | 29.28 | 29 (12, 6)
+rivaux : {"transfert-ailleurs":49,"entraineur-ailleurs":19,"rachat":7,"rival-reaction":13,"debauchage":1} · modèles changés : 14 · faits du club reliés : 99 % (journal entier 73 %)
+monde : 7 rachats, 33 clubs ont changé d'entraîneur, 14 de modèle, 20 montées, 20 descentes · champions STVV, Club Brugge, Genk, Genk, Club Brugge · licences refusées Cercle 2029, Olympic Charleroi 2030 · club D1:15 D1:16 D1:12 D1:9 D1:17 · anciens 31 (dont 6 suivis)
+flux du propriétaire (M€) : Mensualité -11.89 · Augmentation de capital du club -10.52 · Impôt sur la plus-value -0.6 · Train de vie et charges privées -0.44 · Taxe annuelle sur les comptes-titres -0.05 · Intérêts 0.05 · Coupons 0.19 · Dividendes 0.31 · Vente partielle 5.45 · Vente 18.17
+
+## cinq-12 · stable-a-grandir · sint-truiden
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 11/9 | 18.14 | 18.24 | 139.72 | 0 | 0 | 8.29 | 19 (8, 4)
+2027 | D1 | 16/9 | 37.47 | 49.34 | 241.4 | 0 | 0 | 35.71 | 18 (8, 2)
+2028 | D1 | 15/16 | 49.21 | 42.47 | 271.67 | 0 | 0 | 9.28 | 10 (5, 0)
+2029 | D1 | 15/14 | 41.64 | 38.76 | 203.96 | 0 | 0 | 2.31 | 10 (5, 0)
+2030 | D1 | 10/14 | 39.56 | 39.22 | 183.1 | 0 | 0 | 4.79 | 15 (8, 4)
+rivaux : {"transfert-ailleurs":49,"rival-reaction":9,"entraineur-ailleurs":25,"rachat":6} · modèles changés : 16 · faits du club reliés : 98 % (journal entier 66 %)
+monde : 6 rachats, 36 clubs ont changé d'entraîneur, 16 de modèle, 20 montées, 20 descentes · champions Union SG, Anderlecht, Union SG, Union SG, Club Brugge · licences refusées Beerschot 2029 · club D1:11 D1:16 D1:15 D1:15 D1:10 · anciens 26 (dont 6 suivis)
+flux du propriétaire (M€) : Mensualité -14.46 · Impôt et cotisations sur la rémunération -1.81 · Train de vie et charges privées -1.7 · Taxe annuelle sur les comptes-titres -0.06 · Intérêts 0.87 · Loyers nets 1.35 · Rémunération de dirigeant 4.03 · Dividendes 9.69
+
+## cinq-13 · riche-sous-pression · anderlecht
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 2/3 | 15.18 | 6.11 | 443.29 | 0.85 | 0 | 0 | 12 (6, 1)
+2027 | D1 | 3/2 | 22.72 | 15.93 | 517.7 | 0 | 0 | 16.43 | 14 (5, 2)
+2028 | D1 | 1/2 | 35.67 | 19.9 | 519.65 | 0 | 0 | 0 | 16 (6, 3)
+2029 | D1 | 3/2 | 60.66 | 47.46 | 539.08 | 0 | 0 | 10.37 | 17 (6, 1)
+2030 | D1 | 1/2 | 76.62 | 73.79 | 626.9 | 0 | 0 | 27.2 | 22 (7, 3)
+rivaux : {"transfert-ailleurs":52,"entraineur-ailleurs":24,"rival-reaction":2,"rachat":7,"debauchage":1} · modèles changés : 10 · faits du club reliés : 98 % (journal entier 63 %)
+monde : 7 rachats, 34 clubs ont changé d'entraîneur, 10 de modèle, 21 montées, 18 descentes · champions Union SG, Union SG, Anderlecht, Club Brugge, Anderlecht · licences refusées Cercle 2026, OH Louvain 2028, Cercle 2030 · club D1:2 D1:3 D1:1 D1:3 D1:1 · anciens 26 (dont 4 suivis)
+flux du propriétaire (M€) : Mensualité -45.86 · Train de vie et charges privées -5.41 · Impôt et cotisations sur la rémunération -2.36 · Augmentation de capital du club -0.85 · Taxe annuelle sur les comptes-titres -0.31 · Intérêts 0.15 · Rémunération de dirigeant 5.25 · Loyers nets 9.18 · Dividendes 19.47 · Vente 42.95
+
+## cinq-14 · reconstruction · dender
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 1/3 | -0.69 | -17.24 | 8.76 | 0 | 1 | 3.89 | 23 (11, 3)
+2027 | D1 | 6/14 | 16.51 | 0.17 | 29.99 | 1.35 | 0 | 1.9 | 16 (9, 2)
+2028 | D1 | 10/14 | 34.55 | 26.44 | 97.87 | 0 | 0 | 12.97 | 21 (9, 2)
+2029 | D1 | 15/14 | 47.73 | 37.23 | 142.05 | 0 | 0 | 0 | 13 (5, 1)
+2030 | D1 | 12/14 | 63.71 | 64.36 | 138.47 | 0 | 0 | 15.34 | 17 (7, 1)
+rivaux : {"transfert-ailleurs":39,"rachat":5,"entraineur-ailleurs":18,"rival-reaction":25,"debauchage":2} · modèles changés : 18 · faits du club reliés : 98 % (journal entier 69 %)
+monde : 5 rachats, 33 clubs ont changé d'entraîneur, 18 de modèle, 21 montées, 21 descentes · champions Anderlecht, Anderlecht, Anderlecht, Union SG, Anderlecht · licences refusées aucune · club D2:1 D1:6 D1:10 D1:15 D1:12 · anciens 25 (dont 3 suivis)
+flux du propriétaire (M€) : Augmentation de capital du club -1.88 · Mensualité -0.86 · Train de vie et charges privées -0.44 · Impôt et cotisations sur la rémunération -0.2 · Loyers nets 0.15 · Rémunération de dirigeant 0.45 · Dividendes 0.64 · Vente 2.3
+
+## cinq-15 · consortium-familial · genk
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 8/9 | -0.85 | 47.29 | 200.3 | 3.15 | 1 | 18 | 19 (9, 0)
+2027 | D1 | 10/6 | 7.35 | 68.69 | 172.25 | 0 | 1 | 66.11 | 21 (9, 3)
+2028 | D1 | 16/6 | 54.99 | 123.34 | 262.39 | 0 | 0 | 88.36 | 18 (8, 1)
+2029 | D1 | 9/9 | 96.53 | 159.37 | 303.27 | 0 | 0 | 83.1 | 21 (8, 1)
+2030 | D1 | 8/9 | 92.42 | 141.18 | 285.72 | 0 | 0 | 39.31 | 19 (7, 2)
+rivaux : {"transfert-ailleurs":42,"rachat":3,"rival-reaction":4,"entraineur-ailleurs":28,"debauchage":3} · modèles changés : 9 · faits du club reliés : 98 % (journal entier 67 %)
+monde : 3 rachats, 32 clubs ont changé d'entraîneur, 9 de modèle, 20 montées, 19 descentes · champions Union SG, Union SG, Gent, Club Brugge, Anderlecht · licences refusées OH Louvain 2027, Beerschot 2029 · club D1:8 D1:10 D1:16 D1:9 D1:8 · anciens 56 (dont 5 suivis)
+flux du propriétaire (M€) : Mensualité -20.76 · Augmentation de capital du club -11.19 · Train de vie et charges privées -2.44 · Impôt et cotisations sur la rémunération -1.07 · Impôt sur la plus-value -0.05 · Rémunération de dirigeant 2.37 · Loyers nets 4.46 · Dividendes 7.61 · Vente 32.85
+
+## cinq-16 · minoritaire · anderlecht
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 4/9 | 15.05 | 10.11 | 138.83 | 0 | 0 | 6.53 | 14 (8, 2)
+2027 | D1 | 6/6 | 37.48 | 31.85 | 172.51 | 0 | 0 | 24.35 | 11 (7, 1)
+2028 | D1 | 4/9 | 52.95 | 45.76 | 200.8 | 0 | 0 | 21.59 | 22 (7, 3)
+2029 | D1 | 11/9 | 79.05 | 81.46 | 180.54 | 0 | 0 | 32.7 | 25 (10, 2)
+2030 | D1 | 8/6 | 77.68 | 76.97 | 177.29 | 0 | 0 | 23 | 23 (7, 3)
+rivaux : {"transfert-ailleurs":53,"rachat":10,"entraineur-ailleurs":24} · modèles changés : 12 · faits du club reliés : 98 % (journal entier 68 %)
+monde : 10 rachats, 34 clubs ont changé d'entraîneur, 12 de modèle, 20 montées, 19 descentes · champions Club Brugge, Charleroi, Club Brugge, Club Brugge, Club Brugge · licences refusées OH Louvain 2029, Olympic Charleroi 2030 · club D1:4 D1:6 D1:4 D1:11 D1:8 · anciens 37 (dont 5 suivis)
+flux du propriétaire (M€) : Mensualité -11.51 · Train de vie et charges privées -1.83 · Taxe annuelle sur les comptes-titres -0.66 · Intérêts 1.37 · Coupons 1.94 · Vente partielle 3.33 · Dividendes 4.36
+
+## cinq-17 · historique-declin · rfc-liege
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D2 | 2/3 | 1.48 | 5.4 | 3.64 | 0.15 | 0 | 4.03 | 24 (9, 1)
+2027 | D2 | 8/3 | 5.62 | 12.89 | 19.85 | 0 | 0 | 8.58 | 21 (9, 4)
+2028 | D2 | 8/3 | 9.59 | 16.33 | 32.29 | 0 | 0 | 8.04 | 24 (10, 3)
+2029 | D2 | 10/3 | 9.03 | 12.2 | 28.28 | 0 | 0 | 2.62 | 18 (8, 3)
+2030 | D2 | 10/3 | 5.59 | 8.36 | 15.08 | 0 | 0 | 1.65 | 14 (7, 2)
+rivaux : {"transfert-ailleurs":30,"entraineur-ailleurs":15,"rival-reaction":5,"rachat":11,"debauchage":3} · modèles changés : 13 · faits du club reliés : 98 % (journal entier 76 %)
+monde : 11 rachats, 30 clubs ont changé d'entraîneur, 13 de modèle, 21 montées, 21 descentes · champions Club Brugge, Anderlecht, Gent, Gent, Club Brugge · licences refusées aucune · club D2:2 D2:8 D2:8 D2:10 D2:10 · anciens 27 (dont 6 suivis)
+flux du propriétaire (M€) : Train de vie et charges privées -0.44 · Augmentation de capital du club -0.15 · Loyers nets 0.06 · Vente 0.43
+
+## cinq-18 · formateur · cercle-brugge
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 17/14 | 9.23 | 27.92 | 54.33 | 0 | 0 | 30.99 | 17 (9, 2)
+2027 | D2 | 1/3 | 12.37 | 18.47 | 105.74 | 0 | 0 | 6.52 | 21 (8, 4)
+2028 | D1 | 15/14 | 1.61 | 11.98 | 27.27 | 0 | 0 | 12.97 | 20 (8, 1)
+2029 | D1 | 16/14 | 5.12 | 25.16 | 84.07 | 0 | 0 | 31.85 | 23 (9, 2)
+2030 | D1 | 16/16 | 5.97 | 17.87 | 118.27 | 0 | 0 | 14.68 | 17 (8, 1)
+rivaux : {"transfert-ailleurs":37,"entraineur-ailleurs":16,"rival-reaction":5,"rachat":4} · modèles changés : 13 · faits du club reliés : 98 % (journal entier 72 %)
+monde : 4 rachats, 36 clubs ont changé d'entraîneur, 13 de modèle, 20 montées, 20 descentes · champions Club Brugge, Club Brugge, Gent, Anderlecht, Anderlecht · licences refusées aucune · club D1:17 D2:1 D1:15 D1:16 D1:16 · anciens 37 (dont 8 suivis)
+flux du propriétaire (M€) : Mensualité -21.07 · Précompte mobilier -5.73 · Impôt et cotisations sur la rémunération -0.63 · Train de vie et charges privées -0.6 · Loyers nets 0.45 · Rémunération de dirigeant 1.41 · Dividendes 2.02 · Vente 7.2 · Dividende du club 19.1
+
+## cinq-19 · ambitieux-endette · gent
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 3/3 | 3.93 | 27.56 | 135.06 | 0 | 0 | 43.67 | 20 (5, 2)
+2027 | D1 | 8/6 | 29.86 | 48.02 | 193.99 | 0 | 0 | 41.54 | 21 (9, 4)
+2028 | D1 | 6/3 | 35.69 | 50.49 | 224.38 | 0 | 0 | 37.95 | 22 (8, 3)
+2029 | D1 | 13/3 | 50.32 | 101.11 | 249.52 | 0 | 0 | 92.64 | 31 (10, 5)
+2030 | D1 | 7/9 | 60.43 | 86.48 | 310.11 | 0 | 0 | 36.45 | 16 (5, 1)
+rivaux : {"rachat":10,"transfert-ailleurs":48,"entraineur-ailleurs":22,"rival-reaction":6,"debauchage":4} · modèles changés : 11 · faits du club reliés : 98 % (journal entier 76 %)
+monde : 10 rachats, 33 clubs ont changé d'entraîneur, 11 de modèle, 20 montées, 19 descentes · champions Club Brugge, La Louvière, Club Brugge, Anderlecht, Club Brugge · licences refusées Cercle 2030 · club D1:3 D1:8 D1:6 D1:13 D1:7 · anciens 41 (dont 8 suivis)
+flux du propriétaire (M€) : Mensualité -48.04 · Train de vie et charges privées -1.36 · Taxe annuelle sur les comptes-titres -0.35 · Intérêts 0.26 · Coupons 0.87 · Vente 1.43 · Dividendes 2.44 · Vente partielle 42.55
+
+## cinq-20 · stable-a-grandir · sint-truiden
+saison | div | classement/objectif | tréso M€ | FP M€ | fortune M€ | apports M€ | jours crise | ventes M€ | dossiers (sujets, titres répétés)
+2026 | D1 | 3/9 | 13.97 | 17.92 | 137.29 | 0 | 0 | 15.89 | 21 (9, 2)
+2027 | D1 | 11/9 | 34.31 | 55.58 | 234.71 | 0 | 0 | 45.49 | 22 (8, 2)
+2028 | D1 | 7/9 | 46.15 | 46.72 | 284.36 | 0 | 0 | 2.38 | 13 (5, 2)
+2029 | D1 | 10/9 | 54.06 | 68.6 | 255.14 | 0 | 0 | 31.36 | 18 (7, 3)
+2030 | D1 | 9/9 | 76.85 | 94.35 | 365.38 | 0 | 0 | 34.47 | 17 (6, 1)
+rivaux : {"transfert-ailleurs":46,"rachat":11,"entraineur-ailleurs":12,"rival-reaction":13,"debauchage":2} · modèles changés : 15 · faits du club reliés : 98 % (journal entier 69 %)
+monde : 11 rachats, 36 clubs ont changé d'entraîneur, 15 de modèle, 20 montées, 19 descentes · champions Gent, Gent, Gent, Genk, Gent · licences refusées Cercle 2026, Beerschot 2028, Beerschot 2030 · club D1:3 D1:11 D1:7 D1:10 D1:9 · anciens 30 (dont 11 suivis)
+flux du propriétaire (M€) : Mensualité -14.46 · Impôt et cotisations sur la rémunération -1.81 · Train de vie et charges privées -1.7 · Taxe annuelle sur les comptes-titres -0.05 · Intérêts 0.87 · Loyers nets 1.23 · Rémunération de dirigeant 4.03 · Dividendes 11.22
+
+## Sur 20 parties
+champions différents : 10 (Anderlecht 32, Club Brugge 30, Gent 11, Union SG 8, Genk 4, Standard 4, Charleroi 3, STVV 2, Malines 1, La Louvière 1)
+licences refusées dans le monde : 28 en 96 saisons (Cercle 2027, Cercle 2029, RAEC Mons 2029, Cercle 2030, Cercle 2027, Cercle 2029, Cercle 2027, Zulte Waregem 2027, Cercle 2029, Lommel 2026, Cercle 2028, Patro Eisden 2029, Malines 2030, Olympic Charleroi 2030, Cercle 2029, Olympic Charleroi 2030, Beerschot 2029, Cercle 2026, OH Louvain 2028, Cercle 2030, OH Louvain 2027, Beerschot 2029, OH Louvain 2029, Olympic Charleroi 2030, Cercle 2030, Cercle 2026, Beerschot 2028, Beerschot 2030)
+par partie, en moyenne : 7.7 rachats, 31.6 clubs ayant changé d'entraîneur, 13.4 changements de modèle, 31.6 anciens joueurs
+fin anticipée cinq-6 (reconstruction, lommel) : 2027-07-01 : Licence refusée : Lommel SK quitte le football professionnel et rejoint la Division 1 amateur. · plus grosses sorties : Augmentation de capital du club -0.57 · Mensualité -0.17 · Train de vie et charges privées -0.09 · Impôt et cotisations sur la rémunération -0.01
