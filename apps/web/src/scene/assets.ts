@@ -59,7 +59,9 @@ export const artUrl = (src: string) => `${base()}art/${src}`;
 export function pickArt(m: ArtManifest | null, place: string, light: DayLight, narrow: boolean): (ArtEntry & { key: string }) | null {
   if (!m) return null;
   const formats = narrow ? ['portrait', 'paysage'] : ['paysage', 'portrait'];
-  for (const l of [light, 'journee']) for (const f of formats) {
+  // Le format compte plus que l'heure : sur un téléphone, l'image portrait de la journée (assombrie le soir) vaut
+  // mieux qu'une image paysage réduite au tiers de sa hauteur.
+  for (const f of formats) for (const l of [light, 'journee']) {
     const key = `${place}-${l}-${f}`;
     const e = m.images[key];
     if (e) return { ...e, key };

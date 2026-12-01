@@ -68,7 +68,7 @@ function entry(src, complete = true) {
     await p.route('**/art/gabarit-*.svg', (r) => { imageHits.push(r.request().url()); r.fulfill({ contentType: 'image/svg+xml', body: fixtureSvg(1000, 600, r.request().url().includes('portrait') ? '#e9d8a6' : '#a6c8e9') }); });
     const load = async () => {
       await p.reload();
-      await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+      await p.waitForSelector('[data-testid=tab-campus]', { timeout: 30000 }); await p.$eval('[data-testid=tab-campus]', (b) => b.click()); await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
       await p.waitForTimeout(500);
       for (let i = 0; i < 6; i++) { const x = p.locator('.sheet-close'); if (!(await x.count())) break; await x.first().click(); await p.waitForTimeout(150); }
     };
@@ -76,7 +76,7 @@ function entry(src, complete = true) {
     await p.goto(`${BASE}?ui=b`);
     await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
     await p.setInputFiles('input[type=file][accept*=json]', path.join(__dirname, 'demo', 'bel-campus.json'));
-    await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+    await p.waitForSelector('[data-testid=tab-campus]', { timeout: 30000 }); await p.$eval('[data-testid=tab-campus]', (b) => b.click()); await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
 
     // 1. Aucune image livrée : dessin SVG.
     await load();

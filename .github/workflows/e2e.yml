@@ -70,6 +70,8 @@ jobs:
           W=1280 H=800 OUT=e2e-out/tr-journee node apps/web/e2e/tr-journee.cjs 2>&1 | tee e2e-out/tr-journee-1280.log
           W=360 H=760 OUT=e2e-out/tr-images node apps/web/e2e/tr-images.cjs 2>&1 | tee e2e-out/tr-images-360.log
           W=1280 H=800 OUT=e2e-out/tr-images node apps/web/e2e/tr-images.cjs 2>&1 | tee e2e-out/tr-images-1280.log
+          W=320 H=700 OUT=e2e-out/tr-bureau node apps/web/e2e/tr-bureau.cjs 2>&1 | tee e2e-out/tr-bureau-320.log
+          W=1280 H=800 OUT=e2e-out/tr-bureau node apps/web/e2e/tr-bureau.cjs 2>&1 | tee e2e-out/tr-bureau-1280.log
         timeout-minutes: 15
       - name: Captures des lieux
         run: |

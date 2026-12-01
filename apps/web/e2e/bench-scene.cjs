@@ -32,7 +32,7 @@ async function measure(browser, mode) {
   await p.goto(`${BASE}?ui=b`);
   await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
   await p.setInputFiles('input[type=file][accept*=json]', path.join(__dirname, 'demo', 'bel-campus.json'));
-  await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+  await p.waitForSelector('[data-testid=tab-campus]', { timeout: 30000 }); await p.$eval('[data-testid=tab-campus]', (b) => b.click()); await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const res = { load: [], idleFps: [], panFps: [], longFrames: [], tap: [], heap: [], nodes: [] };
   for (let i = 0; i < RUNS; i++) {

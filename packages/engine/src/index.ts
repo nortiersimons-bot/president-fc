@@ -111,3 +111,4 @@ export { activeTakeover, TAKEOVERS_PER_YEAR } from './sim/worldLife.ts';
 export * from './scene.ts';
 export * from './commands.ts';
 export * from './daily.ts';
+export * from './office.ts';

@@ -41,10 +41,10 @@ async function waitForServer() {
     await p.goto(`${BASE}?ui=b`);
     await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
     await p.setInputFiles('input[type=file][accept*=json]', path.join(__dirname, 'demo', 'bel-campus.json'));
-    await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+    await p.waitForSelector('[data-testid=tab-campus]', { timeout: 30000 }); await p.$eval('[data-testid=tab-campus]', (b) => b.click()); await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
     // Reprise : on recharge la page, la partie importée revient sans le bandeau d'import (captures propres).
     await p.reload();
-    await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+    await p.waitForSelector('[data-testid=tab-campus]', { timeout: 30000 }); await p.$eval('[data-testid=tab-campus]', (b) => b.click()); await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
     await p.waitForTimeout(300);
     await closeSheets();
     check(await p.locator('.toast').count() === 0, 'reprise après rechargement, aucun bandeau sur l’écran');

@@ -99,3 +99,79 @@
 .cs-people .absent button { opacity: 0.6; }
 .cs-people .absent em { color: var(--text-2); font-weight: 500; }
 .cs-dims { display: block; color: var(--text-2); margin-top: 2px; }
+
+/* ============ Lot C : le bureau présidentiel en scène ============ */
+.p5-cc > .of, .p5-cc > .of-tabs { grid-column: 1 / -1; }
+.of-tabs { display: flex; gap: var(--sp-1); }
+.of-tabs button { min-height: 44px; padding: 0 var(--sp-4); font-weight: 700; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-radius: 22px; cursor: pointer; }
+.of-tabs button.on { color: var(--club-text, var(--text)); background: var(--club-soft, var(--surface-2)); border-color: var(--club-line, var(--line-strong)); }
+.p5-cc section.of { padding: 0; overflow: hidden; }
+.of-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+.of-head h2 { margin: 0; font-size: var(--fs-md, 1rem); }
+.of-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .of-grid { grid-template-columns: minmax(0, 2.1fr) minmax(260px, 1fr); } }
+.of-stage { position: relative; overflow: hidden; width: 100%; background: #2b2f36; }
+.of-bg { position: absolute; left: 0; width: 100%; object-fit: fill; user-select: none; -webkit-user-drag: none; }
+.of-dusk { position: absolute; inset: 0; background: rgb(20 28 58 / 0.42); pointer-events: none; }
+.of-pile, .of-visitor { position: absolute; pointer-events: none; filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35)); }
+.of-visitor { height: auto; }
+svg.of-visitor { overflow: visible; }
+.of-tv { position: absolute; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 2px; text-align: center; color: #e9f1ff; background: linear-gradient(160deg, #0e2139, #0a1422); border-radius: 2px; overflow: hidden; container-type: inline-size; pointer-events: none; }
+.of-tv small { font-size: clamp(6px, 9cqi, 11px); text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; }
+.of-tv b { font-size: clamp(8px, 15cqi, 18px); line-height: 1.05; }
+.of-tv span { font-size: clamp(7px, 11cqi, 13px); line-height: 1.1; }
+.of-hot { position: absolute; display: flex; align-items: flex-start; justify-content: center; padding: 6px; min-width: 44px; min-height: 44px; background: transparent; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+.of-hot:hover, .of-hot:focus-visible { border-color: rgb(255 255 255 / 0.8); border-style: dashed; outline: none; }
+.of-hot:focus-visible { border-color: var(--focus, #ffbf47); border-style: solid; }
+.of-tag { padding: 3px 9px; font-size: var(--fs-xs, 0.75rem); font-weight: 700; line-height: 1.3; color: #1d2228; background: rgb(255 255 255 / 0.92); border-radius: 12px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); white-space: nowrap; }
+.of-tag.warn { color: #fff; background: #c43c3c; animation: cs-bob 2.4s ease-in-out infinite; }
+
+.of-plain { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3); background: var(--surface-2); }
+.of-side { display: grid; align-content: start; gap: var(--sp-3); padding: var(--sp-3); border-top: 1px solid var(--line); }
+@media (min-width: 1024px) { .of-side { border-top: 0; border-left: 1px solid var(--line); } }
+.of-visit { display: grid; gap: 4px; padding: var(--sp-2) var(--sp-3); border: 1px solid #c43c3c55; border-radius: calc(var(--p5-radius) - 4px); background: color-mix(in srgb, #c43c3c 7%, var(--surface)); }
+.of-visit p { margin: 2px 0 6px; }
+.of-visit .primary { justify-self: start; min-height: 44px; }
+.of-brief ul { list-style: none; margin: var(--sp-1) 0 0; padding: 0; display: grid; gap: 6px; }
+.of-brief li { padding-left: 10px; border-left: 3px solid var(--line-strong); font-size: var(--fs-sm); }
+.of-brief li.lv-urgent { border-color: #c43c3c; }
+.of-brief li.lv-watch { border-color: #d08b2c; }
+.of-brief li b { margin-right: 6px; }
+.of-brief .linkish { text-align: left; min-height: 32px; }
+
+/* ============ Lot C : la salle du conseil ============ */
+.br-room-wrap { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 var(--sp-3); }
+.br-topics { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.br-topics button { flex: 0 0 auto; max-width: 70vw; min-height: 40px; padding: 0 12px; font-size: var(--fs-sm); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; cursor: pointer; }
+.br-topics button.on { border-color: var(--club-line, var(--line-strong)); background: var(--club-soft, var(--surface-2)); font-weight: 700; }
+.br-topics button.done { color: var(--text-2); }
+.br-topics em { color: #c43c3c; font-style: normal; font-weight: 700; }
+.br-room {
+  display: grid; gap: 6px; padding: 12px 8px; border-radius: var(--p5-radius);
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1.2fr)) minmax(0, 1fr);
+  grid-template-areas: ". t1 t2 t3 ." "h tb tb tb f" ". b1 b2 b3 .";
+  background: radial-gradient(ellipse at 50% 55%, #7a5c40, #4c3828 75%);
+}
+.br-table { display: grid; place-content: center; gap: 4px; min-height: 64px; padding: 8px 12px; text-align: center; color: #f6efe4; background: linear-gradient(180deg, #5a3a22, #3f2817); border: 3px solid #2a1a0f; border-radius: 40px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.12), 0 6px 14px rgb(0 0 0 / 0.35); }
+.br-table-t { font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; }
+.br-docs { justify-self: center; padding: 2px 8px; font-size: var(--fs-xs); color: #2b2f36; background: #f4efe2; border-radius: 3px; box-shadow: 1px 1px 0 #cbbf9f; }
+.br-seat { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; text-align: center; color: #fff; }
+.br-seat b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); }
+.br-seat small { font-size: 0.68rem; opacity: 0.8; }
+.br-chip { max-width: 100%; padding: 2px 6px; font-size: 0.68rem; font-weight: 700; line-height: 1.2; color: #fff; border-radius: 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.br-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.br-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: middle; }
+.br-commit { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); background: var(--surface-2); border-radius: calc(var(--p5-radius) - 4px); }
+.br-commit ul { margin: 4px 0 0; padding-left: 18px; }
+.of-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.of-links button { min-height: 44px; }
+.of-hot-desk { align-items: flex-end; }
+.of-hot-v .of-tag { transform: translateY(-115%); }
+/* Lot C : la journée occupe toute la largeur (plus de vide à droite du bandeau sur grand écran). */
+.p5-cc > .ds-day { grid-column: 1 / -1; margin-bottom: 0; }
+@media (min-width: 1024px) {
+  .p5-cc > .ds-day { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) auto; align-items: center; column-gap: var(--sp-4); }
+  .p5-cc > .ds-day .ds-follow { grid-column: 1 / 3; }
+  .p5-cc > .ds-day .ds-next { grid-column: 3; grid-row: 1; }
+}
+.p5-cc > .p5-hero { align-self: stretch; }

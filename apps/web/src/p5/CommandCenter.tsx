@@ -32,6 +32,8 @@ import {
 import { SimDossierSheet } from './SimDossier.tsx';
 import { CampusScene } from '../scene/CampusScene.tsx';
 import { DayStrip } from '../scene/DayStrip.tsx';
+import { OfficeScene } from '../scene/OfficeScene.tsx';
+import type { OfficeBriefingLine, OfficeVisitor } from '@president-fc/engine';
 /** Prototype de mesure (ADR scène) : chargé seulement avec ?scene=phaser. */
 const PhaserCampus = lazy(() => import('../scene/PhaserCampus.tsx'));
 const usePhaser = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scene') === 'phaser';
@@ -187,6 +189,8 @@ export function CommandCenter(props: {
   const [picker, setPicker] = useState(false);
   const [date, setDate] = useState('');
   const [simOpen, setSimOpen] = useState<number | null>(null);
+  // Lot C : on arrive dans le bureau ; le campus est un lieu parmi d'autres, vu par la fenêtre.
+  const [view, setView] = useState<'bureau' | 'campus'>('bureau');
   const [scene, setScene] = useState<{ kind: 'person'; role: StaffRole } | { kind: 'building'; id: BuildingId } | { kind: 'player'; id: string } | null>(null);
 
   // Dossiers : ce qui attend réellement une décision du président.
@@ -221,6 +225,21 @@ export function CommandCenter(props: {
   const position = myLeaguePosition(career);
   const played = standingsFor(career.season, myLeagueCompetitionId(career)).find((r) => r.clubId === clubId)?.played ?? 0;
 
+  const openVisitor = (v: OfficeVisitor) => {
+    if (v.kind === 'meeting') props.onOpenBoardroom();
+    else if (v.kind === 'player' && v.playerId) setScene({ kind: 'player', id: v.playerId });
+    else if (v.role) setScene({ kind: 'person', role: v.role });
+  };
+  const openBriefing = (b: OfficeBriefingLine) => {
+    if (b.target === 'dossier' && b.dossierId !== undefined) return setSimOpen(b.dossierId);
+    const map: Record<string, [PlaceId, SectionId]> = {
+      standings: ['monde', 'standings'], 'club:finances': ['finances', 'finances'], 'club:owner': ['propriete', 'owner'], 'club:territory': ['vie', 'territory'],
+      'club:squad': ['sport', 'squad'], 'club:image': ['vie', 'image'], 'club:wealth': ['propriete', 'wealth'],
+    };
+    const to = b.target ? map[b.target] : undefined;
+    if (to) onGo(to[0], to[1]);
+  };
+
   const hero = (
     <section className="p5-hero b" data-testid="p5-hero">
       <div className="p5-hero-id">
@@ -238,11 +257,30 @@ export function CommandCenter(props: {
     <div className={`p5-cc da-${mode}`} data-testid="home">
       {hero}
       {career.phase === 'season' && <DayStrip career={career} onAct={props.onAct} onNextDay={() => props.onAdvance({ kind: 'day' })} />}
+      <div className="of-tabs" role="tablist" aria-label="Lieu affiché">
+        <button role="tab" aria-selected={view === 'bureau'} className={view === 'bureau' ? 'on' : ''} onClick={() => setView('bureau')} data-testid="tab-bureau">Bureau</button>
+        <button role="tab" aria-selected={view === 'campus'} className={view === 'campus' ? 'on' : ''} onClick={() => setView('campus')} data-testid="tab-campus">Campus</button>
+      </div>
+      {view === 'bureau' ? (
+        <OfficeScene
+          career={career}
+          colors={(club.colors ?? ['#1f6f43', '#ffffff']) as [string, string]}
+          onVisitor={openVisitor}
+          onPile={() => document.getElementById('p5-desk-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          onCampus={() => setView('campus')}
+          onBoardroom={props.onOpenBoardroom}
+          onScreen={() => onGo('monde', 'calendar')}
+          onBriefing={openBriefing}
+        />
+      ) : (
+        <>
       {usePhaser ? (
         <Suspense fallback={<section className="cs" data-testid="campus-loading">Chargement du campus…</section>}>
           <PhaserCampus career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} />
         </Suspense>
       ) : <CampusScene career={career} onBuilding={(id) => setScene({ kind: 'building', id })} onPerson={(role) => setScene({ kind: 'person', role })} onPlayer={(id) => setScene({ kind: 'player', id })} />}
+        </>
+      )}
 
       <section className="p5-now" aria-label="Maintenant">
         <div className="p5-now-k">

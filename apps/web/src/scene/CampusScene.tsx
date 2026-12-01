@@ -161,7 +161,7 @@ function PlayerFigure({ p, x, y, colors, flash, onOpen, boost = 1, minHit = 0 }:
 }
 
 /** Écran étroit (téléphone en portrait) : choisit l'illustration au format portrait quand elle existe. */
-function useNarrow(): boolean {
+export function useNarrow(): boolean {
   const q = '(max-width: 600px)';
   const [n, setN] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
   useEffect(() => {

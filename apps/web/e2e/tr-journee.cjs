@@ -42,11 +42,13 @@ async function waitForServer() {
     await p.goto(`${BASE}?ui=b`);
     await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
     await p.setInputFiles('input[type=file][accept*=json]', path.join(__dirname, 'demo', 'bel-campus.json'));
-    await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+    await p.waitForSelector('[data-testid=tab-campus]', { timeout: 30000 }); await p.$eval('[data-testid=tab-campus]', (b) => b.click()); await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
     await p.reload();
     await p.waitForSelector('[data-testid=day-strip]', { timeout: 30000 });
     await p.waitForTimeout(300);
     await closeSheets();
+    await p.$eval('[data-testid=tab-campus]', (b) => b.click());
+    await p.waitForSelector('[data-testid=campus-scene]');
 
     // 1. La journée.
     const label = (await p.locator('[data-testid=day-strip] h2').textContent())?.trim();
