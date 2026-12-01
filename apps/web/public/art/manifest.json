@@ -1,0 +1,410 @@
+{
+ "version": 1,
+ "images": {
+  "campus-journee-paysage": {
+   "src": "campus-matin-paysage.webp",
+   "w": 2752,
+   "h": 1536,
+   "personHeight": 130,
+   "zones": {
+    "stade": [
+     [
+      250,
+      400
+     ],
+     [
+      290,
+      300
+     ],
+     [
+      1000,
+      140
+     ],
+     [
+      1300,
+      160
+     ],
+     [
+      1490,
+      230
+     ],
+     [
+      1490,
+      560
+     ],
+     [
+      1000,
+      720
+     ],
+     [
+      700,
+      720
+     ],
+     [
+      470,
+      640
+     ],
+     [
+      250,
+      500
+     ]
+    ],
+    "entrainement": [
+     [
+      1400,
+      230
+     ],
+     [
+      1560,
+      200
+     ],
+     [
+      2000,
+      300
+     ],
+     [
+      2560,
+      440
+     ],
+     [
+      2600,
+      560
+     ],
+     [
+      2280,
+      900
+     ],
+     [
+      2120,
+      860
+     ],
+     [
+      1800,
+      790
+     ],
+     [
+      1530,
+      660
+     ],
+     [
+      1470,
+      560
+     ]
+    ],
+    "bureaux": [
+     [
+      343,
+      763
+     ],
+     [
+      588,
+      669
+     ],
+     [
+      924,
+      840
+     ],
+     [
+      924,
+      1010
+     ],
+     [
+      686,
+      1141
+     ],
+     [
+      343,
+      980
+     ]
+    ],
+    "academie": [
+     [
+      1210,
+      640
+     ],
+     [
+      1300,
+      595
+     ],
+     [
+      1400,
+      600
+     ],
+     [
+      1530,
+      660
+     ],
+     [
+      1790,
+      770
+     ],
+     [
+      1790,
+      880
+     ],
+     [
+      1640,
+      945
+     ],
+     [
+      1210,
+      780
+     ]
+    ],
+    "medical": [
+     [
+      1677,
+      1120
+     ],
+     [
+      1840,
+      1045
+     ],
+     [
+      2004,
+      1110
+     ],
+     [
+      2004,
+      1220
+     ],
+     [
+      1880,
+      1306
+     ],
+     [
+      1677,
+      1230
+     ]
+    ],
+    "boutique": [
+     [
+      1953,
+      1000
+     ],
+     [
+      2085,
+      914
+     ],
+     [
+      2236,
+      975
+     ],
+     [
+      2236,
+      1060
+     ],
+     [
+      2110,
+      1125
+     ],
+     [
+      1953,
+      1060
+     ]
+    ]
+   },
+   "tops": {
+    "stade": [
+     870,
+     250
+    ],
+    "entrainement": [
+     2000,
+     420
+    ],
+    "bureaux": [
+     630,
+     700
+    ],
+    "academie": [
+     1450,
+     610
+    ],
+    "medical": [
+     1830,
+     1060
+    ],
+    "boutique": [
+     2090,
+     930
+    ]
+   },
+   "posts": {
+    "stade": [
+     1080,
+     750
+    ],
+    "entrainement": [
+     2330,
+     880
+    ],
+    "bureaux": [
+     820,
+     1100
+    ],
+    "academie": [
+     1560,
+     970
+    ],
+    "medical": [
+     1900,
+     1330
+    ],
+    "boutique": [
+     2230,
+     1140
+    ]
+   },
+   "pitch": [
+    1950,
+    800
+   ]
+  },
+  "pile-1": {
+   "src": "pile-1.webp",
+   "w": 800,
+   "h": 796
+  },
+  "pile-2": {
+   "src": "pile-2.webp",
+   "w": 800,
+   "h": 692
+  },
+  "pile-3": {
+   "src": "pile-3.webp",
+   "w": 529,
+   "h": 800
+  },
+  "visage-h-01": {
+   "src": "visage-h-01.webp",
+   "w": 714,
+   "h": 768
+  },
+  "visage-h-01-content": {
+   "src": "visage-h-01-content.webp",
+   "w": 714,
+   "h": 768
+  },
+  "visage-h-01-inquiet": {
+   "src": "visage-h-01-inquiet.webp",
+   "w": 714,
+   "h": 768
+  },
+  "visage-h-01-fache": {
+   "src": "visage-h-01-fache.webp",
+   "w": 714,
+   "h": 768
+  },
+  "visage-f-01": {
+   "src": "visage-f-01.webp",
+   "w": 700,
+   "h": 768
+  },
+  "visage-j-01": {
+   "src": "visage-j-01.webp",
+   "w": 768,
+   "h": 696
+  },
+  "pied-president-01": {
+   "src": "pied-president-01.webp",
+   "w": 372,
+   "h": 1024
+  },
+  "pied-president-02": {
+   "src": "pied-president-02.webp",
+   "w": 346,
+   "h": 1024
+  },
+  "pied-president-03": {
+   "src": "pied-president-03.webp",
+   "w": 332,
+   "h": 1024
+  },
+  "pied-coach-01": {
+   "src": "pied-coach-01.webp",
+   "w": 330,
+   "h": 1024
+  },
+  "pied-joueur-01": {
+   "src": "pied-joueur-01.webp",
+   "w": 317,
+   "h": 1024
+  },
+  "bat-stade-n5": {
+   "src": "bat-stade-n5.webp",
+   "w": 1024,
+   "h": 696
+  },
+  "bat-stade-n1": {
+   "src": "bat-stade-n1.webp",
+   "w": 1024,
+   "h": 639
+  },
+  "bat-entrainement-n3": {
+   "src": "bat-entrainement-n3.webp",
+   "w": 1024,
+   "h": 618
+  },
+  "bat-academie-n1": {
+   "src": "bat-academie-n1.webp",
+   "w": 1024,
+   "h": 614
+  },
+  "bat-bureaux-n3": {
+   "src": "bat-bureaux-n3.webp",
+   "w": 1024,
+   "h": 778
+  },
+  "bat-bureaux-n5": {
+   "src": "bat-bureaux-n5.webp",
+   "w": 1024,
+   "h": 972
+  },
+  "bat-academie-n3": {
+   "src": "bat-academie-n3.webp",
+   "w": 1024,
+   "h": 837
+  },
+  "bat-boutique-n1": {
+   "src": "bat-boutique-n1.webp",
+   "w": 1024,
+   "h": 712
+  },
+  "bat-bureaux-use": {
+   "src": "bat-bureaux-use.webp",
+   "w": 1024,
+   "h": 912
+  },
+  "bat-bureaux-chantier": {
+   "src": "bat-bureaux-chantier.webp",
+   "w": 1024,
+   "h": 955
+  },
+  "bat-academie-use": {
+   "src": "bat-academie-use.webp",
+   "w": 1024,
+   "h": 772
+  },
+  "bat-academie-chantier": {
+   "src": "bat-academie-chantier.webp",
+   "w": 1024,
+   "h": 742
+  },
+  "bureau-matin-paysage": {
+   "src": "bureau-matin-paysage.webp",
+   "w": 1920,
+   "h": 1072
+  },
+  "bureau-journee-paysage": {
+   "src": "bureau-journee-paysage.webp",
+   "w": 1920,
+   "h": 1072
+  },
+  "bureau-soir-paysage": {
+   "src": "bureau-soir-paysage.webp",
+   "w": 1920,
+   "h": 1072
+  }
+ }
+}

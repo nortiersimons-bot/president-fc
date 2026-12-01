@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PORT = 4186;
+const PORT = 4196;
 const BASE = `http://localhost:${PORT}/president-fc/`;
 const OUT = process.env.OUT || path.join(__dirname, 'captures-transformation');
 const W = Number(process.env.W || 390), H = Number(process.env.H || 844);
@@ -35,21 +35,62 @@ async function waitForServer() {
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     p.on('dialog', (d) => d.accept());
-    const shot = async (name, full = false) => p.screenshot({ path: path.join(OUT, `${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full });
+    const shot = async (name, full = false) => { await p.locator('.toast').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {}); return p.screenshot({ path: path.join(OUT, `${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full }); };
     const closeSheets = async () => { for (let i = 0; i < 6; i++) { const x = p.locator('.sheet-close'); if (!(await x.count())) return; await x.first().click(); await p.waitForTimeout(150); } };
 
     await p.goto(`${BASE}?ui=b`);
     await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
     await p.setInputFiles('input[type=file][accept*=json]', path.join(__dirname, 'demo', 'bel-campus.json'));
     await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
-    await p.waitForTimeout(400);
+    // Reprise : on recharge la page, la partie importée revient sans le bandeau d'import (captures propres).
+    await p.reload();
+    await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+    await p.waitForTimeout(300);
     await closeSheets();
+    check(await p.locator('.toast').count() === 0, 'reprise après rechargement, aucun bandeau sur l’écran');
     const tLoaded = Date.now() - t0;
 
     // 1. Où suis-je : le campus, six bâtiments, la lumière du jour.
     check(await p.locator('[data-building]').count() === 6, '1. le campus en scène : six bâtiments touchables');
     await p.locator('[data-testid=campus-scene]').scrollIntoViewIfNeeded();
     await shot('campus');
+
+    // 1 bis. Tout le campus tient dans la largeur, sans défilement ; chaque personne est touchable (44 px).
+    const fit = await p.evaluate(() => {
+      const svg = document.querySelector('.cs-svg').getBoundingClientRect();
+      const stage = document.querySelector('.cs-stage');
+      const inside = (r) => r.left >= svg.left - 1 && r.right <= svg.right + 1 && r.top >= svg.top - 1 && r.bottom <= svg.bottom + 1;
+      const els = [...document.querySelectorAll('[data-building] .cs-hit, .cs-person image, .cs-person > g')];
+      const out = els.filter((e) => !inside(e.getBoundingClientRect())).length;
+      const hits = [...document.querySelectorAll('.cs-person > .cs-hit')].map((e) => e.getBoundingClientRect());
+      let overlap = 0;
+      for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) { const a = hits[i], b = hits[j]; if (a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2) overlap++; }
+      return { overlap, svgW: svg.width, vw: innerWidth, stageScroll: stage.scrollWidth - stage.clientWidth, out, minHit: Math.min(...hits.map((r) => Math.min(r.width, r.height))) };
+    });
+    check(fit.svgW <= fit.vw && fit.stageScroll <= 1 && fit.out === 0, `1. campus entier visible à ${W}px (scène ${Math.round(fit.svgW)}px, ${fit.out} élément(s) hors cadre)`);
+    check(fit.overlap === 0, `1. aucune zone tactile de personne ne recouvre une autre (${fit.overlap})`);
+    check(fit.minHit >= 43.5, `1. zones tactiles des personnes ≥ 44 px (${Math.round(fit.minHit)} px)`);
+    // Aucun bâtiment n'est entièrement recouvert par les personnes : chacun garde un endroit qui l'ouvre.
+    const blocked = await p.evaluate(() => [...document.querySelectorAll('[data-building]')].filter((g) => {
+      const r = g.querySelector('.cs-hit').getBoundingClientRect();
+      for (let fy = 0.05; fy < 1; fy += 0.1) for (let fx = 0.05; fx < 1; fx += 0.1) if (document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest('[data-building]') === g) return false;
+      return true;
+    }).map((g) => g.dataset.building));
+    check(blocked.length === 0, `1. chaque bâtiment garde une zone touchable libre (${blocked.join(', ') || 'tous'})`);
+
+    // 1 ter. Zoom, déplacement, retour à la vue d'ensemble.
+    const vb0 = await p.locator('.cs-svg').getAttribute('viewBox');
+    await p.locator('.cs-zoom button[aria-label=Zoomer]').click();
+    const box = await p.locator('.cs-stage').boundingBox();
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 - 20, { steps: 6 });
+    await p.mouse.up();
+    const vb1 = await p.locator('.cs-svg').getAttribute('viewBox');
+    check(await p.locator('.cs-svg[data-zoom="2"]').count() === 1 && vb1 !== vb0 && await p.locator('.sheet').count() === 0, '1. zoom ×2 et déplacement au doigt, sans rien ouvrir par erreur');
+    await shot('campus-zoom');
+    await p.locator('.cs-zoom-all').click();
+    check(await p.locator('.cs-svg').getAttribute('viewBox') === vb0, '1. retour à la vue d’ensemble');
 
     // 2. Qui attend : pastille sur la personne et alerte sur le bâtiment.
     const waiting = await p.locator('.cs-person.waiting').count();
@@ -110,6 +151,9 @@ async function waitForServer() {
     await p.locator('[data-building=stade]').focus();
     await p.keyboard.press('Enter');
     check(await p.locator('[data-testid=scene-building]').count() === 1, 'clavier : un bâtiment s’ouvre avec Entrée');
+    // L'image du lieu, quand elle existe, est chargée avant la capture.
+    await p.waitForFunction(() => [...document.querySelectorAll('.cs-bimg')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 8000 }).catch(() => {});
+    check(await p.evaluate(() => [...document.querySelectorAll('.cs-bimg')].every((i) => i.naturalWidth > 0)), '8. l’illustration du lieu, si elle existe, est chargée');
     await shot('lieu-stade');
     await p.keyboard.press('Escape');
 
@@ -120,7 +164,7 @@ async function waitForServer() {
     console.log(`chargement jusqu’à la scène : ${tLoaded} ms ; parcours complet : ${Date.now() - t0} ms`);
   } finally {
     await browser.close();
-    if (server) process.kill(-server.pid);
+    if (server) { try { process.kill(-server.pid); } catch {} }
   }
   console.log(failed ? `${failed} échec(s)` : 'tout est vert');
   process.exit(failed ? 1 : 0);

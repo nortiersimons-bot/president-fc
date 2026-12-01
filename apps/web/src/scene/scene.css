@@ -5,9 +5,13 @@
 .cs-head h2 { margin: 0; font-size: var(--fs-md, 1rem); }
 .cs-head h2 small { font-weight: 500; color: var(--text-2); }
 .cs-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--club-text, var(--text)); }
-.cs-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; overscroll-behavior-x: contain; }
-.cs-svg { display: block; width: 100%; min-width: 620px; height: auto; max-height: 68vh; margin: 0 auto; }
-@media (min-width: 620px) { .cs-svg { min-width: 0; } }
+.cs-stage { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cs-stage.zoomed { touch-action: none; cursor: grab; }
+.cs-svg { display: block; width: 100%; height: auto; max-height: 68vh; margin: 0 auto; }
+.cs-zoom { order: 3; margin-left: auto; display: flex; gap: 6px; }
+.cs-zoom button { min-width: 44px; min-height: 44px; padding: 0 12px; font-size: 1.25rem; line-height: 1; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-strong); border-radius: 22px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); cursor: pointer; }
+.cs-zoom button:disabled { opacity: 0.4; cursor: default; }
+.cs-zoom .cs-zoom-all { font-size: var(--fs-sm); }
 .cs-hit { fill: transparent; }
 .cs-hot, .cs-person { cursor: pointer; outline: none; }
 .cs-ring { fill: none; stroke: transparent; stroke-width: 2.4; vector-effect: non-scaling-stroke; }
@@ -42,12 +46,13 @@
 .cs-people strong { font-size: var(--fs-sm); }
 .cs-people small { color: var(--text-2); font-size: var(--fs-xs); }
 .cs-people em { font-style: normal; font-size: var(--fs-xs); color: #d64545; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-people em.also { color: var(--text-2, var(--muted)); font-weight: 500; }
 .cs-face { flex: none; width: 34px; height: 42px; background: color-mix(in srgb, var(--club-a, #1f4fa0) 12%, var(--surface)); border-radius: 50%; }
 .cs-people button.cs-flash { outline: 2px solid #ffbf47; }
 @media (min-width: 1180px) {
   .p5-cc section.cs { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto 1fr auto; }
   .cs-head { grid-column: 1 / -1; }
-  .cs-scroll { grid-row: 2 / 4; }
+  .cs-stage { grid-row: 2 / 4; }
   .cs-people { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0, 1fr); align-content: start; }
   .cs-changes { grid-column: 2; grid-row: 3; }
 }
@@ -78,3 +83,4 @@
 .cs-here button { width: 100%; text-align: left; }
 .cs-works-line { font-weight: 600; }
 @media (min-width: 1180px) { .p5-cc > .p5-now { grid-row: 1; } }
+.cs-bimg { display: block; width: 100%; max-width: 360px; height: auto; max-height: 34vh; object-fit: contain; margin: var(--sp-1) auto var(--sp-2); }

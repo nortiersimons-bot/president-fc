@@ -10,6 +10,7 @@ import {
 import { figureSvg, moodOf } from './art.ts';
 import { MOOD_LABEL } from './CampusScene.tsx';
 import { shortDate } from '../format.ts';
+import { artUrl, pickBuildingArt, useArtManifest } from './assets.ts';
 
 type Act = (fn: (c: Career) => string) => void;
 
@@ -96,12 +97,14 @@ export function BuildingSceneSheet({ career, id, onClose, onPerson, onOpenDossie
   const here = view.people.filter((p) => p.at === id);
   const owner = view.people.find((p) => p.role === b.ownerRole);
   const dossier = career.sim?.dossiers.find((d) => d.status === 'ouvert' && d.data.building === id);
+  const art = pickBuildingArt(useArtManifest(), id, b.level, b.state, !!b.works);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet cs-bsheet" role="dialog" aria-label={`Lieu : ${b.label}`} data-testid="scene-building" onClick={(e) => e.stopPropagation()}>
         <button className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
         <span className="p5-kicker">Lieu · niveau {b.level} / 5</span>
         <h2>{b.label}</h2>
+        {art && <img className="cs-bimg" src={artUrl(art.src)} width={art.w} height={art.h} alt="" data-art={art.key} decoding="async" />}
         <div className="cs-state">
           <span>État</span>
           <span className="p5-bar"><i style={{ width: `${b.state}%` }} className={b.state < 45 ? 'bad' : b.state < 70 ? 'warn' : 'ok'} /></span>

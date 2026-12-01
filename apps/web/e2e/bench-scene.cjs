@@ -6,7 +6,7 @@ const { chromium, devices } = require('playwright');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 
-const PORT = 4187;
+const PORT = 4192;
 const BASE = `http://localhost:${PORT}/president-fc/`;
 const RUNS = Number(process.env.RUNS || 3);
 const THROTTLE = Number(process.env.THROTTLE || 4);
@@ -22,8 +22,12 @@ async function measure(browser, mode) {
   const p = await ctx.newPage();
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Performance.enable');
-  let jsBytes = 0;
-  p.on('response', async (r) => { if (r.url().endsWith('.js')) { try { jsBytes += (await r.body()).length; } catch {} } });
+  // Octets de JavaScript par chargement : cache désactivé, chaque fichier compté une fois (taille du corps).
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  let js = new Map();
+  p.on('response', async (r) => { if (/\.m?js(\?|$)/.test(r.url())) { try { js.set(r.url(), (await r.body()).length); } catch {} } });
+  const jsTotal = () => [...js.values()].reduce((a, b) => a + b, 0);
   // Importer la partie une fois (sans ralentissement), puis mesurer des chargements à froid de la page.
   await p.goto(`${BASE}?ui=b`);
   await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
@@ -32,13 +36,14 @@ async function measure(browser, mode) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const res = { load: [], idleFps: [], panFps: [], longFrames: [], tap: [], heap: [], nodes: [] };
   for (let i = 0; i < RUNS; i++) {
-    jsBytes = 0;
+    js = new Map();
     const t0 = Date.now();
     await p.goto(`${BASE}?ui=b${mode === 'phaser' ? '&scene=phaser' : ''}`);
     if (mode === 'phaser') await p.waitForSelector('[data-testid=phaser-host][data-ready]', { timeout: 60000 });
     else await p.waitForFunction(() => document.querySelectorAll('[data-building]').length === 6, null, { timeout: 60000 });
     res.load.push(Date.now() - t0);
-    res.jsBytes = jsBytes;
+    await p.waitForTimeout(300);
+    res.jsBytes = jsTotal(); res.jsFiles = js.size;
     await p.locator('[data-testid=campus-scene]').scrollIntoViewIfNeeded();
     await p.waitForTimeout(500);
     // Images par seconde au repos, puis pendant un déplacement dans le campus.
@@ -46,9 +51,16 @@ async function measure(browser, mode) {
     res.idleFps.push((await frames(2000)).fps);
     let pan;
     if (mode === 'svg') {
+      // Zoom ×2 puis glisser dans la scène, comme au doigt.
+      await p.locator('.cs-zoom button[aria-label=Zoomer]').click();
+      const box = await p.locator('.cs-stage').boundingBox();
       const fp = frames(2000);
-      await p.evaluate(() => new Promise((ok) => { const el = document.querySelector('.cs-scroll'); const t = performance.now(); const f = (now) => { el.scrollLeft = 120 + Math.sin((now - t) / 300) * 120; if (now - t < 2000) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); }));
+      await p.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);
+      await p.mouse.down();
+      for (let k = 0; k < 40; k++) await p.mouse.move(box.x + box.width * (0.7 - 0.4 * Math.abs(Math.sin(k / 6))), box.y + box.height / 2, { steps: 2 });
+      await p.mouse.up();
       pan = await fp;
+      await p.locator('.cs-zoom-all').click();
     } else {
       const box = await p.locator('[data-testid=phaser-host] canvas').boundingBox();
       const fp = frames(2000);
@@ -88,10 +100,10 @@ async function measure(browser, mode) {
     await waitForServer();
     for (const mode of ['svg', 'phaser']) {
       const r = await measure(browser, mode);
-      console.log(JSON.stringify({ mode, throttle: THROTTLE, runs: RUNS, loadMs: med(r.load), loads: r.load, jsKB: Math.round(r.jsBytes / 1024), idleFps: +med(r.idleFps).toFixed(1), panFps: +med(r.panFps).toFixed(1), longFrames: med(r.longFrames), heapMB: +med(r.heap).toFixed(1), domNodes: med(r.nodes), tapMs: med(r.tap) }));
+      console.log(JSON.stringify({ mode, throttle: THROTTLE, runs: RUNS, loadMs: med(r.load), loads: r.load, jsKB: Math.round(r.jsBytes / 1024), jsFiles: r.jsFiles, idleFps: +med(r.idleFps).toFixed(1), panFps: +med(r.panFps).toFixed(1), longFrames: med(r.longFrames), heapMB: +med(r.heap).toFixed(1), domNodes: med(r.nodes), tapMs: med(r.tap) }));
     }
   } finally {
     await browser.close();
-    process.kill(-server.pid);
+    try { process.kill(-server.pid); } catch {}
   }
 })();

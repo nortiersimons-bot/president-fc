@@ -12,7 +12,17 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['**/phaser*.js', '**/PhaserCampus*.js'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Prototype Phaser et illustrations générées : chargés à la demande, pas au premier lancement.
+        globIgnores: ['**/phaser*.js', '**/PhaserCampus*.js', '**/art/**'],
+        runtimeCaching: [
+          // Le manifeste des illustrations : le réseau d'abord, pour voir arriver les nouvelles images.
+          { urlPattern: /\/art\/manifest\.json$/, handler: 'NetworkFirst', options: { cacheName: 'pfc-art-manifest', networkTimeoutSeconds: 4 } },
+          // Les images : une fois vues, gardées pour jouer hors ligne.
+          { urlPattern: /\/art\/.+\.(?:webp|png|jpg|jpeg|avif)$/, handler: 'CacheFirst', options: { cacheName: 'pfc-art', expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 } } },
+        ],
+      },
       manifest: {
         name: 'Président FC',
         short_name: 'Président FC',

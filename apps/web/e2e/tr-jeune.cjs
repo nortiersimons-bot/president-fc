@@ -28,15 +28,19 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     p.on('dialog', (d) => d.accept());
-    const shot = async (name, full = false) => p.screenshot({ path: path.join(OUT, `jeune-${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full });
+    const shot = async (name, full = false) => { await p.locator('.toast').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {}); return p.screenshot({ path: path.join(OUT, `jeune-${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full }); };
     const closeSheets = async () => { for (let i = 0; i < 6; i++) { const x = p.locator('.sheet-close'); if (!(await x.count())) return; await x.first().click(); await p.waitForTimeout(150); } };
 
     await p.goto(`${BASE}?ui=b`);
     await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
     await p.setInputFiles('input[type=file][accept*=json]', path.join(__dirname, 'demo', 'bel-jeune.json'));
     await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
-    await p.waitForTimeout(400);
+    // Reprise : on recharge la page, la partie importée revient sans le bandeau d'import (captures propres).
+    await p.reload();
+    await p.waitForSelector('[data-testid=campus-scene]', { timeout: 30000 });
+    await p.waitForTimeout(300);
     await closeSheets();
+    check(await p.locator('.toast').count() === 0, 'reprise après rechargement, aucun bandeau sur l’écran');
 
     const pl = p.locator('.cs-person[data-player]');
     check(await pl.count() >= 1, `1. un joueur attend au centre d’entraînement (${await pl.first().getAttribute('aria-label')})`);
@@ -75,7 +79,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(errors.length === 0, `aucune erreur JavaScript${errors.length ? ` : ${errors[0]}` : ''}`);
   } finally {
     await browser.close();
-    process.kill(-server.pid);
+    try { process.kill(-server.pid); } catch {}
   }
   console.log(failed ? `${failed} échec(s)` : 'tout est vert');
   process.exit(failed ? 1 : 0);
