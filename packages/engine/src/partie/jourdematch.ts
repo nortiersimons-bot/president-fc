@@ -15,7 +15,7 @@ import { estDerby } from './rivalites.ts';
 import { assurerSupporters } from './supporters.ts';
 import { souvenir } from './village.ts';
 
-export type CleDecision = 'pluie' | 'rupture' | 'tribune' | 'invite' | 'enfants' | 'arbitre';
+export type CleDecision = 'pluie' | 'rupture' | 'tribune' | 'invite' | 'enfants' | 'arbitre' | 'grand' | 'vin' | 'programme' | 'diffusion';
 export interface DecisionMatch { cle: CleDecision; titre: string; texte: string; choix: string[]; apres?: boolean }
 export interface JourMatch {
   date: string; adversaire: string;
@@ -47,7 +47,13 @@ export function preparerJourMatch(p: Partie, homeId: string, awayId: string): vo
   if (estDerby(p, awayId)) possibles.push({ cle: 'tribune', titre: 'Derby : les visiteurs arrivent nombreux', texte: 'Les supporters adverses sont annoncés en nombre. L’ambiance peut chauffer.', choix: [`Renforcer l’accueil et la sécurité (${ar(80 * echelle(p))} €)`, 'Faire confiance'] });
   if (rng.chance(0.35)) possibles.push({ cle: 'invite', titre: 'Un invité en tribune', texte: rng.chance(0.5) ? 'L’échevin des sports vient voir le match.' : 'Un commerçant intéressé par un panneau vient au match.', choix: ['L’accueillir vous-même', 'Le laisser au bar'] });
   if (niveau(p) >= 3 && rng.chance(0.3)) possibles.push({ cle: 'enfants', titre: 'Entrée gratuite pour les enfants ?', texte: 'Les parents de l’école des jeunes demandent l’entrée gratuite pour les enfants aujourd’hui.', choix: ['Oui, entrée gratuite pour les enfants', 'Non, tarif normal'] });
-  p.jourMatch = { date: p.date, adversaire: awayId, decisions: rng.shuffle(possibles).slice(0, 2), faits: {}, affluence: 1, payants: 1, securite: 1 };
+  const mois = Number(p.date.slice(5, 7));
+  const grand = estDerby(p, awayId) ? 'Derby' : (p.pyramid.series[p.seriesId]?.clubIds.includes(awayId) && rng.chance(0.15)) ? 'Choc au sommet' : null;
+  if (grand) possibles.push({ cle: 'grand', titre: `${grand} : faire de ce match une fête`, texte: 'Les supporters proposent un tifo et un cortège jusqu’au stade. On peut aussi ouvrir les portes gratuitement pour remplir les tribunes.', choix: [`Tifo et cortège avec les supporters (${ar(120 * echelle(p))} €)`, 'Entrée gratuite pour tous', 'Rien de spécial'] });
+  if ((mois >= 11 || mois <= 2) && p.buvette) possibles.push({ cle: 'vin', titre: 'Il gèle en tribune', texte: 'Les bénévoles de la buvette proposent du vin chaud et de la soupe à l’oignon.', choix: ['Vin chaud et soupe à la buvette', 'Carte habituelle'] });
+  if (niveau(p) >= 2 && rng.chance(0.35)) possibles.push({ cle: 'programme', titre: 'Un programme de match ?', texte: 'Le secrétaire propose d’imprimer un livret pour le match : compositions, mot du président, publicités des commerçants.', choix: [`Imprimer le programme (${ar(40 * echelle(p))} €)`, 'Pas de programme'] });
+  if (p.stade?.equipements?.camera) possibles.push({ cle: 'diffusion', titre: 'Diffuser le match en ligne ?', texte: 'La caméra du club peut filmer le match en direct sur internet.', choix: ['Diffusion gratuite', 'Diffusion payante (2 € le match)', 'Pas de diffusion'] });
+  p.jourMatch = { date: p.date, adversaire: awayId, decisions: rng.shuffle(possibles).slice(0, 3), faits: {}, affluence: 1, payants: 1, securite: 1 };
 }
 
 /** Les décisions encore ouvertes (avant le match le jour même, après le match pendant trois jours). */
@@ -101,6 +107,28 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
     case 'enfants': {
       if (oui) { j.affluence = 1.12; j.payants = 0.9; const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); return 'Entrée gratuite pour les enfants : les familles viennent en nombre.'; }
       return 'Tarif normal pour tout le monde.';
+    }
+    case 'grand': {
+      const sup = assurerSupporters(p);
+      if (index === 0) { const c = ar(120 * echelle(p)); if (!peutPayer(p, c)) return 'La caisse ne le permet pas.'; mouvement(p, 'supporters', -c); j.affluence = 1.1; sup.humeur = clamp(sup.humeur + 6); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 4); } return 'Un tifo aux couleurs du club, un cortège dans les rues : les joueurs ont des frissons à l’entrée.'; }
+      if (index === 1) { j.affluence = 1.3; j.payants = 0; sup.humeur = clamp(sup.humeur + 4); sup.noyau = Math.round(sup.noyau * 1.02); return 'Entrée gratuite : les tribunes sont pleines, la buvette compensera.'; }
+      return 'Un match comme un autre.';
+    }
+    case 'vin': {
+      if (!oui) return 'Carte habituelle.';
+      mouvement(p, 'buvette', ar(90 * echelle(p))); mouvement(p, 'achats buvette', -ar(30 * echelle(p)));
+      return 'Le vin chaud part comme des petits pains.';
+    }
+    case 'programme': {
+      if (!oui) return 'Pas de programme cette fois.';
+      const c = ar(40 * echelle(p));
+      mouvement(p, 'matériel', -c); mouvement(p, 'sponsors', ar(c * (1.3 + Rng.fromSeed(`prog:${p.seed}:${p.date}`).next())));
+      return 'Le programme est vendu à l’entrée, les publicités des commerçants le paient largement.';
+    }
+    case 'diffusion': {
+      if (index === 0) { if (p.courrier) p.courrier.reseau.abonnes += Math.round(8 * echelle(p)); return 'Diffusion gratuite : les expatriés et les grands-parents suivent le match.'; }
+      if (index === 1) { mouvement(p, 'droits TV', ar(25 * echelle(p) * (0.6 + Rng.fromSeed(`diff:${p.seed}:${p.date}`).next()))); j.affluence = Math.min(j.affluence, 0.97); return 'Quelques dizaines d’abonnés paient le match. Certains sont restés chez eux.'; }
+      return 'Pas de diffusion.';
     }
     case 'arbitre': {
       if (oui) return 'Un verre avec l’arbitre et ses assistants : on se quitte bons amis.';

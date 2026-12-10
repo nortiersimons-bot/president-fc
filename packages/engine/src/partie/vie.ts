@@ -541,11 +541,12 @@ export function changerRole(p: Partie, id: string, role: Role): void {
   if (b) b.role = role;
 }
 
-export type Evenement = 'souper' | 'tournoi' | 'tombola' | 'stage' | 'entreprises' | 'salle' | 'fete' | 'portes' | 'gala' | 'diables' | 'finale' | 'ecole';
+export type Evenement = 'souper' | 'tournoi' | 'tombola' | 'car' | 'stage' | 'entreprises' | 'salle' | 'fete' | 'portes' | 'gala' | 'diables' | 'finale' | 'ecole';
 export const EVENEMENTS: Record<Evenement, { nom: string; cout: number; benevoles: number; texte: string; mois?: number[]; quand?: string; rendement?: number }> = {
   souper: { nom: 'Souper du club', cout: 900, benevoles: 6, texte: 'Boulettes ou moules à la salle, 150 couverts à remplir.' },
   tournoi: { nom: 'Tournoi de jeunes', cout: 500, benevoles: 8, texte: 'Une journée de matchs, la buvette tourne.' },
   tombola: { nom: 'Tombola', cout: 200, benevoles: 3, texte: 'Lots offerts par les commerçants, billets vendus au match.' },
+  car: { nom: 'Car de supporters', cout: 650, benevoles: 2, texte: 'Un car pour suivre l’équipe en déplacement : les places vendues paient presque tout, et l’équipe se sent soutenue.', rendement: 0.85 },
   stage: { nom: 'Stage d’été', cout: 1_200, benevoles: 4, texte: 'Une semaine de foot pour les enfants du coin, payée par les parents.', mois: [7, 8], quand: 'en juillet et août', rendement: 1.3 },
   entreprises: { nom: 'Tournoi d’entreprises', cout: 400, benevoles: 4, texte: 'Les terrains loués aux entreprises du coin pour un tournoi.', mois: [5, 6, 7, 8, 9], quand: 'de mai à septembre', rendement: 1.5 },
   salle: { nom: 'Tournoi en salle', cout: 350, benevoles: 4, texte: 'Pendant la trêve, un tournoi en salle avec les clubs voisins.', mois: [12, 1, 2], quand: 'de décembre à février' },
@@ -577,6 +578,7 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   const echelle = e.spect / 45;
   const recette = Math.round(d.cout * (d.rendement ?? 1) * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
   mouvement(p, ev === 'entreprises' ? 'locations' : 'événements', recette - d.cout);
+  if (ev === 'car') { const sp = p.supporters; if (sp) sp.humeur = clamp(sp.humeur + 4); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 3); } }
   if (ev === 'fete') for (const b of v.benevoles) b.motivation = clamp(b.motivation + 15);
   else for (const b of v.benevoles) b.motivation = clamp(b.motivation - 6);
   if (ev === 'portes' || ev === 'ecole') {
