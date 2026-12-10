@@ -1,7 +1,7 @@
 /** Comité : objectif de la saison, réunion du mois et votes, membres du conseil, assemblée générale. */
 import { Visage } from './Visage.tsx';
 import {
-  assurerComite, assurerVie, CARACTERES, negocierObjectif, objectifSelon, prendrePosition, voter,
+  assurerComite, assurerVie, CARACTERES, negocierObjectif, objectifSelon, prendrePosition, voter, pointage, DELAI_REUNION,
   type AmbitionComite, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
@@ -61,16 +61,18 @@ function ReunionVue({ p, onChange, sansCarte }: Props & { sansCarte?: boolean })
   const r = c.reunion;
   if (!r) return null;
   const nom = (id: string) => c.administrateurs.find((m) => m.id === id)?.nom ?? 'Un membre';
-  const titre = r.assemblee ? 'Assemblée générale' : `Réunion du ${dateCourte(r.date)}`;
+  const titre = r.assemblee ? 'Assemblée générale' : r.urgente ? `Réunion extraordinaire du ${dateCourte(r.date)}` : `Réunion du ${dateCourte(r.date)}`;
+  const reste = Math.max(0, (r.urgente ? 3 : DELAI_REUNION) - Math.round((Date.parse(p.date) - Date.parse(r.date)) / 86_400_000));
   const corps = (
         <>
-          <p className="v2-muted">Chaque administrateur vote selon son caractère. Ceux qui vous apprécient suivent plus volontiers votre avis. En cas d’égalité, votre voix l’emporte.</p>
+          <p className="v2-muted">Chaque administrateur vote selon son caractère. Ceux qui vous apprécient suivent plus volontiers votre avis. En cas d’égalité, votre voix l’emporte. {reste > 0 ? `Sans réponse dans ${reste} jour${reste > 1 ? 's' : ''}, le comité votera sans vous.` : 'Le comité votera sans vous demain.'}</p>
           <ol className="v2-odj">
             {r.points.map((pt, i) => (
               <li key={i}>
                 <strong>{pt.titre}</strong>
                 <p>{pt.texte}{pt.cout > 0 ? ` Coût : ${euros(pt.cout)}.` : ''}</p>
                 <small className="v2-muted">Mis à l’ordre du jour par {nom(pt.porteur)}.</small>
+                <Pointage p={p} i={i} />
                 {pt.sujet === 'defiance' ? (
                   <p><em>Vous défendez votre bilan et votez contre.</em></p>
                 ) : (
@@ -86,6 +88,22 @@ function ReunionVue({ p, onChange, sansCarte }: Props & { sansCarte?: boolean })
         </>
   );
   return sansCarte ? <><h2>{titre}</h2>{corps}</> : <Card title={titre}>{corps}</Card>;
+}
+
+/** Le pointage avant le vote : qui penche de quel côté, et pourquoi. */
+function Pointage({ p, i }: { p: Partie; i: number }) {
+  const l = pointage(p, i);
+  const groupe = (f: (x: number) => boolean) => l.filter((x) => f(x.proba));
+  const pour = groupe((x) => x >= 0.6), contre = groupe((x) => x <= 0.4), hesite = groupe((x) => x > 0.4 && x < 0.6);
+  const lst = (g: typeof l) => g.map((x) => `${x.nom.split(' ')[0]} (${x.raison})`).join(', ');
+  return (
+    <details className="v2-pointage">
+      <summary>Pointage : {pour.length} plutôt pour, {hesite.length} hésitant{hesite.length > 1 ? 's' : ''}, {contre.length} plutôt contre</summary>
+      {pour.length > 0 && <p><strong>Plutôt pour :</strong> {lst(pour)}</p>}
+      {hesite.length > 0 && <p><strong>Hésitants :</strong> {lst(hesite)}</p>}
+      {contre.length > 0 && <p><strong>Plutôt contre :</strong> {lst(contre)}</p>}
+    </details>
+  );
 }
 
 export function ComiteVue({ p, onChange }: Props) {

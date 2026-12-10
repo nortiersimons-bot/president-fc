@@ -22,6 +22,7 @@ function enAttente(p: Partie): { cle: string; texte: string }[] {
   const out: { cle: string; texte: string }[] = [];
   if (soireeEnAttente(p) || bilanEnAttente(p)) out.push({ cle: `saison:${p.pyramid.year}`, texte: 'La saison est terminée.' });
   if (p.comite?.fin) out.push({ cle: 'fin', texte: 'Le comité a tranché.' });
+  if (p.comite?.reunion) out.push({ cle: `reunion:${p.comite.reunion.date}`, texte: 'Le comité attend votre avis.' });
   for (const a of alertes(p).filter((x) => x.grave)) out.push({ cle: cleAlerte(a), texte: a.texte });
   const h = histoireDuJour(p);
   if (h) out.push({ cle: `histoire:${h.id}:${h.titre}`, texte: 'Une histoire demande votre décision.' });

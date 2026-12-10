@@ -25,13 +25,13 @@ describe('comité', () => {
     expect(assurerVie(p).comite.objectif).not.toBe(n.propose);
   });
 
-  it('réunion mensuelle : l’avance s’arrête, on vote, la décision est appliquée', () => {
+  it('réunion ordinaire : elle attend sur l’accueil sans arrêter le temps, on vote, la décision est appliquée', () => {
     const p = partie('HT-P4A');
-    let n = 0;
-    let av = continuer(p);
-    while (av.arret !== 'reunion' && n++ < 80) av = continuer(p);
-    expect(av.arret).toBe('reunion');
     const c = assurerComite(p);
+    let n = 0;
+    while (!c.reunion && n++ < 80) continuer(p);
+    expect(c.reunion).toBeTruthy();
+    expect(c.reunion!.points.length).toBeLessThanOrEqual(3);
     expect(c.reunion!.points.length).toBeGreaterThan(0);
     c.reunion!.points.forEach((_, i) => prendrePosition(p, i, 'pour'));
     const lignes = voter(p);
@@ -60,8 +60,9 @@ describe('comité', () => {
       assurerVie(p).comite.confiance = 2;
       const c = assurerComite(p);
       for (const m of c.administrateurs) m.satisfaction = 0;
-      expect(comiteJour(p)).toBe(true);
-      const def = c.reunion!.points.some((x) => x.sujet === 'defiance');
+      // Défiance = réunion extraordinaire, qui arrête le temps ; en bac à sable, rien ne se passe ce lundi-là.
+      expect(comiteJour(p)).toBe(!bac);
+      const def = !!c.reunion?.points.some((x) => x.sujet === 'defiance');
       expect(def).toBe(!bac);
       voter(p);
       if (!bac) {

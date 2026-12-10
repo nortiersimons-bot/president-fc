@@ -15,6 +15,8 @@ import { assurerVestiaire } from './vestiaire.ts';
 import { assurerEncadrement, membre, renvoyer } from './encadrement.ts';
 import { assurerJeunes, CATEGORIES, formateursLibres, ouvrirCategorie } from './jeunes.ts';
 import { assurerCarriere, competence, genererOffres } from './carriere.ts';
+import { assurerBuvette } from './buvette.ts';
+import { souvenir } from './village.ts';
 
 export type Fonction = 'vice-président' | 'secrétaire' | 'trésorier' | 'responsable des jeunes' | 'responsable buvette' | 'administrateur';
 export type Caractere = 'prudent' | 'ambitieux' | 'traditionnel' | 'jeunes';
@@ -24,11 +26,11 @@ export const CARACTERES: Record<Caractere, string> = {
 
 export interface Administrateur { id: string; nom: string; fonction: Fonction; caractere: Caractere; satisfaction: number; depuis: string }
 
-export type SujetId = 'biere' | 'souper' | 'tombola' | 'maillots' | 'entraineur' | 'cotisation' | 'jeunes' | 'benevoles' | 'primes' | 'defiance';
+export type SujetId = 'biere' | 'souper' | 'tombola' | 'maillots' | 'entraineur' | 'cotisation' | 'jeunes' | 'benevoles' | 'primes' | 'vendredi' | 'stage' | 'voyage' | 'economies' | 'hommage' | 'familles' | 'defiance';
 export type PositionVote = 'pour' | 'contre';
 
 export interface Point { sujet: SujetId; titre: string; texte: string; porteur: string; cout: number; position?: PositionVote }
-export interface Reunion { date: string; points: Point[]; assemblee?: boolean }
+export interface Reunion { date: string; points: Point[]; assemblee?: boolean; /** Réunion extraordinaire : convoquée pour une urgence, elle arrête le temps. */ urgente?: boolean }
 export interface Decision { date: string; sujet?: SujetId; titre: string; adopte: boolean; pour: number; contre: number; president: PositionVote | 'absent' }
 
 export type AmbitionComite = 'prudent' | 'proposé' | 'ambitieux';
@@ -48,6 +50,8 @@ export interface Comite {
   /** Le président a été remplacé par le comité. */
   fin?: { date: string; texte: string };
   nextId: number;
+  /** Sujets rejetés que leur porteur remettra sur la table. */
+  reportes?: { sujet: SujetId; porteur: string; date: string }[];
 }
 
 const PRENOMS = ['Jean-Pierre', 'Monique', 'Claude', 'Françoise', 'André', 'Paulette', 'Serge', 'Annick', 'Roger', 'Dominique', 'Guy', 'Myriam', 'Freddy', 'Carine', 'Willy', 'Danielle'];
@@ -224,6 +228,67 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
       return `La prime par point passe à ${v.defraiement} €.`;
     },
   },
+  vendredi: {
+    titre: () => 'Ouvrir la buvette le vendredi soir', texte: 'Une soirée de plus au comptoir : de la recette, mais il faut deux bénévoles chaque semaine.',
+    cout: () => 0, possible: (p) => !assurerBuvette(p).vendredi && assurerVie(p).benevoles.filter((b) => b.role === 'buvette').length >= 2,
+    avis: { traditionnel: 1, prudent: 1, jeunes: -1 }, porteur: ['traditionnel'],
+    appliquer: (p) => { assurerBuvette(p).vendredi = true; return 'La buvette ouvrira désormais le vendredi soir.'; },
+  },
+  stage: {
+    titre: () => 'Organiser un stage de foot pendant les vacances', texte: 'Une semaine pour les enfants du village : les parents paient, les bénévoles encadrent.',
+    cout: () => 0, possible: (p) => { const m = Number(p.date.slice(5, 7)); return (m >= 1 && m <= 4) && assurerVie(p).benevoles.length >= 4; },
+    avis: { jeunes: 1, traditionnel: 1, ambitieux: 0 }, porteur: ['jeunes'],
+    appliquer: (p) => {
+      const v = assurerVie(p); const k = Math.round((900 * echelle(p)) / 50) * 50;
+      mouvement(p, 'événements', k);
+      for (const b of v.benevoles) b.motivation = clamp(b.motivation - 4);
+      souvenir(p, 'doyen', 'Le stage de Pâques a ramené des gamins au terrain.', 3);
+      return `Stage de vacances : ${k} € de bénéfice, les bénévoles sont fatigués mais contents.`;
+    },
+  },
+  voyage: {
+    titre: () => 'Payer une partie du voyage de fin de saison', texte: 'Un week-end entre joueurs et staff. Le vestiaire s’en souviendra.',
+    cout: (p) => Math.round((800 * echelle(p)) / 50) * 50, possible: (p) => { const m = Number(p.date.slice(5, 7)); return m >= 3 && m <= 5; },
+    avis: { ambitieux: 1, traditionnel: 1, prudent: -1 }, porteur: ['ambitieux', 'traditionnel'],
+    appliquer: (p) => {
+      const k = SUJETS.voyage.cout(p); mouvement(p, 'matériel', -k);
+      const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 10);
+      for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.morale = clamp(j.morale + 4); }
+      return `Voyage de fin de saison (${k} €) : le groupe se soude.`;
+    },
+  },
+  economies: {
+    titre: () => 'Plan d’économies', texte: 'La caisse est dans le rouge. Le trésorier veut couper dans les primes et les dépenses du vestiaire.',
+    cout: () => 0, possible: (p) => !p.bacASable && assurerVie(p).caisse < 0,
+    avis: { prudent: 1, traditionnel: 0, ambitieux: -1 }, porteur: ['prudent'],
+    appliquer: (p) => {
+      const v = assurerVie(p); v.defraiement = Math.max(0, v.defraiement - 10);
+      for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.morale = clamp(j.morale - 3); }
+      v.comite.confiance = clamp(v.comite.confiance + 4);
+      return `Plan d’économies : prime par point ramenée à ${v.defraiement} €, le vestiaire râle, le comité respire.`;
+    },
+  },
+  hommage: {
+    titre: () => 'Rendre hommage à un ancien du club', texte: 'Une plaque à la buvette et une minute d’applaudissements avant le match.',
+    cout: () => 150, possible: () => true,
+    avis: { traditionnel: 1, jeunes: 0 }, porteur: ['traditionnel'],
+    appliquer: (p) => {
+      mouvement(p, 'événements', -150);
+      souvenir(p, 'ancien', 'Le club n’oublie pas les siens : la plaque à la buvette m’a touché.', 8);
+      souvenir(p, 'doyen', 'Belle cérémonie pour les anciens.', 4);
+      return 'Hommage rendu : les anciens apprécient.';
+    },
+  },
+  familles: {
+    titre: () => 'Réduction pour les familles de l’école des jeunes', texte: 'Le deuxième enfant à moitié prix. Moins de recettes par enfant, plus d’enfants.',
+    cout: () => 0, possible: (p) => assurerJeunes(p).equipes.length >= 2,
+    avis: { jeunes: 1, prudent: -1 }, porteur: ['jeunes'],
+    appliquer: (p) => {
+      mouvement(p, 'cotisations', -Math.round((300 * echelle(p)) / 50) * 50);
+      souvenir(p, 'echevin', 'Le geste du club pour les familles a été remarqué à la commune.', 4);
+      return 'Réduction pour les familles : un peu moins de cotisations, une belle image au village.';
+    },
+  },
 };
 
 function prochaineCategorie(p: Partie) {
@@ -235,11 +300,14 @@ export function titreSujet(p: Partie, s: SujetId): string {
   return s === 'defiance' ? 'Motion de défiance contre le président' : SUJETS[s].titre(p);
 }
 
-/** Premier lundi du mois, de septembre à mai. */
+/** Réunion ordinaire : premier lundi de septembre, novembre, janvier, mars et mai. */
 function jourDeReunion(date: string): boolean {
   const m = Number(date.slice(5, 7));
-  return weekday(date) === 1 && Number(date.slice(8, 10)) <= 7 && (m >= 9 || m <= 5);
+  return weekday(date) === 1 && Number(date.slice(8, 10)) <= 7 && [9, 11, 1, 3, 5].includes(m);
 }
+
+/** Délai laissé au président pour donner son avis avant que le comité vote sans lui. */
+export const DELAI_REUNION = 10;
 
 function rngOf(p: Partie, tag: string): Rng {
   return Rng.fromSeed(`comite:${p.seed}:${tag}:${p.date}`);
@@ -255,7 +323,7 @@ export function comiteJour(p: Partie): boolean {
   const c = assurerComite(p);
   if (c.fin) return false;
   // Une réunion laissée sans réponse : le comité vote sans le président.
-  if (c.reunion && c.reunion.date < addDays(p.date, -3)) {
+  if (c.reunion && c.reunion.date < addDays(p.date, -(c.reunion.urgente ? 3 : DELAI_REUNION))) {
     p.nouvelles.push({ date: p.date, type: 'club', texte: 'Le comité s’est réuni sans vous et a voté seul.' });
     assurerVie(p).comite.confiance = clamp(assurerVie(p).comite.confiance - 3);
     voter(p, true);
@@ -263,27 +331,69 @@ export function comiteJour(p: Partie): boolean {
   // Pas d'objectif choisi au premier match : on garde la proposition.
   if (c.negociation && Number(p.date.slice(5, 7)) >= 9) c.negociation = null;
   if (p.date === `${p.pyramid.year + 1}-06-12`) { assembleeGenerale(p); return true; }
-  if (!jourDeReunion(p.date) || c.reunion) return false;
+  if (c.reunion || weekday(p.date) !== 1) return false;
+  const derniere = c.decisions.at(-1)?.date ?? '0000-00-00';
+  const urgence = urgenceDuMoment(p, derniere);
+  if (!jourDeReunion(p.date) && !urgence) return false;
   const rng = rngOf(p, 'reunion');
   const points: Point[] = [];
   if (defiancePossible(p)) {
     const porteur = [...c.administrateurs].sort((a, b) => a.satisfaction - b.satisfaction)[0]!;
     points.push({ sujet: 'defiance', titre: titreSujet(p, 'defiance'), texte: `${porteur.nom} estime que le club va droit dans le mur et demande un vote.`, porteur: porteur.id, cout: 0 });
   }
-  // Un même sujet ne revient pas avant quatre mois.
+  // Un même sujet ne revient pas avant quatre mois, sauf si son porteur le remet sur la table.
   const recents = new Set(c.decisions.filter((d) => d.date >= addDays(p.date, -120)).map((d) => d.sujet ?? d.titre));
-  const ids = rng.shuffle(Object.keys(SUJETS) as (keyof typeof SUJETS)[]).filter((id) => SUJETS[id].possible(p) && !recents.has(id));
-  // L'entraîneur passe devant si la série noire est là.
-  ids.sort((a, b) => (a === 'entraineur' ? -1 : b === 'entraineur' ? 1 : 0));
-  for (const id of ids.slice(0, 2)) {
+  const choisis: (keyof typeof SUJETS)[] = [];
+  if (urgence && urgence !== 'defiance') choisis.push(urgence);
+  for (const r of c.reportes ?? []) {
+    if (choisis.length >= 1 || r.sujet === 'defiance' || r.date > addDays(p.date, -60)) continue;
+    const id = r.sujet as keyof typeof SUJETS;
+    if (SUJETS[id].possible(p) && c.administrateurs.some((m) => m.id === r.porteur)) choisis.push(id);
+  }
+  c.reportes = (c.reportes ?? []).filter((r) => !choisis.includes(r.sujet as keyof typeof SUJETS) && r.date > addDays(p.date, -300));
+  const nb = urgence ? choisis.length : 3;
+  for (const id of rng.shuffle(Object.keys(SUJETS) as (keyof typeof SUJETS)[])) {
+    if (choisis.length >= nb) break;
+    if (!choisis.includes(id) && SUJETS[id].possible(p) && !recents.has(id) && id !== 'entraineur' && id !== 'economies') choisis.push(id);
+  }
+  for (const id of choisis) {
     const s = SUJETS[id];
-    const porteur = c.administrateurs.find((m) => s.porteur.includes(m.caractere)) ?? rng.pick(c.administrateurs);
+    const rep = (c.reportes ?? []).find((r) => r.sujet === id);
+    const porteur = c.administrateurs.find((m) => m.id === rep?.porteur) ?? c.administrateurs.find((m) => s.porteur.includes(m.caractere)) ?? rng.pick(c.administrateurs);
     points.push({ sujet: id, titre: s.titre(p), texte: s.texte, porteur: porteur.id, cout: s.cout(p) });
   }
   if (!points.length) return false;
-  c.reunion = { date: p.date, points };
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `Réunion du comité : ${points.length} point${points.length > 1 ? 's' : ''} à l’ordre du jour.` });
-  return true;
+  const urgente = !!urgence || points.some((x) => x.sujet === 'defiance');
+  c.reunion = { date: p.date, points, ...(urgente ? { urgente: true } : {}) };
+  p.nouvelles.push({ date: p.date, type: 'club', texte: urgente ? `Réunion extraordinaire du comité : ${points[0]!.titre.toLowerCase()}.` : `Réunion du comité : ${points.length} point${points.length > 1 ? 's' : ''} à l’ordre du jour. Vous avez ${DELAI_REUNION} jours pour donner votre avis.` });
+  // Seule une réunion extraordinaire arrête le temps ; l'ordinaire attend sur l'accueil.
+  return urgente;
+}
+
+/** Une urgence justifie une réunion extraordinaire (au plus une par mois). */
+function urgenceDuMoment(p: Partie, derniere: string): keyof typeof SUJETS | 'defiance' | null {
+  if (derniere > addDays(p.date, -30)) return null;
+  if (defiancePossible(p)) return 'defiance';
+  assurerEncadrement(p);
+  if (SUJETS.entraineur.possible(p)) return 'entraineur';
+  if (SUJETS.economies.possible(p) && assurerVie(p).caisse < -ECHELLE[niveau(p)]!.caisse * 0.2) return 'economies';
+  return null;
+}
+
+/** Penchant de chaque administrateur sur un point, avant le vote : de quoi faire son pointage. */
+export function pointage(p: Partie, index: number): { id: string; nom: string; proba: number; raison: string }[] {
+  const c = assurerComite(p);
+  const pt = c.reunion?.points[index];
+  if (!pt) return [];
+  return c.administrateurs.map((m) => {
+    const proba = probaPour(p, m, pt, false);
+    let raison = CARACTERES[m.caractere].toLowerCase();
+    if (pt.porteur === m.id) raison = 'porte ce point';
+    else if (pt.cout > 0 && !peutPayer(p, pt.cout)) raison = 'la caisse ne suit pas';
+    else if (pt.position && m.satisfaction >= 55) raison = 'vous fait confiance';
+    else if (pt.position && m.satisfaction < 35) raison = 'mécontent de vous';
+    return { id: m.id, nom: m.nom, proba, raison };
+  });
 }
 
 export function prendrePosition(p: Partie, index: number, position: PositionVote): void {
@@ -293,21 +403,22 @@ export function prendrePosition(p: Partie, index: number, position: PositionVote
   pt.position = position;
 }
 
-/** Vote de chaque administrateur sur un point. */
-function voix(p: Partie, m: Administrateur, pt: Point, absent: boolean): PositionVote {
-  const rng = Rng.fromSeed(`vote:${p.seed}:${p.date}:${pt.sujet}:${m.id}`);
+/** Probabilité qu'un administrateur vote pour. */
+function probaPour(p: Partie, m: Administrateur, pt: Point, absent: boolean): number {
   const conf = assurerVie(p).comite.confiance;
-  if (pt.sujet === 'defiance') {
-    // Contre le président si l'on est mécontent, ou si la confiance s'effondre.
-    const proba = clamp((60 - m.satisfaction) / 60 + (15 - conf) / 30, 0.05, 0.95);
-    return rng.chance(proba) ? 'pour' : 'contre';
-  }
+  if (pt.sujet === 'defiance') return clamp((60 - m.satisfaction) / 60 + (15 - conf) / 30, 0.05, 0.95);
   const s = SUJETS[pt.sujet];
   let penchant = (s.avis[m.caractere] ?? 0) * 0.35 + (pt.porteur === m.id ? 0.4 : 0) - 0.05;
   if (pt.cout > 0 && !peutPayer(p, pt.cout)) penchant -= 0.6;
   // Un administrateur satisfait suit volontiers le président.
   if (!absent && pt.position) penchant += (pt.position === 'pour' ? 1 : -1) * clamp((m.satisfaction - 35) / 60, 0, 0.8) * (0.6 + conf / 250);
-  return rng.chance(clamp(0.5 + penchant, 0.05, 0.95)) ? 'pour' : 'contre';
+  return clamp(0.5 + penchant, 0.05, 0.95);
+}
+
+/** Vote de chaque administrateur sur un point. */
+function voix(p: Partie, m: Administrateur, pt: Point, absent: boolean): PositionVote {
+  const rng = Rng.fromSeed(`vote:${p.seed}:${p.date}:${pt.sujet}:${m.id}`);
+  return rng.chance(probaPour(p, m, pt, absent)) ? 'pour' : 'contre';
 }
 
 /** Passer au vote (ou vote sans le président). Renvoie le compte rendu. */
@@ -329,7 +440,18 @@ export function voter(p: Partie, absent = false): string[] {
     c.decisions.push({ date: p.date, sujet: pt.sujet, titre: pt.titre, adopte, pour, contre, president: pres });
     for (const x of votes) x.m.satisfaction = clamp(x.m.satisfaction + ((x.v === 'pour') === adopte ? 3 : -3));
     const porteur = c.administrateurs.find((m) => m.id === pt.porteur);
-    if (porteur && !adopte && pt.sujet !== 'defiance') porteur.satisfaction = clamp(porteur.satisfaction - 6);
+    if (porteur && !adopte && pt.sujet !== 'defiance') {
+      porteur.satisfaction = clamp(porteur.satisfaction - 6);
+      // Le porteur reviendra à la charge… ou claque la porte s'il n'en peut plus.
+      if (porteur.satisfaction < 15 && c.administrateurs.length > 3) {
+        c.administrateurs = c.administrateurs.filter((m) => m !== porteur);
+        const arrivee = nouvelAdmin(p, c, rngOf(p, `dem:${porteur.id}`), porteur.fonction);
+        c.administrateurs.push(arrivee);
+        lignes.push(`${porteur.nom} démissionne du conseil, lassé d’être désavoué. ${arrivee.nom} le remplace (${arrivee.fonction}).`);
+      } else if (pt.sujet !== 'entraineur' && pt.sujet !== 'economies') {
+        (c.reportes ??= []).push({ sujet: pt.sujet, porteur: porteur.id, date: p.date });
+      }
+    }
     if (pt.sujet === 'defiance') {
       if (adopte) {
         c.fin = { date: p.date, texte: `Le comité a voté la défiance (${pour} voix contre ${contre}). Un administrateur assure l’intérim de la présidence.` };
