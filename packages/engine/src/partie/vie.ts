@@ -28,6 +28,7 @@ import { vendre } from './buvette.ts';
 import { coutRenforts, facteurCaisse, postesDuMatch, presenceBar } from './benevoles.ts';
 import { bonusReseau } from './courrier.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
+import { facteurEnergie } from './commune.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
@@ -230,7 +231,7 @@ export function vieJour(p: Partie): void {
   apportActionnaire(p);
   if (weekday(p.date) !== 1) return;
   const enSaison = !!(p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));
-  mouvement(p, 'frais fixes', (-e.fixes / 52) * (1 - 0.03 * competence(p, 'gestion')));
+  mouvement(p, 'frais fixes', (-e.fixes / 52) * (1 - 0.03 * competence(p, 'gestion')) * facteurEnergie(p));
   if (enSaison && niveau(p) >= 3) {
     // Après les entraînements, les joueurs passent à la buvette.
     const joueurs = p.squads[p.clubId]?.length ?? 22;

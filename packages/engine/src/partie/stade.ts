@@ -14,6 +14,7 @@
  */
 import { facteurUsureTerrain } from './materiel.ts';
 import { Rng } from '../rng.ts';
+import { emphyteose, facteurDrainage } from './commune.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -161,7 +162,7 @@ export function terrainImpraticable(p: Partie): boolean {
   const mois = Number(p.date.slice(5, 7));
   if (![11, 12, 1, 2].includes(mois)) return false;
   const base = t.niveau === 0 ? 0.3 : 0.12;
-  const chance = base * (1.4 - 0.8 * (t.etat / 100));
+  const chance = base * (1.4 - 0.8 * (t.etat / 100)) * facteurDrainage(p);
   return Rng.fromSeed(`impraticable:${p.seed}:${p.date}`).chance(chance);
 }
 
@@ -241,9 +242,10 @@ export function devis(p: Partie, i: Installation): Projet | null {
   const fiche = FICHES[i];
   const cout = fiche.couts[e.niveau]!;
   const relation = assurerVie(p).commune.relation;
-  const subsidiable = !(e.dernierSubside && p.pyramid.year - e.dernierSubside < 6);
-  // La commune porte le dossier si elle est en bons termes avec le club (elle est souvent propriétaire).
+  // La commune porte le dossier si elle est en bons termes avec le club (elle est souvent propriétaire) ; sinon, le club
+  // ne peut le porter seul qu'avec un droit réel sur le terrain (bail emphytéotique).
   const commune = relation >= 45;
+  const subsidiable = !(e.dernierSubside && p.pyramid.year - e.dernierSubside < 6) && (commune || emphyteose(p));
   const taux = subsidiable ? Math.min(0.7, 0.5 + (relation >= 70 ? 0.1 : 0) + (niveau(p) <= 5 ? 0.05 : 0) + (i === 'terrain' && e.niveau === 1 ? 0.05 : 0)) : 0;
   const plafond = commune ? 3_000_000 : 500_000;
   const subside = Math.round(taux * Math.min(cout, plafond));

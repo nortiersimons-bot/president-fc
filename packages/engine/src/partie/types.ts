@@ -14,6 +14,7 @@ import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
 import type { Marche } from './marche.ts';
 import type { Sections } from './sections.ts';
+import type { Commune } from './commune.ts';
 import type { Jeunes } from './jeunes.ts';
 import type { Reserve } from './reserve.ts';
 import type { Encadrement } from './encadrement.ts';
@@ -89,6 +90,8 @@ export interface Partie {
   marche?: Marche;
   /** Autres équipes : dames, vétérans, walking, foot adapté, futsal, e-sport (créé au besoin). */
   sections?: Sections;
+  /** Commune et terrain : bail, drainage, énergie, cohabitation, élections, fusion (créé au besoin). */
+  commune?: Commune;
   /** École des jeunes (créée au besoin). */
   jeunes?: Jeunes;
   /** Équipe réserve (créée au besoin). */
