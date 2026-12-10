@@ -1,6 +1,7 @@
 /**
  * Boucle de jeu de la nouvelle partie : création, bouton Continuer, matchs du club, fin de saison.
  */
+import { courbePlace, courbesJour } from './courbes.ts';
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
 import { FORMATIONS, isAvailable } from '../match/lineup.ts';
@@ -414,6 +415,7 @@ export function continuer(p: Partie): Avance {
     dailyRecovery(p);
     vieJour(p);
     responsablesJour(p);
+    courbesJour(p);
     buvetteJour(p);
     supportersJour(p);
     benevolesJour(p);
@@ -459,6 +461,7 @@ function jouerJournee(p: Partie, sansClub = false): MatchJoue | undefined {
   const today = (p.pyramid.rounds[p.seriesId] ?? []).find((r) => r.date === p.date);
   const suspended = today ? today.matches.flatMap((m) => [m[0], m[1]]).flatMap((cid) => p.squads[cid] ?? []).filter((id) => p.players[id]!.suspensionMatches > 0) : [];
   const mine = playSeriesDay(p);
+  if (mine) courbePlace(p);
   for (const id of suspended) p.players[id]!.suspensionMatches--;
   return mine;
 }

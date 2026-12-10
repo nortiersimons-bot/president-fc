@@ -1,4 +1,5 @@
 /** Buvette complète : carte et prix, stock, brasseur, bière du club, cuisine, soirée du vendredi. */
+import { CourbeMatchs } from './Courbe.tsx';
 import { useState } from 'react';
 import {
   acheterFriteuse, assurerBuvette, assurerVie, BRASSEURS, commander, coutAchat, creerCuvee, grandNettoyage, PRODUITS, prixRef,
@@ -27,6 +28,7 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
           </p>
         ) : <p className="v2-muted">La buvette n’a pas encore ouvert cette saison.</p>}
         <p className="v2-muted">Chaque lundi, le responsable refait le stock jusqu’au niveau visé, au prix du brasseur.</p>
+        <CourbeMatchs p={p} quoi="buvette" />
       </Card>
       <Card title="Carte et stock">
         <ul className="v2-carte">

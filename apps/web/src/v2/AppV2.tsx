@@ -3,6 +3,7 @@
  * un accueil centré sur le prochain match.
  */
 import { Visage } from './Visage.tsx';
+import { CourbePlace } from './Courbe.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
@@ -530,6 +531,7 @@ function Competition({ p, onFeuille, onChange }: { p: Partie; onFeuille: (m: Mat
           <p className="v2-legend"><i className="up" /> Montée{'  '}{s.level < 9 && <><i className="down" /> Zone de descente</>}</p>
         </Card>
       )}
+      {vue === 'serie' && sid === p.seriesId && <Card title="La saison en courbe"><CourbePlace p={p} /></Card>}
       {vue === 'calendrier' && <Calendrier p={p} onFeuille={onFeuille} />}
       {vue === 'coupes' && <CoupesVue p={p} onChange={onChange} />}
       {vue === 'reserve' && <ReserveVue p={p} onChange={onChange} />}

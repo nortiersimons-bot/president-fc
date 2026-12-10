@@ -448,3 +448,12 @@
 .v2-ca li:has(> .p5-avatar) { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; align-items: center; }
 .v2-ca li:has(> .p5-avatar) > .p5-avatar { grid-row: span 3; }
 .v2-squad .p5-avatar { flex: none; }
+/* Graphiques */
+.v2-courbe { margin: .4rem 0 .8rem; }
+.v2-courbe figcaption { display: flex; justify-content: space-between; gap: .6rem; flex-wrap: wrap; font-size: var(--fs-sm); margin-bottom: .2rem; }
+.v2-courbe figcaption span { color: var(--text-2); }
+.v2-courbe svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.v2-courbe-table summary { font-size: var(--fs-xs); color: var(--text-3); cursor: pointer; }
+.v2-courbe-table table { font-size: var(--fs-xs); width: 100%; }
+.v2-courbe-table td { padding: .1rem .3rem; }
+.v2-crest, .v2-maillot { flex: none; }

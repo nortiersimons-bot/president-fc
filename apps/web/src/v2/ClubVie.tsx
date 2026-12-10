@@ -9,6 +9,7 @@ import { Card } from './ui.tsx';
 import { MaterielVue } from './Materiel.tsx';
 import { ProVue } from './Pro.tsx';
 import { ResponsablesVue } from './Responsables.tsx';
+import { CourbeCaisse, CourbeMatchs } from './Courbe.tsx';
 import { prendreOnglet } from './nav.ts';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
@@ -122,6 +123,7 @@ function Caisse({ p }: { p: Partie }) {
   const total = totalBilan(v);
   return (
     <>
+      <Card title="En courbes"><CourbeCaisse p={p} /><CourbeMatchs p={p} quoi="affluence" /></Card>
       <section className={`v2-caisse ${!p.bacASable && v.caisse < 0 ? 'neg' : ''}`}>
         <small>Caisse du club</small>
         <strong>{p.bacASable ? 'Illimitée' : euros(v.caisse)}</strong>

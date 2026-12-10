@@ -117,6 +117,7 @@ export interface Partie {
   bilansSaison?: import('./bilan.ts').BilanSaison[];
   /** Alertes prises en compte : clé → date jusqu'à laquelle elles sont masquées. */
   alertesReportees?: Record<string, string>;
+  courbes?: import('./courbes.ts').Courbes;
   /** Écusson et maillot choisis à la création. */
   identite?: { motif: MotifEcusson; maillot: MotifMaillot };
   /** Guidage des premières semaines. */
