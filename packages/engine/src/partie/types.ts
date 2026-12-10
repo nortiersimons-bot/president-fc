@@ -6,6 +6,7 @@ import type { MatchResult } from '../match/types.ts';
 import type { Pyramid } from '../pyramid/types.ts';
 import type { CoachProfile, IsoDate, Player } from '../world/types.ts';
 import type { Vie } from './vie.ts';
+import type { Terrain } from './terrain.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -60,6 +61,8 @@ export interface Partie {
   nextPlayer: number;
   /** Vie du club : caisse, buvette, bénévoles, sponsors, commune, comité (créée au besoin). */
   vie?: Vie;
+  /** Gestion totale : composition, entraînement, causeries (créée au besoin). */
+  terrain?: Terrain;
 }
 
 export interface Avance {

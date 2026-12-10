@@ -14,6 +14,7 @@ import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../p
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
+import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJour } from './terrain.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
@@ -115,9 +116,15 @@ function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new 
   return {
     id, name: c.name, shortName: c.short, city: c.short, region: c.wing === 'VV' ? 'flandre' : 'wallonie', colors: c.colors, founded: null,
     reputation: 20, stadiumCapacity: 500, divisionId: p.seriesId, playerIds: (p.squads[id] ?? []).filter((x) => !absents.has(x)),
-    coach: p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 },
+    coach: coachDuMatch(p, id),
     staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null, COM: null },
   } as Club;
+}
+
+function coachDuMatch(p: Partie, id: string) {
+  const c = p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 };
+  if (id !== p.clubId || p.mode !== 'total') return c;
+  return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonusCohesion(p))) };
 }
 
 /** Prochain match du club (non joué), avec sa journée. */
@@ -144,6 +151,15 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
         const noms = [...absents].map((id) => `${p.players[id]!.firstName} ${p.players[id]!.lastName}`);
         p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents (travail ou famille) : ${noms.join(', ')}.` });
       }
+      const compo = moi ? compositionDuMatch(p, absents) : null;
+      if (compo?.remplaces.length) {
+        const noms = compo.remplaces.map((id) => p.players[id]).filter(Boolean).map((j) => `${j!.firstName} ${j!.lastName}`);
+        p.nouvelles.push({ date: p.date, type: 'club', texte: `Indisponibles, remplacés dans votre composition : ${noms.join(', ')}.` });
+      }
+      if (moi) {
+        const c = appliquerCauserie(p);
+        if (c) p.nouvelles.push({ date: p.date, type: 'club', texte: c });
+      }
       const result = simulateMatch({
         seed: `match:${p.seed}:${p.pyramid.year}:${p.seriesId}:${k}:${i}`,
         home: clubForMatch(p, m[0], m[0] === p.clubId ? absents : undefined),
@@ -151,6 +167,7 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
         players: p.players,
         competitionKind: 'league',
         detail: m[0] === p.clubId || m[1] === p.clubId,
+        ...(compo ? (m[0] === p.clubId ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
       });
       m[2] = result.homeGoals;
       m[3] = result.awayGoals;
@@ -163,6 +180,7 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
         const verdict = gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
         p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${m[0] === p.clubId ? 'contre' : 'à'} ${opp.short} (journée ${k + 1}).` });
         for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
+        if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
       }
     });
   });
@@ -222,6 +240,7 @@ export function continuer(p: Partie): Avance {
     jours++;
     dailyRecovery(p);
     vieJour(p);
+    entrainementDuJour(p, new Set(absentsTravail(p, p.date)));
     // Les autres journées de la série du club (sans lui) et toutes les séries légères.
     jouerJournee(p, true);
     const n = prochainMatch(p);

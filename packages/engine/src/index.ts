@@ -124,3 +124,4 @@ export * from './pyramid/moves.ts';
 export * from './partie/types.ts';
 export * from './partie/core.ts';
 export * from './partie/vie.ts';
+export * from './partie/terrain.ts';

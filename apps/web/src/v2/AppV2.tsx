@@ -4,13 +4,14 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  assurerVie, changerMode, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
+  assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
   type MatchJoue, type Partie, type PyramidSeries,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros } from './ClubVie.tsx';
+import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
 import './v2.css';
 
 type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
@@ -31,6 +32,7 @@ export function AppV2() {
   const [slots, setSlots] = useState<SlotInfo[]>([]);
   const [feuille, setFeuille] = useState<MatchJoue | null>(null);
   const [busy, setBusy] = useState(false);
+  const [vestiaire, setVestiaire] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -139,7 +141,7 @@ export function AppV2() {
           <strong>{club.short}</strong>
           <small>{dateLongue(p.date)}</small>
         </div>
-        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={onContinuer} disabled={busy}>
+        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={() => (matchAujourdhui && p.mode === 'total' ? setVestiaire(true) : void onContinuer())} disabled={busy}>
           {busy ? '…' : matchAujourdhui ? 'Jouer le match' : 'Continuer'}
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5l8 7-8 7z" fill="currentColor" /></svg>
         </button>
@@ -147,7 +149,7 @@ export function AppV2() {
       {msg && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       <main className="v2-main">
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} />}
-        {menu === 'effectif' && <Effectif p={p} />}
+        {menu === 'effectif' && <Effectif p={p} onChange={() => { refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'president' && (
@@ -163,7 +165,8 @@ export function AppV2() {
           </button>
         ))}
       </nav>
-      {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} />}
+      {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} />}
+      {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
 }
@@ -275,14 +278,33 @@ function ScoreLine({ p, m }: { p: Partie; m: MatchJoue }) {
 
 const ORDRE = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
-function Effectif({ p }: { p: Partie }) {
+function Effectif({ p, onChange }: { p: Partie; onChange: () => void }) {
+  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs'>('compo');
+  if (p.mode !== 'total') return <Joueurs p={p} />;
+  const t = assurerTerrain(p);
+  if (t.titulaires.filter(Boolean).length === 0) compositionAuto(p);
+  return (
+    <div className="v2-stack">
+      <div className="v2-seg" role="tablist">
+        {([['compo', 'Composition'], ['entrainement', 'Entraînement'], ['joueurs', 'Joueurs']] as const).map(([id, l]) => (
+          <button key={id} role="tab" aria-selected={vue === id} className={vue === id ? 'on' : ''} onClick={() => setVue(id)}>{l}</button>
+        ))}
+      </div>
+      {vue === 'compo' && <Composition p={p} onChange={onChange} />}
+      {vue === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
+      {vue === 'joueurs' && <Joueurs p={p} />}
+    </div>
+  );
+}
+
+function Joueurs({ p }: { p: Partie }) {
   const joueurs = monEffectif(p).sort((a, b) => ORDRE.indexOf(a.position) - ORDRE.indexOf(b.position) || playerAbility(b) - playerAbility(a));
   const all = joueurs.map((j) => playerAbility(j));
   const moy = all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
   const annee = Number(p.date.slice(0, 4));
   return (
     <Card title={`Effectif · ${joueurs.length} joueurs`}>
-      <p className="v2-muted">{p.mode === 'president' ? 'L’entraîneur choisit l’équipe. Vous pouvez reprendre la main dans Président.' : 'Composition et entraînement arrivent dans une prochaine version.'}</p>
+      <p className="v2-muted">{p.mode === 'president' ? 'L’entraîneur choisit l’équipe. Vous pouvez reprendre la main dans Président (gestion totale).' : 'Moral, forme et disponibilité de chaque joueur.'}</p>
       <ul className="v2-squad">
         {joueurs.map((j) => {
           const age = annee - Number(j.birthDate.slice(0, 4)) - (p.date.slice(5) < j.birthDate.slice(5) ? 1 : 0);
@@ -494,7 +516,8 @@ function President({ p, slot, onChange, onQuit }: { p: Partie; slot: SlotId; onC
 
 /* ---------- Feuille de match ---------- */
 
-function FeuilleMatch({ p, m, onClose }: { p: Partie; m: MatchJoue; onClose: () => void }) {
+function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onClose: () => void; onApres: (t: string) => void }) {
+  const apres = p.mode === 'total' && !!p.terrain?.apresEnAttente && p.matchs.at(-1) === m;
   const h = p.pyramid.clubs[m.homeId]!;
   const a = p.pyramid.clubs[m.awayId]!;
   const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : '—'; };
@@ -532,6 +555,7 @@ function FeuilleMatch({ p, m, onClose }: { p: Partie; m: MatchJoue; onClose: () 
             <div key={k}><dd>{x}</dd><dt>{k}</dt><dd>{y}</dd></div>
           ))}
         </dl>
+        {apres && <CauserieApresMatch p={p} m={m} onDone={(t) => { onApres(t); onClose(); }} />}
         <button className="v2-primary" onClick={onClose} autoFocus>Fermer</button>
       </div>
     </div>

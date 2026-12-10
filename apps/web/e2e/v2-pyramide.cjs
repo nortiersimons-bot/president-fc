@@ -92,6 +92,34 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
     check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
     await shot('club-partenaires', true);
+    // Gestion totale : composition, entraînement, causeries.
+    await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+    await p.getByRole('button', { name: /Gestion totale/ }).click();
+    await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
+    check(await p.locator('.v2-slot-j').count() === 11, 'composition : onze postes sur le terrain');
+    await p.locator('.v2-slot-j').nth(10).click();
+    await p.locator('.v2-pick button:not([disabled])').nth(1).click();
+    check(await noOverflow(), 'composition sans défilement horizontal');
+    await shot('composition', true);
+    await p.getByRole('tab', { name: 'Entraînement' }).click();
+    await p.locator('.v2-soir').first().getByRole('button', { name: 'Repos' }).click();
+    check((await p.locator('.v2-soir').first().locator('button.on').innerText()) === 'Repos', 'séance d’entraînement choisie');
+    let vestiaire = false, apres = false;
+    for (let i = 0; i < 10 && !apres; i++) {
+      await p.locator('.v2-go').click();
+      if (await p.getByRole('dialog', { name: 'Causerie d’avant-match' }).count()) {
+        vestiaire = true;
+        await shot('vestiaire');
+        await p.getByRole('button', { name: /Motiver/ }).click();
+      }
+      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      if (await p.locator('.v2-sheet').count()) {
+        if (await p.locator('.v2-apres').count()) { apres = true; await p.getByRole('button', { name: 'Féliciter' }).click(); }
+        else await p.getByRole('button', { name: 'Fermer' }).click();
+      }
+    }
+    check(vestiaire, 'causerie d’avant-match proposée le jour du match');
+    check(apres, 'causerie d’après-match proposée sur la feuille');
     const avant = await p.locator('.v2-top-id small').innerText();
     await p.reload();
     await p.waitForSelector('.v2-top');
