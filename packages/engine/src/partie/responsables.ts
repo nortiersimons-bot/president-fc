@@ -342,7 +342,7 @@ function retourDesPrets(p: Partie, r: Responsables): void {
   if (noms.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Retour de prêt : ${noms.join(', ')}.` });
 }
 
-const CHOIX_SECRETARIAT: Record<string, number> = { voisin: 0, parent: 0, journal: 0, amical: 0, amende: 0, fete: 0, anciens: 0, sponsor: 0, ecole: 0, banc: 0 };
+const CHOIX_SECRETARIAT: Record<string, number> = { voisin: 0, parent: 0, journal: 0, amical: 0, amende: 0, fete: 0, anciens: 0, sponsor: 0, ecole: 0, banc: 0, arbitre: 1, assurance: 1, caritatif: 1, radio: 0, voisinRappel: 0, parentAide: 0, journalSuite: 0 };
 
 /** Ce que le responsable voudrait faire cette semaine. */
 function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {

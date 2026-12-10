@@ -10,12 +10,14 @@ import { assurerSupporters } from './supporters.ts';
 import { assurerVestiaire } from './vestiaire.ts';
 import { assurerCarriere } from './carriere.ts';
 import { adversairesAmicaux, programmerAmical } from './coupes.ts';
+import { arrive } from './benevoles.ts';
+import { souvenir } from './village.ts';
 
 export interface Lettre { id: number; modele: string; date: string; de: string; objet: string; texte: string; choix: string[]; reponse?: number; resultat?: string }
 
 export interface Reseau { abonnes: number; derniere?: string; parType?: Partial<Record<Publication, string>>; billetterie?: string; publications: { date: string; type: Publication; texte: string }[] }
 
-export interface Courrier { lettres: Lettre[]; nextId: number; vus: Record<string, string>; reseau: Reseau }
+export interface Courrier { lettres: Lettre[]; nextId: number; vus: Record<string, string>; reseau: Reseau; /** Lettres qui viendront plus tard, en suite d'une réponse. */ suites?: { modele: string; date: string; info?: string }[] }
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 const NOMS = ['Mme Lejeune', 'M. Hubert', 'Mme Collard', 'M. Pirson', 'Mme Bastin', 'M. Delvaux'];
@@ -34,7 +36,20 @@ interface Modele {
   possible: (p: Partie) => boolean;
   ecrire: (p: Partie, rng: Rng) => { de: string; objet: string; texte: string; choix: string[] };
   repondre: (p: Partie, choix: number, rng: Rng, l: Lettre) => string;
+  /** Ce qui arrive si personne ne répond dans les trois semaines. */
+  silence?: (p: Partie, l: Lettre) => string;
+  /** Lettre de suite : n'arrive jamais d'elle-même. */
+  suite?: boolean;
+  /** Jours avant que le même genre de lettre revienne (75 par défaut). */
+  delai?: number;
 }
+
+/** Une suite arrivera dans `jours` jours. */
+function programmer(p: Partie, modele: string, jours: number, info?: string): void {
+  (assurerCourrier(p).suites ??= []).push({ modele, date: addDays(p.date, jours), ...(info ? { info } : {}) });
+}
+
+const sansFilets = (p: Partie) => !p.stade?.equipements?.filets;
 
 const MODELES: Record<string, Modele> = {
   voisin: {
@@ -43,9 +58,24 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c) => {
       const v = assurerVie(p);
       if (c === 0) { v.commune.relation = clamp(v.commune.relation + 2); return 'Elle viendra peut-être au prochain match.'; }
-      if (c === 1) { v.commune.relation = clamp(v.commune.relation + 4); return 'L’échevin a eu écho de votre promesse : à vous de la tenir (Stade › Équipements).'; }
+      if (c === 1) { v.commune.relation = clamp(v.commune.relation + 4); programmer(p, 'voisinRappel', 45); return 'L’échevin a eu écho de votre promesse : à vous de la tenir (Stade › Équipements).'; }
       v.commune.relation = clamp(v.commune.relation - 5); return 'Elle est allée se plaindre à la commune.';
     },
+    silence: (p) => { const v = assurerVie(p); v.commune.relation = clamp(v.commune.relation - 5); return 'la voisine est allée se plaindre à la commune.'; },
+  },
+  voisinRappel: {
+    suite: true, possible: () => true,
+    ecrire: (p, rng) => sansFilets(p)
+      ? { de: `${rng.pick(NOMS)}, voisine du terrain`, objet: 'Et ces filets ?', texte: 'Vous m’aviez promis des filets il y a un mois et demi. J’ai encore ramassé deux ballons hier.', choix: ['S’excuser : ils arrivent', 'Lui expliquer que le budget ne suit pas'] }
+      : { de: `${rng.pick(NOMS)}, voisine du terrain`, objet: 'Merci pour les filets', texte: 'Plus un seul ballon dans mes tulipes. Merci d’avoir tenu parole, je viendrai voir un match.', choix: ['Lui envoyer deux entrées'] },
+    repondre: (p, c) => {
+      const v = assurerVie(p);
+      if (!sansFilets(p)) { v.commune.relation = clamp(v.commune.relation + 3); souvenir(p, 'echevin', 'Le club a tenu parole pour les filets.', 3); return 'Elle était au match dimanche, à la buvette.'; }
+      v.commune.relation = clamp(v.commune.relation - (c === 0 ? 3 : 2));
+      souvenir(p, 'echevin', 'Les filets promis n’ont jamais été posés.', -4);
+      return c === 0 ? 'Elle vous laisse encore une chance, mais l’échevin est au courant.' : 'Elle comprend, à moitié. L’échevin note que la promesse n’est pas tenue.';
+    },
+    silence: (p) => { if (!sansFilets(p)) return 'elle est passée remercier à la buvette.'; const v = assurerVie(p); v.commune.relation = clamp(v.commune.relation - 6); souvenir(p, 'echevin', 'Le club a ignoré la voisine après lui avoir promis des filets.', -5); return 'promesse non tenue, la commune s’en souvient.'; },
   },
   parent: {
     possible: (p) => (p.jeunes?.equipes.length ?? 0) > 0,
@@ -56,9 +86,18 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c) => {
       const v = assurerVie(p);
       const f = v.benevoles.filter((b) => b.role === 'formateur');
-      if (c === 0) { for (const b of f) b.motivation = clamp(b.motivation - 2); return 'Discussion franche. Le parent repart rassuré et se propose même d’aider le samedi.'; }
+      if (c === 0) { for (const b of f) b.motivation = clamp(b.motivation - 2); programmer(p, 'parentAide', 20); return 'Discussion franche. Le parent repart rassuré et parle même d’aider le samedi.'; }
       if (c === 1) { for (const b of f) b.motivation = clamp(b.motivation + 5); return 'Les formateurs apprécient votre soutien. Le parent, beaucoup moins.'; }
       return 'Le parent se calme. Les formateurs devront faire tourner davantage.';
+    },
+  },
+  parentAide: {
+    suite: true, possible: () => true,
+    ecrire: () => ({ de: 'Le parent que vous avez reçu', objet: 'Je peux donner un coup de main', texte: 'Merci pour l’autre jour. J’ai mes samedis libres : je peux aider au bord du terrain ou à la buvette.', choix: ['L’accueillir comme bénévole', 'Le remercier, sans plus'] }),
+    repondre: (p, c, rng) => {
+      if (c === 1) return 'Il reste un parent parmi d’autres.';
+      const b = arrive(p, rng, 'parent des jeunes', 'parent', rng.chance(0.5) ? 'buvette' : 'terrain');
+      return `${b.nom} rejoint les bénévoles.`;
     },
   },
   journal: {
@@ -69,7 +108,20 @@ const MODELES: Record<string, Modele> = {
       const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 3);
       const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1);
       assurerCourrier(p).reseau.abonnes += Math.round(15 * echelle(p));
+      programmer(p, 'journalSuite', 30);
+      souvenir(p, 'journaliste', 'Le président m’a ouvert ses portes pour le portrait.', 5);
       return 'Un beau portrait en page régionale : on en parle au bar.';
+    },
+  },
+  journalSuite: {
+    suite: true, possible: () => true,
+    ecrire: () => ({ de: 'Le correspondant du journal local', objet: 'Une rubrique sur le club ?', texte: 'Le portrait a bien marché. Ma rédaction propose une rubrique régulière sur le club, si vous me donnez des nouvelles chaque mois.', choix: ['Accepter la rubrique', 'Rester discret'] }),
+    repondre: (p, c) => {
+      if (c === 1) return 'Le journaliste reviendra vers vous pour les grandes occasions.';
+      assurerCourrier(p).reseau.abonnes += Math.round(25 * echelle(p));
+      const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2);
+      souvenir(p, 'journaliste', 'Le club joue le jeu avec la presse locale.', 6);
+      return 'Une rubrique chaque mois : le club est plus visible, les sponsors aussi.';
     },
   },
   amical: {
@@ -92,6 +144,7 @@ const MODELES: Record<string, Modele> = {
       if (rng.chance(0.5)) return 'Contestation acceptée : votre secrétaire avait gardé une copie. Amende annulée.';
       mouvement(p, 'arbitrage', -40); return 'Contestation rejetée : l’amende passe à 40 € avec les frais.';
     },
+    silence: (p) => { mouvement(p, 'arbitrage', -50); return 'rappel de la fédération, l’amende passe à 50 €.'; },
   },
   fete: {
     possible: (p) => ['05', '06', '08', '09'].includes(p.date.slice(5, 7)),
@@ -99,6 +152,7 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c) => {
       const v = assurerVie(p);
       if (c === 1) { v.commune.relation = clamp(v.commune.relation - 2); return 'La commune note votre absence.'; }
+      souvenir(p, 'cafetier', 'Le club a tenu un stand à la fête du village.', 3);
       const dispo = v.benevoles.filter((b) => b.motivation >= 35);
       if (dispo.length < 3) { v.commune.relation = clamp(v.commune.relation - 3); return 'Faute de bénévoles, le stand a fermé à 20 h. Pas glorieux.'; }
       for (const b of dispo.slice(0, 4)) b.motivation = clamp(b.motivation - 4);
@@ -107,6 +161,7 @@ const MODELES: Record<string, Modele> = {
       v.commune.relation = clamp(v.commune.relation + 5);
       return `Stand plein toute la soirée : ${gain} € pour le club et une commune ravie.`;
     },
+    silence: (p) => { const v = assurerVie(p); v.commune.relation = clamp(v.commune.relation - 3); return 'la commune a attendu votre réponse pour rien.'; },
   },
   anciens: {
     possible: () => true,
@@ -127,10 +182,11 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c, _rng, l) => {
       const id = /\[(.+)\]$/.exec(l.objet)?.[1];
       const s = p.vie?.sponsors.find((x) => x.id === id);
-      if (c === 1) return 'Le sponsor comprend, mais il retient.';
+      if (c === 1) { if (s) s.fidele = false; return 'Le sponsor comprend, mais il retient.'; }
       if (s) s.fidele = true;
       return 'Une poignée de main, une photo, un verre : ce sponsor renouvellera sans discuter.';
     },
+    silence: (p, l) => { const id = /\[(.+)\]$/.exec(l.objet)?.[1]; const s = p.vie?.sponsors.find((x) => x.id === id); if (s) s.fidele = false; return 'le sponsor s’est senti oublié.'; },
   },
   ecole: {
     possible: (p) => (p.jeunes?.equipes.length ?? 0) > 0,
@@ -154,19 +210,84 @@ const MODELES: Record<string, Modele> = {
       if (c === 0) { const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance - 2); return 'Le dossier est classé. Le staff fait la tête.'; }
       mouvement(p, 'arbitrage', -50); const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance + 3); return 'Amende de 50 €, mais le vestiaire a vu que vous les défendiez.';
     },
+    silence: (p) => { mouvement(p, 'arbitrage', -75); return 'faute d’explications, le comité provincial inflige 75 € d’amende.'; },
+  },
+  arbitre: {
+    delai: 300,
+    possible: (p) => niveau(p) >= 5,
+    ecrire: () => ({ de: 'La commission des arbitres', objet: 'Manque d’arbitres', texte: 'La province manque d’arbitres. Chaque club est invité à présenter un candidat au cours d’arbitrage. Les clubs qui n’en présentent aucun participent aux frais.', choix: ['Convaincre un bénévole de suivre le cours', 'Payer la participation'] }),
+    repondre: (p, c, rng) => {
+      const v = assurerVie(p);
+      if (c === 1) { const k = Math.round(120 * Math.sqrt(echelle(p))); mouvement(p, 'arbitrage', -k); return `Participation payée : ${k} €.`; }
+      const b = v.benevoles.filter((x) => x.motivation >= 50);
+      if (!b.length) { mouvement(p, 'arbitrage', -150); return 'Personne n’a voulu s’y coller : participation de 150 € avec la pénalité.'; }
+      const choisi = rng.pick(b);
+      v.benevoles = v.benevoles.filter((x) => x !== choisi);
+      return `${choisi.nom} quitte la buvette pour le sifflet : un bénévole de moins, mais le club est en règle.`;
+    },
+    silence: (p) => { mouvement(p, 'arbitrage', -150); return 'aucun candidat : participation de 150 € avec la pénalité.'; },
+  },
+  assurance: {
+    delai: 330,
+    possible: () => true,
+    ecrire: () => ({ de: 'Votre courtier en assurances', objet: 'Renouvellement du contrat', texte: 'La compagnie augmente la prime de l’assurance responsabilité civile et accidents du club de 12 %. Je peux chercher ailleurs, sans garantie.', choix: ['Accepter la hausse', 'Faire jouer la concurrence'] }),
+    repondre: (p, c, rng) => {
+      const k = Math.round(ECHELLE[niveau(p)]!.fixes * 0.012);
+      if (c === 0) { mouvement(p, 'frais fixes', -k); return `Hausse acceptée : ${k} € de plus cette saison.`; }
+      if (rng.chance(0.6)) return 'Le courtier a trouvé moins cher : la prime ne bouge pas.';
+      mouvement(p, 'frais fixes', -Math.round(k * 1.3)); return 'Rien de mieux ailleurs, et la compagnie a fait payer l’hésitation.';
+    },
+    silence: (p) => { const k = Math.round(ECHELLE[niveau(p)]!.fixes * 0.012); mouvement(p, 'frais fixes', -k); return `renouvellement tacite avec la hausse (${k} €).`; },
+  },
+  caritatif: {
+    delai: 150,
+    possible: (p) => assurerVie(p).benevoles.length >= 4,
+    ecrire: () => ({ de: 'Une association du village', objet: 'Un match pour la bonne cause', texte: 'Nous récoltons des fonds pour la recherche contre le cancer. Le club accepterait-il d’organiser un match de gala, la recette pour nous ?', choix: ['Organiser le match', 'Proposer un don symbolique', 'Décliner'] }),
+    repondre: (p, c) => {
+      const v = assurerVie(p);
+      if (c === 2) { souvenir(p, 'doyen', 'Le club n’a pas voulu aider l’association.', -3); return 'L’association ira voir ailleurs.'; }
+      if (c === 1) { mouvement(p, 'événements', -100); souvenir(p, 'doyen', 'Le club a fait un petit geste pour l’association.', 2); return 'Don de 100 € : l’association remercie.'; }
+      for (const b of v.benevoles.slice(0, 5)) b.motivation = clamp(b.motivation - 3);
+      const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 4);
+      v.commune.relation = clamp(v.commune.relation + 3);
+      souvenir(p, 'doyen', 'Quel beau match de gala pour la bonne cause.', 6);
+      mouvement(p, 'buvette', Math.round(150 * Math.sqrt(echelle(p))));
+      return 'Un après-midi plein : l’association repart avec un beau chèque, la buvette a tourné.';
+    },
+  },
+  radio: {
+    delai: 330,
+    possible: (p) => niveau(p) <= 7,
+    ecrire: () => ({ de: 'Une radio locale', objet: 'Commenter vos matchs à domicile', texte: 'Nous aimerions commenter vos matchs à domicile en direct. Il nous faut une place en tribune et une prise électrique.', choix: ['Accepter gratuitement', 'Demander une participation'] }),
+    repondre: (p, c, rng) => {
+      if (c === 0) { assurerCourrier(p).reseau.abonnes += Math.round(30 * echelle(p)); const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); return 'Les matchs passent à la radio : les anciens qui ne viennent plus suivent le club.'; }
+      if (rng.chance(0.5)) { const k = Math.round(250 * Math.sqrt(echelle(p))); mouvement(p, 'sponsors', k); return `La radio accepte de payer ${k} € pour la saison.`; }
+      return 'La radio n’a pas de budget : elle couvrira le club voisin.';
+    },
   },
 };
 
-/** Mardi et vendredi : il peut arriver du courrier. Les lettres sans réponse expirent après trois semaines. */
+/** Mardi et vendredi : il peut arriver du courrier. Les lettres sans réponse expirent après trois semaines, avec leurs conséquences. */
 export function courrierJour(p: Partie): void {
   const c = assurerCourrier(p);
-  for (const l of c.lettres) if (l.reponse === undefined && !l.resultat && addDays(l.date, 21) < p.date) l.resultat = 'Sans réponse.';
+  for (const l of c.lettres) {
+    if (l.reponse !== undefined || l.resultat || addDays(l.date, 21) >= p.date) continue;
+    const effet = MODELES[l.modele]?.silence?.(p, l);
+    l.resultat = effet ? `Sans réponse : ${effet}` : 'Sans réponse.';
+    if (effet) p.nouvelles.push({ date: p.date, type: 'club', texte: `Courrier resté sans réponse (« ${l.objet.replace(/ \[.*\]$/, '')} ») : ${effet}` });
+  }
   if (c.lettres.length > 40) c.lettres = c.lettres.slice(-40);
+  // Les suites arrivent à leur date, quel que soit le jour.
+  for (const s of (c.suites ?? []).filter((x) => x.date <= p.date)) {
+    const m = MODELES[s.modele];
+    if (m) c.lettres.push({ id: c.nextId++, modele: s.modele, date: p.date, ...m.ecrire(p, Rng.fromSeed(`suite:${p.seed}:${p.date}:${s.modele}`)) });
+  }
+  c.suites = (c.suites ?? []).filter((x) => x.date > p.date);
   const j = weekday(p.date);
   if (j !== 2 && j !== 5) return;
   const rng = Rng.fromSeed(`courrier:${p.seed}:${p.date}`);
-  if (!rng.chance(0.4) || nonLues(p).length >= 5) return;
-  const ids = Object.keys(MODELES).filter((k) => MODELES[k]!.possible(p) && (!c.vus[k] || addDays(c.vus[k]!, 75) <= p.date));
+  if (!rng.chance(0.4) || nonLues(p).length >= 4) return;
+  const ids = Object.keys(MODELES).filter((k) => !MODELES[k]!.suite && MODELES[k]!.possible(p) && (!c.vus[k] || addDays(c.vus[k]!, MODELES[k]!.delai ?? 75) <= p.date));
   if (!ids.length) return;
   const k = rng.pick(ids);
   const e = MODELES[k]!.ecrire(p, rng);
