@@ -19,7 +19,7 @@ import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff';
 
 export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations'];
 
@@ -60,17 +60,17 @@ interface Echelle {
   subside: number; caisse: number; cotisation: number; defraiementMax: number; benevoles: number;
 }
 
-/** Réglages par niveau (1 = Pro League … 9 = P4). Les niveaux pros sont simplifiés pour l'instant. */
+/** Réglages par niveau (1 = Pro League … 9 = P4). Les frais fixes excluent le staff (payé à part chaque mois). */
 export const ECHELLE: Record<number, Echelle> = {
-  9: { spect: 45, entree: 3, biere: 2.5, fixes: 9_000, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 100, benevoles: 6 },
-  8: { spect: 60, entree: 4, biere: 2.5, fixes: 11_000, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 100, benevoles: 7 },
-  7: { spect: 85, entree: 5, biere: 2.7, fixes: 14_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 100, benevoles: 8 },
-  6: { spect: 140, entree: 6, biere: 2.8, fixes: 23_000, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 100, benevoles: 10 },
-  5: { spect: 260, entree: 8, biere: 3, fixes: 55_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
-  4: { spect: 420, entree: 10, biere: 3, fixes: 130_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
-  3: { spect: 750, entree: 12, biere: 3.2, fixes: 215_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 24 },
-  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 1_700_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 1_500, benevoles: 40 },
-  1: { spect: 12_000, entree: 25, biere: 4, fixes: 14_000_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 8_000, benevoles: 80 },
+  9: { spect: 45, entree: 3, biere: 2.5, fixes: 7_200, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 100, benevoles: 6 },
+  8: { spect: 60, entree: 4, biere: 2.5, fixes: 8_600, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 100, benevoles: 7 },
+  7: { spect: 85, entree: 5, biere: 2.7, fixes: 9_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 100, benevoles: 8 },
+  6: { spect: 140, entree: 6, biere: 2.8, fixes: 15_500, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 100, benevoles: 10 },
+  5: { spect: 260, entree: 8, biere: 3, fixes: 26_200, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
+  4: { spect: 420, entree: 10, biere: 3, fixes: 82_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
+  3: { spect: 750, entree: 12, biere: 3.2, fixes: 143_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 24 },
+  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 1_340_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 1_500, benevoles: 40 },
+  1: { spect: 12_000, entree: 25, biere: 4, fixes: 12_560_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 8_000, benevoles: 80 },
 };
 
 const PRENOMS = ['Jean-Marc', 'Christiane', 'Didier', 'Martine', 'Patrick', 'Nadine', 'Eric', 'Josiane', 'Michel', 'Brigitte', 'Fabrice', 'Sylvie', 'José', 'Isabelle', 'Thierry', 'Sabrina', 'Kevin', 'Chantal', 'Marc', 'Véronique'];

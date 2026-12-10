@@ -11,6 +11,7 @@ import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
 import type { Jeunes } from './jeunes.ts';
 import type { Reserve } from './reserve.ts';
+import type { Encadrement } from './encadrement.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -75,6 +76,8 @@ export interface Partie {
   jeunes?: Jeunes;
   /** Équipe réserve (créée au besoin). */
   reserve?: Reserve;
+  /** Staff : entraîneurs, kiné (créé au besoin). */
+  encadrement?: Encadrement;
 }
 
 export interface Avance {

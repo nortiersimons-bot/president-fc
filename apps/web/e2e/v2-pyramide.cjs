@@ -103,6 +103,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-toast').count() === 1, 'dossier de travaux : réponse affichée');
     check(await noOverflow(), 'Club › Stade sans défilement horizontal');
     await shot('club-stade', true);
+    await p.getByRole('tab', { name: 'Staff' }).click();
+    check(await p.getByText('Entraîneur principal').count() >= 1, 'staff affiché');
+    await p.getByRole('button', { name: /Chercher/ }).nth(1).click();
+    check(await p.getByRole('button', { name: 'Engager' }).count() === 3, 'trois candidats pour le staff');
+    check(await noOverflow(), 'Club › Staff sans défilement horizontal');
+    await shot('club-staff', true);
     await p.getByRole('tab', { name: 'Bénévoles' }).click();
     check(await p.locator('.v2-ben li').count() >= 5, 'liste des bénévoles');
     await p.getByRole('tab', { name: 'Partenaires' }).click();

@@ -7,10 +7,11 @@ import {
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
 import { StadeVue } from './Stade.tsx';
+import { StaffVue } from './Staff.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'buvette' | 'stade' | 'benevoles' | 'partenaires';
+type Onglet = 'caisse' | 'buvette' | 'stade' | 'staff' | 'benevoles' | 'partenaires';
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
   const [onglet, setOnglet] = useState<Onglet>('caisse');
@@ -20,13 +21,14 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
-        {([['caisse', 'Caisse'], ['buvette', 'Buvette'], ['stade', 'Stade'], ['benevoles', 'Bénévoles'], ['partenaires', 'Partenaires']] as const).map(([id, l]) => (
+        {([['caisse', 'Caisse'], ['buvette', 'Buvette'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['partenaires', 'Partenaires']] as const).map(([id, l]) => (
           <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
         ))}
       </div>
       {onglet === 'caisse' && <Caisse p={p} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}
       {onglet === 'stade' && <StadeVue p={p} onChange={onChange} />}
+      {onglet === 'staff' && <StaffVue p={p} onChange={onChange} />}
       {onglet === 'benevoles' && (
         <Card title={`Bénévoles · ${v.benevoles.length}`}>
           <p className="v2-muted">Sans eux, pas de buvette ni de terrain tracé. Leur motivation baisse avec le travail ; un souper la remonte.</p>
@@ -114,7 +116,7 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 const LIBELLES: Record<Categorie, string> = {
   buvette: 'Buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts',
 };
 
 function Caisse({ p }: { p: Partie }) {

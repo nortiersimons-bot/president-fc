@@ -11,6 +11,7 @@ import type { Formation, Lineup, LineupSlot, MatchResult } from '../match/types.
 import { weekday } from '../world/dates.ts';
 import type { AttributeKey, Club, Player } from '../world/types.ts';
 import type { Partie } from './types.ts';
+import { bonusEntrainement, effetKine } from './encadrement.ts';
 
 export type Seance = 'repos' | 'physique' | 'technique' | 'tactique' | 'opposition';
 export const SEANCES: Record<Seance, { nom: string; texte: string }> = {
@@ -138,10 +139,10 @@ export function choisirSeance(p: Partie, soir: number, s: Seance): void {
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
-function progresse(j: Player, cles: AttributeKey[], rng: Rng, chance: number): void {
+function progresse(j: Player, cles: AttributeKey[], rng: Rng, chance: number, bonus = 1): void {
   const age = Number.isFinite(Date.parse(j.birthDate)) ? 2026 - Number(j.birthDate.slice(0, 4)) : 25;
   const marge = j.potential - Math.max(...cles.map((k) => j.attributes[k]));
-  const p = chance * (age <= 21 ? 1.6 : age <= 25 ? 1 : age <= 30 ? 0.5 : 0.15) * (marge > 0 ? 1 : 0.2);
+  const p = chance * bonus * (age <= 21 ? 1.6 : age <= 25 ? 1 : age <= 30 ? 0.5 : 0.15) * (marge > 0 ? 1 : 0.2);
   if (!rng.chance(p)) return;
   const k = rng.pick(cles);
   j.attributes[k] = Math.min(20, j.attributes[k] + 1);
@@ -166,16 +167,16 @@ export function entrainementDuJour(p: Partie, absents: ReadonlySet<string>): str
         break;
       case 'physique':
         j.fatigue = clamp(j.fatigue + 9, 0, 100);
-        progresse(j, ['stamina', 'pace', 'strength'], rng, 0.02);
-        if (j.fatigue > 70 && rng.chance(0.01)) j.injuryDays = Math.max(j.injuryDays, rng.int(3, 14));
+        progresse(j, ['stamina', 'pace', 'strength'], rng, 0.02, bonusEntrainement(p, false));
+        if (j.fatigue > 70 && rng.chance(0.01 * effetKine(p).prevention)) j.injuryDays = Math.max(j.injuryDays, rng.int(3, 14));
         break;
       case 'technique':
         j.fatigue = clamp(j.fatigue + 4, 0, 100);
-        progresse(j, j.position === 'GK' ? ['goalkeeping', 'positioning'] : ['passing', 'dribbling', 'finishing', 'composure'], rng, 0.025);
+        progresse(j, j.position === 'GK' ? ['goalkeeping', 'positioning'] : ['passing', 'dribbling', 'finishing', 'composure'], rng, 0.025, bonusEntrainement(p, j.position === 'GK'));
         break;
       case 'tactique':
         j.fatigue = clamp(j.fatigue + 3, 0, 100);
-        progresse(j, ['positioning', 'marking', 'vision'], rng, 0.015);
+        progresse(j, ['positioning', 'marking', 'vision'], rng, 0.015, bonusEntrainement(p, false));
         break;
       case 'opposition':
         j.fatigue = clamp(j.fatigue + 6, 0, 100);

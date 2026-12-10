@@ -18,6 +18,7 @@ import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJou
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { reserveJour } from './reserve.ts';
+import { assurerEncadrement, encadrementJour } from './encadrement.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
@@ -71,6 +72,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerVie(p);
   assurerStade(p);
   assurerJeunes(p);
+  assurerEncadrement(p);
   vieNouvelleSaison(p, true);
   jeunesNouvelleSaison(p, true);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
@@ -252,6 +254,7 @@ export function continuer(p: Partie): Avance {
     mercatoJour(p);
     jeunesJour(p);
     reserveJour(p);
+    encadrementJour(p);
     if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
       if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
     } else {
