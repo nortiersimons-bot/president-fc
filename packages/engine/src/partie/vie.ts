@@ -7,7 +7,9 @@
  *   161 €, recettes 43 % cotisations, 21 % buvette, 9 % événements, 9 % subsides, 8 % sponsors ; 14 bénévoles en moyenne ;
  *   69 % des clubs louent leurs installations à la commune ;
  * - football amateur : la buvette dépasse souvent la moitié du budget (président de l'ACFF, 2020) ;
- * - volontariat : 42,31 € par jour au plus (2025), plafond annuel majoré pour le sport.
+ * - volontariat : 42,31 € par jour au plus (2025), plafond annuel majoré pour le sport ;
+ * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
+ *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -36,7 +38,10 @@ export interface Vie {
   prixBiere: number;
   prixEntree: number;
   cotisation: number;
+  /** Prime par point gagné, par joueur aligné (football amateur : 100 € par point au plus). */
   defraiement: number;
+  /** Primes versées cette saison, par joueur (plafond amateur de 4 500 €). */
+  primes?: Record<string, number>;
   benevoles: Benevole[];
   sponsors: Sponsor[];
   offre: OffreSponsor | null;
@@ -56,20 +61,26 @@ interface Echelle {
 
 /** Réglages par niveau (1 = Pro League … 9 = P4). Les niveaux pros sont simplifiés pour l'instant. */
 export const ECHELLE: Record<number, Echelle> = {
-  9: { spect: 45, entree: 3, biere: 2.5, fixes: 7_000, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 40, benevoles: 6 },
-  8: { spect: 60, entree: 4, biere: 2.5, fixes: 9_000, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 40, benevoles: 7 },
-  7: { spect: 85, entree: 5, biere: 2.7, fixes: 12_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 40, benevoles: 8 },
-  6: { spect: 140, entree: 6, biere: 2.8, fixes: 21_000, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 40, benevoles: 10 },
-  5: { spect: 260, entree: 8, biere: 3, fixes: 55_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 150, benevoles: 14 },
-  4: { spect: 420, entree: 10, biere: 3, fixes: 130_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 250, benevoles: 18 },
-  3: { spect: 750, entree: 12, biere: 3.2, fixes: 215_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 400, benevoles: 24 },
-  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 1_700_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 3_000, benevoles: 40 },
-  1: { spect: 12_000, entree: 25, biere: 4, fixes: 14_000_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 25_000, benevoles: 80 },
+  9: { spect: 45, entree: 3, biere: 2.5, fixes: 7_000, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 100, benevoles: 6 },
+  8: { spect: 60, entree: 4, biere: 2.5, fixes: 9_000, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 100, benevoles: 7 },
+  7: { spect: 85, entree: 5, biere: 2.7, fixes: 12_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 100, benevoles: 8 },
+  6: { spect: 140, entree: 6, biere: 2.8, fixes: 21_000, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 100, benevoles: 10 },
+  5: { spect: 260, entree: 8, biere: 3, fixes: 55_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
+  4: { spect: 420, entree: 10, biere: 3, fixes: 130_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
+  3: { spect: 750, entree: 12, biere: 3.2, fixes: 215_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 24 },
+  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 1_700_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 1_500, benevoles: 40 },
+  1: { spect: 12_000, entree: 25, biere: 4, fixes: 14_000_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 8_000, benevoles: 80 },
 };
 
 const PRENOMS = ['Jean-Marc', 'Christiane', 'Didier', 'Martine', 'Patrick', 'Nadine', 'Eric', 'Josiane', 'Michel', 'Brigitte', 'Fabrice', 'Sylvie', 'José', 'Isabelle', 'Thierry', 'Sabrina', 'Kevin', 'Chantal', 'Marc', 'Véronique'];
 const NOMS = ['Lambert', 'Dubois', 'Leroy', 'Delhaye', 'Hanot', 'Collard', 'Wauters', 'Pirson', 'Gilson', 'Renard', 'Lecomte', 'Delvaux', 'Bastin', 'Maes', 'Fontaine', 'Hubert'];
 const COMMERCES = ['Boulangerie', 'Garage', 'Friterie', 'Boucherie', 'Agence d’assurances', 'Café', 'Toiture', 'Électricité', 'Pharmacie', 'Pneus', 'Agence immobilière', 'Pizzeria', 'Carrosserie', 'Jardinerie'];
+
+/** Prime par point de départ, en part du maximum (les petits clubs paient peu ou rien). */
+const PRIME_DEPART: Record<number, number> = { 9: 0.05, 8: 0.08, 7: 0.12, 6: 0.2, 5: 0.3, 4: 0.4, 3: 0.5, 2: 0.4, 1: 0.4 };
+
+/** Plafond des primes d'un joueur amateur par saison (cadre financier du football amateur). */
+export const PLAFOND_AMATEUR = 4_500;
 
 export function niveau(p: Partie): number {
   return p.pyramid.series[p.seriesId]!.level;
@@ -94,7 +105,7 @@ export function assurerVie(p: Partie): Vie {
   }
   p.vie = {
     caisse: e.caisse, bilan: {}, bilans: [], prixBiere: e.biere, prixEntree: e.entree, cotisation: e.cotisation,
-    defraiement: Math.round(e.defraiementMax * (niveau(p) >= 6 ? 0.25 : 0.4)), benevoles, sponsors: [], offre: null, derniers: {},
+    defraiement: Math.round(e.defraiementMax * (PRIME_DEPART[niveau(p)] ?? 0.4)), benevoles, sponsors: [], offre: null, derniers: {},
     commune: { relation: 55, subsideDemande: null }, comite: { confiance: 60, objectif: objectifDe(p) },
     derniereAffluence: 0, nextId: e.benevoles,
   };
@@ -195,8 +206,21 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   const e = ECHELLE[niveau(p)]!;
   const notes: string[] = [];
   const dom = m.homeId === p.clubId;
-  const titulaires = m.result.players.filter((l) => l.side === (dom ? 'home' : 'away') && l.minutes > 0).length;
-  if (v.defraiement > 0) mouvement(p, 'défraiements', -titulaires * v.defraiement);
+  const [buts, contre] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];
+  const points = buts > contre ? 3 : buts === contre ? 1 : 0;
+  if (v.defraiement > 0 && points > 0) {
+    v.primes ??= {};
+    const plafond = niveau(p) >= 3 ? PLAFOND_AMATEUR : Infinity;
+    let total = 0;
+    for (const l of m.result.players) {
+      if (l.side !== (dom ? 'home' : 'away') || l.minutes <= 0) continue;
+      const deja = v.primes[l.playerId] ?? 0;
+      const prime = Math.max(0, Math.min(points * v.defraiement, plafond - deja));
+      v.primes[l.playerId] = deja + prime;
+      total += prime;
+    }
+    if (total > 0) mouvement(p, 'défraiements', -total);
+  }
   if (dom) {
     const rng = rngOf(p, 'match');
     const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3));
@@ -376,6 +400,7 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     const total = Object.values(v.bilan).reduce((a, b) => a + (b ?? 0), 0);
     v.bilans.push({ annee: p.pyramid.year - 1, total, detail: v.bilan });
     v.bilan = {};
+    v.primes = {};
     // Les sponsors renouvellent selon la confiance et les résultats.
     const rng = rngOf(p, 'renouvellement');
     v.sponsors = v.sponsors.filter(() => rng.chance(0.45 + v.comite.confiance / 250));

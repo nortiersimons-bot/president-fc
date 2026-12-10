@@ -1,674 +1,833 @@
 [
-{
-"id": "HT-P1",
-"level": 6,
-"name": "P1 Hainaut",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Royal Gosselies Sport"
-},
-{
-"name": "Gerpinnes"
-},
-{
-"name": "FC Tournai"
-},
-{
-"name": "Le Roeulx"
-},
-{
-"name": "ES Frasnes"
-},
-{
-"name": "Etoiles d'Ere"
-},
-{
-"name": "SC Naast"
-},
-{
-"name": "Enghien"
-},
-{
-"name": "Entente Acren-Lessines B"
-},
-{
-"name": "FC Luingnois"
-},
-{
-"name": "Saint-Symphorien"
-},
-{
-"name": "Ransart"
-},
-{
-"name": "Erpion"
-},
-{
-"name": "Houdeng"
-},
-{
-"name": "Pays Blanc"
-},
-{
-"name": "Ellezelles"
-}
-]
-},
-{
-"id": "HT-P2A",
-"level": 7,
-"name": "P2 Hainaut A",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Rongy"
-},
-{
-"name": "Estaimbourg"
-},
-{
-"name": "FC Luingnois B"
-},
-{
-"name": "Pays Blanc B"
-},
-{
-"name": "Obigies"
-},
-{
-"name": "Péruwelz"
-},
-{
-"name": "Enghien B"
-},
-{
-"name": "Isières"
-},
-{
-"name": "Meslin GM"
-},
-{
-"name": "Pays Vert Ostiches-Ath B"
-},
-{
-"name": "Anvaing"
-},
-{
-"name": "Beloeil"
-},
-{
-"name": "Montkain"
-},
-{
-"name": "Hensies"
-},
-{
-"name": "Herseaux"
-},
-{
-"name": "Wiers"
-}
-]
-},
-{
-"id": "HT-P2B",
-"level": 7,
-"name": "P2 Hainaut B",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Frameries"
-},
-{
-"name": "Trivières"
-},
-{
-"name": "Neufvilles"
-},
-{
-"name": "Casteau"
-},
-{
-"name": "Pâturages"
-},
-{
-"name": "Athletic Haine-Saint-Pierre"
-},
-{
-"name": "USG Quevy"
-},
-{
-"name": "Cuesmes"
-},
-{
-"name": "Tertre-Hautrage B"
-},
-{
-"name": "Bracquegnies Sports"
-},
-{
-"name": "Mesvin"
-},
-{
-"name": "AEDEC Hyon"
-},
-{
-"name": "Estinnes"
-},
-{
-"name": "Carnières"
-},
-{
-"name": "Snef"
-},
-{
-"name": "Mons B"
-}
-]
-},
-{
-"id": "HT-P2C",
-"level": 7,
-"name": "P2 Hainaut C",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Jumet"
-},
-{
-"name": "Farciennes"
-},
-{
-"name": "Erpion B"
-},
-{
-"name": "JS Thuin"
-},
-{
-"name": "Gilly"
-},
-{
-"name": "Anderlues"
-},
-{
-"name": "Marcinelle"
-},
-{
-"name": "Gosselies B"
-},
-{
-"name": "RSA Forchies"
-},
-{
-"name": "Bouffioulx"
-},
-{
-"name": "Nalinnes"
-},
-{
-"name": "AS Fontainoise"
-},
-{
-"name": "ES Mominoise"
-},
-{
-"name": "La Buissière"
-},
-{
-"name": "Courcelles"
-},
-{
-"name": "SC Montignies"
-}
-]
-},
-{
-"id": "HT-P3A",
-"level": 8,
-"name": "P3 Hainaut A",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "R.F.C. Hérinnes"
-},
-{
-"name": "Néchin B"
-},
-{
-"name": "Estaimbourg B"
-},
-{
-"name": "Saint-Jean Tournai"
-},
-{
-"name": "Molenbaix B"
-},
-{
-"name": "Velaines"
-},
-{
-"name": "RUS Tournai"
-},
-{
-"name": "Risquons-Tout"
-},
-{
-"name": "Rumes-La Glanerie"
-},
-{
-"name": "FC Tournai B"
-},
-{
-"name": "FC Brunehaut"
-},
-{
-"name": "Obigies B"
-},
-{
-"name": "Templeuve"
-},
-{
-"name": "Bléharies"
-},
-{
-"name": "Stade Mouscronnois B"
-},
-{
-"name": "Esplechin"
-}
-]
-},
-{
-"id": "HT-P3B",
-"level": 8,
-"name": "P3 Hainaut B",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Pommerœul"
-},
-{
-"name": "Meslin GM B"
-},
-{
-"name": "Vaudignies"
-},
-{
-"name": "RSB Frameries"
-},
-{
-"name": "FC Harchies-Bernissart"
-},
-{
-"name": "Béclers"
-},
-{
-"name": "Péruwelz B"
-},
-{
-"name": "CDF Española"
-},
-{
-"name": "Wiers B"
-},
-{
-"name": "Vacresse"
-},
-{
-"name": "Thumaide"
-},
-{
-"name": "Thulin"
-},
-{
-"name": "Hensies B"
-},
-{
-"name": "JS Honnelloise"
-},
-{
-"name": "Quiévrain"
-},
-{
-"name": "Chièvres"
-}
-]
-},
-{
-"id": "HT-P3C",
-"level": 8,
-"name": "P3 Hainaut C",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Maurage"
-},
-{
-"name": "Havré"
-},
-{
-"name": "Entente Chapelloise"
-},
-{
-"name": "RSA Forchies B"
-},
-{
-"name": "Flénu B"
-},
-{
-"name": "Morlanwelz"
-},
-{
-"name": "Biévène"
-},
-{
-"name": "Neufvilles B"
-},
-{
-"name": "Entente Mons Nord"
-},
-{
-"name": "Pont-à-Celles-Buzet B"
-},
-{
-"name": "Écaussinnes"
-},
-{
-"name": "Ronquières"
-},
-{
-"name": "Givry"
-},
-{
-"name": "Saint-Symphorien B"
-},
-{
-"name": "Bracquegnies Sports B"
-},
-{
-"name": "Houdeng B"
-}
-]
-},
-{
-"id": "HT-P3D",
-"level": 8,
-"name": "P3 Hainaut D",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Froidchapelle"
-},
-{
-"name": "Jamioulx"
-},
-{
-"name": "Ransart B"
-},
-{
-"name": "Mont-sur-Marchienne"
-},
-{
-"name": "Gerpinnes B"
-},
-{
-"name": "Roux Sports"
-},
-{
-"name": "Forges"
-},
-{
-"name": "ES Mominoise B"
-},
-{
-"name": "Solre-Saint-Géry"
-},
-{
-"name": "JS Erpion"
-},
-{
-"name": "Turque"
-},
-{
-"name": "Gozée"
-},
-{
-"name": "Solre-sur-Sambre"
-},
-{
-"name": "RAS Monceau B"
-},
-{
-"name": "Goutroux"
-},
-{
-"name": "Carolo"
-}
-]
-},
-{
-"id": "HT-P4A",
-"level": 9,
-"name": "P4 Hainaut A",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Wez-Guignies"
-},
-{
-"name": "Montkain B"
-},
-{
-"name": "Etoiles d'Ere B"
-},
-{
-"name": "Templeuve B"
-},
-{
-"name": "AC Barry-Carrières"
-},
-{
-"name": "Taintignies"
-},
-{
-"name": "Havinnes"
-},
-{
-"name": "US Mouscronnoise"
-},
-{
-"name": "Velaines B"
-},
-{
-"name": "RSC Bruyelle"
-},
-{
-"name": "RUS Tournai B"
-},
-{
-"name": "Herseaux B"
-},
-{
-"name": "Risquons-Tout B"
-},
-{
-"name": "FC Brunehaut B"
-}
-]
-},
-{
-"id": "HT-P4B",
-"level": 9,
-"name": "P4 Hainaut B",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Vacresse B"
-},
-{
-"name": "Lens"
-},
-{
-"name": "Wasmes B"
-},
-{
-"name": "FC Wodecq"
-},
-{
-"name": "E.S.C. Horrues"
-},
-{
-"name": "Vaudignies B"
-},
-{
-"name": "Beloeil B"
-},
-{
-"name": "Anvaing B"
-},
-{
-"name": "Hornu B"
-},
-{
-"name": "Houtaing"
-},
-{
-"name": "Isières B"
-},
-{
-"name": "Baudour"
-},
-{
-"name": "Ellezelles B"
-},
-{
-"name": "Flobecq"
-},
-{
-"name": "Borina Quaregnon"
-},
-{
-"name": "Thumaide B"
-}
-]
-},
-{
-"id": "HT-P4C",
-"level": 9,
-"name": "P4 Hainaut C",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Cuesmes B"
-},
-{
-"name": "Genly-Quévy B"
-},
-{
-"name": "LC Ghlin B"
-},
-{
-"name": "Hornu"
-},
-{
-"name": "Aulnois"
-},
-{
-"name": "Elouges"
-},
-{
-"name": "Entente Mons Nord B"
-},
-{
-"name": "AS Ghlin"
-},
-{
-"name": "Mesvin B"
-},
-{
-"name": "Pâturages B"
-},
-{
-"name": "FC Saint-Od. Elouges"
-},
-{
-"name": "Quiévrain B"
-},
-{
-"name": "Casteau B"
-},
-{
-"name": "Wasmes"
-},
-{
-"name": "Borina Quaregnon B"
-},
-{
-"name": "USC Jemappes B"
-}
-]
-},
-{
-"id": "HT-P4D",
-"level": 9,
-"name": "P4 Hainaut D",
-"wing": "FFA",
-"province": "HT",
-"clubs": [
-{
-"name": "Soignies"
-},
-{
-"name": "Estinnes B"
-},
-{
-"name": "US Centre HSP"
-},
-{
-"name": "Écaussinnes B"
-},
-{
-"name": "Morlanwelz B"
-},
-{
-"name": "Naast B"
-},
-{
-"name": "Trivières B"
-},
-{
-"name": "Trazegnies B"
-},
-{
-"name": "AS Ghlin B"
-},
-{
-"name": "Maurage B"
-},
-{
-"name": "Givry B"
-},
-{
-"name": "Snef B"
-},
-{
-"name": "Le Roeulx B"
-},
-{
-"name": "LC Ghlin"
-}
-]
-}
+ {
+  "id": "HT-P1",
+  "level": 6,
+  "name": "P1 Hainaut",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Royal Gosselies Sport"
+   },
+   {
+    "name": "Gerpinnes"
+   },
+   {
+    "name": "FC Tournai"
+   },
+   {
+    "name": "Le Roeulx"
+   },
+   {
+    "name": "ES Frasnes"
+   },
+   {
+    "name": "Etoiles d'Ere"
+   },
+   {
+    "name": "SC Naast"
+   },
+   {
+    "name": "Enghien"
+   },
+   {
+    "name": "Entente Acren-Lessines B"
+   },
+   {
+    "name": "FC Luingnois"
+   },
+   {
+    "name": "Saint-Symphorien"
+   },
+   {
+    "name": "Ransart"
+   },
+   {
+    "name": "Erpion"
+   },
+   {
+    "name": "Houdeng"
+   },
+   {
+    "name": "Pays Blanc"
+   },
+   {
+    "name": "Ellezelles"
+   }
+  ]
+ },
+ {
+  "id": "HT-P2A",
+  "level": 7,
+  "name": "P2 Hainaut A",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Rongy"
+   },
+   {
+    "name": "Estaimbourg"
+   },
+   {
+    "name": "FC Luingnois B"
+   },
+   {
+    "name": "Pays Blanc B"
+   },
+   {
+    "name": "Obigies"
+   },
+   {
+    "name": "Péruwelz"
+   },
+   {
+    "name": "Enghien B"
+   },
+   {
+    "name": "Isières"
+   },
+   {
+    "name": "Meslin GM"
+   },
+   {
+    "name": "Pays Vert Ostiches-Ath B"
+   },
+   {
+    "name": "Anvaing"
+   },
+   {
+    "name": "Beloeil"
+   },
+   {
+    "name": "Montkain"
+   },
+   {
+    "name": "Hensies"
+   },
+   {
+    "name": "Herseaux"
+   },
+   {
+    "name": "Wiers"
+   }
+  ]
+ },
+ {
+  "id": "HT-P2B",
+  "level": 7,
+  "name": "P2 Hainaut B",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Frameries"
+   },
+   {
+    "name": "Trivières"
+   },
+   {
+    "name": "Neufvilles"
+   },
+   {
+    "name": "Casteau"
+   },
+   {
+    "name": "Pâturages"
+   },
+   {
+    "name": "Athletic Haine-Saint-Pierre"
+   },
+   {
+    "name": "USG Quevy"
+   },
+   {
+    "name": "Cuesmes"
+   },
+   {
+    "name": "Tertre-Hautrage B"
+   },
+   {
+    "name": "Bracquegnies Sports"
+   },
+   {
+    "name": "Mesvin"
+   },
+   {
+    "name": "AEDEC Hyon"
+   },
+   {
+    "name": "Estinnes"
+   },
+   {
+    "name": "Carnières"
+   },
+   {
+    "name": "Snef"
+   },
+   {
+    "name": "Mons B"
+   }
+  ]
+ },
+ {
+  "id": "HT-P2C",
+  "level": 7,
+  "name": "P2 Hainaut C",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Jumet"
+   },
+   {
+    "name": "Farciennes"
+   },
+   {
+    "name": "Erpion B"
+   },
+   {
+    "name": "JS Thuin"
+   },
+   {
+    "name": "Gilly"
+   },
+   {
+    "name": "Anderlues"
+   },
+   {
+    "name": "Marcinelle"
+   },
+   {
+    "name": "Gosselies B"
+   },
+   {
+    "name": "RSA Forchies"
+   },
+   {
+    "name": "Bouffioulx"
+   },
+   {
+    "name": "Nalinnes"
+   },
+   {
+    "name": "AS Fontainoise"
+   },
+   {
+    "name": "ES Mominoise"
+   },
+   {
+    "name": "La Buissière"
+   },
+   {
+    "name": "Courcelles"
+   },
+   {
+    "name": "SC Montignies"
+   }
+  ]
+ },
+ {
+  "id": "HT-P3A",
+  "level": 8,
+  "name": "P3 Hainaut A",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "R.F.C. Hérinnes"
+   },
+   {
+    "name": "Néchin B"
+   },
+   {
+    "name": "Estaimbourg B"
+   },
+   {
+    "name": "Saint-Jean Tournai"
+   },
+   {
+    "name": "Molenbaix B"
+   },
+   {
+    "name": "Velaines"
+   },
+   {
+    "name": "RUS Tournai"
+   },
+   {
+    "name": "Risquons-Tout"
+   },
+   {
+    "name": "Rumes-La Glanerie"
+   },
+   {
+    "name": "FC Tournai B"
+   },
+   {
+    "name": "FC Brunehaut"
+   },
+   {
+    "name": "Obigies B"
+   },
+   {
+    "name": "Templeuve"
+   },
+   {
+    "name": "Bléharies"
+   },
+   {
+    "name": "Stade Mouscronnois B"
+   },
+   {
+    "name": "Esplechin"
+   }
+  ]
+ },
+ {
+  "id": "HT-P3B",
+  "level": 8,
+  "name": "P3 Hainaut B",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Pommerœul"
+   },
+   {
+    "name": "Meslin GM B"
+   },
+   {
+    "name": "Vaudignies"
+   },
+   {
+    "name": "RSB Frameries"
+   },
+   {
+    "name": "FC Harchies-Bernissart"
+   },
+   {
+    "name": "Béclers"
+   },
+   {
+    "name": "Péruwelz B"
+   },
+   {
+    "name": "CDF Española"
+   },
+   {
+    "name": "Wiers B"
+   },
+   {
+    "name": "Vacresse"
+   },
+   {
+    "name": "Thumaide"
+   },
+   {
+    "name": "Thulin"
+   },
+   {
+    "name": "Hensies B"
+   },
+   {
+    "name": "JS Honnelloise"
+   },
+   {
+    "name": "Quiévrain"
+   },
+   {
+    "name": "Chièvres"
+   }
+  ]
+ },
+ {
+  "id": "HT-P3C",
+  "level": 8,
+  "name": "P3 Hainaut C",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Maurage"
+   },
+   {
+    "name": "Havré"
+   },
+   {
+    "name": "Entente Chapelloise"
+   },
+   {
+    "name": "RSA Forchies B"
+   },
+   {
+    "name": "Flénu B"
+   },
+   {
+    "name": "Morlanwelz"
+   },
+   {
+    "name": "Biévène"
+   },
+   {
+    "name": "Neufvilles B"
+   },
+   {
+    "name": "Entente Mons Nord"
+   },
+   {
+    "name": "Pont-à-Celles-Buzet B"
+   },
+   {
+    "name": "Écaussinnes"
+   },
+   {
+    "name": "Ronquières"
+   },
+   {
+    "name": "Givry"
+   },
+   {
+    "name": "Saint-Symphorien B"
+   },
+   {
+    "name": "Bracquegnies Sports B"
+   },
+   {
+    "name": "Houdeng B"
+   }
+  ]
+ },
+ {
+  "id": "HT-P3D",
+  "level": 8,
+  "name": "P3 Hainaut D",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Froidchapelle"
+   },
+   {
+    "name": "Jamioulx"
+   },
+   {
+    "name": "Ransart B"
+   },
+   {
+    "name": "Mont-sur-Marchienne"
+   },
+   {
+    "name": "Gerpinnes B"
+   },
+   {
+    "name": "Roux Sports"
+   },
+   {
+    "name": "Forges"
+   },
+   {
+    "name": "ES Mominoise B"
+   },
+   {
+    "name": "Solre-Saint-Géry"
+   },
+   {
+    "name": "JS Erpion"
+   },
+   {
+    "name": "Turque"
+   },
+   {
+    "name": "Gozée"
+   },
+   {
+    "name": "Solre-sur-Sambre"
+   },
+   {
+    "name": "RAS Monceau B"
+   },
+   {
+    "name": "Goutroux"
+   },
+   {
+    "name": "Carolo"
+   }
+  ]
+ },
+ {
+  "id": "HT-P4A",
+  "level": 9,
+  "name": "P4 Hainaut A",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Wez-Guignies"
+   },
+   {
+    "name": "Montkain B"
+   },
+   {
+    "name": "Etoiles d'Ere B"
+   },
+   {
+    "name": "Templeuve B"
+   },
+   {
+    "name": "AC Barry-Carrières"
+   },
+   {
+    "name": "Taintignies"
+   },
+   {
+    "name": "Havinnes"
+   },
+   {
+    "name": "US Mouscronnoise"
+   },
+   {
+    "name": "Velaines B"
+   },
+   {
+    "name": "RSC Bruyelle"
+   },
+   {
+    "name": "RUS Tournai B"
+   },
+   {
+    "name": "Herseaux B"
+   },
+   {
+    "name": "Risquons-Tout B"
+   },
+   {
+    "name": "FC Brunehaut B"
+   }
+  ]
+ },
+ {
+  "id": "HT-P4B",
+  "level": 9,
+  "name": "P4 Hainaut B",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Vacresse B"
+   },
+   {
+    "name": "Lens"
+   },
+   {
+    "name": "Wasmes B"
+   },
+   {
+    "name": "FC Wodecq"
+   },
+   {
+    "name": "E.S.C. Horrues"
+   },
+   {
+    "name": "Vaudignies B"
+   },
+   {
+    "name": "Beloeil B"
+   },
+   {
+    "name": "Anvaing B"
+   },
+   {
+    "name": "Hornu B"
+   },
+   {
+    "name": "Houtaing"
+   },
+   {
+    "name": "Isières B"
+   },
+   {
+    "name": "Baudour"
+   },
+   {
+    "name": "Ellezelles B"
+   },
+   {
+    "name": "Flobecq"
+   },
+   {
+    "name": "Borina Quaregnon"
+   },
+   {
+    "name": "Thumaide B"
+   }
+  ]
+ },
+ {
+  "id": "HT-P4C",
+  "level": 9,
+  "name": "P4 Hainaut C",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Cuesmes B"
+   },
+   {
+    "name": "Genly-Quévy B"
+   },
+   {
+    "name": "LC Ghlin B"
+   },
+   {
+    "name": "Hornu"
+   },
+   {
+    "name": "Aulnois"
+   },
+   {
+    "name": "Elouges"
+   },
+   {
+    "name": "Entente Mons Nord B"
+   },
+   {
+    "name": "AS Ghlin"
+   },
+   {
+    "name": "Mesvin B"
+   },
+   {
+    "name": "Pâturages B"
+   },
+   {
+    "name": "FC Saint-Od. Elouges"
+   },
+   {
+    "name": "Quiévrain B"
+   },
+   {
+    "name": "Casteau B"
+   },
+   {
+    "name": "Wasmes"
+   },
+   {
+    "name": "Borina Quaregnon B"
+   },
+   {
+    "name": "USC Jemappes B"
+   }
+  ]
+ },
+ {
+  "id": "HT-P4D",
+  "level": 9,
+  "name": "P4 Hainaut D",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Soignies"
+   },
+   {
+    "name": "Estinnes B"
+   },
+   {
+    "name": "US Centre HSP"
+   },
+   {
+    "name": "Écaussinnes B"
+   },
+   {
+    "name": "Morlanwelz B"
+   },
+   {
+    "name": "Naast B"
+   },
+   {
+    "name": "Trivières B"
+   },
+   {
+    "name": "Trazegnies B"
+   },
+   {
+    "name": "AS Ghlin B"
+   },
+   {
+    "name": "Maurage B"
+   },
+   {
+    "name": "Givry B"
+   },
+   {
+    "name": "Snef B"
+   },
+   {
+    "name": "Le Roeulx B"
+   },
+   {
+    "name": "LC Ghlin"
+   }
+  ]
+ },
+ {
+  "id": "HT-P4E",
+  "level": 9,
+  "name": "P4 Hainaut E",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Trazegnies Sports"
+   },
+   {
+    "name": "Anderlues B"
+   },
+   {
+    "name": "Jeunesse Trazegnies"
+   },
+   {
+    "name": "Nalinnes B"
+   },
+   {
+    "name": "Binche B"
+   },
+   {
+    "name": "AS Montigny"
+   },
+   {
+    "name": "AJS Buvrinnes"
+   },
+   {
+    "name": "RC Gouy"
+   },
+   {
+    "name": "AS Fontainoise B"
+   },
+   {
+    "name": "Carnières B"
+   },
+   {
+    "name": "Mont-sur-Marchienne B"
+   },
+   {
+    "name": "Farciennes B"
+   },
+   {
+    "name": "JS Thudinienne B"
+   },
+   {
+    "name": "Courcelles B"
+   },
+   {
+    "name": "Goutroux B"
+   }
+  ]
+ },
+ {
+  "id": "HT-P4F",
+  "level": 9,
+  "name": "P4 Hainaut F",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "RFC Baulet"
+   },
+   {
+    "name": "Entente Châtelet"
+   },
+   {
+    "name": "Bouffioulx B"
+   },
+   {
+    "name": "Gilly B"
+   },
+   {
+    "name": "ES Frasnoise B"
+   },
+   {
+    "name": "Mellet Sports"
+   },
+   {
+    "name": "FC Fleurus"
+   },
+   {
+    "name": "Marcinelle B"
+   },
+   {
+    "name": "Black Country Charleroi"
+   },
+   {
+    "name": "Jumet B"
+   },
+   {
+    "name": "ES Roux B"
+   },
+   {
+    "name": "Carolo B"
+   },
+   {
+    "name": "Aiseau-Presles"
+   },
+   {
+    "name": "Couillet"
+   }
+  ]
+ },
+ {
+  "id": "HT-P4G",
+  "level": 9,
+  "name": "P4 Hainaut G",
+  "wing": "FFA",
+  "province": "HT",
+  "clubs": [
+   {
+    "name": "Baileux Chimay"
+   },
+   {
+    "name": "US Merbes-Sars"
+   },
+   {
+    "name": "Boussu-lez-Walcourt"
+   },
+   {
+    "name": "Rance"
+   },
+   {
+    "name": "Beaumont"
+   },
+   {
+    "name": "Grand-Reng"
+   },
+   {
+    "name": "Jamioulx B"
+   },
+   {
+    "name": "Solre-sur-Sambre B"
+   },
+   {
+    "name": "Froidchapelle B"
+   },
+   {
+    "name": "JS Erpion B"
+   },
+   {
+    "name": "La Buissière B"
+   },
+   {
+    "name": "FC Marbaisien"
+   },
+   {
+    "name": "Sivry Sports"
+   },
+   {
+    "name": "Gozée B"
+   },
+   {
+    "name": "Forges B"
+   }
+  ]
+ }
 ]

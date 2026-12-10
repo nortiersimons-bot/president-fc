@@ -8,4 +8,4 @@ Génère `packages/engine/src/pyramid/data2026.ts` à partir des listes de clubs
 - `build_data.py` : assemble `pyramid.json` et écrit le fichier TypeScript :
   `python3 -I build_data.py pyramid.json ../../packages/engine/src/pyramid/data2026.ts`
 
-Sources relevées dans `sources/`. Manque connu : séries P4 E à H du Hainaut (région de Charleroi) et les provinces non relevées.
+Sources relevées dans `sources/`. P4 E à G du Hainaut : classements RBFA (competition-finder, CHP_131271, CHP_131272, CHP_131403), sources/rbfa. Manque : les provinces non relevées.

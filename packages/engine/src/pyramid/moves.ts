@@ -245,10 +245,13 @@ function distribute(pyr: Pyramid, g: Group, incoming: string[], rng: Rng, bottom
  * du championnat (réservoir de la province) comme le font les clubs.
  */
 function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[]): void {
+  // Conflits tolérés faute de remplaçant (aile sans séries provinciales relevées).
+  const toleres = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {
     const levelOf = new Map<string, PyramidSeries>();
     for (const s of Object.values(pyr.series)) for (const id of s.clubIds) levelOf.set(id, s);
     const conflict = [...levelOf.entries()].find(([id, s]) => {
+      if (toleres.has(id)) return false;
       const parent = pyr.clubs[id]!.reserveOf;
       const ps = parent ? levelOf.get(parent) : undefined;
       return ps && s.level <= ps.level;
@@ -258,6 +261,13 @@ function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[]): void {
     const c = pyr.clubs[id]!;
     let below = Object.values(pyr.series).filter((x) => x.level === s.level + 1 && (s.level >= 6 ? x.province === s.province : s.level >= 3 ? x.wing === s.wing && (s.level < 5 || x.province === (c.province ?? x.province)) : true));
     if (!below.length && s.level === 5) below = Object.values(pyr.series).filter((x) => x.level === 6 && x.wing === s.wing);
+    if (!below.length && s.level === 5) {
+      const dispo = (Object.entries(pyr.reservoir) as [Province, string[]][]).some(([q, ids]) => PROVINCE_WING[q] === s.wing && ids.some((x) => !pyr.clubs[x]!.reserveOf));
+      if (!dispo) {
+        toleres.add(id);
+        continue;
+      }
+    }
     s.clubIds = s.clubIds.filter((x) => x !== id);
     if (!below.length) {
       const p = c.province ?? 'BW';

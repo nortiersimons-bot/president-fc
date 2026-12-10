@@ -112,7 +112,7 @@ function Jauge({ value, label, large }: { value: number; label: string; large?: 
 
 const LIBELLES: Record<Categorie, string> = {
   buvette: 'Buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Défraiements', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles',
 };
 
 function Caisse({ p }: { p: Partie }) {
@@ -176,7 +176,7 @@ function Buvette({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
         {v.derniereAffluence > 0 && <p className="v2-muted">Dernier match à domicile : {v.derniereAffluence} spectateurs.</p>}
       </Card>
       <Card title="Joueurs">
-        <Pas label="Défraiement par match" aide={`Par joueur aligné. Mieux défrayés, ils manquent moins pour le travail. Maximum ${euros(e.defraiementMax)}.`} valeur={v.defraiement} unite="€" pas={niveau(p) >= 6 ? 5 : 25} onSet={set('defraiement')} />
+        <Pas label="Prime par point" aide={niveau(p) >= 3 ? `Par joueur aligné, à chaque point gagné. Règle du football amateur : ${euros(e.defraiementMax)} par point et ${euros(4500)} par saison au plus. Mieux payés, ils manquent moins pour le travail.` : 'Par joueur aligné, à chaque point gagné.'} valeur={v.defraiement} unite="€" pas={niveau(p) >= 3 ? 5 : 100} onSet={set('defraiement')} />
         {niveau(p) >= 6 && <Pas label="Cotisation annuelle" aide="Payée par chaque joueur en début de saison." valeur={v.cotisation} unite="€" pas={10} onSet={set('cotisation')} />}
       </Card>
     </>
