@@ -77,6 +77,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                   <small>{c.essai != null ? 'vu à l’essai' : 'estimation'}</small>
                   {ind > 0 && <small>indemnité {euros(ind)}</small>}
                 </div>
+                {c.convoite && !c.refus && <p className="v2-warn">Aussi suivi par {p.pyramid.clubs[c.convoite]?.name ?? 'un autre club'} : décidez vite.</p>}
                 {c.refus ? <p className="v2-muted">A décliné votre proposition.</p> : (
                   <div className="v2-actions">
                     {c.essai == null && <button className="v2-ghost" onClick={() => act(inviterEssai(p, c.playerId))}>Inviter à l’essai</button>}

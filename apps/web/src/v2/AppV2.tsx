@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   type MatchJoue, type Partie, type PyramidSeries,
-  bureauDe, apercuMatch, verifierComposition, bilanEnAttente, masquerGuide, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, apercuMatch, verifierComposition, bilanEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
@@ -353,7 +353,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             <CourrierAccueil p={p} onChange={onChange} />
             <ConseilAccueil p={p} onChange={onChange} />
             <PreparationSaison p={p} go={go} />
-            <AFaire p={p} go={go} />
+            <AFaire p={p} go={go} onChange={onChange} />
           </div>
         </section>
         <section className="v2-zone" aria-label="Cette semaine">
@@ -791,7 +791,7 @@ function tourOuJournee(p: Partie, m: MatchJoue): string {
   return c?.parcours[k]?.tour ?? (c ? nomTour(c, m.round - 1) : `tour ${m.round}`);
 }
 
-function AFaire({ p, go }: { p: Partie; go: (m: Menu) => void }) {
+function AFaire({ p, go, onChange }: { p: Partie; go: (m: Menu) => void; onChange: (t?: string) => void }) {
   const a = alertes(p);
   if (!a.length) return null;
   return (
@@ -800,6 +800,7 @@ function AFaire({ p, go }: { p: Partie; go: (m: Menu) => void }) {
         {a.slice(0, 6).map((x, i) => (
           <li key={i} className={x.grave ? 'grave' : ''}>
             <button className="v2-link" onClick={() => { demanderOnglet(x.onglet); go(x.menu); }}>{x.texte}</button>
+            {!x.grave && <button className="v2-mini" aria-label={`Plus tard : ${x.texte}`} onClick={() => { reporterAlerte(p, x.texte); onChange('Noté : on vous le rappelle dans deux semaines si rien n’a changé.'); }}>Plus tard</button>}
           </li>
         ))}
       </ul>

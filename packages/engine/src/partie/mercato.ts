@@ -40,6 +40,8 @@ export interface Candidat {
   essai?: number;
   /** Réponse déjà donnée. */
   refus?: boolean;
+  /** Un autre club s'intéresse à lui (il peut signer ailleurs la semaine suivante). */
+  convoite?: string;
   repere: string;
 }
 
@@ -333,8 +335,37 @@ export function tempsDeJeu(p: Partie, playerId: string): number {
 }
 
 /** Chaque jour : annonces de démission en avril. */
+/**
+ * Le marché vit sans le président : les pistes vieillissent (six semaines), d'autres clubs s'intéressent aux mêmes
+ * joueurs et finissent par les signer si personne ne se décide.
+ */
+function marcheVivant(p: Partie): void {
+  const m = assurerMercato(p);
+  if (weekday(p.date) !== 1 || !m.candidats.length) return;
+  const rng = Rng.fromSeed(`concurrence:${p.seed}:${p.date}`);
+  const voisins = clubsVoisins(p).filter((id) => id !== p.clubId);
+  const ouvert = fenetreOuverte(p);
+  const garde: Candidat[] = [];
+  for (const c of m.candidats) {
+    const nom = `${p.players[c.playerId]?.firstName ?? ''} ${p.players[c.playerId]?.lastName ?? ''}`.trim();
+    if (c.refus || addDays(c.repere, 42) < p.date) { delete p.players[c.playerId]; continue; }
+    if (c.convoite && (ouvert || !c.origine) && rng.chance(0.5)) {
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom}, que vous suiviez, a signé à ${p.pyramid.clubs[c.convoite]?.name ?? 'un autre club'}.` });
+      delete p.players[c.playerId];
+      continue;
+    }
+    if (!c.convoite && voisins.length && rng.chance(0.12 + (c.essai ? 0.05 : 0))) {
+      c.convoite = rng.pick(voisins);
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.pyramid.clubs[c.convoite]?.name ?? 'Un club voisin'} s’intéresse aussi à ${nom}. Décidez vite.` });
+    }
+    garde.push(c);
+  }
+  m.candidats = garde;
+}
+
 export function mercatoJour(p: Partie): void {
   conseilEntraineur(p);
+  marcheVivant(p);
   const m = assurerMercato(p);
   if (p.date.slice(5) !== '04-01' || m.annonces === p.pyramid.year || estPro(p)) return;
   m.annonces = p.pyramid.year;

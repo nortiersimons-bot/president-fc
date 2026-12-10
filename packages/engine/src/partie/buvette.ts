@@ -79,6 +79,18 @@ export function assurerBuvette(p: Partie): Buvette {
   return p.buvette;
 }
 
+/** Dépense moyenne d'un visiteur à la buvette, aux prix actuels (sans les ruptures). */
+export function depenseParVisiteur(p: Partie): number {
+  const b = assurerBuvette(p);
+  let t = 0;
+  for (const x of Object.keys(PRODUITS) as Produit[]) {
+    if ((x === 'snack' && !b.friteuse) || (x === 'cuvee' && !b.cuvee)) continue;
+    const prix = prixDe(p, b, x);
+    t += PRODUITS[x].conso * Math.pow(prixRef(p, x) / Math.max(0.3, prix), 1.3) * prix;
+  }
+  return t * presenceBuvette(assurerVie(p)) * facteurBuvette(p);
+}
+
 function prixDe(p: Partie, b: Buvette, x: Produit): number {
   return x === 'pils' ? assurerVie(p).prixBiere : b.prix[x];
 }

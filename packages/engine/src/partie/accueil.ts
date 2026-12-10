@@ -84,5 +84,16 @@ export function alertes(p: Partie): Alerte[] {
   if (m && m.ballons < 12) out.push({ texte: `Plus que ${m.ballons} ballons : les séances en pâtissent.`, menu: 'club', onglet: 'materiel' });
   if (m && m.etat.tondeuse < 20) out.push({ texte: 'La tondeuse est à bout : le terrain s’abîme plus vite.', menu: 'club', onglet: 'materiel' });
   if (m && m.etat.filets < 15) out.push({ texte: 'Filets de but troués : risque d’amende au prochain match.', menu: 'club', onglet: 'materiel' });
-  return out;
+  // Alertes « prises en compte » : masquées deux semaines (les graves restent).
+  const vues = p.alertesReportees ?? {};
+  return out.filter((a) => a.grave || !(vues[cleAlerte(a.texte)] && vues[cleAlerte(a.texte)]! > p.date));
+}
+
+const cleAlerte = (t: string) => t.replace(/[\d\s.,€-]+/g, ' ').trim();
+
+/** « Pris en compte » : l'alerte disparaît deux semaines, puis revient si le problème est toujours là. */
+export function reporterAlerte(p: Partie, texte: string): void {
+  p.alertesReportees ??= {};
+  for (const [k, d] of Object.entries(p.alertesReportees)) if (d <= p.date) delete p.alertesReportees[k];
+  p.alertesReportees[cleAlerte(texte)] = addDays(p.date, 14);
 }

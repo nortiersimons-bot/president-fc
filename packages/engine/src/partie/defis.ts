@@ -5,7 +5,8 @@
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
-import { assurerVie, ECHELLE, mouvement, niveau } from './vie.ts';
+import { affluencePrevue, assurerVie, ECHELLE, mouvement, niveau } from './vie.ts';
+import { depenseParVisiteur } from './buvette.ts';
 import { assurerCarriere } from './carriere.ts';
 
 export interface DefiCarriere { nom: string; texte: string; reputation: number; point?: boolean; test: (p: Partie) => boolean }
@@ -58,14 +59,23 @@ function nouveauDefi(p: Partie): DefiSemaine | null {
   const fin = addDays(p.date, 7);
   const matchSemaine = (p.pyramid.rounds[p.seriesId] ?? []).find((r) => r.date > p.date && r.date <= fin && r.matches.some((m) => m[0] === p.clubId || m[1] === p.clubId));
   const domicile = !!matchSemaine?.matches.some((m) => m[0] === p.clubId);
-  const types: TypeHebdo[] = ['publier'];
+  const avant = p.defis?.semaine?.type;
+  let types: TypeHebdo[] = ['publier'];
   if (matchSemaine) types.push('victoire', 'zero');
   if (domicile) types.push('buvette', 'public');
+  // Pas deux fois de suite le même défi.
+  if (types.length > 1) types = types.filter((t) => t !== avant);
   const type = rng.pick(types);
+  const adversaire = matchSemaine?.matches.find((m) => m[0] === p.clubId || m[1] === p.clubId);
+  const attendus = domicile && adversaire ? affluencePrevue(p, adversaire[1]) : 0;
   const e = ECHELLE[niveau(p)]!;
   const v = assurerVie(p);
   const base = type === 'buvette' ? v.bilan.buvette ?? 0 : type === 'publier' ? p.courrier?.reseau.publications.length ?? 0 : p.matchs.length;
-  const cible = type === 'buvette' ? Math.round(((e.spect + 30) * 3.6 + 40) / 10) * 10 : type === 'public' ? Math.round(e.spect * 1.15) : type === 'publier' ? 2 : 1;
+  // Cibles atteignables : calées sur le public attendu cette semaine, avec un effort (10 à 15 % de plus).
+  void e;
+  const cible = type === 'buvette' ? Math.max(50, Math.round(((attendus + 30) * depenseParVisiteur(p) * 1.1) / 10) * 10)
+    : type === 'public' ? Math.max(20, Math.round(attendus * 1.12))
+    : type === 'publier' ? 2 : 1;
   const textes: Record<TypeHebdo, string> = {
     victoire: 'Gagner le match de la semaine.',
     zero: 'Ne pas encaisser de but cette semaine.',

@@ -14,12 +14,12 @@ import type { Partie } from './types.ts';
 import { bonusEntrainement, effetKine } from './encadrement.ts';
 
 export type Seance = 'repos' | 'physique' | 'technique' | 'tactique' | 'opposition';
-export const SEANCES: Record<Seance, { nom: string; texte: string }> = {
-  repos: { nom: 'Repos', texte: 'Les joueurs récupèrent et retrouvent le moral.' },
-  physique: { nom: 'Physique', texte: 'Fatigue sur le moment, endurance et vitesse en légère hausse.' },
-  technique: { nom: 'Technique', texte: 'Passes, contrôles, finition : les jeunes progressent.' },
-  tactique: { nom: 'Tactique', texte: 'Placement et automatismes : l’équipe joue mieux ensemble.' },
-  opposition: { nom: 'Petit match', texte: 'Rythme et forme, un peu de fatigue.' },
+export const SEANCES: Record<Seance, { nom: string; texte: string; effet: string }> = {
+  repos: { nom: 'Repos', texte: 'Les joueurs récupèrent et retrouvent le moral.', effet: 'Fatigue −12, moral +1,5, automatismes −0,6' },
+  physique: { nom: 'Physique', texte: 'Fatigue sur le moment, endurance et vitesse en légère hausse.', effet: 'Fatigue +9, endurance, vitesse, puissance ; risque de blessure si fatigués' },
+  technique: { nom: 'Technique', texte: 'Passes, contrôles, finition : les jeunes progressent.', effet: 'Fatigue +4, passes, dribble, finition (gardiens : arrêts)' },
+  tactique: { nom: 'Tactique', texte: 'Placement et automatismes : l’équipe joue mieux ensemble.', effet: 'Fatigue +3, placement, marquage ; automatismes +4' },
+  opposition: { nom: 'Petit match', texte: 'Rythme et forme, un peu de fatigue.', effet: 'Fatigue +6, forme +0,4' },
 };
 
 /** Soirs d'entraînement (1 = lundi … 5 = vendredi). */
@@ -64,6 +64,8 @@ export interface Terrain {
   /** Automatismes de l'équipe (0 à 100), nourris par la tactique. */
   cohesion: number;
   causerie: Causerie | null;
+  /** Dernière causerie tenue (répéter le même discours l'use). */
+  derniereCauserie?: Causerie;
   /** Le dernier match attend une causerie d'après-match. */
   apresEnAttente: boolean;
   /** Consigne de mi-temps pour le prochain match (choisie pendant le direct). */
@@ -223,33 +225,37 @@ export function choisirCauserie(p: Partie, c: Causerie | null): void {
 }
 
 /** Applique la causerie d'avant-match aux joueurs du club. Retourne une phrase pour le journal. */
+/**
+ * Effet attendu de chaque causerie, chiffré, selon le moral du groupe. Répéter le même discours l'use : effet divisé
+ * par deux. Aucune option ne gagne à tous les coups.
+ */
+export function effetsCauserie(p: Partie): Record<Causerie, { min: number; max: number; chance: number; texte: string }> {
+  const joueurs = (p.squads[p.clubId] ?? []).map((id) => p.players[id]!).filter(Boolean);
+  const moral = joueurs.reduce((a, j) => a + j.morale, 0) / Math.max(1, joueurs.length);
+  const use = (c: Causerie) => (p.terrain?.derniereCauserie === c ? 0.5 : 1);
+  const r = (x: number, c: Causerie) => Math.round(x * use(c));
+  const mot = moral < 50 ? 8 : moral < 72 ? 3 : -2;
+  const ex = moral >= 60 ? 0.7 : 0.35;
+  const out = {
+    calme: { min: r(2, 'calme'), max: r(2, 'calme'), chance: 1, texte: 'Sans risque.' },
+    motivante: { min: r(mot, 'motivante'), max: r(mot, 'motivante'), chance: 1, texte: moral < 50 ? 'Le groupe doute : ça peut le relancer.' : moral < 72 ? 'Le groupe va bien : effet modeste.' : 'Le groupe est déjà gonflé : trop en faire le crispe.' },
+    exigeante: { min: -6, max: r(7, 'exigeante'), chance: ex, texte: `${Math.round(ex * 100)} % de chances que le message passe.` },
+  };
+  for (const c of Object.keys(out) as Causerie[]) if (use(c) < 1) out[c].texte += ' Déjà dit la dernière fois : le discours s’use.';
+  return out;
+}
+
 export function appliquerCauserie(p: Partie): string | null {
   const t = p.terrain;
   if (p.mode !== 'total' || !t?.causerie) return null;
   const joueurs = (p.squads[p.clubId] ?? []).map((id) => p.players[id]!).filter(Boolean);
-  const moral = joueurs.reduce((a, j) => a + j.morale, 0) / Math.max(1, joueurs.length);
   const rng = Rng.fromSeed(`causerie:${p.seed}:${p.date}`);
-  let delta = 0;
-  let texte = '';
-  switch (t.causerie) {
-    case 'calme':
-      delta = 2;
-      texte = 'Causerie calme : le groupe est concentré.';
-      break;
-    case 'motivante':
-      delta = moral < 50 ? 8 : 3;
-      texte = moral < 50 ? 'Causerie motivante : le vestiaire se remobilise.' : 'Causerie motivante : le groupe était déjà prêt.';
-      break;
-    case 'exigeante':
-      if (moral >= 60 && rng.chance(0.7)) {
-        delta = 6;
-        texte = 'Causerie exigeante : les joueurs répondent présent.';
-      } else {
-        delta = -6;
-        texte = 'Causerie exigeante : le message passe mal, des joueurs se braquent.';
-      }
-      break;
-  }
+  const e = effetsCauserie(p)[t.causerie];
+  const passe = rng.chance(e.chance);
+  const delta = passe ? e.max : e.min;
+  const noms: Record<Causerie, string> = { calme: 'Causerie calme', motivante: 'Causerie motivante', exigeante: 'Causerie exigeante' };
+  const texte = `${noms[t.causerie]} : ${delta > 0 ? `moral +${delta}` : delta < 0 ? `moral ${delta}, des joueurs se braquent` : 'sans effet'}.`;
+  t.derniereCauserie = t.causerie;
   for (const j of joueurs) j.morale = clamp(j.morale + delta, 0, 100);
   t.causerie = null;
   return texte;

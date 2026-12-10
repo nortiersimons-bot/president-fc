@@ -435,3 +435,6 @@
 .pfc-calme *, .pfc-calme *::before, .pfc-calme *::after { animation: none !important; transition: none !important; }
 :focus-visible { outline: 3px solid var(--club); outline-offset: 2px; }
 @media (min-width: 900px) { .v2-toast { bottom: 1.2rem; } }
+.v2-warn { color: var(--warn, #b26b00); font-weight: 600; margin: .2rem 0; }
+.v2-afaire li { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.v2-mini { flex: none; border: 1px solid var(--line-strong); background: none; color: var(--text-2); border-radius: 8px; padding: .2rem .5rem; font: inherit; font-size: .8rem; min-height: 32px; }
