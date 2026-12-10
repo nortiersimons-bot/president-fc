@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   avancerVite, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
-  bureauDe, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
@@ -850,6 +850,10 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
 }
 
 function tourOuJournee(p: Partie, m: MatchJoue): string {
+  if (m.seriesId.startsWith('europe:')) {
+    const e = p.europe?.matchs.find((x) => x.date === m.date);
+    return e ? libelleEurope(p, e) : 'coupe d’Europe';
+  }
   if (!m.seriesId.startsWith('coupe:')) return `journée ${m.round}`;
   const c = p.coupes?.liste.find((x) => `coupe:${x.id}` === m.seriesId);
   const k = p.matchs.filter((x) => x.seriesId === m.seriesId).indexOf(m);

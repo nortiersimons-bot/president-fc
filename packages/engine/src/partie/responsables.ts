@@ -317,7 +317,7 @@ export function preter(p: Partie, playerId: string): Resultat {
   const rng = Rng.fromSeed(`pret:${p.seed}:${playerId}:${p.date}`);
   // Un club un ou deux niveaux plus bas, où il jouera.
   const autres = Object.values(p.pyramid.series).filter((x) => x.level > niveau(p) && x.level <= niveau(p) + 2).flatMap((x) => x.clubIds).filter((id) => id !== p.clubId && !p.pyramid.clubs[id]?.reserveOf);
-  const club = rng.pick(autres.length ? autres : Object.keys(p.pyramid.clubs).filter((id) => id !== p.clubId));
+  const club = rng.pick(autres.length ? autres : Object.keys(p.pyramid.clubs).filter((id) => id !== p.clubId && !id.startsWith('eu-')));
   p.squads[p.clubId] = noyau.filter((x) => x !== playerId);
   (r.pretes ??= []).push({ playerId, club, depuis: p.date });
   const nom = `${j.firstName} ${j.lastName}`;

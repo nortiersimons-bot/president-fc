@@ -30,9 +30,9 @@ import { abonnesPresents, facteurSupporters, supportersMatch } from './supporter
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters' | 'salaires' | 'droits TV' | 'agents' | 'personnel';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters' | 'salaires' | 'droits TV' | 'agents' | 'personnel' | 'europe';
 
-export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique', 'droits TV'];
+export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique', 'droits TV', 'europe'];
 
 export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'formateur';
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];

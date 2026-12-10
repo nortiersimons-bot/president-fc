@@ -1,6 +1,6 @@
 /** Coupes (parcours, prochain tour) et matchs amicaux de préparation. */
 import { useState } from 'react';
-import { adversairesAmicaux, METEO, meteoDu, nomTour, programmerAmical, type Partie } from '@president-fc/engine';
+import { adversairesAmicaux, COMP_NAME, libelleEurope, METEO, meteoDu, nomTour, programmerAmical, type Partie } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 
 export function CoupesVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
@@ -14,6 +14,7 @@ export function CoupesVue({ p, onChange }: { p: Partie; onChange: (t?: string) =
   const prepa = p.date < debut;
   return (
     <>
+      <EuropeCarte p={p} />
       {co.liste.length === 0 && <Card title="Coupes"><p className="v2-muted">Le club ne joue aucune coupe cette saison.</p></Card>}
       {co.liste.map((c) => {
         const paire = c.tirage.find((x) => x.home === p.clubId || x.away === p.clubId);
@@ -83,5 +84,33 @@ export function CoupesVue({ p, onChange }: { p: Partie; onChange: (t?: string) =
         ) : !prepa ? <p className="v2-muted">La saison est lancée : plus d’amicaux avant l’été prochain.</p> : null}
       </Card>
     </>
+  );
+}
+
+/** Parcours européen de la saison : prochain match, points en phase de ligue, primes déjà touchées. */
+function EuropeCarte({ p }: { p: Partie }) {
+  const e = p.europe;
+  if (!e) return null;
+  const club = (id: string) => p.pyramid.clubs[id]?.name ?? '—';
+  const prochain = e.matchs.find((m) => m.pour === undefined);
+  const joues = e.matchs.filter((m) => m.pour !== undefined);
+  return (
+    <Card title={COMP_NAME[e.comp]}>
+      {e.fini ? <p><strong>{e.fini}</strong></p> : prochain && (
+        <p>
+          <strong>{libelleEurope(p, prochain).split(' · ')[1]}</strong> le {dateCourte(prochain.date)} :{' '}
+          {prochain.neutre ? `contre ${club(prochain.adversaire)} (terrain neutre)` : prochain.domicile ? `contre ${club(prochain.adversaire)} (à domicile)` : `à ${club(prochain.adversaire)}`}.
+        </p>
+      )}
+      {e.matchs.some((m) => m.etape === 'league') && <p className="v2-muted">Phase de ligue : {e.points} point{e.points > 1 ? 's' : ''}.</p>}
+      {!p.bacASable && e.gains > 0 && <p className="v2-muted">Primes UEFA déjà touchées : {e.gains.toLocaleString('fr-BE')} €.</p>}
+      {joues.length > 0 && (
+        <ul className="v2-news">
+          {joues.map((m, i) => (
+            <li key={i}><time>{dateCourte(m.date)}</time>{m.domicile ? `${p.pyramid.clubs[p.clubId]!.short} ${m.pour}–${m.contre} ${club(m.adversaire)}` : `${club(m.adversaire)} ${m.contre}–${m.pour} ${p.pyramid.clubs[p.clubId]!.short}`}{m.tab ? ` (t.a.b. ${m.tab[0]}-${m.tab[1]})` : ''}</li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

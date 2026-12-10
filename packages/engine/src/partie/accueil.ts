@@ -6,6 +6,8 @@ import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { SOIRS } from './terrain.ts';
 import { meteoDu, METEO, prochainMatchCoupe } from './coupes.ts';
+import { prochainMatchEurope } from './europe.ts';
+import { COMP_NAME } from '../competition/europe.ts';
 import { postesDuMatch } from './benevoles.ts';
 import { EFFECTIF_MIN } from './mercato.ts';
 import { membre } from './encadrement.ts';
@@ -25,6 +27,7 @@ export function agendaSemaine(p: Partie): JourAgenda[] {
   const out: JourAgenda[] = [];
   const rounds = p.pyramid.rounds[p.seriesId] ?? [];
   const coupe = prochainMatchCoupe(p);
+  const europe = prochainMatchEurope(p);
   for (let i = 0; i < 7; i++) {
     const d = addDays(p.date, i);
     const j = weekday(d);
@@ -32,6 +35,7 @@ export function agendaSemaine(p: Partie): JourAgenda[] {
     const r = rounds.find((x) => x.date === d);
     const m = r?.matches.find((x) => x[0] === p.clubId || x[1] === p.clubId);
     if (m) { const adv = m[0] === p.clubId ? m[1] : m[0]; ev.push(`${estDerby(p, adv) ? 'Derby' : 'Match'} ${m[0] === p.clubId ? 'à domicile' : 'en déplacement'} contre ${p.pyramid.clubs[adv]!.short}`); }
+    if (europe && europe.date === d && p.europe) ev.push(`${COMP_NAME[p.europe.comp]} contre ${p.pyramid.clubs[europe.adversaire]?.short ?? 'un club étranger'}${europe.domicile ? ' (à domicile)' : ''}`);
     if (coupe && coupe.date === d) ev.push(`${coupe.coupe.nom} contre ${p.pyramid.clubs[coupe.paire.home === p.clubId ? coupe.paire.away : coupe.paire.home]!.short}`);
     if (p.reserve?.active && rounds.some((x) => x.date === addDays(d, 1))) ev.push('Match de la réserve');
     const amical = p.coupes?.amicaux.find((a) => a.date === d && a.pour === undefined);

@@ -93,6 +93,10 @@ export interface Partie {
   vestiaire?: Vestiaire;
   /** Coupes et amicaux de la saison (créés au besoin). */
   coupes?: Coupes;
+  /** Parcours européen de la saison. */
+  europe?: import('./europe.ts').Europe;
+  /** Place européenne gagnée pour la saison suivante. */
+  europeQualif?: { comp: import('../world/europeData.ts').EuroComp; etape: import('../competition/europe.ts').EuroStage };
   /** Comité (conseil d'administration) : membres, réunions, assemblée (créé au besoin). */
   comite?: Comite;
   /** Carrière du président : réputation, compétences, palmarès, offres (créée au besoin). */

@@ -28,6 +28,7 @@ const AIDE: Record<Menu, { titre: string; texte: string; points: [string, string
     points: [
       ['Série', 'Le champion monte si ses installations et ses comptes le permettent ; les derniers descendent.'],
       ['Coupes', 'Le mercredi. Un beau parcours rapporte du public et de l’argent.'],
+      ['Europe', 'Les premiers de première division jouent la Ligue des champions, la Ligue Europa ou la Ligue Conférence. Les primes UEFA changent un budget.'],
     ],
   },
   club: {

@@ -135,6 +135,16 @@ function slug(name: string): string {
   return 'EU-' + name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 }
 
+/** Niveau d'un club étranger sur l'échelle des clubs belges (même échelle que la force des clubs de la pyramide). */
+export function niveauClubEuropeen(c: EuroClub): number {
+  return teamFrom(c).level ?? levelFromSkill(UNKNOWN_QUALIFIER_SKILL);
+}
+
+/** Dates d'une saison donnée (calendrier 2026-27 décalé). */
+export function calendrierEuropeen(comp: EuroComp, year: number) {
+  return cal(comp, year);
+}
+
 function teamFrom(c: EuroClub): EuroTeam {
   if (c.belgianId) return { id: c.belgianId, name: c.name, country: c.country, coefficient: c.coefficient, belgian: true };
   const skill = c.skill ?? (c.coefficient > 0 ? estimateSkill(c.coefficient) : UNKNOWN_QUALIFIER_SKILL);

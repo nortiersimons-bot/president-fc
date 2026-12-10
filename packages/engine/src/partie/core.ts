@@ -7,6 +7,7 @@ import { rivaliteApresMatch, rivalitesNouvelleSaison } from './rivalites.ts';
 import { memoireApresMatch, memoireFinSaison, retourAncien } from './memoire.ts';
 import { preparerSoiree, tenirPromesse } from './soiree.ts';
 import { apresMatchDomicile, avantCoupEnvoi, preparerJourMatch } from './jourdematch.ts';
+import { apresMatchEurope, europeNouvelleSaison, libelleEurope, prochainMatchEurope, qualificationEurope, type MatchEurope } from './europe.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
@@ -102,6 +103,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerEncadrement(p);
   assurerVestiaire(p);
   coupesNouvelleSaison(p);
+  europeNouvelleSaison(p);
   vieNouvelleSaison(p, true);
   assurerComite(p);
   comiteNouvelleSaison(p);
@@ -235,6 +237,48 @@ function jouerMatchCoupe(p: Partie, c: Coupe, paire: Paire): MatchJoue {
   }
 }
 
+/** Match européen : l'adversaire étranger reçoit un effectif pour la soirée, retiré ensuite. */
+function jouerMatchEurope(p: Partie, m: MatchEurope): MatchJoue {
+  const adv = m.adversaire;
+  const temporaire = !p.squads[adv];
+  if (temporaire) genererEffectif(p, adv);
+  try {
+    const e = p.europe!;
+    const homeId = m.domicile ? p.clubId : adv, awayId = m.domicile ? adv : p.clubId;
+    const finale = m.etape === 'F';
+    const retour = m.manche === 2 && m.etape !== 'league';
+    const mine = jouerMatchClub(p, homeId, awayId, {
+      seed: `europe:${p.seed}:${e.annee}:${e.comp}:${m.etape}:${m.manche}`, kind: 'cup', seriesId: `europe:${e.comp}`, round: m.manche,
+      label: libelleEurope(p, m), ...(finale ? { knockout: {} } : {}),
+    });
+    const [gf, ga] = m.domicile ? [mine.result.homeGoals, mine.result.awayGoals] : [mine.result.awayGoals, mine.result.homeGoals];
+    let tab: [number, number] | undefined;
+    if (finale && mine.result.penalties) {
+      const t = mine.result.penalties;
+      tab = m.domicile ? [t.home, t.away] : [t.away, t.home];
+    }
+    if (retour) {
+      const aller = e.matchs.find((x) => x.etape === m.etape && x.manche === 1);
+      if (aller && (aller.pour ?? 0) + gf === (aller.contre ?? 0) + ga) {
+        // Égalité sur les deux matchs : prolongation résumée puis tirs au but, selon le niveau des deux équipes.
+        const rng = Rng.fromSeed(`tab:${p.seed}:${e.annee}:${m.etape}`);
+        const avantage = (squadStrength(p, p.clubId) - p.pyramid.clubs[adv]!.strength) * 0.04;
+        const gagne = rng.chance(Math.max(0.25, Math.min(0.75, 0.5 + avantage)));
+        const a = rng.int(3, 5), b = Math.max(0, a - rng.int(1, 2));
+        tab = gagne ? [a, b] : [b, a];
+      }
+    }
+    for (const t of apresMatchEurope(p, m, gf, ga, tab)) p.nouvelles.push({ date: p.date, type: 'match', texte: t });
+    return mine;
+  } finally {
+    if (temporaire) {
+      for (const pid of p.squads[adv] ?? []) if (!p.matchs.at(-1)?.result.players.some((l) => l.playerId === pid)) delete p.players[pid];
+      delete p.squads[adv];
+      delete p.coaches[adv];
+    }
+  }
+}
+
 function jouerMatchCoupeAvecEffectifs(p: Partie, c: Coupe, paire: Paire): MatchJoue {
   return jouerMatchClub(p, paire.home, paire.away, {
     seed: `coupe:${p.seed}:${c.id}:${p.pyramid.year}:${c.tour}`, kind: 'cup', seriesId: `coupe:${c.id}`, round: c.tour + 1,
@@ -247,6 +291,10 @@ export function prochainRendezVous(p: Partie): { date: string; homeId: string; a
   const l = prochainMatch(p);
   const c = prochainMatchCoupe(p);
   const s = p.pyramid.series[p.seriesId]!;
+  const e = prochainMatchEurope(p);
+  if (e && (!l || e.date < l.date) && (!c || e.date <= c.date)) {
+    return { date: e.date, homeId: e.domicile ? p.clubId : e.adversaire, awayId: e.domicile ? e.adversaire : p.clubId, label: libelleEurope(p, e), coupe: true };
+  }
   if (c && (!l || c.date < l.date)) return { date: c.date, homeId: c.paire.home, awayId: c.paire.away, label: `${c.coupe.nom} · ${nomTour(c.coupe)}`, coupe: true };
   return l ? { date: l.date, homeId: l.homeId, awayId: l.awayId, label: `${s.name} · journée ${l.round}`, coupe: false } : null;
 }
@@ -405,6 +453,8 @@ export function continuer(p: Partie): Avance {
     const mine = jouerJournee(p);
     return { jours: 0, arret: 'jour-de-match', ...(mine ? { match: mine } : {}) };
   }
+  const eu = prochainMatchEurope(p);
+  if (eu && eu.date === p.date) return { jours: 0, arret: 'jour-de-match', match: jouerMatchEurope(p, eu) };
   const coupe = prochainMatchCoupe(p);
   if (coupe && coupe.date === p.date) {
     const mine = jouerCoupesDuJour(p, (c, paire) => jouerMatchCoupe(p, c, paire));
@@ -456,6 +506,8 @@ export function continuer(p: Partie): Avance {
     if (n && n.date === p.date) { preparerJourMatch(p, n.homeId, n.awayId); return { jours, arret: 'jour-de-match' }; }
     const c = prochainMatchCoupe(p);
     if (c && c.date === p.date) { preparerJourMatch(p, c.paire.home, c.paire.away); return { jours, arret: 'jour-de-match' }; }
+    const ce = prochainMatchEurope(p);
+    if (ce && ce.date === p.date) { if (ce.domicile) preparerJourMatch(p, p.clubId, ce.adversaire); return { jours, arret: 'jour-de-match' }; }
     // Tours de coupe sans le club.
     jouerCoupesDuJour(p, (cp, paire) => jouerMatchCoupe(p, cp, paire));
     defisJour(p);
@@ -494,6 +546,11 @@ export function finDeSaison(p: Partie): void {
     refuses.add(p.clubId);
     p.nouvelles.push({ date: p.date, type: 'saison', texte: 'Licence refusée : le club ne peut pas monter, il manque des installations ou les comptes sont dans le rouge.' });
   }
+  if (series.level === 1) {
+    const vainqueur = (p.coupes?.liste ?? []).find((c) => c.id === 'belgique')?.vainqueur ?? null;
+    const q = qualificationEurope(p, table.map((r) => r.clubId), vainqueur);
+    if (q) p.nouvelles.push({ date: p.date, type: 'saison', texte: q });
+  } else delete p.europeQualif;
   const bilan = bilanSportif(p, pos, 'maintien', objectifAtteint);
   proFinSaison(p);
   const avantIds = [...series.clubIds];
@@ -544,6 +601,7 @@ export function finDeSaison(p: Partie): void {
   mercatoFinSaison(p);
   prepareSeries(p);
   coupesNouvelleSaison(p);
+  europeNouvelleSaison(p);
   vieNouvelleSaison(p, false);
   rivalitesNouvelleSaison(p);
   { const t = retourAncien(p); if (t) p.nouvelles.push({ date: p.date, type: 'club', texte: t }); }
@@ -587,6 +645,8 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   coupesNouvelleSaison(p);
   // Arrivée en cours de saison : les coupes ont commencé sans le club.
   if (p.date > `${p.pyramid.year}-07-20`) p.coupes!.liste = [];
+  delete p.europe;
+  delete p.europeQualif;
   vieNouvelleSaison(p, true);
   assurerComite(p);
   comiteNouvelleSaison(p);
