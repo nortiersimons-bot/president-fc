@@ -808,8 +808,12 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
   const h = p.pyramid.clubs[m.homeId]!;
   const a = p.pyramid.clubs[m.awayId]!;
   const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : '—'; };
-  const ev = m.result.events.filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'injury');
+  const ev = m.result.events.filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'injury' || e.type === 'yellow' || e.type === 'sub');
   const st = m.result.stats;
+  const grosses = (side: 'home' | 'away') => m.result.events.filter((e) => (e.type === 'goal' || e.type === 'shot') && e.side === side && e.xg >= 0.3).length;
+  const nosLignes = m.result.players.filter((l) => l.side === (m.homeId === p.clubId ? 'home' : 'away') && l.minutes > 0)
+    .sort((x, y) => Number(!!y.started) - Number(!!x.started) || y.minutes - x.minutes);
+  const homme = [...m.result.players].filter((l) => l.minutes >= 30).sort((x, y) => y.rating - x.rating)[0];
   return (
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Feuille de match" onClick={onClose}>
       <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
@@ -824,24 +828,42 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
             <li key={i} className={e.side}>
               <span className="mn">{e.minute}'</span>
               <span>
-                {e.type === 'goal' && <>⚽ {nom(e.playerId)}</>}
-                {e.type === 'red' && <>🟥 {nom(e.playerId)}</>}
-                {e.type === 'injury' && <>✚ {nom(e.playerId)} blessé</>}
+                {e.type === 'goal' && <>⚽ {nom(e.playerId)}{e.assistId ? <small className="v2-muted"> (passe de {nom(e.assistId)})</small> : null}</>}
+                {e.type === 'yellow' && <>🟨 {nom(e.playerId)}</>}
+                {e.type === 'red' && <>🟥 {nom(e.playerId)}{e.secondYellow ? ' (deuxième jaune)' : ''}</>}
+                {e.type === 'injury' && <>✚ {nom(e.playerId)} blessé{e.days > 0 ? ` (${e.days} j)` : ''}</>}
+                {e.type === 'sub' && <span className="v2-muted">⇄ {nom(e.onId)} pour {nom(e.offId)}</span>}
               </span>
             </li>
           ))}
-          {ev.length === 0 && <li className="v2-muted center">Aucun but.</li>}
+          {ev.length === 0 && <li className="v2-muted center">Rien à signaler.</li>}
         </ul>
         <dl className="v2-stats">
           {([
             ['Possession', `${st.home.possession} %`, `${st.away.possession} %`],
             ['Tirs', st.home.shots, st.away.shots],
             ['Cadrés', st.home.shotsOnTarget, st.away.shotsOnTarget],
+            ['Grosses occasions', grosses('home'), grosses('away')],
             ['Cartons jaunes', st.home.yellowCards, st.away.yellowCards],
+            ['Cartons rouges', st.home.redCards, st.away.redCards],
           ] as const).map(([k, x, y]) => (
             <div key={k}><dd>{x}</dd><dt>{k}</dt><dd>{y}</dd></div>
           ))}
         </dl>
+        {homme && <p className="v2-muted center">Homme du match : <strong>{nom(homme.playerId)}</strong> ({p.pyramid.clubs[homme.side === 'home' ? m.homeId : m.awayId]?.short}, {homme.rating.toFixed(1).replace('.', ',')})</p>}
+        {nosLignes.length > 0 && (
+          <details className="v2-notes">
+            <summary>Notes de nos joueurs</summary>
+            <ul>
+              {nosLignes.map((l) => (
+                <li key={l.playerId}>
+                  <span>{nom(l.playerId)}<small className="v2-muted"> · {l.minutes}'{l.started ? '' : ' (entré)'}{l.goals ? ` · ${l.goals} but${l.goals > 1 ? 's' : ''}` : ''}{l.assists ? ` · ${l.assists} passe${l.assists > 1 ? 's' : ''}` : ''}</small></span>
+                  <b className={l.rating >= 7 ? 'bien' : l.rating < 5.8 ? 'mal' : ''}>{l.rating.toFixed(1).replace('.', ',')}</b>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {apres && <CauserieApresMatch p={p} m={m} onDone={(t) => { onApres(t); onClose(); }} />}
         <button className="v2-primary" onClick={onClose} autoFocus>Fermer</button>
       </div>

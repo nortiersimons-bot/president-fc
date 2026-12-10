@@ -106,7 +106,11 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
   void FORMATIONS;
 
   const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : ''; };
-  const fil = [...passes].filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'yellow' || e.type === 'injury' || e.type === 'sub').reverse().slice(0, 6);
+  const fil = [...passes].filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'yellow' || e.type === 'injury' || e.type === 'sub' || (e.type === 'shot' && e.xg >= 0.2)).reverse().slice(0, 6);
+  const tirs = (side: 'home' | 'away') => passes.filter((e) => (e.type === 'goal' || e.type === 'shot') && e.side === side);
+  const cadres = (side: 'home' | 'away') => tirs(side).filter((e) => e.type === 'goal' || (e.type === 'shot' && e.onTarget)).length;
+  const tranches = r.pressure?.slice(0, Math.max(1, Math.floor(minute / 5) + 1)) ?? [];
+  const posDom = tranches.length ? Math.round((tranches.reduce((a, b) => a + b, 0) / tranches.length) * 100) : 50;
   const termine = minute >= fin;
   const auVestiaire = attente && minute >= 45;
   const choisir = (c: CauserieMiTemps) => { setConsigne(c); if (miTemps) setM(miTemps(c)); };
@@ -153,6 +157,10 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
           {celebre && <text x={L / 2} y={W / 2 + 3} textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff" stroke="#000" strokeWidth=".3" className="v2-but">BUT !</text>}
         </svg>
         <div className="v2-live-bar" aria-hidden="true"><i style={{ width: `${(minute / fin) * 100}%` }} /></div>
+        <dl className="v2-live-stats">
+          <div><dd>{tirs('home').length} ({cadres('home')})</dd><dt>Tirs (cadrés)</dt><dd>{tirs('away').length} ({cadres('away')})</dd></div>
+          <div><dd>{posDom} %</dd><dt>Domination</dt><dd>{100 - posDom} %</dd></div>
+        </dl>
         <ul className="v2-live-fil">
           {fil.map((e, i) => (
             <li key={i} className={e.side}>
@@ -162,6 +170,7 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
               {e.type === 'red' && <span>🟥 {nom(e.playerId)} exclu</span>}
               {e.type === 'injury' && <span>✚ {nom(e.playerId)} se blesse</span>}
               {e.type === 'sub' && <span>⇄ {nom(e.onId)} remplace {nom(e.offId)}</span>}
+              {e.type === 'shot' && <span>{e.onTarget ? `🧤 Arrêt sur une frappe de ${nom(e.playerId)}` : `↗ ${nom(e.playerId)} manque le cadre`}</span>}
             </li>
           ))}
           {fil.length === 0 && <li className="v2-muted">Coup d’envoi.</li>}
