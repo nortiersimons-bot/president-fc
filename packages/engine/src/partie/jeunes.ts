@@ -25,6 +25,8 @@ export interface Equipe { cat: CategorieJeunes; enfants: number; formateur: stri
 export interface Pepite { id: string; nom: string; poste: Position; age: number; note: number; potentiel: number }
 
 export interface Jeunes {
+  /** Pépites montées en équipe première. */
+  montes?: number;
   equipes: Equipe[];
   cotisation: number;
   /** Jeunes prometteurs repérés en U17-U19, à faire monter ou non. */
@@ -175,6 +177,7 @@ export function faireMonter(p: Partie, pepiteId: string): Resultat {
   p.players[pid] = pl;
   (p.squads[p.clubId] ??= []).push(pid);
   j.pepites = j.pepites.filter((x) => x.id !== pepiteId);
+  j.montes = (j.montes ?? 0) + 1;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${pe.nom}, formé au club, monte dans le noyau A.` });
   return { ok: true, texte: `${pe.nom} (${pe.age} ans) rejoint l’équipe première.` };
 }

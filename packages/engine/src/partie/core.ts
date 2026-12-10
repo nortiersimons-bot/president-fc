@@ -27,6 +27,7 @@ import { assurerSupporters, supportersJour, supportersNouvelleSaison } from './s
 import { benevolesJour } from './benevoles.ts';
 import { licenceJour, licenceOk } from './licence.ts';
 import { courrierJour } from './courrier.ts';
+import { defisJour } from './defis.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -361,6 +362,7 @@ export function continuer(p: Partie): Avance {
     if (c && c.date === p.date) return { jours, arret: 'jour-de-match' };
     // Tours de coupe sans le club.
     jouerCoupesDuJour(p, (cp, paire) => jouerMatchCoupe(p, cp, paire));
+    defisJour(p);
     if (reunion || p.comite?.fin) return { jours, arret: p.comite?.fin ? 'fin' : 'reunion' };
   }
   return { jours, arret: 'semaine' };

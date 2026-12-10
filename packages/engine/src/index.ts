@@ -139,3 +139,4 @@ export * from './partie/supporters.ts';
 export * from './partie/benevoles.ts';
 export * from './partie/licence.ts';
 export * from './partie/courrier.ts';
+export * from './partie/defis.ts';

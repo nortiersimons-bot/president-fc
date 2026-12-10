@@ -19,6 +19,7 @@ import type { Carriere } from './carriere.ts';
 import type { Buvette } from './buvette.ts';
 import type { Supporters } from './supporters.ts';
 import type { Courrier } from './courrier.ts';
+import type { Defis } from './defis.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -99,6 +100,8 @@ export interface Partie {
   supporters?: Supporters;
   /** Courrier, réseaux sociaux (créés au besoin). */
   courrier?: Courrier;
+  /** Défis de la semaine et de carrière (créés au besoin). */
+  defis?: Defis;
 }
 
 export interface Avance {

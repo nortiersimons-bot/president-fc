@@ -363,3 +363,8 @@
 .v2-gazette ul { margin: .4rem 0; padding-left: 1.1rem; font-size: .92rem; }
 .v2-gazette .v2-muted { color: #6b6253; font-size: .88rem; }
 .v2-situation .v2-odj small, .v2-situation .v2-ca small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.v2-defi { grid-column: 1 / -1; display: grid; gap: .2rem; background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 14px; padding: .7rem .9rem; margin-bottom: .5rem; }
+.v2-defi small { text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); font-weight: 700; font-size: .72rem; }
+.v2-defi.ok { border-style: solid; border-color: var(--ok, #1a7f37); }
+.v2-defi.ko { opacity: .7; }
+.v2-fait strong { color: var(--ok, #1a7f37); }

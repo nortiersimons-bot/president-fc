@@ -18,6 +18,7 @@ import { CoupesVue } from './Coupes.tsx';
 import { ComiteAttente } from './Comite.tsx';
 import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
+import { DefiSemaine, DefisVue } from './Defis.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -272,6 +273,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           </div>
         </section>
       )}
+      <DefiSemaine p={p} />
       <CourrierAccueil p={p} onChange={onChange} />
       <GazetteVue p={p} />
       {last && (
@@ -555,6 +557,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
       </Card>
       <CarriereVue p={p} onChange={onChange} />
+      <DefisVue p={p} />
       <ReseauVue p={p} onChange={onChange} />
       <Card title="Votre rôle">
         <div className="v2-choice">

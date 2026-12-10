@@ -202,6 +202,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/^Compétences ·/).count() === 1, 'carrière : compétences affichées');
     await p.getByRole('button', { name: 'Améliorer' }).first().click();
     check(await p.getByText(/passe au niveau 1/).count() >= 1, 'compétence améliorée');
+    check(await p.getByText(/^Défis · \d+ sur/).count() === 1, 'défis de carrière affichés');
     await p.getByRole('button', { name: /Le résultat du week-end/ }).click();
     check(await p.getByText(/abonnés\)/).count() >= 1, 'réseaux : publication');
     check(await noOverflow(), 'Président › Carrière sans défilement horizontal');
