@@ -19,12 +19,13 @@ import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 import { METEO, meteoDu } from './coupes.ts';
 import { competence } from './carriere.ts';
 import { vendre } from './buvette.ts';
+import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters';
 
-export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité'];
+export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique'];
 
 export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'formateur';
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];
@@ -202,7 +203,7 @@ export function affluencePrevue(p: Partie, awayId: string): number {
   const derby = club.lat && adv.lat && Math.hypot(club.lat - adv.lat, (club.lon! - adv.lon!) * 0.64) < 0.08 ? 1.35 : 1;
   const prix = Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6);
   const coupe = !table.some((r) => r.clubId === awayId) ? 1.25 : 1;
-  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * coupe * Math.min(1.6, prix) * facteurAffluence(p) * METEO[meteoDu(p, p.date).type].public));
+  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * coupe * Math.min(1.6, prix) * facteurAffluence(p) * facteurSupporters(p) * METEO[meteoDu(p, p.date).type].public));
 }
 
 /** Après un match du club : recettes à domicile, défraiements, arbitrage, comité. */
@@ -230,7 +231,8 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     const rng = rngOf(p, 'match');
     const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3));
     v.derniereAffluence = aff;
-    mouvement(p, 'entrées', aff * v.prixEntree * 0.8);
+    // Les abonnés ont déjà payé : seuls les autres paient l'entrée.
+    mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8);
     vendre(p, aff + 30, 'jour de match');
     mouvement(p, 'arbitrage', -e.arbitre);
     if (actifs(v, 'buvette') < 2) notes.push('Il manquait du monde au bar : la buvette a tourné au ralenti.');
@@ -241,6 +243,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   const [gf, ga] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];
   const poids = v.comite.objectif === 'montée' ? 1.3 : v.comite.objectif === 'maintien' ? 0.7 : 1;
   v.comite.confiance = clamp(v.comite.confiance + (gf > ga ? 2 : gf < ga ? -2.5 * poids : -0.5 * poids));
+  supportersMatch(p, m, dom ? v.derniereAffluence : null);
   return notes;
 }
 

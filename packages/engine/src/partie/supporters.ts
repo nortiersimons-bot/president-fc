@@ -1,0 +1,211 @@
+/**
+ * Supporters, abonnements et boutique du club.
+ *
+ * Réglages du jeu calés sur le réel : en provinciale, une carte de saison coûte souvent entre 40 et 80 € (environ
+ * deux tiers du prix des matchs à domicile) ; les abonnés paient en début de saison et entrent sans payer ; un club
+ * de supporters organise le car des déplacements et l'ambiance ; les écharpes et bonnets se vendent au stand les
+ * jours de match.
+ */
+import { Rng } from '../rng.ts';
+import { addDays, weekday } from '../world/dates.ts';
+import type { MatchJoue, Partie } from './types.ts';
+import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
+
+export type Article = 'echarpe' | 'bonnet' | 'maillot' | 'mug';
+export const ARTICLES: Record<Article, { nom: string; cout: number; ref: number; part: number; lot: number }> = {
+  echarpe: { nom: 'Écharpe', cout: 6, ref: 15, part: 0.012, lot: 25 },
+  bonnet: { nom: 'Bonnet', cout: 5, ref: 12, part: 0.008, lot: 25 },
+  maillot: { nom: 'Maillot réplique', cout: 24, ref: 45, part: 0.004, lot: 10 },
+  mug: { nom: 'Mug', cout: 3, ref: 8, part: 0.01, lot: 24 },
+};
+
+export interface Supporters {
+  /** Noyau de fidèles. */
+  noyau: number;
+  humeur: number;
+  prixAbonnement: number;
+  abonnes: number;
+  /** Abonnements visés pour la campagne en cours (calculé au début de la campagne). */
+  campagne: { annee: number; vendus: number } | null;
+  clubSupporters: { nom: string; responsable: string; membres: number; depuis: string } | null;
+  boutique: { prix: Record<Article, number>; stock: Record<Article, number>; ventesSaison: number };
+  derniers: Partial<Record<'car' | 'tifo' | 'rencontre', string>>;
+}
+
+const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+const PRENOMS = ['Steve', 'Johnny', 'Cindy', 'Ludo', 'Greg', 'Tatiana', 'Kevin', 'Mélanie', 'Raphaël', 'Jessica'];
+const NOMS = ['Dumont', 'Wéry', 'Thys', 'Bertrand', 'Leclercq', 'Mathieu', 'Goffin', 'Hardy'];
+
+function echelle(p: Partie): number {
+  return Math.max(1, ECHELLE[niveau(p)]!.spect / 45);
+}
+
+/** Prix habituel d'une carte de saison à ce niveau (13 matchs à domicile, un tiers de remise). */
+export function prixAbonnementRef(p: Partie): number {
+  return Math.round((ECHELLE[niveau(p)]!.entree * 13 * 0.65) / 5) * 5;
+}
+
+export function assurerSupporters(p: Partie): Supporters {
+  if (p.supporters) return p.supporters;
+  const k = Math.sqrt(echelle(p));
+  p.supporters = {
+    noyau: Math.round(ECHELLE[niveau(p)]!.spect * 0.55), humeur: 60, prixAbonnement: prixAbonnementRef(p), abonnes: 0, campagne: null,
+    clubSupporters: null,
+    boutique: {
+      prix: { echarpe: Math.round(ARTICLES.echarpe.ref * Math.min(2, k)), bonnet: Math.round(ARTICLES.bonnet.ref * Math.min(2, k)), maillot: Math.round(ARTICLES.maillot.ref * Math.min(2, k)), mug: ARTICLES.mug.ref },
+      stock: { echarpe: 25, bonnet: 0, maillot: 0, mug: 0 }, ventesSaison: 0,
+    },
+    derniers: {},
+  };
+  return p.supporters;
+}
+
+/** Multiplicateur d'affluence : noyau de fidèles et humeur. */
+export function facteurSupporters(p: Partie): number {
+  const s = p.supporters;
+  if (!s) return 1;
+  const ref = ECHELLE[niveau(p)]!.spect * 0.55;
+  return (0.9 + s.humeur / 500) * Math.sqrt(clamp(s.noyau / Math.max(1, ref), 0.6, 1.8));
+}
+
+/** Abonnés présents à un match à domicile (ils sont dans l'affluence et ne paient pas l'entrée). */
+export function abonnesPresents(p: Partie): number {
+  const s = p.supporters;
+  return s ? Math.round(s.abonnes * (0.7 + s.humeur / 500)) : 0;
+}
+
+/** Taux d'achat d'un abonnement parmi les fidèles, selon le prix. */
+export function tauxAbonnement(p: Partie): number {
+  const s = assurerSupporters(p);
+  return clamp(0.5 * Math.pow(prixAbonnementRef(p) / Math.max(5, s.prixAbonnement), 1.5) * (0.7 + s.humeur / 170), 0, 0.92);
+}
+
+export function reglerAbonnement(p: Partie, prix: number): Resultat {
+  const s = assurerSupporters(p);
+  if (s.campagne && s.campagne.annee === p.pyramid.year && s.campagne.vendus > 0) return { ok: false, texte: 'La campagne est lancée : le prix ne bouge plus cette saison.' };
+  s.prixAbonnement = Math.max(0, Math.min(prixAbonnementRef(p) * 3, Math.round(prix / 5) * 5));
+  return { ok: true, texte: `Carte de saison : ${s.prixAbonnement} €.` };
+}
+
+export function reglerPrixArticle(p: Partie, a: Article, prix: number): void {
+  const s = assurerSupporters(p);
+  s.boutique.prix[a] = Math.max(1, Math.min(ARTICLES[a].ref * 4, Math.round(prix)));
+}
+
+export function commanderArticle(p: Partie, a: Article): Resultat {
+  const s = assurerSupporters(p);
+  const d = ARTICLES[a];
+  const cout = d.cout * d.lot + (a === 'maillot' ? 120 : 40); // frais de marquage aux couleurs du club
+  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} €.` };
+  mouvement(p, 'boutique', -cout);
+  s.boutique.stock[a] += d.lot;
+  return { ok: true, texte: `${d.lot} × ${d.nom.toLowerCase()} aux couleurs du club pour ${cout} €.` };
+}
+
+/** Chaque jour : campagne d'abonnements le lundi en juillet et en août. */
+export function supportersJour(p: Partie): void {
+  const s = assurerSupporters(p);
+  const mois = Number(p.date.slice(5, 7));
+  if (weekday(p.date) !== 1 || (mois !== 7 && mois !== 8)) return;
+  if (!s.campagne || s.campagne.annee !== p.pyramid.year) { s.campagne = { annee: p.pyramid.year, vendus: 0 }; s.abonnes = 0; }
+  const cible = Math.round(s.noyau * tauxAbonnement(p));
+  // Ventes étalées sur les lundis restants jusqu'au 31 août.
+  let restants = 0;
+  for (let d = p.date; d.slice(5, 7) === '07' || d.slice(5, 7) === '08'; d = addDays(d, 7)) restants++;
+  const lot = Math.max(0, Math.round((cible - s.campagne.vendus) / Math.max(1, restants)));
+  if (!lot) return;
+  s.campagne.vendus += lot;
+  s.abonnes += lot;
+  mouvement(p, 'abonnements', lot * s.prixAbonnement);
+}
+
+/** Après un match du club : humeur, boutique (à domicile). */
+export function supportersMatch(p: Partie, m: MatchJoue, affluence: number | null): void {
+  const s = assurerSupporters(p);
+  const dom = m.homeId === p.clubId;
+  const [gf, ga] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];
+  s.humeur = clamp(s.humeur + (gf > ga ? 2 : gf < ga ? -2.5 : 0));
+  const v = assurerVie(p);
+  const e = ECHELLE[niveau(p)]!;
+  // Les prix trop élevés agacent.
+  if (dom && (v.prixEntree > e.entree * 1.4 || v.prixBiere > e.biere * 1.35)) s.humeur = clamp(s.humeur - 1);
+  if (!dom || !affluence) return;
+  const rng = Rng.fromSeed(`boutique:${p.seed}:${p.date}`);
+  let recette = 0;
+  for (const a of Object.keys(ARTICLES) as Article[]) {
+    const d = ARTICLES[a];
+    const demande = Math.round(affluence * d.part * Math.pow((d.ref * Math.min(2, Math.sqrt(echelle(p)))) / Math.max(1, s.boutique.prix[a]), 1.4) * (0.6 + s.humeur / 125) * (0.7 + rng.next() * 0.6));
+    const vendu = Math.min(demande, s.boutique.stock[a]);
+    s.boutique.stock[a] -= vendu;
+    recette += vendu * s.boutique.prix[a];
+  }
+  if (recette > 0) { mouvement(p, 'boutique', recette); s.boutique.ventesSaison += recette; }
+}
+
+/** Fonder un club de supporters (il faut assez de fidèles). */
+export function fonderClubSupporters(p: Partie, nom: string): Resultat {
+  const s = assurerSupporters(p);
+  if (s.clubSupporters) return { ok: false, texte: 'Le club a déjà ses supporters organisés.' };
+  if (s.noyau < 30) return { ok: false, texte: 'Pas encore assez de fidèles (30 au moins).' };
+  if (s.humeur < 45) return { ok: false, texte: 'Les fidèles boudent : regagnez leur confiance d’abord.' };
+  const rng = Rng.fromSeed(`supporters:${p.seed}:${p.date}`);
+  s.clubSupporters = { nom: nom.trim().slice(0, 40) || `Les Fidèles de ${p.pyramid.clubs[p.clubId]!.short}`, responsable: `${rng.pick(PRENOMS)} ${rng.pick(NOMS)}`, membres: Math.round(s.noyau * 0.3), depuis: p.date };
+  s.humeur = clamp(s.humeur + 5);
+  return { ok: true, texte: `${s.clubSupporters.nom} est fondé, ${s.clubSupporters.responsable} en prend la tête.` };
+}
+
+function delai(s: Supporters, k: 'car' | 'tifo' | 'rencontre', date: string, jours: number): boolean {
+  const d = s.derniers[k];
+  return !d || addDays(d, jours) <= date;
+}
+
+/** Payer la moitié du car pour un déplacement. */
+export function organiserCar(p: Partie): Resultat {
+  const s = assurerSupporters(p);
+  if (!s.clubSupporters) return { ok: false, texte: 'Il faut un club de supporters pour remplir un car.' };
+  if (!delai(s, 'car', p.date, 28)) return { ok: false, texte: 'Un car a déjà roulé ce mois-ci.' };
+  const cout = Math.round(225 * Math.sqrt(echelle(p)));
+  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € (la moitié du car).` };
+  mouvement(p, 'supporters', -cout);
+  s.derniers.car = p.date;
+  s.humeur = clamp(s.humeur + 6);
+  s.noyau += 2;
+  s.clubSupporters.membres += 2;
+  return { ok: true, texte: `Le car est réservé (${cout} € pour le club) : les supporters suivront l’équipe au prochain déplacement.` };
+}
+
+/** Financer une animation (drapeaux, fumigènes autorisés non, tambours oui). */
+export function financerTifo(p: Partie): Resultat {
+  const s = assurerSupporters(p);
+  if (!s.clubSupporters) return { ok: false, texte: 'Il faut un club de supporters pour préparer une animation.' };
+  if (!delai(s, 'tifo', p.date, 45)) return { ok: false, texte: 'Une animation a déjà été financée il y a peu.' };
+  const cout = Math.round(150 * Math.sqrt(echelle(p)));
+  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} €.` };
+  mouvement(p, 'supporters', -cout);
+  s.derniers.tifo = p.date;
+  s.humeur = clamp(s.humeur + 4);
+  s.noyau += 3;
+  return { ok: true, texte: `Drapeaux, banderole et tambours (${cout} €) : l’ambiance sera là au prochain match à domicile.` };
+}
+
+/** Rencontrer les supporters (soirée questions-réponses). */
+export function rencontrerSupporters(p: Partie): Resultat {
+  const s = assurerSupporters(p);
+  if (!delai(s, 'rencontre', p.date, 60)) return { ok: false, texte: 'Vous les avez vus il y a moins de deux mois.' };
+  s.derniers.rencontre = p.date;
+  const gain = s.humeur < 40 ? 10 : 5;
+  s.humeur = clamp(s.humeur + gain);
+  return { ok: true, texte: s.humeur < 50 ? 'Soirée tendue, mais vous avez écouté : ça compte.' : 'Une bonne soirée : les fidèles se sentent écoutés.' };
+}
+
+/** Début de saison : le noyau évolue selon l'humeur et la saison passée. */
+export function supportersNouvelleSaison(p: Partie, issue: 'montée' | 'descente' | 'maintien' | null): void {
+  const s = assurerSupporters(p);
+  const f = 1 + (s.humeur - 50) / 400 + (issue === 'montée' ? 0.12 : issue === 'descente' ? -0.1 : 0);
+  s.noyau = Math.max(10, Math.round(s.noyau * f));
+  if (issue === 'montée') s.humeur = clamp(s.humeur + 12);
+  if (issue === 'descente') s.humeur = clamp(s.humeur - 10);
+  s.humeur = clamp(s.humeur * 0.7 + 18);
+  s.boutique.ventesSaison = 0;
+  if (s.clubSupporters) s.clubSupporters.membres = Math.round(s.noyau * 0.3);
+}

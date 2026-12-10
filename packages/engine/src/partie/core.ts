@@ -23,6 +23,7 @@ import { assurerEncadrement, encadrementJour } from './encadrement.ts';
 import { assurerComite, comiteJour, comiteNouvelleSaison } from './comite.ts';
 import { assurerCarriere, carriereFinSaison, carriereJour } from './carriere.ts';
 import { assurerBuvette, buvetteJour, buvetteNouvelleSaison } from './buvette.ts';
+import { assurerSupporters, supportersJour, supportersNouvelleSaison } from './supporters.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -86,6 +87,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   jeunesNouvelleSaison(p, true);
   assurerCarriere(p);
   assurerBuvette(p);
+  assurerSupporters(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
@@ -329,6 +331,7 @@ export function continuer(p: Partie): Avance {
     dailyRecovery(p);
     vieJour(p);
     buvetteJour(p);
+    supportersJour(p);
     stadeJour(p);
     mercatoJour(p);
     jeunesJour(p);
@@ -406,6 +409,7 @@ export function finDeSaison(p: Partie): void {
   coupesNouvelleSaison(p);
   vieNouvelleSaison(p, false);
   buvetteNouvelleSaison(p);
+  supportersNouvelleSaison(p, mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien');
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
 }
@@ -423,7 +427,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   k.offres = [];
   // Tout ce qui appartient au club quitté reste au club quitté.
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
-  delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite; delete p.buvette;
+  delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite; delete p.buvette; delete p.supporters;
   p.clubId = clubId;
   p.seriesId = series.id;
   p.matchs = [];

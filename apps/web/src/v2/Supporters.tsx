@@ -1,0 +1,67 @@
+/** Supporters : fidèles et humeur, cartes de saison, club de supporters, boutique. */
+import { useState } from 'react';
+import {
+  ARTICLES, assurerSupporters, commanderArticle, fonderClubSupporters, financerTifo, organiserCar, prixAbonnementRef, reglerAbonnement,
+  reglerPrixArticle, rencontrerSupporters, tauxAbonnement, type Article, type Partie, type Resultat,
+} from '@president-fc/engine';
+import { Card, dateCourte } from './ui.tsx';
+import { euros, Jauge, Pas } from './ClubVie.tsx';
+
+export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const s = assurerSupporters(p);
+  const act = (r: Resultat) => onChange(r.texte);
+  const [nom, setNom] = useState('');
+  const campagneEnCours = !!s.campagne && s.campagne.annee === p.pyramid.year && s.campagne.vendus > 0;
+  const mois = Number(p.date.slice(5, 7));
+  return (
+    <>
+      <Card title={`Fidèles · ${s.noyau}`}>
+        <Jauge value={s.humeur} label="Humeur des supporters" large />
+        <p className="v2-muted">Les victoires, des prix raisonnables et un peu d’attention font venir du monde. Le noyau grandit d’une saison à l’autre si l’humeur est bonne.</p>
+        <button className="v2-ghost" onClick={() => act(rencontrerSupporters(p))}>Rencontrer les supporters</button>
+      </Card>
+      <Card title={`Cartes de saison · ${s.abonnes} abonnés`}>
+        {campagneEnCours ? (
+          <p>Campagne en cours : {s.campagne!.vendus} cartes vendues à {euros(s.prixAbonnement)}.</p>
+        ) : (
+          <>
+            <Pas label="Prix de la carte" aide={`Habituel : ${euros(prixAbonnementRef(p))} pour tous les matchs à domicile. Environ ${Math.round(tauxAbonnement(p) * 100)} % des fidèles l’achèteraient.`}
+              valeur={s.prixAbonnement} unite="€" pas={5} onSet={(x) => act(reglerAbonnement(p, x))} />
+            <p className="v2-muted">{mois === 7 || mois === 8 ? 'Les ventes commencent lundi.' : 'La campagne a lieu en juillet et en août.'} Les abonnés paient d’avance et entrent sans payer.</p>
+          </>
+        )}
+      </Card>
+      <Card title="Club de supporters">
+        {s.clubSupporters ? (
+          <>
+            <p><strong>{s.clubSupporters.nom}</strong> · {s.clubSupporters.membres} membres · responsable {s.clubSupporters.responsable} (depuis le {dateCourte(s.clubSupporters.depuis)})</p>
+            <div className="v2-actions">
+              <button className="v2-ghost" onClick={() => act(organiserCar(p))}>Payer la moitié du car</button>
+              <button className="v2-ghost" onClick={() => act(financerTifo(p))}>Financer une animation</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="v2-muted">Organisés, les fidèles suivent l’équipe en déplacement et mettent l’ambiance. Il faut au moins 30 fidèles de bonne humeur.</p>
+            <input className="v2-input" value={nom} maxLength={40} placeholder={`Les Fidèles de ${p.pyramid.clubs[p.clubId]!.short}`} onChange={(e) => setNom(e.target.value)} aria-label="Nom du club de supporters" />
+            <button className="v2-ghost" onClick={() => act(fonderClubSupporters(p, nom))}>Fonder le club de supporters</button>
+          </>
+        )}
+      </Card>
+      <Card title={`Boutique · ${euros(s.boutique.ventesSaison)} cette saison`}>
+        <ul className="v2-carte">
+          {(Object.keys(ARTICLES) as Article[]).map((a) => (
+            <li key={a}>
+              <div className="hd">
+                <strong>{ARTICLES[a].nom}</strong>
+                <small className="v2-muted">en stock : {s.boutique.stock[a]} · achat {euros(ARTICLES[a].cout)} pièce</small>
+              </div>
+              <Pas label="Prix" aide="" valeur={s.boutique.prix[a]} unite="€" pas={1} onSet={(x) => { reglerPrixArticle(p, a, x); onChange(); }} />
+              <button className="v2-ghost" onClick={() => act(commanderArticle(p, a))}>Commander {ARTICLES[a].lot}</button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}

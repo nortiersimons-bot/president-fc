@@ -117,6 +117,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.locator('.v2-carte .v2-ghost').first().click();
     check(await p.getByText(/commandés pour/).count() >= 1, 'commande au brasseur');
     check(await noOverflow(), 'Club › Buvette sans défilement horizontal');
+    await p.getByRole('tab', { name: 'Supporters' }).click();
+    check(await p.getByText(/^Cartes de saison ·/).count() === 1, 'supporters : cartes de saison');
+    await p.getByRole('button', { name: /^Commander/ }).first().click();
+    check(await p.getByText(/aux couleurs du club pour/).count() >= 1, 'boutique : commande');
+    check(await noOverflow(), 'Club › Supporters sans défilement horizontal');
+    await shot('club-supporters', true);
     await shot('club-buvette', true);
     // Stade illustré : installations, devis, dossier de travaux.
     await p.getByRole('tab', { name: 'Stade' }).click();

@@ -17,6 +17,7 @@ import type { Coupes } from './coupes.ts';
 import type { Comite } from './comite.ts';
 import type { Carriere } from './carriere.ts';
 import type { Buvette } from './buvette.ts';
+import type { Supporters } from './supporters.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -93,6 +94,8 @@ export interface Partie {
   carriere?: Carriere;
   /** Buvette : carte, stock, brasseur, bière du club (créée au besoin). */
   buvette?: Buvette;
+  /** Supporters, abonnements, boutique (créés au besoin). */
+  supporters?: Supporters;
 }
 
 export interface Avance {
