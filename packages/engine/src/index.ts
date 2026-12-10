@@ -140,4 +140,5 @@ export * from './partie/benevoles.ts';
 export * from './partie/licence.ts';
 export * from './partie/courrier.ts';
 export * from './partie/defis.ts';
+export * from './partie/materiel.ts';
 export * from './partie/accueil.ts';

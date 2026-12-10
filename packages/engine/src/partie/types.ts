@@ -6,6 +6,7 @@ import type { MatchResult } from '../match/types.ts';
 import type { Pyramid } from '../pyramid/types.ts';
 import type { CoachProfile, IsoDate, Player } from '../world/types.ts';
 import type { Vie } from './vie.ts';
+import type { Materiel } from './materiel.ts';
 import type { Terrain } from './terrain.ts';
 import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
@@ -102,6 +103,8 @@ export interface Partie {
   courrier?: Courrier;
   /** Défis de la semaine et de carrière (créés au besoin). */
   defis?: Defis;
+  /** Matériel : ballons, maillots, tondeuse… (créé au besoin). */
+  materiel?: Materiel;
 }
 
 export interface Avance {

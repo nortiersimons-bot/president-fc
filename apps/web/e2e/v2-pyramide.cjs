@@ -150,6 +150,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/suit une formation/).count() >= 1, 'bénévole formé');
     check(await noOverflow(), 'Club › Bénévoles sans défilement horizontal');
     await shot('club-benevoles', true);
+    await p.getByRole('tab', { name: 'Matériel' }).click();
+    check(await p.locator('.v2-materiel li').count() === 7, 'sept objets de matériel');
+    await p.getByRole('button', { name: /^Acheter 10 ballons/ }).click();
+    check(await p.getByText(/Acheter 10 ballons : 280/).count() >= 1, 'ballons achetés');
+    check(await noOverflow(), 'Club › Matériel sans défilement horizontal');
+    await shot('club-materiel', true);
     await p.getByRole('tab', { name: 'Partenaires' }).click();
     await p.getByRole('button', { name: 'Faire le tour des commerçants' }).click();
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');

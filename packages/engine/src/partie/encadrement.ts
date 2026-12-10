@@ -3,6 +3,7 @@
  * L'entraîneur fait le match (tactique, gestion du groupe), l'adjoint et l'entraîneur des gardiens font progresser,
  * le kiné soigne plus vite et prévient les blessures.
  */
+import { facteurMaterielEntrainement } from './materiel.ts';
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import type { Partie } from './types.ts';
@@ -94,7 +95,7 @@ export function bonusEntrainement(p: Partie, gardien: boolean): number {
   const force = p.pyramid.clubs[p.clubId]!.strength;
   let b = 1 + (a ? 0.15 + (a.competence - force) * 0.03 : 0);
   if (gardien) b *= g ? 1.3 + (g.competence - force) * 0.04 : 0.8;
-  return Math.max(0.5, b);
+  return Math.max(0.5, b) * facteurMaterielEntrainement(p);
 }
 
 /** Effet du kiné : chance de gagner un jour de soins, réduction du risque de blessure. */

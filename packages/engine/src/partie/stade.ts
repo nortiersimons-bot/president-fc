@@ -12,6 +12,7 @@
  * - 69 % des clubs sportifs louent leurs installations à la commune (enquête Adeps 2026).
  * Le joueur ne voit que les montants du jeu, jamais ces références.
  */
+import { facteurUsureTerrain } from './materiel.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
@@ -166,7 +167,7 @@ export function stadeJour(p: Partie): void {
     for (const i of INSTALLATIONS) {
       const e = s.installations[i];
       let u = FICHES[i].usure;
-      if (i === 'terrain') u *= (hiver && e.niveau < 2 ? 1.8 : 1) * (e.niveau === 2 ? 0.4 : 1) * (benevolesTerrain >= 2 ? 0.7 : 1.15);
+      if (i === 'terrain') u *= (hiver && e.niveau < 2 ? 1.8 : 1) * (e.niveau === 2 ? 0.4 : 1) * (benevolesTerrain >= 2 ? 0.7 : 1.15) * facteurUsureTerrain(p);
       e.etat = clamp(e.etat - u);
     }
     // Le synthétique se loue aux clubs voisins, écoles et entreprises.

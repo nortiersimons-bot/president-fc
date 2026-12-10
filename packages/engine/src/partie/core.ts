@@ -28,6 +28,7 @@ import { benevolesJour } from './benevoles.ts';
 import { licenceJour, licenceOk } from './licence.ts';
 import { courrierJour } from './courrier.ts';
 import { defisJour } from './defis.ts';
+import { assurerMateriel, materielJour } from './materiel.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -92,6 +93,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerCarriere(p);
   assurerBuvette(p);
   assurerSupporters(p);
+  assurerMateriel(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
@@ -339,6 +341,7 @@ export function continuer(p: Partie): Avance {
     benevolesJour(p);
     licenceJour(p);
     courrierJour(p);
+    materielJour(p);
     stadeJour(p);
     mercatoJour(p);
     jeunesJour(p);
@@ -441,7 +444,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   k.offres = [];
   // Tout ce qui appartient au club quitté reste au club quitté.
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
-  delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite; delete p.buvette; delete p.supporters; delete p.courrier;
+  delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite; delete p.buvette; delete p.supporters; delete p.courrier; delete p.materiel;
   p.clubId = clubId;
   p.seriesId = series.id;
   p.matchs = [];

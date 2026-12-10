@@ -178,7 +178,7 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
     titre: () => 'Acheter un nouveau jeu de maillots', texte: 'Les anciens sont délavés. Les joueurs apprécieraient.',
     cout: (p) => Math.round((650 * echelle(p)) / 50) * 50, possible: () => true,
     avis: { ambitieux: 1, prudent: -1 }, porteur: ['ambitieux', 'traditionnel'],
-    appliquer: (p) => { const k = SUJETS.maillots.cout(p); mouvement(p, 'matériel', -k); const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 6); return `Nouveaux maillots (${k} €) : le vestiaire est ravi.`; },
+    appliquer: (p) => { const k = SUJETS.maillots.cout(p); mouvement(p, 'matériel', -k); const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 6); if (p.materiel) p.materiel.etat.maillots = 100; return `Nouveaux maillots (${k} €) : le vestiaire est ravi.`; },
   },
   entraineur: {
     titre: (p) => `Se séparer de l’entraîneur (${membre(p, 'entraineur')?.nom ?? '—'})`, texte: 'Les résultats ne suivent pas. Certains veulent un électrochoc.',

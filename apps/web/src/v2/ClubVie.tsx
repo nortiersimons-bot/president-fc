@@ -6,6 +6,7 @@ import {
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
+import { MaterielVue } from './Materiel.tsx';
 import { prendreOnglet } from './nav.ts';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
@@ -17,16 +18,16 @@ import { BenevolesVue } from './Benevoles.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'partenaires';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires';
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
-  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', ['caisse', 'comite', 'buvette', 'supporters', 'stade', 'staff', 'benevoles', 'partenaires']));
+  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', ['caisse', 'comite', 'buvette', 'supporters', 'stade', 'staff', 'benevoles', 'materiel', 'partenaires']));
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
-        {([['caisse', 'Caisse'], ['comite', 'Comité'], ['buvette', 'Buvette'], ['supporters', 'Supporters'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['partenaires', 'Partenaires']] as const).map(([id, l]) => (
+        {([['caisse', 'Caisse'], ['comite', 'Comité'], ['buvette', 'Buvette'], ['supporters', 'Supporters'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['materiel', 'Matériel'], ['partenaires', 'Partenaires']] as const).map(([id, l]) => (
           <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
         ))}
       </div>
@@ -37,6 +38,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'stade' && <StadeVue p={p} onChange={onChange} />}
       {onglet === 'staff' && <StaffVue p={p} onChange={onChange} />}
       {onglet === 'benevoles' && <BenevolesVue p={p} onChange={onChange} />}
+      {onglet === 'materiel' && <MaterielVue p={p} onChange={onChange} />}
       {onglet === 'partenaires' && (
         <>
           <SponsorsVue p={p} onChange={onChange} />
