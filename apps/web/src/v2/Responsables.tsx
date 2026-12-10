@@ -1,4 +1,5 @@
 /** Responsables du club : pôles, délégation, enveloppes, nominations, rapport du lundi. */
+import { Visage } from './Visage.tsx';
 import {
   assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, nommer, POLES, POLES_ORDRE, polesOuverts, refuserDemande,
   reglerBudget, reglerDelegation, remercier, responsableDe, validerDemande, type Delegation, type FamillePole, type Partie, type Pole, type Responsable,
@@ -43,11 +44,12 @@ export function RapportLundi({ p, onChange }: Props) {
 function Fiche({ p, m, onChange }: Props & { m: Responsable }) {
   return (
     <>
-      <p>
-        <strong>{m.nom}</strong>{m.comite ? ' · membre du comité' : ''}<br />
+      <p className="v2-avec-visage">
+        <Visage p={p} id={m.comite ?? m.id} nom={m.nom} moral={m.motivation} />
+        <span><strong>{m.nom}</strong>{m.comite ? ' · membre du comité' : ''}<br />
         <small className="v2-muted">
           {m.statut}{m.mensuel ? ` · ${euros(m.mensuel)} par mois` : ''} · {m.heures} h par semaine · compétence {m.competence}/10 · {CARACTERES_RESP[m.caractere].nom.toLowerCase()} : {CARACTERES_RESP[m.caractere].texte.toLowerCase()}
-        </small>
+        </small></span>
       </p>
       <Jauge value={m.motivation} label="Motivation" />
       {m.depart && <p className="v2-neg">Part le {m.depart.split('-').reverse().join('/')} si rien ne change. Félicitez-le pour le retenir, ou nommez un successeur ci-dessous.</p>}
@@ -98,7 +100,7 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
               <ul className="v2-ca">
                 {cands.map((c) => (
                   <li key={c.id}>
-                    <strong>{c.nom} · compétence {c.competence}/10</strong>
+                    <span className="v2-avec-visage"><Visage p={p} id={c.id} nom={c.nom} taille={32} /><strong>{c.nom} · compétence {c.competence}/10</strong></span>
                     <small className="v2-muted">{c.pourquoi} {c.heures} h par semaine · {CARACTERES_RESP[c.caractere].nom.toLowerCase()}{c.mensuel ? ` · ${euros(c.mensuel)} par mois` : ' · bénévole'}</small>
                     <button className="v2-ghost" onClick={() => onChange(nommer(p, c.id).texte)}>Nommer</button>
                   </li>

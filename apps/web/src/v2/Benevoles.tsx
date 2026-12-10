@@ -1,4 +1,5 @@
 /** Bénévoles : postes du jour de match, profils, formations, défraiement, mise à l'honneur, appels. */
+import { Visage } from './Visage.tsx';
 import { useState } from 'react';
 import {
   anciennete, modeJourMatch, reglerJobistes, tarifJobiste, appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, remercierBenevoles, ROLES,
@@ -46,7 +47,7 @@ export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string
             return (
               <li key={b.id}>
                 <button className="v2-link v2-benom" aria-expanded={ouvert === b.id} onClick={() => setOuvert(ouvert === b.id ? null : b.id)}>
-                  {b.nom}{b.defraye ? ' · défrayé' : ''}
+                  <Visage p={p} id={b.id} nom={b.nom} moral={b.motivation} taille={32} />{b.nom}{b.defraye ? ' · défrayé' : ''}
                 </button>
                 <small className="v2-muted">{PROFILS[d.profil].nom} · {d.heures} h par semaine · savoir-faire {d.savoir}/5 · {Math.floor(anciennete(p, b)) >= 1 ? `${Math.floor(anciennete(p, b))} saison${Math.floor(anciennete(p, b)) > 1 ? 's' : ''} au club` : 'nouveau'}{b.origine ? ` · ${b.origine}` : ''}</small>
                 <select aria-label={`Rôle de ${b.nom}`} value={b.role} onChange={(e) => { changerRole(p, b.id, e.target.value as Role); onChange(); }}>

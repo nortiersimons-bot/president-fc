@@ -1,4 +1,5 @@
 /** Fiche joueur : caractéristiques, saison en chiffres, rôle, contrat, état et souhait. */
+import { Visage } from './Visage.tsx';
 import { ficheJoueur, type Partie } from '@president-fc/engine';
 import { POSTES } from './ui.tsx';
 
@@ -9,7 +10,7 @@ export function FicheJoueurSheet({ p, id, onClose }: { p: Partie; id: string; on
   return (
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label={`Fiche de ${f.nom}`} onClick={onClose}>
       <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>{f.nom}</h2>
+        <div className="v2-tete"><Visage p={p} id={id} nom={f.nom} age={f.age} genre="player" moral={f.moral} taille={64} /><h2>{f.nom}</h2></div>
         <p className="v2-muted">{POSTES[f.poste]} · {f.age} ans · {f.role}</p>
         <div className="v2-carac">
           {f.caracteristiques.map((c) => (

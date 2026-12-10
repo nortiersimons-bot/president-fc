@@ -1,4 +1,5 @@
 /** Comité : objectif de la saison, réunion du mois et votes, membres du conseil, assemblée générale. */
+import { Visage } from './Visage.tsx';
 import {
   assurerComite, assurerVie, CARACTERES, negocierObjectif, objectifSelon, prendrePosition, voter,
   type AmbitionComite, type Partie,
@@ -96,9 +97,10 @@ export function ComiteVue({ p, onChange }: Props) {
       <ReunionVue p={p} onChange={onChange} />
       <Card title={`Conseil d’administration · ${c.administrateurs.length + 1}`}>
         <ul className="v2-ca">
-          <li><strong>{p.president.nom}</strong><small className="v2-muted">{p.president.titre.toLowerCase()}</small></li>
+          <li><Visage p={p} id="president" nom={p.president.nom} genre="owner" taille={40} /><strong>{p.president.nom}</strong><small className="v2-muted">{p.president.titre.toLowerCase()}</small></li>
           {c.administrateurs.map((m) => (
             <li key={m.id}>
+              <Visage p={p} id={m.id} nom={m.nom} moral={m.satisfaction} taille={40} />
               <strong>{m.nom}</strong>
               <small className="v2-muted">{m.fonction} · {CARACTERES[m.caractere].toLowerCase()}</small>
               <Jauge value={m.satisfaction} label="Satisfaction" />

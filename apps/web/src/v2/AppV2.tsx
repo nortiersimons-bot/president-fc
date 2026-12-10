@@ -2,6 +2,7 @@
  * Nouvelle interface de Président FC : cinq menus, une barre fixe avec le bouton Continuer,
  * un accueil centré sur le prochain match.
  */
+import { Visage } from './Visage.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
@@ -491,6 +492,7 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
           return (
             <li key={j.id} className="clic" role="button" tabIndex={0} aria-label={`Fiche de ${j.firstName} ${j.lastName}`} onClick={() => setFiche(j.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setFiche(j.id); }}>
               <span className="pos" title={POSTES[j.position]}>{POSTES_COURTS[j.position]}</span>
+              <Visage p={p} id={j.id} nom={`${j.firstName} ${j.lastName}`} age={age} genre="player" taille={36} />
               <span className="nm">{j.firstName} {j.lastName}{ve.capitaine === j.id && <b className="v2-cap" title="Capitaine">C</b>}<small>{age} ans · {humeur(p, j.id)}</small></span>
               <Stars value={3 + (playerAbility(j) - moy) * 0.9} />
               <span className="st">
