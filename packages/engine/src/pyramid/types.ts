@@ -1,0 +1,102 @@
+/**
+ * Pyramide du football belge (niveaux 1 à 9) : séries, clubs et règles de montée et de descente.
+ *
+ * Seule la série du club du joueur est jouée en détail (effectifs, matchs complets). Les autres séries
+ * sont « légères » : leurs clubs ont une force, et leurs matchs sont tirés au sort selon cette force.
+ * Tout est sérialisable en JSON pour la sauvegarde.
+ */
+import type { IsoDate } from '../world/types.ts';
+
+/** Aile de la fédération : néerlandophone (Voetbal Vlaanderen), francophone (FFA), ou ligue professionnelle. */
+export type Wing = 'PRO' | 'VV' | 'FFA';
+
+/** Provinces (et Bruxelles rattachée au Brabant de chaque aile). */
+export type Province = 'ANT' | 'LIM' | 'OVL' | 'WVL' | 'VBR' | 'LG' | 'HT' | 'NA' | 'LX' | 'BW';
+
+export const PROVINCE_NAMES: Record<Province, string> = {
+  ANT: 'Anvers', LIM: 'Limbourg', OVL: 'Flandre orientale', WVL: 'Flandre occidentale', VBR: 'Brabant flamand et Bruxelles',
+  LG: 'Liège', HT: 'Hainaut', NA: 'Namur', LX: 'Luxembourg', BW: 'Brabant wallon et Bruxelles',
+};
+
+export const PROVINCE_WING: Record<Province, Exclude<Wing, 'PRO'>> = {
+  ANT: 'VV', LIM: 'VV', OVL: 'VV', WVL: 'VV', VBR: 'VV', LG: 'FFA', HT: 'FFA', NA: 'FFA', LX: 'FFA', BW: 'FFA',
+};
+
+/** Club tel que relevé (fichier de données). */
+export interface ClubSeed {
+  id: string;
+  /** Nom complet. */
+  n: string;
+  /** Nom court. */
+  s: string;
+  lat?: number;
+  lon?: number;
+  /** Équipe B d'un club amateur. */
+  b?: 1;
+  /** Équipe U23 d'un club professionnel. */
+  u23?: 1;
+  /** Club dont c'est l'équipe B ou U23. */
+  parent?: string;
+}
+
+export interface SeriesSeed {
+  id: string;
+  level: number;
+  name: string;
+  wing: Wing;
+  province?: Province;
+  clubs: ClubSeed[];
+}
+
+export interface PyramidClub {
+  id: string;
+  name: string;
+  short: string;
+  /** Force sur l'échelle des attributs (1 à 20). */
+  strength: number;
+  colors: [string, string];
+  /** Équipe B ou U23 : club parent. Elle ne peut pas jouer au même niveau ou plus haut que lui. */
+  reserveOf?: string;
+  /** Équipe U23 d'un club professionnel (interdite en première division). */
+  u23?: boolean;
+  /** Province de rattachement (descente vers les séries provinciales). */
+  province?: Province;
+  wing: Exclude<Wing, 'PRO'>;
+  lat?: number;
+  lon?: number;
+}
+
+export interface PyramidSeries {
+  id: string;
+  level: number;
+  name: string;
+  wing: Wing;
+  province?: Province;
+  clubIds: string[];
+}
+
+/** Match d'une série légère : [domicile, extérieur, buts dom., buts ext.] (buts à -1 tant qu'il n'est pas joué). */
+export type LightMatch = [string, string, number, number];
+
+export interface LightRound {
+  date: IsoDate;
+  matches: LightMatch[];
+}
+
+export interface Pyramid {
+  /** Saison en cours (2026 pour 2026-27). */
+  year: number;
+  series: Record<string, PyramidSeries>;
+  clubs: Record<string, PyramidClub>;
+  /** Calendrier des séries légères. */
+  rounds: Record<string, LightRound[]>;
+  /** Clubs des provinces dont les séries ne sont pas encore relevées (réservoir, par province). */
+  reservoir: Partial<Record<Province, string[]>>;
+}
+
+export interface SeasonMove {
+  clubId: string;
+  from: string;
+  to: string;
+  kind: 'montée' | 'descente';
+}

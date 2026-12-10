@@ -1,0 +1,281 @@
+/**
+ * Boucle de jeu de la nouvelle partie : création, bouton Continuer, matchs du club, fin de saison.
+ */
+import { Rng } from '../rng.ts';
+import { simulateMatch } from '../match/engine.ts';
+import { generatePlayer } from '../world/generate.ts';
+import { bindWorld } from '../world/context.ts';
+import { addDays } from '../world/dates.ts';
+import { playerAbility } from '../world/positions.ts';
+import type { Club, Player, Position, World } from '../world/types.ts';
+import { createPyramid, seriesOf } from '../pyramid/build.ts';
+import { applySeasonMoves } from '../pyramid/moves.ts';
+import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
+import type { Pyramid } from '../pyramid/types.ts';
+import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
+import { PARTIE_VERSION } from './types.ts';
+
+const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
+
+function bind(): void {
+  bindWorld({ country: 'BEL', calendarShift: 0 } as World);
+}
+
+export interface NouvellePartieParams {
+  seed: string;
+  presidentNom: string;
+  titre: 'Président' | 'Présidente';
+  clubId: string;
+  mode: ModeGestion;
+  bacASable: boolean;
+  /** Pyramide déjà créée avec la même graine (écran de choix du club). */
+  pyramid?: Pyramid;
+  /** Couleurs du club choisies par le joueur. */
+  couleurs?: [string, string];
+}
+
+export function nouvellePartie(params: NouvellePartieParams): Partie {
+  bind();
+  const pyramid = params.pyramid ?? createPyramid(params.seed);
+  scheduleSeason(pyramid, params.seed);
+  const series = seriesOf(pyramid, params.clubId);
+  if (!series) throw new RangeError(`Club inconnu : ${params.clubId}`);
+  const club = pyramid.clubs[params.clubId]!;
+  if (club.reserveOf || club.u23) throw new RangeError('Une équipe B ou U23 ne se reprend pas seule.');
+  if (params.couleurs) club.colors = params.couleurs;
+  const p: Partie = {
+    version: PARTIE_VERSION,
+    seed: params.seed,
+    date: `${pyramid.year}-07-01`,
+    president: { nom: params.presidentNom.trim() || 'Président', titre: params.titre },
+    mode: params.mode,
+    bacASable: params.bacASable,
+    clubId: params.clubId,
+    pyramid,
+    seriesId: series.id,
+    players: {},
+    squads: {},
+    coaches: {},
+    matchs: [],
+    nouvelles: [],
+    historique: [],
+    nextPlayer: 1,
+  };
+  prepareSeries(p);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
+  return p;
+}
+
+/** Effectifs des clubs de la série jouée en détail (créés au besoin, gardés d'une saison à l'autre). */
+function prepareSeries(p: Partie): void {
+  const series = p.pyramid.series[p.seriesId]!;
+  const keep = new Set(series.clubIds);
+  // Les clubs qui quittent la série redeviennent « légers » : leur force est celle de leur effectif.
+  for (const id of Object.keys(p.squads)) {
+    if (keep.has(id)) continue;
+    if (id !== p.clubId) {
+      p.pyramid.clubs[id]!.strength = squadStrength(p, id);
+      for (const pid of p.squads[id]!) delete p.players[pid];
+      delete p.squads[id];
+      delete p.coaches[id];
+    }
+  }
+  for (const id of series.clubIds) {
+    if (p.squads[id]) continue;
+    const c = p.pyramid.clubs[id]!;
+    const rng = Rng.fromSeed(`effectif:${p.seed}:${p.pyramid.year}:${id}`);
+    const ids: string[] = [];
+    const extra = rng.int(2, 5);
+    const positions = [...SQUAD, ...Array.from({ length: extra }, () => rng.pick(['CB', 'CM', 'W', 'ST', 'FB'] as Position[]))];
+    for (const pos of positions) {
+      const pid = `j-${p.nextPlayer++}`;
+      const ages: [number, number] | undefined = c.reserveOf ? [17, 23] : undefined;
+      p.players[pid] = generatePlayer(rng, pid, pos, c.strength, `${p.pyramid.year}-07-01`, id, ages);
+      ids.push(pid);
+    }
+    p.squads[id] = ids;
+    p.coaches[id] = {
+      tactics: Math.max(1, Math.min(20, Math.round(c.strength + rng.normal(0, 2)))),
+      attackingBias: Math.round((rng.next() * 1.2 - 0.6) * 100) / 100,
+      manManagement: Math.max(1, Math.min(20, Math.round(c.strength + rng.normal(0, 2)))),
+    };
+  }
+}
+
+export function squadStrength(p: Partie, clubId: string): number {
+  const ab = (p.squads[clubId] ?? []).map((id) => playerAbility(p.players[id]!)).sort((a, b) => b - a).slice(0, 14);
+  return ab.length ? Math.round((ab.reduce((a, b) => a + b, 0) / ab.length) * 100) / 100 : p.pyramid.clubs[clubId]!.strength;
+}
+
+function clubForMatch(p: Partie, id: string): Club {
+  const c = p.pyramid.clubs[id]!;
+  return {
+    id, name: c.name, shortName: c.short, city: c.short, region: c.wing === 'VV' ? 'flandre' : 'wallonie', colors: c.colors, founded: null,
+    reputation: 20, stadiumCapacity: 500, divisionId: p.seriesId, playerIds: p.squads[id] ?? [],
+    coach: p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 },
+    staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null, COM: null },
+  } as Club;
+}
+
+/** Prochain match du club (non joué), avec sa journée. */
+export function prochainMatch(p: Partie): { date: string; round: number; homeId: string; awayId: string } | null {
+  const rounds = p.pyramid.rounds[p.seriesId] ?? [];
+  for (let k = 0; k < rounds.length; k++) {
+    const m = rounds[k]!.matches.find((x) => (x[0] === p.clubId || x[1] === p.clubId) && x[2] < 0);
+    if (m) return { date: rounds[k]!.date, round: k + 1, homeId: m[0], awayId: m[1] };
+  }
+  return null;
+}
+
+/** Joue les matchs de la série du club à la date du jour (moteur complet). */
+function playSeriesDay(p: Partie): MatchJoue | undefined {
+  const rounds = p.pyramid.rounds[p.seriesId] ?? [];
+  let mine: MatchJoue | undefined;
+  rounds.forEach((round, k) => {
+    if (round.date !== p.date) return;
+    round.matches.forEach((m, i) => {
+      if (m[2] >= 0) return;
+      const result = simulateMatch({
+        seed: `match:${p.seed}:${p.pyramid.year}:${p.seriesId}:${k}:${i}`,
+        home: clubForMatch(p, m[0]),
+        away: clubForMatch(p, m[1]),
+        players: p.players,
+        competitionKind: 'league',
+        detail: m[0] === p.clubId || m[1] === p.clubId,
+      });
+      m[2] = result.homeGoals;
+      m[3] = result.awayGoals;
+      afterMatch(p, result);
+      if (m[0] === p.clubId || m[1] === p.clubId) {
+        mine = { date: p.date, seriesId: p.seriesId, round: k + 1, homeId: m[0], awayId: m[1], result };
+        p.matchs.push(mine);
+        const opp = p.pyramid.clubs[m[0] === p.clubId ? m[1] : m[0]]!;
+        const [gf, ga] = m[0] === p.clubId ? [m[2], m[3]] : [m[3], m[2]];
+        const verdict = gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
+        p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${m[0] === p.clubId ? 'contre' : 'à'} ${opp.short} (journée ${k + 1}).` });
+      }
+    });
+  });
+  return mine;
+}
+
+/** Blessures, cartons, fatigue et forme après un match. */
+function afterMatch(p: Partie, r: import('../match/types.ts').MatchResult): void {
+  for (const line of r.players) {
+    const pl = p.players[line.playerId];
+    if (!pl) continue;
+    pl.fatigue = Math.min(100, pl.fatigue + line.minutes * 0.35);
+    pl.form = Math.max(-5, Math.min(5, Math.round((pl.form * 0.6 + (line.rating - 6.3) * 1.6) * 10) / 10));
+  }
+  for (const e of r.events) {
+    const pl = 'playerId' in e ? p.players[e.playerId] : undefined;
+    if (!pl) continue;
+    if (e.type === 'injury') pl.injuryDays = Math.max(pl.injuryDays, e.days);
+    if (e.type === 'red') pl.suspensionMatches += e.secondYellow ? 1 : 2;
+    if (e.type === 'yellow') {
+      pl.yellowCards++;
+      if (pl.yellowCards % 5 === 0) pl.suspensionMatches += 1;
+    }
+  }
+}
+
+function dailyRecovery(p: Partie): void {
+  for (const pl of Object.values(p.players)) {
+    if (pl.injuryDays > 0) pl.injuryDays--;
+    pl.fatigue = Math.max(0, pl.fatigue - 9);
+  }
+}
+
+/**
+ * Bouton Continuer : avance jusqu'au prochain rendez-vous (une semaine au plus).
+ * Le jour d'un match du club, le match est joué (résultat direct) et l'avance s'arrête.
+ */
+export function continuer(p: Partie): Avance {
+  bind();
+  const next = prochainMatch(p);
+  // Aujourd'hui est un jour de match du club : on le joue.
+  if (next && next.date === p.date) {
+    const mine = jouerJournee(p);
+    return { jours: 0, arret: 'jour-de-match', ...(mine ? { match: mine } : {}) };
+  }
+  let jours = 0;
+  // Hors saison (aucun match dans les deux semaines), on file jusqu'au prochain rendez-vous.
+  const horsSaison = !next || next.date > addDays(p.date, 14);
+  const limite = horsSaison ? 120 : 7;
+  while (jours < limite) {
+    const end = lastRoundDate(p.pyramid);
+    if (p.date >= end && !prochainMatch(p) && p.date >= `${p.pyramid.year + 1}-06-30`) {
+      finDeSaison(p);
+      return { jours, arret: 'nouvelle-saison' };
+    }
+    p.date = addDays(p.date, 1);
+    jours++;
+    dailyRecovery(p);
+    // Les autres journées de la série du club (sans lui) et toutes les séries légères.
+    jouerJournee(p, true);
+    const n = prochainMatch(p);
+    if (n && n.date === p.date) return { jours, arret: 'jour-de-match' };
+  }
+  return { jours, arret: 'semaine' };
+}
+
+/** Joue tout ce qui tombe aujourd'hui. `sansClub` : ne joue pas le match du club du joueur (il attend le Continuer). */
+function jouerJournee(p: Partie, sansClub = false): MatchJoue | undefined {
+  playLightUntil(p.pyramid, p.date, p.seed, new Set([p.seriesId]));
+  const n = prochainMatch(p);
+  if (sansClub && n && n.date === p.date) return undefined;
+  // Les suspendus de ce jour purgent leur journée (relevés avant le match, pour ne pas purger un rouge du jour).
+  const today = (p.pyramid.rounds[p.seriesId] ?? []).find((r) => r.date === p.date);
+  const suspended = today ? today.matches.flatMap((m) => [m[0], m[1]]).flatMap((cid) => p.squads[cid] ?? []).filter((id) => p.players[id]!.suspensionMatches > 0) : [];
+  const mine = playSeriesDay(p);
+  for (const id of suspended) p.players[id]!.suspensionMatches--;
+  return mine;
+}
+
+/** Fin de saison : montées et descentes dans toute la pyramide, puis calendrier de la saison suivante. */
+export function finDeSaison(p: Partie): void {
+  const table = seriesTable(p.pyramid, p.seriesId);
+  const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
+  const series = p.pyramid.series[p.seriesId]!;
+  p.pyramid.clubs[p.clubId]!.strength = squadStrength(p, p.clubId);
+  for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
+  const moves = applySeasonMoves(p.pyramid, p.seed);
+  const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);
+  p.historique.push({
+    annee: p.pyramid.year - 1, seriesId: series.id, seriesName: series.name, level: series.level, position: pos,
+    points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien',
+  });
+  const now = seriesOf(p.pyramid, p.clubId)!;
+  p.nouvelles.push({
+    date: p.date, type: 'saison',
+    texte: mine?.kind === 'montée' ? `Montée ! Le club jouera en ${now.name} la saison prochaine.` : mine?.kind === 'descente' ? `Descente : le club jouera en ${now.name} la saison prochaine.` : `${pos}e place en ${series.name}. Le club reste dans sa division.`,
+  });
+  p.seriesId = now.id;
+  p.date = `${p.pyramid.year}-07-01`;
+  p.matchs = [];
+  for (const pl of Object.values(p.players)) {
+    pl.yellowCards = 0;
+    pl.suspensionMatches = 0;
+    pl.fatigue = 0;
+  }
+  scheduleSeason(p.pyramid, p.seed);
+  prepareSeries(p);
+}
+
+export function monEffectif(p: Partie): Player[] {
+  return (p.squads[p.clubId] ?? []).map((id) => p.players[id]!).filter(Boolean);
+}
+
+export function changerMode(p: Partie, mode: ModeGestion): void {
+  p.mode = mode;
+  p.nouvelles.push({ date: p.date, type: 'club', texte: mode === 'total' ? 'Vous reprenez la main sur le terrain : composition et entraînement.' : "L'entraîneur reprend la main sur le terrain." });
+}
+
+/** Contrôle minimal d'une partie chargée (sauvegarde ou fichier importé). */
+export function validerPartie(data: unknown): Partie {
+  const p = data as Partie;
+  if (!p || typeof p !== 'object' || p.version !== PARTIE_VERSION || !p.pyramid?.series || !p.clubId || !p.pyramid.clubs?.[p.clubId]) {
+    throw new Error("Ce fichier n'est pas une partie de Président FC.");
+  }
+  return p;
+}

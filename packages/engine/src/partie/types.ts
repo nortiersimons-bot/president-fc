@@ -1,0 +1,68 @@
+/**
+ * Nouvelle partie « de la P4 à la Pro League » : un président reprend un vrai club de la pyramide belge
+ * et le fait vivre semaine après semaine avec le bouton Continuer.
+ */
+import type { MatchResult } from '../match/types.ts';
+import type { Pyramid } from '../pyramid/types.ts';
+import type { CoachProfile, IsoDate, Player } from '../world/types.ts';
+
+export const PARTIE_VERSION = 1;
+
+/** Président seul : l'entraîneur gère le terrain. Gestion totale : le joueur fait aussi la compo et l'entraînement. */
+export type ModeGestion = 'president' | 'total';
+
+export interface Nouvelle {
+  date: IsoDate;
+  texte: string;
+  type: 'match' | 'club' | 'pyramide' | 'saison';
+}
+
+export interface MatchJoue {
+  date: IsoDate;
+  seriesId: string;
+  round: number;
+  homeId: string;
+  awayId: string;
+  result: MatchResult;
+}
+
+export interface SaisonPassee {
+  annee: number;
+  seriesId: string;
+  seriesName: string;
+  level: number;
+  position: number;
+  points: number;
+  issue: 'montée' | 'descente' | 'maintien';
+}
+
+export interface Partie {
+  version: number;
+  seed: string;
+  date: IsoDate;
+  president: { nom: string; titre: 'Président' | 'Présidente' };
+  mode: ModeGestion;
+  /** Bac à sable : argent illimité et aucune sanction financière. */
+  bacASable: boolean;
+  clubId: string;
+  pyramid: Pyramid;
+  /** Série jouée en détail cette saison (celle du club). */
+  seriesId: string;
+  players: Record<string, Player>;
+  /** Effectifs des clubs de la série jouée en détail. */
+  squads: Record<string, string[]>;
+  coaches: Record<string, CoachProfile>;
+  /** Matchs du club du joueur, saison en cours. */
+  matchs: MatchJoue[];
+  nouvelles: Nouvelle[];
+  historique: SaisonPassee[];
+  nextPlayer: number;
+}
+
+export interface Avance {
+  /** Jours écoulés. */
+  jours: number;
+  /** Ce qui arrête l'avance. */
+  arret: 'jour-de-match' | 'semaine' | 'nouvelle-saison';
+  match?: MatchJoue;
+}

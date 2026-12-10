@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { AppV2 } from './v2/AppV2.tsx';
 import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800.css';
@@ -19,8 +20,7 @@ initA11y();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Nouvelle interface par défaut ; l'ancienne version reste accessible avec ?classique.
+const q = new URLSearchParams(location.search);
+const classique = q.has('classique') || q.has('ui');
+createRoot(root).render(<StrictMode>{classique ? <App /> : <AppV2 />}</StrictMode>);

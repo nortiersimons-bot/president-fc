@@ -1,0 +1,1066 @@
+{
+ "Belgian_Division_1": {
+  "VV": [
+   {
+    "article": "SV Belisia Bilzen",
+    "name": "Belisia",
+    "lat": 50.8640905,
+    "lon": 5.509769
+   },
+   {
+    "article": "KFC Dessel Sport",
+    "name": "Dessel",
+    "lat": 51.233333,
+    "lon": 5.116667
+   },
+   {
+    "article": "KRC Harelbeke (2016 club)",
+    "name": "Harelbeke",
+    "lat": 50.8454265,
+    "lon": 3.3103757
+   },
+   {
+    "article": "KSK Heist",
+    "name": "Heist",
+    "lat": 51.067078,
+    "lon": 4.734789
+   },
+   {
+    "article": "Hoogstraten VV",
+    "name": "Hoogstraten",
+    "lat": 51.3998568,
+    "lon": 4.7476254
+   },
+   {
+    "article": "KFC Houtvenne",
+    "name": "Houtvenne",
+    "lat": 51.0437714,
+    "lon": 4.812205
+   },
+   {
+    "article": "Cercle Brugge KSV",
+    "name": "Jong Cercle",
+    "lat": 51.216667,
+    "lon": 3.233333
+   },
+   {
+    "article": "Royal Knokke FC",
+    "name": "Knokke",
+    "lat": 51.3385666,
+    "lon": 3.2923164
+   },
+   {
+    "article": "Lyra-Lierse",
+    "name": "Lyra-Lierse",
+    "lat": 51.1181479,
+    "lon": 4.6176176
+   },
+   {
+    "article": "Royal FC Mandel United",
+    "name": "Mandel United",
+    "lat": 50.910799,
+    "lon": 3.208332
+   },
+   {
+    "article": "KFC Merelbeke",
+    "name": "Merelbeke",
+    "lat": 50.9893314,
+    "lon": 3.7550501
+   },
+   {
+    "article": "Oud-Heverlee Leuven",
+    "name": "OHL U-23",
+    "lat": 50.883333,
+    "lon": 4.7
+   },
+   {
+    "article": "SK Roeselare",
+    "name": "Roeselare",
+    "lat": 50.9553418,
+    "lon": 3.1055368
+   },
+   {
+    "article": "KVK Tienen",
+    "name": "Tienen",
+    "lat": 50.8045123,
+    "lon": 4.9449291
+   },
+   {
+    "article": "KVV Thes Sport Tessenderlo",
+    "name": "Thes",
+    "lat": 51.0765879,
+    "lon": 5.0870319
+   },
+   {
+    "article": "KVV Zelzate",
+    "name": "Zelzate",
+    "lat": 51.11,
+    "lon": 3.48
+   }
+  ],
+  "FFA": [
+   {
+    "article": "FC Flénu",
+    "name": "Flénu",
+    "lat": 50.42902,
+    "lon": 3.888718
+   },
+   {
+    "article": "RSC Habay-la-Neuve",
+    "name": "Habay",
+    "lat": 49.7344448,
+    "lon": 5.6558453
+   },
+   {
+    "article": "RFC Meux",
+    "name": "Meux",
+    "lat": 50.5532868,
+    "lon": 4.7956186
+   },
+   {
+    "article": "RAEC Mons (2015)",
+    "name": "Mons",
+    "lat": 50.4619476,
+    "lon": 3.9630996
+   },
+   {
+    "article": "Olympic Charleroi",
+    "name": "Ol. Charleroi",
+    "lat": 50.3988339,
+    "lon": 4.386159
+   },
+   {
+    "article": "CS Onhaye",
+    "name": "Onhaye",
+    "lat": 50.2418602,
+    "lon": 4.8487377
+   },
+   {
+    "article": "Union Rochefortoise",
+    "name": "Rochefort",
+    "lat": 50.1611081,
+    "lon": 5.223818
+   },
+   {
+    "article": "RWDM Brussels",
+    "name": "RWDM",
+    "lat": 50.855027,
+    "lon": 4.310263
+   },
+   {
+    "article": "Standard Liège",
+    "name": "SL16 FC",
+    "lat": 50.633333,
+    "lon": 5.566667
+   },
+   {
+    "article": "Royale Union Tubize-Braine",
+    "name": "Tubize-Braine",
+    "lat": 50.68443,
+    "lon": 4.19992
+   },
+   {
+    "article": "Royale Union Saint-Gilloise",
+    "name": "Union SG B",
+    "lat": 50.817778,
+    "lon": 4.329167
+   },
+   {
+    "article": "Royal Charleroi SC",
+    "name": "Zébra Élites",
+    "lat": 50.4,
+    "lon": 4.433333
+   }
+  ]
+ },
+ "Belgian_Division_2": {
+  "Belgian Division 2 VV A": [
+   {
+    "article": "Eendracht Aalst Lede",
+    "name": "Aalst Lede",
+    "lat": 50.9573341,
+    "lon": 3.9793189
+   },
+   {
+    "article": "KV Diksmuide-Oostende",
+    "name": "Diksmuide-Oostende",
+    "lat": 51.216701,
+    "lon": 2.886002
+   },
+   {
+    "article": "RC Gent",
+    "name": "RC Gent",
+    "lat": 51.0890263,
+    "lon": 3.7642475
+   },
+   {
+    "article": "VW Hamme",
+    "name": "Hamme",
+    "lat": 51.092944,
+    "lon": 4.145143
+   },
+   {
+    "article": "SV Zulte Waregem",
+    "name": "Jong Essevee",
+    "lat": 50.883333,
+    "lon": 3.416667
+   },
+   {
+    "article": "KV Mechelen",
+    "name": "Jong KVM",
+    "lat": 51.056667,
+    "lon": 4.386667
+   },
+   {
+    "article": "KFC Hoger Op Kalken",
+    "name": "Kalken",
+    "lat": 51.042035,
+    "lon": 3.916364
+   },
+   {
+    "article": "RC Lebbeke",
+    "name": "Lebbeke",
+    "lat": 50.9984805,
+    "lon": 4.1409135
+   },
+   {
+    "article": "Londerzeel SK",
+    "name": "Londerzeel",
+    "lat": 50.993167,
+    "lon": 4.298816
+   },
+   {
+    "article": "KVK Ninove",
+    "name": "Ninove",
+    "lat": 50.8304965,
+    "lon": 4.031581
+   },
+   {
+    "article": "KSV Oudenaarde",
+    "name": "Oudenaarde",
+    "lat": 50.849608,
+    "lon": 3.615126
+   },
+   {
+    "article": "KSV Oostkamp",
+    "name": "Oostkamp",
+    "lat": 51.1550063,
+    "lon": 3.2429611
+   },
+   {
+    "article": "KFC Sparta Petegem Deinze",
+    "name": "Petegem Deinze",
+    "lat": 50.9701286,
+    "lon": 3.541635
+   },
+   {
+    "article": "KM Torhout",
+    "name": "Torhout",
+    "lat": 51.0706893,
+    "lon": 3.1063928
+   },
+   {
+    "article": "KFC Voorde-Appelterre",
+    "name": "Voorde-A.",
+    "lat": 50.8282292,
+    "lon": 3.938175
+   },
+   {
+    "article": "RFC Wetteren",
+    "name": "Wetteren",
+    "lat": 50.995658,
+    "lon": 3.87687
+   }
+  ],
+  "Belgian Division 2 VV B": [
+   {
+    "article": "Bocholt VV",
+    "name": "Bocholt",
+    "lat": 51.1680466,
+    "lon": 5.5697905
+   },
+   {
+    "article": "Royal Cappellen FC",
+    "name": "Cappellen",
+    "lat": 51.314287,
+    "lon": 4.420733
+   },
+   {
+    "article": "KFC De Kempen",
+    "name": "De Kempen",
+    "lat": 51.2544423,
+    "lon": 4.8942953
+   },
+   {
+    "article": "Diegem Sport",
+    "name": "Diegem",
+    "lat": 50.8913932,
+    "lon": 4.435539
+   },
+   {
+    "article": "RC Hades",
+    "name": "Hades",
+    "lat": 50.9626198,
+    "lon": 5.3610648
+   },
+   {
+    "article": "KRC Mechelen",
+    "name": "KRC Mechelen",
+    "lat": 51.03852,
+    "lon": 4.4717048
+   },
+   {
+    "article": "KFC Nijlen",
+    "name": "Nijlen",
+    "lat": 51.157527,
+    "lon": 4.658024
+   },
+   {
+    "article": "Tempo Overijse",
+    "name": "Overijse",
+    "lat": 50.7594878,
+    "lon": 4.5195483
+   },
+   {
+    "article": "Sportief Rotselaar",
+    "name": "Rotselaar",
+    "lat": 50.95749689,
+    "lon": 4.72470513
+   },
+   {
+    "article": "Rupel Boom FC",
+    "name": "Rupel Boom",
+    "lat": 51.1037322,
+    "lon": 4.3736179
+   },
+   {
+    "article": "Sint-Truidense VV",
+    "name": "STVV Youth",
+    "lat": 50.833333,
+    "lon": 5.2
+   },
+   {
+    "article": "Eendracht Termien",
+    "name": "Termien",
+    "lat": 50.9434217,
+    "lon": 5.4690495
+   },
+   {
+    "article": "KSK Tongeren",
+    "name": "Tongeren",
+    "lat": 50.7831457,
+    "lon": 5.5183681
+   },
+   {
+    "article": "KVK Wellen",
+    "name": "Wellen",
+    "lat": 50.8523135,
+    "lon": 5.3494598
+   },
+   {
+    "article": "KVC Wilrijk",
+    "name": "Wilrijk",
+    "lat": 51.1614018,
+    "lon": 4.3748519
+   },
+   {
+    "article": "Royal Antwerp FC",
+    "name": "Young Reds",
+    "lat": 51.232435,
+    "lon": 4.472878
+   }
+  ],
+  "Belgian Division 2 FFA": [
+   {
+    "article": "Royale Entente Acren Lessines",
+    "name": "A-Lessines",
+    "lat": 50.7291861,
+    "lon": 3.8510953
+   },
+   {
+    "article": "R. Aywaille F.C.",
+    "name": "Aywaille",
+    "lat": 50.4789403,
+    "lon": 5.6937978
+   },
+   {
+    "article": "RUS Binchoise",
+    "name": "Binche",
+    "lat": 50.417014,
+    "lon": 4.220068
+   },
+   {
+    "article": "R.C.S. Brainois",
+    "name": "Braine",
+    "lat": 50.678977,
+    "lon": 4.386909
+   },
+   {
+    "article": "K.A.S. Eupen",
+    "name": "Eupen U23",
+    "lat": 50.633333,
+    "lon": 6.033333
+   },
+   {
+    "article": "FC Ganshoren",
+    "name": "Ganshoren",
+    "lat": 50.881277,
+    "lon": 4.3007081
+   },
+   {
+    "article": "Union Hutoise",
+    "name": "Huy",
+    "lat": 50.5316785,
+    "lon": 5.2604755
+   },
+   {
+    "article": "RSD Jette",
+    "name": "Jette",
+    "lat": 50.8853152,
+    "lon": 4.3132048
+   },
+   {
+    "article": "R.F.C. Union de La Calamine",
+    "name": "La Calamine",
+    "lat": 50.7134465,
+    "lon": 6.0156451
+   },
+   {
+    "article": "CS Entité Manageoise",
+    "name": "Manage",
+    "lat": 50.4994994,
+    "lon": 4.2430201
+   },
+   {
+    "article": "R. Stade Mouscronnois",
+    "name": "Mouscron",
+    "lat": 50.7337972,
+    "lon": 3.2008015
+   },
+   {
+    "article": "Union Namur",
+    "name": "Namur",
+    "lat": 50.4681844,
+    "lon": 4.8488593
+   },
+   {
+    "article": "CS Pays Vert Ostiches-Ath",
+    "name": "Ostiches-Ath",
+    "lat": 50.6764535,
+    "lon": 3.7558599
+   },
+   {
+    "article": "RFC Richelle United",
+    "name": "Richelle United",
+    "lat": 50.71378,
+    "lon": 5.6962
+   },
+   {
+    "article": "Crossing Schaerbeek",
+    "name": "Schaerbeek",
+    "lat": 50.8661746,
+    "lon": 4.3826213
+   },
+   {
+    "article": "Union Saint-Ghislain Tertre Hautrage",
+    "name": "St-Gh-T-H",
+    "lat": 50.456011,
+    "lon": 3.843211
+   },
+   {
+    "article": "Royal Stockay Saint-Georges-sur-Meuse",
+    "name": "Stockay",
+    "lat": 50.5780896,
+    "lon": 5.3572194
+   },
+   {
+    "article": "Stade Verviétois",
+    "name": "Verviers",
+    "lat": 50.6023548,
+    "lon": 5.8423585
+   }
+  ]
+ },
+ "Belgian_Division_3": {
+  "Belgian Division 3 VV A": [
+   {
+    "article": "Avanti Stekene",
+    "name": "Stekene",
+    "lat": 51.2062,
+    "lon": 4.0396
+   },
+   {
+    "article": "K. Berchem Sport",
+    "name": "Berchem",
+    "lat": 51.1873,
+    "lon": 4.4371
+   },
+   {
+    "article": "K.S.C. Blankenberge",
+    "name": "Blankenberge",
+    "lat": 51.3106,
+    "lon": 3.1408
+   },
+   {
+    "article": "K. Olsa Brakel",
+    "name": "Brakel",
+    "lat": 50.8032,
+    "lon": 3.7734
+   },
+   {
+    "article": "K.S.C. City Pirates",
+    "name": "City Pirates",
+    "lat": 51.2495,
+    "lon": 4.4438
+   },
+   {
+    "article": "K.V.E. Drongen",
+    "name": "Drongen",
+    "lat": 51.0432,
+    "lon": 3.6381
+   },
+   {
+    "article": "Eendracht Elene Grotenberge",
+    "name": "Elene-G.",
+    "lat": 50.8715,
+    "lon": 3.8375
+   },
+   {
+    "article": "S.C. Elewijt",
+    "name": "Elewijt",
+    "lat": 50.9704,
+    "lon": 4.4986
+   },
+   {
+    "article": "Erpe-Mere United",
+    "name": "Erpe-Mere",
+    "lat": 50.9141,
+    "lon": 3.939
+   },
+   {
+    "article": "F.C. Gullegem",
+    "name": "Gullegem",
+    "lat": 50.8447,
+    "lon": 3.2036
+   },
+   {
+    "article": "K.V.K. Westhoek",
+    "name": "Ieper",
+    "lat": 50.8542,
+    "lon": 2.8988
+   },
+   {
+    "article": "K.W.S.C. Lauwe",
+    "name": "Lauwe",
+    "lat": 50.7921,
+    "lon": 3.1869
+   },
+   {
+    "article": "K.S.V. Rumbeke",
+    "name": "Rumbeke",
+    "lat": 50.9276,
+    "lon": 3.1553
+   },
+   {
+    "article": "K.V.V. St-Denijs Sport",
+    "name": "St-Denijs",
+    "lat": 51.0268,
+    "lon": 3.6697
+   },
+   {
+    "article": "K.F.C. Wambeek Ternat",
+    "name": "Wambeek",
+    "lat": 50.868,
+    "lon": 4.1728
+   },
+   {
+    "article": "K.S.V. Zwevegem",
+    "name": "Zwevegem",
+    "lat": 50.814,
+    "lon": 3.328
+   }
+  ],
+  "Belgian Division 3 VV B": [
+   {
+    "article": "K. Achel V.V.",
+    "name": "Achel",
+    "lat": 51.2635,
+    "lon": 5.4737
+   },
+   {
+    "article": "FC ATO",
+    "name": "ATO",
+    "lat": 51.0347,
+    "lon": 4.9786
+   },
+   {
+    "article": "K.V.V. Berg en Dal",
+    "name": "Berg en Dal",
+    "lat": 51.1449,
+    "lon": 5.0348
+   },
+   {
+    "article": "KAC Betekom",
+    "name": "Betekom",
+    "lat": 50.9859,
+    "lon": 4.7865
+   },
+   {
+    "article": "K.S.K. Bree-Beek",
+    "name": "Bree-Beek",
+    "lat": 51.1416,
+    "lon": 5.5975
+   },
+   {
+    "article": "K.F.C. Esperanza Pelt",
+    "name": "Pelt",
+    "lat": 51.2155,
+    "lon": 5.4469
+   },
+   {
+    "article": "A.S. Verbroedering Geel",
+    "name": "Geel",
+    "lat": 51.1702,
+    "lon": 4.9661
+   },
+   {
+    "article": "O.H.R. Huldenberg",
+    "name": "Huldenberg",
+    "lat": 50.7916,
+    "lon": 4.5625
+   },
+   {
+    "article": "Lille United",
+    "name": "Lille",
+    "lat": 51.2229,
+    "lon": 4.832
+   },
+   {
+    "article": "VK Linden",
+    "name": "Linden",
+    "lat": 50.8938,
+    "lon": 4.7675
+   },
+   {
+    "article": "Lommel SK",
+    "name": "Lommel U23",
+    "lat": 51.2394,
+    "lon": 5.3072
+   },
+   {
+    "article": "K.F.C. Nieuwmoer",
+    "name": "Nieuwmoer",
+    "lat": 51.4116,
+    "lon": 4.4842
+   },
+   {
+    "article": "K.E.W.S. Schoonbeek-Beverst",
+    "name": "Schoonbeek",
+    "lat": 50.9069,
+    "lon": 5.4617
+   },
+   {
+    "article": "K.F.C. Sint-Lenaarts",
+    "name": "Sint-Lenaarts",
+    "lat": 51.3336,
+    "lon": 4.6874
+   },
+   {
+    "article": "KFC Turnhout",
+    "name": "Turnhout",
+    "lat": 51.3105,
+    "lon": 4.9426
+   },
+   {
+    "article": "K.V.V. Wezel Sport",
+    "name": "Wezel",
+    "lat": 51.2023,
+    "lon": 5.1257
+   },
+   {
+    "article": "K.V.V. Zepperen-Brustem",
+    "name": "Zepperen",
+    "lat": 50.8382,
+    "lon": 5.2557
+   }
+  ],
+  "Belgian Division 3 FFA A": [
+   {
+    "article": "R. Arquet F.C.",
+    "name": "Arquet",
+    "lat": 50.485,
+    "lon": 4.9611
+   },
+   {
+    "article": "R.U.S. Biesme",
+    "name": "Biesme",
+    "lat": 50.3771,
+    "lon": 4.6029
+   },
+   {
+    "article": "F.C. PAC Buzet",
+    "name": "Buzet",
+    "lat": 50.5414,
+    "lon": 4.3846
+   },
+   {
+    "article": "R.U. Wallonne Ciney",
+    "name": "Ciney",
+    "lat": 50.2924,
+    "lon": 5.0996
+   },
+   {
+    "article": "R.C.S. Evelette-Jallet",
+    "name": "Evelette",
+    "lat": 50.4153,
+    "lon": 5.1657
+   },
+   {
+    "article": "Stade Everois",
+    "name": "Evere",
+    "lat": 50.8683,
+    "lon": 4.4038
+   },
+   {
+    "article": "USC Jemappes",
+    "name": "Jemappes",
+    "lat": 50.4431,
+    "lon": 3.8906
+   },
+   {
+    "article": "FC Kosova Schaerbeek",
+    "name": "Kosova",
+    "lat": 50.8592,
+    "lon": 4.3894
+   },
+   {
+    "article": "Royal Léopold Football Club",
+    "name": "Léopold",
+    "lat": 50.8066,
+    "lon": 4.3392
+   },
+   {
+    "article": "SC de Néchin",
+    "name": "Néchin",
+    "lat": 50.6672,
+    "lon": 3.2681
+   },
+   {
+    "article": "R.F.C. Molenbaix",
+    "name": "Molenbaix",
+    "lat": 50.6722,
+    "lon": 3.4475
+   },
+   {
+    "article": "R.A.S. Monceau",
+    "name": "Monceau",
+    "lat": 50.4142,
+    "lon": 4.3829
+   },
+   {
+    "article": "Union Rochefortoise",
+    "name": "Rochefort U23",
+    "lat": 50.1581,
+    "lon": 5.2214
+   },
+   {
+    "article": "R.F.C. Saint-Michel",
+    "name": "St-Michel",
+    "lat": 50.8343,
+    "lon": 4.4298
+   },
+   {
+    "article": "R. Soignies Sports",
+    "name": "Soignies",
+    "lat": 50.5794,
+    "lon": 4.0711
+   },
+   {
+    "article": "Sporting Bruxelles",
+    "name": "Sp. Bruxelles",
+    "lat": 50.897,
+    "lon": 4.386
+   }
+  ],
+  "Belgian Division 3 FFA B": [
+   {
+    "article": "R.F.C. Ans",
+    "name": "Ans",
+    "lat": 50.6658,
+    "lon": 5.5204
+   },
+   {
+    "article": "R. Aubel F.C.",
+    "name": "Aubel",
+    "lat": 50.6566,
+    "lon": 5.874
+   },
+   {
+    "article": "E.S.F.C. Du Geer",
+    "name": "Geer",
+    "lat": 50.6469,
+    "lon": 5.265
+   },
+   {
+    "article": "Etoile Elsautoise",
+    "name": "Elsaute",
+    "lat": 50.7621,
+    "lon": 5.6272
+   },
+   {
+    "article": "RSC Habay-la-Neuve",
+    "name": "Habay U23",
+    "lat": 49.7347,
+    "lon": 5.6569
+   },
+   {
+    "article": "R.R.C. Longlier",
+    "name": "Longlier",
+    "lat": 49.8704,
+    "lon": 5.461
+   },
+   {
+    "article": "R.C.S. Libramontois",
+    "name": "Libramont",
+    "lat": 49.913,
+    "lon": 5.3717
+   },
+   {
+    "article": "R.F.C. Malmundaria 1904",
+    "name": "Malmedy",
+    "lat": 50.4283,
+    "lon": 6.0275
+   },
+   {
+    "article": "R.O.C. Meix-dt-Virton",
+    "name": "Meix",
+    "lat": 49.6157,
+    "lon": 5.5288
+   },
+   {
+    "article": "R.C.S. Messancy",
+    "name": "Messancy",
+    "lat": 49.5988,
+    "lon": 5.8141
+   },
+   {
+    "article": "R.F.C. Momalle",
+    "name": "Momalle",
+    "lat": 50.6885,
+    "lon": 5.3629
+   },
+   {
+    "article": "RRC Mormont",
+    "name": "Mormont",
+    "lat": 50.2726,
+    "lon": 5.5609
+   },
+   {
+    "article": "Royal Football Comblain Banneux Sprimont",
+    "name": "Sprimont",
+    "lat": 50.5718,
+    "lon": 5.6566
+   },
+   {
+    "article": "R.S.C. Tilffois",
+    "name": "Tilff",
+    "lat": 50.5728,
+    "lon": 5.5861
+   },
+   {
+    "article": "R.F.C. Verlaine",
+    "name": "Verlaine",
+    "lat": 50.6082,
+    "lon": 5.3232
+   },
+   {
+    "article": "R. Stade Waremmien F.C.",
+    "name": "Waremme",
+    "lat": 50.6957,
+    "lon": 5.2589
+   }
+  ]
+ },
+ "Belgian_Pro_League": {
+  "Teams": [
+   {
+    "article": "RSC Anderlecht",
+    "name": "Anderlecht",
+    "lat": 50.833333,
+    "lon": 4.333333
+   },
+   {
+    "article": "Royal Antwerp FC",
+    "name": "Antwerp",
+    "lat": 51.232406,
+    "lon": 4.472086
+   },
+   {
+    "article": "SK Beveren",
+    "name": "Beveren",
+    "lat": 51.2,
+    "lon": 4.25
+   },
+   {
+    "article": "KRC Genk",
+    "name": "Genk",
+    "lat": 50.966667,
+    "lon": 5.5
+   },
+   {
+    "article": "KAA Gent",
+    "name": "Gent",
+    "lat": 51.05,
+    "lon": 3.733333
+   },
+   {
+    "article": "KV Kortrijk",
+    "name": "Kortrijk",
+    "lat": 50.833333,
+    "lon": 3.266667
+   },
+   {
+    "article": "RAAL La Louvière",
+    "name": "La Louvière",
+    "lat": 50.4780606,
+    "lon": 4.2006925
+   },
+   {
+    "article": "KV Mechelen",
+    "name": "Mechelen",
+    "lat": 51.056667,
+    "lon": 4.386667
+   },
+   {
+    "article": "Standard Liège",
+    "name": "Standard Liège",
+    "lat": 50.633333,
+    "lon": 5.566667
+   },
+   {
+    "article": "Oud-Heverlee Leuven",
+    "name": "OH Leuven",
+    "lat": 50.883333,
+    "lon": 4.7
+   },
+   {
+    "article": "Lommel SK",
+    "name": "Lommel",
+    "lat": 51.239444,
+    "lon": 5.307222
+   },
+   {
+    "article": "Royale Union Saint-Gilloise",
+    "name": "Union SG",
+    "lat": 50.817778,
+    "lon": 4.329167
+   },
+   {
+    "article": "KVC Westerlo",
+    "name": "Westerlo",
+    "lat": 51.083333,
+    "lon": 4.916667
+   },
+   {
+    "article": "SV Zulte Waregem",
+    "name": "Zulte Waregem",
+    "lat": 50.883333,
+    "lon": 3.416667
+   }
+  ]
+ },
+ "Challenger_Pro_League": {
+  "Team information": [
+   {
+    "article": "RSCA Futures",
+    "name": "RSCA Futures",
+    "lat": 50.983611,
+    "lon": 3.527778
+   },
+   {
+    "article": "K Beerschot VA",
+    "name": "Beerschot",
+    "lat": 51.185,
+    "lon": 4.382222
+   },
+   {
+    "article": "Club NXT",
+    "name": "Club NXT",
+    "lat": 50.951967,
+    "lon": 3.105558
+   },
+   {
+    "article": "F.C.V. Dender E.H.",
+    "name": "Dender EH",
+    "lat": 50.883984,
+    "lon": 4.071061
+   },
+   {
+    "article": "KAS Eupen",
+    "name": "Eupen",
+    "lat": 50.633333,
+    "lon": 6.033333
+   },
+   {
+    "article": "Francs Borains",
+    "name": "Francs Borains",
+    "lat": 50.4133768,
+    "lon": 3.7786884
+   },
+   {
+    "article": "Sporting Hasselt",
+    "name": "Hasselt",
+    "lat": 50.9366281,
+    "lon": 5.3207766
+   },
+   {
+    "article": "KRC Genk",
+    "name": "Jong Genk",
+    "lat": 51.1699424,
+    "lon": 4.9653218
+   },
+   {
+    "article": "KAA Gent",
+    "name": "Jong KAA Gent",
+    "lat": 51.0911978,
+    "lon": 3.764171
+   },
+   {
+    "article": "Lierse SK (2018)",
+    "name": "Lierse",
+    "lat": 51.144167,
+    "lon": 4.573611
+   },
+   {
+    "article": "KSC Lokeren (2025)",
+    "name": "Lokeren",
+    "lat": 51.1,
+    "lon": 3.983333
+   },
+   {
+    "article": "RFC Liège",
+    "name": "RFC Liège",
+    "lat": 50.661003,
+    "lon": 5.5511434
+   },
+   {
+    "article": "Patro Eisden Maasmechelen",
+    "name": "Patro Eisden Maasmechelen",
+    "lat": 50.9909615,
+    "lon": 5.7045221
+   },
+   {
+    "article": "RFC Seraing (1922)",
+    "name": "Seraing",
+    "lat": 50.6007429,
+    "lon": 5.5038974
+   },
+   {
+    "article": "R.E. Virton",
+    "name": "Virton",
+    "lat": 49.5675,
+    "lon": 5.5325
+   }
+  ]
+ }
+}

@@ -81,6 +81,12 @@ jobs:
           W=320 H=700 OUT=e2e-out/tr-monde node apps/web/e2e/tr-monde.cjs 2>&1 | tee e2e-out/tr-monde-320.log
           W=1280 H=800 OUT=e2e-out/tr-monde node apps/web/e2e/tr-monde.cjs 2>&1 | tee e2e-out/tr-monde-1280.log
         timeout-minutes: 25
+      - name: Nouvelle interface · pyramide belge, création au choix du niveau, Continuer
+        run: |
+          set -o pipefail
+          W=390 H=844 OUT=e2e-out/v2 node apps/web/e2e/v2-pyramide.cjs 2>&1 | tee e2e-out/v2-390.log
+          W=1280 H=800 DARK=1 OUT=e2e-out/v2 node apps/web/e2e/v2-pyramide.cjs 2>&1 | tee e2e-out/v2-1280.log
+        timeout-minutes: 10
       - name: Finition · sauvegardes, premiers pas, accessibilité de chaque lieu (lot H)
         run: |
           set -o pipefail

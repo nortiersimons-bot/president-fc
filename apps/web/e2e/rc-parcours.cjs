@@ -80,7 +80,7 @@ async function waitForServer() {
     };
 
     // 1. Nouvelle partie depuis zéro.
-    await p.goto(BASE);
+    await p.goto(`${BASE}?classique`);
     await p.waitForSelector('[data-testid=wizard-steps]', { timeout: 30000 });
     check(await overflowFree(), '1. assistant de nouvelle partie sans défilement horizontal');
     await shot('nouvelle-partie');

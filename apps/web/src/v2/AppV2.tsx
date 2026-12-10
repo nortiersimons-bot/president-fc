@@ -1,0 +1,520 @@
+/**
+ * Nouvelle interface de Président FC : cinq menus, une barre fixe avec le bouton Continuer,
+ * un accueil centré sur le prochain match.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import {
+  changerMode, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
+  type MatchJoue, type Partie, type PyramidSeries,
+} from '@president-fc/engine';
+import { NewGameV2 } from './NewGameV2.tsx';
+import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
+import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
+import './v2.css';
+
+type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
+const MENUS: { id: Menu; label: string; icon: string }[] = [
+  { id: 'accueil', label: 'Accueil', icon: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z' },
+  { id: 'effectif', label: 'Effectif', icon: 'M8 4h8l4 3-2 4h-2v9H8v-9H6L4 7z' },
+  { id: 'competition', label: 'Compétition', icon: 'M7 4h10v4a5 5 0 0 1-10 0zM4 5h3v3a3 3 0 0 1-3-3zm16 0h-3v3a3 3 0 0 0 3-3zM10 14h4v3h3v3H7v-3h3z' },
+  { id: 'club', label: 'Club', icon: 'M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' },
+  { id: 'president', label: 'Président', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9c0-4 3.6-7 8-7s8 3 8 7z' },
+];
+
+export function AppV2() {
+  const [partie, setPartie] = useState<Partie | null>(null);
+  const [slot, setSlot] = useState<SlotId>('1');
+  const [, setTick] = useState(0);
+  const [menu, setMenu] = useState<Menu>('accueil');
+  const [ecran, setEcran] = useState<'chargement' | 'accueil-jeu' | 'nouvelle' | 'jeu'>('chargement');
+  const [slots, setSlots] = useState<SlotInfo[]>([]);
+  const [feuille, setFeuille] = useState<MatchJoue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const refresh = useCallback(() => setTick((t) => t + 1), []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const l = await listSlots();
+        setSlots(l);
+        const last = lastSlot();
+        if (last && l.some((s) => s.slot === last)) {
+          const p = await loadPartie(last);
+          if (p) {
+            setPartie(p);
+            setSlot(last);
+            setEcran('jeu');
+            return;
+          }
+        }
+      } catch { /* base indisponible : on repart de l'écran d'accueil */ }
+      setEcran('accueil-jeu');
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (partie) document.documentElement.style.setProperty('--club', partie.pyramid.clubs[partie.clubId]!.colors[0]);
+  }, [partie]);
+
+  async function enregistrer(p: Partie, s = slot) {
+    try {
+      await savePartie(s, p);
+    } catch {
+      setMsg('Sauvegarde impossible sur cet appareil.');
+    }
+  }
+
+  async function onContinuer() {
+    if (!partie || busy) return;
+    setBusy(true);
+    await new Promise((r) => setTimeout(r, 20));
+    const av = continuer(partie);
+    if (av.match) setFeuille(av.match);
+    if (av.arret === 'nouvelle-saison') setMenu('accueil');
+    refresh();
+    await enregistrer(partie);
+    setBusy(false);
+  }
+
+  if (ecran === 'chargement') return <div className="v2 v2-loading">Chargement…</div>;
+
+  if (ecran === 'nouvelle')
+    return (
+      <div className="v2">
+        <NewGameV2
+          onCancel={slots.length ? () => setEcran('accueil-jeu') : undefined}
+          onStart={async (p) => {
+            const libre = SLOTS.find((s) => !slots.some((x) => x.slot === s)) ?? slot;
+            setPartie(p);
+            setSlot(libre);
+            setMenu('accueil');
+            setEcran('jeu');
+            await enregistrer(p, libre);
+          }}
+        />
+      </div>
+    );
+
+  if (ecran === 'accueil-jeu' || !partie)
+    return (
+      <div className="v2">
+        <div className="v2-start">
+          <h1>Président FC</h1>
+          <p className="v2-muted">Reprenez un vrai club belge, de la P4 à la Pro League.</p>
+          <button className="v2-primary" onClick={() => setEcran('nouvelle')}>Nouvelle partie</button>
+          {slots.map((s) => (
+            <button key={s.slot} className="v2-slot" onClick={async () => {
+              const p = await loadPartie(s.slot);
+              if (p) { setPartie(p); setSlot(s.slot); setEcran('jeu'); setMenu('accueil'); }
+            }}>
+              <Crest colors={s.couleurs} name={s.club} size={34} />
+              <span><strong>{s.club}</strong><small>{s.serie} · {dateCourte(s.date)}</small></span>
+            </button>
+          ))}
+          <ImportButton onImport={(p) => { setPartie(p); setEcran('jeu'); }} />
+          <a className="v2-link" href="?classique">Ancienne version du jeu</a>
+        </div>
+      </div>
+    );
+
+  const p = partie;
+  const club = p.pyramid.clubs[p.clubId]!;
+  const next = prochainMatch(p);
+  const matchAujourdhui = next?.date === p.date;
+
+  return (
+    <div className="v2 v2-game">
+      <header className="v2-top">
+        <Crest colors={club.colors} name={club.short} size={30} />
+        <div className="v2-top-id">
+          <strong>{club.short}</strong>
+          <small>{dateLongue(p.date)}</small>
+        </div>
+        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={onContinuer} disabled={busy}>
+          {busy ? '…' : matchAujourdhui ? 'Jouer le match' : 'Continuer'}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5l8 7-8 7z" fill="currentColor" /></svg>
+        </button>
+      </header>
+      {msg && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
+      <main className="v2-main">
+        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} />}
+        {menu === 'effectif' && <Effectif p={p} />}
+        {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} />}
+        {menu === 'club' && <ClubScreen p={p} />}
+        {menu === 'president' && (
+          <President p={p} slot={slot} onChange={() => { refresh(); void enregistrer(p); }}
+            onQuit={async () => { setSlots(await listSlots()); setPartie(null); setEcran('accueil-jeu'); }} />
+        )}
+      </main>
+      <nav className="v2-nav" aria-label="Menus">
+        {MENUS.map((m) => (
+          <button key={m.id} className={menu === m.id ? 'on' : ''} aria-current={menu === m.id ? 'page' : undefined} onClick={() => setMenu(m.id)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={m.icon} fill="currentColor" /></svg>
+            <span>{m.label}</span>
+          </button>
+        ))}
+      </nav>
+      {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} />}
+    </div>
+  );
+}
+
+function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <label className="v2-ghost v2-file">
+      Importer une sauvegarde
+      <input type="file" accept=".gz,.pfc,application/gzip" onChange={async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try { onImport(await importPartie(f)); } catch (x) { setErr((x as Error).message); }
+      }} />
+      {err && <small className="v2-err">{err}</small>}
+    </label>
+  );
+}
+
+/* ---------- Accueil ---------- */
+
+function Accueil({ p, onFeuille, go }: { p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void }) {
+  const next = prochainMatch(p);
+  const series = p.pyramid.series[p.seriesId]!;
+  const table = seriesTable(p.pyramid, p.seriesId);
+  const idx = table.findIndex((r) => r.clubId === p.clubId);
+  const last = p.matchs.at(-1);
+  const debut = Math.max(0, Math.min(idx - 2, table.length - 5));
+  return (
+    <div className="v2-grid">
+      {next ? (
+        <section className="v2-next">
+          <div className="v2-next-head">
+            <span>{series.name} · journée {next.round}</span>
+            <span>{next.date === p.date ? 'Aujourd’hui' : `Dans ${joursEntre(p.date, next.date)} j · ${dateCourte(next.date)}`}</span>
+          </div>
+          <div className="v2-versus">
+            <ClubBadge p={p} id={next.homeId} />
+            <span className="v2-vs">contre</span>
+            <ClubBadge p={p} id={next.awayId} />
+          </div>
+          <p className="v2-next-foot">{next.homeId === p.clubId ? 'À domicile' : 'En déplacement'}</p>
+        </section>
+      ) : (
+        <section className="v2-next">
+          <div className="v2-next-head"><span>Intersaison</span></div>
+          <p className="v2-next-foot">Le calendrier de la saison prochaine sera connu à la reprise. Continuez pour avancer.</p>
+        </section>
+      )}
+      {last && (
+        <Card title="Dernier match" action={<button className="v2-link" onClick={() => onFeuille(last)}>Feuille de match</button>}>
+          <ScoreLine p={p} m={last} />
+        </Card>
+      )}
+      <Card title="Classement" action={<button className="v2-link" onClick={() => go('competition')}>Tout voir</button>}>
+        <TableView p={p} s={series} rows={table.slice(debut, debut + 5)} offset={debut} compact />
+      </Card>
+      <Card title="Nouvelles du club">
+        <ul className="v2-news">
+          {p.nouvelles.slice(-6).reverse().map((n, i) => (
+            <li key={i}><time>{dateCourte(n.date)}</time>{n.texte}</li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+function ClubBadge({ p, id }: { p: Partie; id: string }) {
+  const c = p.pyramid.clubs[id]!;
+  const row = seriesTable(p.pyramid, p.seriesId).findIndex((r) => r.clubId === id) + 1;
+  return (
+    <div className={`v2-badge ${id === p.clubId ? 'me' : ''}`}>
+      <Crest colors={c.colors} name={c.short} size={52} />
+      <strong>{c.short}</strong>
+      {row > 0 && <small>{row}e</small>}
+    </div>
+  );
+}
+
+function ScoreLine({ p, m }: { p: Partie; m: MatchJoue }) {
+  const h = p.pyramid.clubs[m.homeId]!;
+  const a = p.pyramid.clubs[m.awayId]!;
+  const mine = m.homeId === p.clubId ? m.result.homeGoals - m.result.awayGoals : m.result.awayGoals - m.result.homeGoals;
+  return (
+    <div className={`v2-score ${mine > 0 ? 'win' : mine < 0 ? 'loss' : 'draw'}`}>
+      <span className="t">{h.short}</span>
+      <span className="s">{m.result.homeGoals} – {m.result.awayGoals}</span>
+      <span className="t">{a.short}</span>
+    </div>
+  );
+}
+
+/* ---------- Effectif ---------- */
+
+const ORDRE = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
+
+function Effectif({ p }: { p: Partie }) {
+  const joueurs = monEffectif(p).sort((a, b) => ORDRE.indexOf(a.position) - ORDRE.indexOf(b.position) || playerAbility(b) - playerAbility(a));
+  const all = joueurs.map((j) => playerAbility(j));
+  const moy = all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
+  const annee = Number(p.date.slice(0, 4));
+  return (
+    <Card title={`Effectif · ${joueurs.length} joueurs`}>
+      <p className="v2-muted">{p.mode === 'president' ? 'L’entraîneur choisit l’équipe. Vous pouvez reprendre la main dans Président.' : 'Composition et entraînement arrivent dans une prochaine version.'}</p>
+      <ul className="v2-squad">
+        {joueurs.map((j) => {
+          const age = annee - Number(j.birthDate.slice(0, 4)) - (p.date.slice(5) < j.birthDate.slice(5) ? 1 : 0);
+          return (
+            <li key={j.id}>
+              <span className="pos" title={POSTES[j.position]}>{POSTES_COURTS[j.position]}</span>
+              <span className="nm">{j.firstName} {j.lastName}<small>{age} ans</small></span>
+              <Stars value={3 + (playerAbility(j) - moy) * 0.9} />
+              <span className="st">
+                {j.injuryDays > 0 && <i className="bad" title={`Blessé ${j.injuryDays} j`}>✚ {j.injuryDays} j</i>}
+                {j.suspensionMatches > 0 && <i className="bad">Suspendu</i>}
+                {j.injuryDays <= 0 && j.suspensionMatches <= 0 && <i className={j.form >= 2 ? 'good' : j.form <= -2 ? 'warn' : ''}>{j.form >= 2 ? 'En forme' : j.form <= -2 ? 'Méforme' : 'Normal'}</i>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+/* ---------- Compétition ---------- */
+
+function Competition({ p, onFeuille }: { p: Partie; onFeuille: (m: MatchJoue) => void }) {
+  const [vue, setVue] = useState<'serie' | 'calendrier' | 'pyramide'>('serie');
+  const [sid, setSid] = useState(p.seriesId);
+  const s = p.pyramid.series[sid]!;
+  return (
+    <div className="v2-stack">
+      <div className="v2-seg" role="tablist">
+        {(['serie', 'calendrier', 'pyramide'] as const).map((v) => (
+          <button key={v} role="tab" aria-selected={vue === v} className={vue === v ? 'on' : ''} onClick={() => setVue(v)}>
+            {v === 'serie' ? 'Classement' : v === 'calendrier' ? 'Calendrier' : 'Pyramide'}
+          </button>
+        ))}
+      </div>
+      {vue === 'serie' && (
+        <Card title={s.name} action={sid !== p.seriesId ? <button className="v2-link" onClick={() => setSid(p.seriesId)}>Ma série</button> : undefined}>
+          <TableView p={p} s={s} rows={seriesTable(p.pyramid, sid)} offset={0} />
+          <p className="v2-legend"><i className="up" /> Montée{'  '}{s.level < 9 && <><i className="down" /> Zone de descente</>}</p>
+        </Card>
+      )}
+      {vue === 'calendrier' && <Calendrier p={p} onFeuille={onFeuille} />}
+      {vue === 'pyramide' && <Pyramide p={p} onPick={(id) => { setSid(id); setVue('serie'); }} />}
+    </div>
+  );
+}
+
+function TableView({ p, s, rows, offset, compact }: { p: Partie; s: PyramidSeries; rows: ReturnType<typeof seriesTable>; offset: number; compact?: boolean }) {
+  const n = s.clubIds.length;
+  const up = upCount(s);
+  const down = s.level >= 9 ? 0 : 2;
+  return (
+    <table className="v2-table">
+      <thead>
+        <tr><th>#</th><th className="cl">Club</th><th>J</th>{!compact && <><th>G</th><th>N</th><th>P</th></>}<th>Diff</th><th>Pts</th>{!compact && <th className="fm">Forme</th>}</tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => {
+          const pos = offset + i + 1;
+          const c = p.pyramid.clubs[r.clubId]!;
+          const zone = pos <= up ? 'up' : pos > n - down ? 'down' : '';
+          return (
+            <tr key={r.clubId} className={`${zone} ${r.clubId === p.clubId ? 'me' : ''}`}>
+              <td className="ps">{pos}</td>
+              <td className="cl"><Crest colors={c.colors} name={c.short} size={16} /> {c.short}</td>
+              <td>{r.played}</td>
+              {!compact && <><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></>}
+              <td>{r.gf - r.ga > 0 ? '+' : ''}{r.gf - r.ga}</td>
+              <td className="pt">{r.points}</td>
+              {!compact && <td className="fm"><Form form={r.form} /></td>}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function Calendrier({ p, onFeuille }: { p: Partie; onFeuille: (m: MatchJoue) => void }) {
+  const rounds = p.pyramid.rounds[p.seriesId] ?? [];
+  const joues = new Map(p.matchs.map((m) => [m.round, m]));
+  return (
+    <Card title="Calendrier du club">
+      <ul className="v2-cal">
+        {rounds.map((r, k) => {
+          const m = r.matches.find((x) => x[0] === p.clubId || x[1] === p.clubId);
+          if (!m) return <li key={k} className="bye"><time>{dateCourte(r.date)}</time><span>Journée {k + 1} : exempt</span></li>;
+          const home = m[0] === p.clubId;
+          const adv = p.pyramid.clubs[home ? m[1] : m[0]]!;
+          const mj = joues.get(k + 1);
+          const res = m[2] >= 0 ? (home ? m[2] - m[3] : m[3] - m[2]) : null;
+          return (
+            <li key={k} className={res === null ? '' : res > 0 ? 'win' : res < 0 ? 'loss' : 'draw'}>
+              <time>{dateCourte(r.date)}</time>
+              <span><small>{home ? 'Dom.' : 'Ext.'}</small> {adv.short}</span>
+              {m[2] >= 0 ? (
+                <button className="v2-link" disabled={!mj} onClick={() => mj && onFeuille(mj)}>{m[2]} – {m[3]}</button>
+              ) : <span className="v2-muted">J{k + 1}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+function Pyramide({ p, onPick }: { p: Partie; onPick: (id: string) => void }) {
+  const byLevel = new Map<number, PyramidSeries[]>();
+  for (const s of Object.values(p.pyramid.series)) byLevel.set(s.level, [...(byLevel.get(s.level) ?? []), s]);
+  const myLevel = p.pyramid.series[p.seriesId]!.level;
+  return (
+    <Card title="La pyramide belge">
+      <ol className="v2-pyr">
+        {[...byLevel.keys()].sort((a, b) => a - b).map((l) => (
+          <li key={l} className={l === myLevel ? 'me' : ''}>
+            <div className="lvh"><span className="lv">{l}</span><strong>{LEVEL_LABELS[l]}</strong></div>
+            <div className="v2-chips">
+              {byLevel.get(l)!.sort((a, b) => a.name.localeCompare(b.name)).map((s) => (
+                <button key={s.id} className={s.id === p.seriesId ? 'on' : ''} onClick={() => onPick(s.id)}>{s.name}</button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+/* ---------- Club ---------- */
+
+function ClubScreen({ p }: { p: Partie }) {
+  const c = p.pyramid.clubs[p.clubId]!;
+  const s = p.pyramid.series[p.seriesId]!;
+  return (
+    <div className="v2-stack">
+      <section className="v2-identity" style={{ background: `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }}>
+        <Crest colors={c.colors} name={c.short} size={72} />
+        <div>
+          <h1>{c.name}</h1>
+          <p>{LEVEL_LABELS[s.level]} · {s.name}</p>
+        </div>
+      </section>
+      <Card title="Parcours du club sous votre présidence">
+        {p.historique.length === 0 ? <p className="v2-muted">Première saison en cours.</p> : (
+          <ul className="v2-hist">
+            {p.historique.map((h) => (
+              <li key={h.annee} className={h.issue === 'montée' ? 'up' : h.issue === 'descente' ? 'down' : ''}>
+                <span>{h.annee}-{String(h.annee + 1).slice(2)}</span>
+                <span>{h.seriesName}</span>
+                <span>{h.position}e · {h.points} pts</span>
+                <strong>{h.issue === 'montée' ? 'Montée' : h.issue === 'descente' ? 'Descente' : 'Maintien'}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title="Bientôt au club">
+        <p className="v2-muted">Buvette, bénévoles, sponsors locaux, commune et comité arrivent dans la prochaine version.</p>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------- Président ---------- */
+
+function President({ p, slot, onChange, onQuit }: { p: Partie; slot: SlotId; onChange: () => void; onQuit: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className="v2-stack">
+      <Card title={`${p.president.titre} ${p.president.nom}`}>
+        <p className="v2-muted">{p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
+      </Card>
+      <Card title="Votre rôle">
+        <div className="v2-choice">
+          <button className={p.mode === 'president' ? 'on' : ''} onClick={() => { if (p.mode !== 'president') { changerMode(p, 'president'); onChange(); } }}>
+            <strong>Président seul</strong><small>L’entraîneur gère le terrain.</small>
+          </button>
+          <button className={p.mode === 'total' ? 'on' : ''} onClick={() => { if (p.mode !== 'total') { changerMode(p, 'total'); onChange(); } }}>
+            <strong>Gestion totale</strong><small>Vous gérez aussi le terrain.</small>
+          </button>
+        </div>
+      </Card>
+      <Card title="Sauvegarde">
+        <p className="v2-muted">Enregistrée automatiquement à chaque Continuer (emplacement {slot}).</p>
+        <div className="v2-actions">
+          <button className="v2-ghost" onClick={async () => {
+            const blob = await exportPartie(p);
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `president-fc-${p.clubId}-${p.date}.pfc`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+          }}>Exporter</button>
+          <button className="v2-ghost" onClick={onQuit}>Changer de partie</button>
+        </div>
+        {!confirm ? (
+          <button className="v2-danger" onClick={() => setConfirm(true)}>Supprimer cette partie</button>
+        ) : (
+          <div className="v2-actions">
+            <span>Supprimer définitivement ?</span>
+            <button className="v2-ghost" onClick={() => setConfirm(false)}>Non</button>
+            <button className="v2-danger" onClick={async () => { await deleteSlot(slot); onQuit(); }}>Oui, supprimer</button>
+          </div>
+        )}
+      </Card>
+      <a className="v2-link" href="?classique">Ouvrir l’ancienne version du jeu</a>
+    </div>
+  );
+}
+
+/* ---------- Feuille de match ---------- */
+
+function FeuilleMatch({ p, m, onClose }: { p: Partie; m: MatchJoue; onClose: () => void }) {
+  const h = p.pyramid.clubs[m.homeId]!;
+  const a = p.pyramid.clubs[m.awayId]!;
+  const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : '—'; };
+  const ev = m.result.events.filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'injury');
+  const st = m.result.stats;
+  return (
+    <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Feuille de match" onClick={onClose}>
+      <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="v2-sheet-score">
+          <div><Crest colors={h.colors} name={h.short} size={48} /><strong>{h.short}</strong></div>
+          <span className="s">{m.result.homeGoals} – {m.result.awayGoals}</span>
+          <div><Crest colors={a.colors} name={a.short} size={48} /><strong>{a.short}</strong></div>
+        </div>
+        <p className="v2-muted center">{p.pyramid.series[m.seriesId]?.name} · journée {m.round} · {dateCourte(m.date)}</p>
+        <ul className="v2-events">
+          {ev.map((e, i) => (
+            <li key={i} className={e.side}>
+              <span className="mn">{e.minute}'</span>
+              <span>
+                {e.type === 'goal' && <>⚽ {nom(e.playerId)}</>}
+                {e.type === 'red' && <>🟥 {nom(e.playerId)}</>}
+                {e.type === 'injury' && <>✚ {nom(e.playerId)} blessé</>}
+              </span>
+            </li>
+          ))}
+          {ev.length === 0 && <li className="v2-muted center">Aucun but.</li>}
+        </ul>
+        <dl className="v2-stats">
+          {([
+            ['Possession', `${st.home.possession} %`, `${st.away.possession} %`],
+            ['Tirs', st.home.shots, st.away.shots],
+            ['Cadrés', st.home.shotsOnTarget, st.away.shotsOnTarget],
+            ['Cartons jaunes', st.home.yellowCards, st.away.yellowCards],
+          ] as const).map(([k, x, y]) => (
+            <div key={k}><dd>{x}</dd><dt>{k}</dt><dd>{y}</dd></div>
+          ))}
+        </dl>
+        <button className="v2-primary" onClick={onClose} autoFocus>Fermer</button>
+      </div>
+    </div>
+  );
+}

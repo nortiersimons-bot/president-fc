@@ -61,7 +61,7 @@ async function waitForServer() {
 
 
     // 1. Interface par défaut : sans paramètre, la nouvelle interface s'ouvre.
-    await p.goto(BASE);
+    await p.goto(`${BASE}?classique`);
     await p.waitForSelector('input[type=file][accept*=json]', { state: 'attached' });
     await p.setInputFiles('input[type=file][accept*=json]', path.join(__dirname, 'demo', 'bel-proprietaire.json'));
     await p.waitForSelector('.p5-nav', { timeout: 30000 });

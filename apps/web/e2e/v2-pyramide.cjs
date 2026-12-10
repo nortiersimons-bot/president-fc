@@ -1,0 +1,84 @@
+/**
+ * Refonte pyramide (nouvelle interface) : création au choix du niveau, vrai club de P4, bouton Continuer,
+ * feuille de match, cinq menus, reprise après rechargement, aucun débordement horizontal.
+ * Usage : npm run build -w @president-fc/web && W=390 node apps/web/e2e/v2-pyramide.cjs
+ */
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PORT = 4323;
+const BASE = `http://localhost:${PORT}/president-fc/`;
+const OUT = process.env.OUT || path.join(__dirname, 'captures-v2');
+const W = Number(process.env.W || 390), H = Number(process.env.H || 844);
+let failed = 0, n = 0;
+const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if (!ok) failed++; };
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' });
+  const browser = await chromium.launch();
+  try {
+    for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, colorScheme: process.env.DARK ? 'dark' : 'light' });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(10000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    const shot = (name, full = false) => p.screenshot({ path: path.join(OUT, `v2-${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full });
+    const noOverflow = () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+    await p.goto(BASE);
+    await p.getByRole('button', { name: 'Nouvelle partie' }).click();
+    await p.fill('.v2-field input', 'Test');
+    await p.getByRole('button', { name: 'Choisir le niveau' }).click();
+    check(await p.locator('.v2-level').count() === 9, 'neuf niveaux proposés, de la P4 à la Pro League');
+    await p.locator('.v2-chips button', { hasText: 'Hainaut A' }).first().click();
+    await shot('niveau');
+    await p.getByRole('button', { name: 'Choisir le club' }).click();
+    const clubs = await p.locator('.v2-clubs button').count();
+    check(clubs >= 5, `vrais clubs de la série proposés (${clubs})`);
+    check(await p.locator('.v2-clubs button', { hasText: / B$/ }).count() === 0, 'aucune équipe B à reprendre');
+    await shot('club');
+    const bers = p.locator('.v2-clubs button', { hasText: 'Bersillies' });
+    await ((await bers.count()) ? bers.first() : p.locator('.v2-clubs button').first()).click();
+    await p.locator('.v2-toggle').click();
+    check(await noOverflow(), 'réglages sans défilement horizontal');
+    await shot('reglages', true);
+    await p.getByRole('button', { name: 'Reprendre le club' }).click();
+    await p.waitForSelector('.v2-top');
+    await shot('accueil-depart');
+    let sheets = 0;
+    for (let i = 0; i < 14; i++) {
+      await p.locator('.v2-go').click();
+      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      if (await p.locator('.v2-sheet').count()) {
+        sheets++;
+        if (sheets === 2) await shot('feuille');
+        await p.getByRole('button', { name: 'Fermer' }).click();
+      }
+    }
+    check(sheets >= 3, `matchs joués avec feuille de match (${sheets})`);
+    check(await noOverflow(), 'accueil sans défilement horizontal');
+    await shot('accueil');
+    for (const m of ['Effectif', 'Compétition', 'Club', 'Président']) {
+      await p.locator('.v2-nav button', { hasText: m }).click();
+      check(await noOverflow(), `${m} sans défilement horizontal`);
+      await shot(m.toLowerCase(), true);
+    }
+    const avant = await p.locator('.v2-top-id small').innerText();
+    await p.reload();
+    await p.waitForSelector('.v2-top');
+    check((await p.locator('.v2-top-id small').innerText()) === avant, 'reprise de la partie après rechargement');
+    check(errors.length === 0, `aucune erreur de page ${errors.join(' | ')}`);
+  } catch (e) {
+    console.error(e);
+    failed++;
+  } finally {
+    await browser.close();
+    try { process.kill(-server.pid); } catch {}
+  }
+  console.log(failed ? `${failed} échec(s)` : 'OK');
+  process.exit(failed ? 1 : 0);
+})();

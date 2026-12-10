@@ -1,0 +1,195 @@
+/** Création de partie : président, niveau de départ, série, vrai club, couleurs, mode et bac à sable. */
+import { useMemo, useState } from 'react';
+import {
+  createPyramid, LEVEL_LABELS, LEVEL_STRENGTH, nouvellePartie, PROVINCE_NAMES, takeoverCandidates,
+  type ModeGestion, type Partie, type PyramidClub, type PyramidSeries,
+} from '@president-fc/engine';
+import { Crest, PALETTE, Stars } from './ui.tsx';
+
+type Etape = 'president' | 'niveau' | 'club' | 'reglages';
+
+const AIDE_NIVEAU: Record<number, string> = {
+  1: 'Le sommet : stade plein, droits télé, licence exigeante.',
+  2: 'Antichambre de l’élite, budgets serrés et licence professionnelle.',
+  3: 'Premier niveau national amateur : déplacements dans tout le pays.',
+  4: 'National amateur, des clubs de villes moyennes.',
+  5: 'Dernier niveau national : le saut depuis la province.',
+  6: 'Le haut de la province, les derbies régionaux.',
+  7: 'Football de province, bénévoles et buvette.',
+  8: 'Clubs de village et de quartier.',
+  9: 'Tout en bas : un terrain, une buvette et des copains. Pas de descente possible.',
+};
+
+export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void; onCancel?: (() => void) | undefined }) {
+  const [seed] = useState(() => `v2-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`);
+  const pyramid = useMemo(() => createPyramid(seed), [seed]);
+  const [etape, setEtape] = useState<Etape>('president');
+  const [nom, setNom] = useState('');
+  const [titre, setTitre] = useState<'Président' | 'Présidente'>('Président');
+  const [level, setLevel] = useState(9);
+  const [seriesId, setSeriesId] = useState<string | null>(null);
+  const [club, setClub] = useState<PyramidClub | null>(null);
+  const [couleurs, setCouleurs] = useState<[string, string]>(['#c8102e', '#ffffff']);
+  const [mode, setMode] = useState<ModeGestion>('president');
+  const [bac, setBac] = useState(false);
+
+  const series = useMemo(() => Object.values(pyramid.series).filter((s) => s.level === level).sort((a, b) => a.name.localeCompare(b.name)), [pyramid, level]);
+  const parProvince = useMemo(() => {
+    const m = new Map<string, PyramidSeries[]>();
+    for (const s of series) {
+      const k = s.province ? PROVINCE_NAMES[s.province] : s.wing === 'VV' ? 'Flandre (Voetbal Vlaanderen)' : s.wing === 'FFA' ? 'Wallonie-Bruxelles (FFA)' : 'Football professionnel';
+      m.set(k, [...(m.get(k) ?? []), s]);
+    }
+    return [...m.entries()];
+  }, [series]);
+
+  const candidats = seriesId ? takeoverCandidates(pyramid, seriesId).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const base = LEVEL_STRENGTH[level] ?? 7;
+
+  function choisirClub(c: PyramidClub) {
+    setClub(c);
+    setCouleurs(c.colors);
+    setEtape('reglages');
+  }
+
+  function lancer() {
+    if (!club) return;
+    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs }));
+  }
+
+  return (
+    <div className="v2-new">
+      <header className="v2-new-head">
+        <strong>Président FC</strong>
+        <ol className="v2-steps" aria-label="Étapes">
+          {(['president', 'niveau', 'club', 'reglages'] as Etape[]).map((e, i) => (
+            <li key={e} className={e === etape ? 'on' : ''}>{i + 1}</li>
+          ))}
+        </ol>
+        {onCancel && <button className="v2-link" onClick={onCancel}>Annuler</button>}
+      </header>
+
+      {etape === 'president' && (
+        <section className="v2-pane">
+          <h1>Qui reprend le club ?</h1>
+          <label className="v2-field">
+            <span>Votre nom</span>
+            <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} placeholder="Ex. Simon Dupont" autoFocus />
+          </label>
+          <div className="v2-seg" role="radiogroup" aria-label="Titre">
+            {(['Président', 'Présidente'] as const).map((t) => (
+              <button key={t} role="radio" aria-checked={titre === t} className={titre === t ? 'on' : ''} onClick={() => setTitre(t)}>{t}</button>
+            ))}
+          </div>
+          <button className="v2-primary" onClick={() => setEtape('niveau')}>Choisir le niveau</button>
+        </section>
+      )}
+
+      {etape === 'niveau' && (
+        <section className="v2-pane">
+          <h1>Où commencer ?</h1>
+          <p className="v2-muted">Tout en bas pour bâtir un club de village, ou directement plus haut.</p>
+          <div className="v2-levels">
+            {[9, 8, 7, 6, 5, 4, 3, 2, 1].map((l) => (
+              <button key={l} className={`v2-level ${l === level ? 'on' : ''}`} onClick={() => { setLevel(l); setSeriesId(null); }}>
+                <span className="lv">{l}</span>
+                <span>
+                  <strong>{LEVEL_LABELS[l]}</strong>
+                  <small>{AIDE_NIVEAU[l]}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <h2 className="v2-sub">Série</h2>
+          {parProvince.map(([prov, list]) => (
+            <div key={prov} className="v2-group">
+              <h3>{prov}</h3>
+              <div className="v2-chips">
+                {list.map((s) => (
+                  <button key={s.id} className={s.id === seriesId ? 'on' : ''} onClick={() => setSeriesId(s.id)}>
+                    {s.name} <small>{s.clubIds.length} clubs</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {level >= 6 && <p className="v2-muted">Provinces disponibles pour l’instant : Hainaut et Liège. Les autres arrivent.</p>}
+          <div className="v2-actions">
+            <button className="v2-ghost" onClick={() => setEtape('president')}>Retour</button>
+            <button className="v2-primary" disabled={!seriesId} onClick={() => setEtape('club')}>Choisir le club</button>
+          </div>
+        </section>
+      )}
+
+      {etape === 'club' && seriesId && (
+        <section className="v2-pane">
+          <h1>{pyramid.series[seriesId]!.name}</h1>
+          <p className="v2-muted">Choisissez le club que vous reprenez. Les étoiles comparent les équipes de cette série.</p>
+          <ul className="v2-clubs">
+            {candidats.map((c) => (
+              <li key={c.id}>
+                <button onClick={() => choisirClub(c)}>
+                  <Crest colors={c.colors} name={c.short} size={30} />
+                  <span className="nm">{c.name}</span>
+                  <Stars value={3 + (c.strength - base) * 2.2} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="v2-actions">
+            <button className="v2-ghost" onClick={() => setEtape('niveau')}>Retour</button>
+          </div>
+        </section>
+      )}
+
+      {etape === 'reglages' && club && (
+        <section className="v2-pane">
+          <div className="v2-hero-club">
+            <Crest colors={couleurs} name={club.short} size={64} />
+            <div>
+              <h1>{club.name}</h1>
+              <p className="v2-muted">{pyramid.series[seriesId!]!.name}</p>
+            </div>
+          </div>
+          <h2 className="v2-sub">Couleurs du club</h2>
+          <div className="v2-colors">
+            {[0, 1].map((k) => (
+              <div key={k}>
+                <span>{k === 0 ? 'Principale' : 'Secondaire'}</span>
+                <div className="sw">
+                  {PALETTE.map((c) => (
+                    <button key={c} aria-label={c} aria-pressed={couleurs[k] === c} style={{ background: c }} className={couleurs[k] === c ? 'on' : ''}
+                      onClick={() => setCouleurs(k === 0 ? [c, couleurs[1]] : [couleurs[0], c])} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <h2 className="v2-sub">Votre rôle</h2>
+          <div className="v2-choice">
+            <button className={mode === 'president' ? 'on' : ''} onClick={() => setMode('president')}>
+              <strong>Président seul</strong>
+              <small>L’entraîneur s’occupe du terrain. Vous gérez le club, l’argent et les gens.</small>
+            </button>
+            <button className={mode === 'total' ? 'on' : ''} onClick={() => setMode('total')}>
+              <strong>Gestion totale</strong>
+              <small>Vous faites aussi la composition, l’entraînement et les causeries.</small>
+            </button>
+          </div>
+          <p className="v2-muted">Modifiable à tout moment dans Président.</p>
+          <label className="v2-toggle">
+            <input type="checkbox" checked={bac} onChange={(e) => setBac(e.target.checked)} />
+            <span>
+              <strong>Mode bac à sable</strong>
+              <small>Argent illimité et aucune sanction financière. Pour jouer sans pression.</small>
+            </span>
+          </label>
+          <div className="v2-actions">
+            <button className="v2-ghost" onClick={() => setEtape('club')}>Retour</button>
+            <button className="v2-primary" onClick={lancer}>Reprendre le club</button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
