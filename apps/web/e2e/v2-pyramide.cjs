@@ -27,7 +27,15 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     const shot = (name, full = false) => p.screenshot({ path: path.join(OUT, `v2-${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full });
-    const noOverflow = () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    const noOverflow = async () => {
+      const r = await p.evaluate(() => {
+        if (document.documentElement.scrollWidth <= window.innerWidth + 1) return null;
+        const big = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(-3);
+        return big.map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`).join(' | ');
+      });
+      if (r) console.log('  débordement :', r);
+      return !r;
+    };
 
     await p.goto(BASE);
     await p.getByRole('button', { name: 'Nouvelle partie' }).click();
