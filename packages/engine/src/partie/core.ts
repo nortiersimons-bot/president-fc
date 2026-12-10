@@ -3,6 +3,7 @@
  */
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
+import { FORMATIONS, isAvailable } from '../match/lineup.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { bindWorld } from '../world/context.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -14,7 +15,7 @@ import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../p
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
-import { appliquerCauserie, bonusCohesion, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
+import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { reserveJour } from './reserve.ts';
@@ -234,6 +235,63 @@ export function prochainRendezVous(p: Partie): { date: string; homeId: string; a
   return l ? { date: l.date, homeId: l.homeId, awayId: l.awayId, label: `${s.name} · journée ${l.round}`, coupe: false } : null;
 }
 
+const POSTE_FR: Record<string, string> = { GK: 'gardien', CB: 'défenseur central', FB: 'latéral', DM: 'milieu défensif', CM: 'milieu', AM: 'meneur', W: 'ailier', ST: 'attaquant' };
+
+export interface VerifCompo {
+  /** Titulaires choisis qui peuvent vraiment jouer (sur 11). */
+  valides: number;
+  /** Joueurs de l'effectif disponibles ce jour-là. */
+  disponibles: number;
+  problemes: string[];
+  /** Moins de 11 joueurs disponibles dans tout l'effectif. */
+  incomplet: boolean;
+}
+
+/**
+ * Vérifie la composition avant le prochain match : postes vides, titulaires blessés, suspendus, absents pour le
+ * travail ou non qualifiés, joueur placé deux fois. En président seul, seul le manque de joueurs compte.
+ */
+export function verifierComposition(p: Partie): VerifCompo {
+  const rdv = prochainRendezVous(p);
+  const date = rdv?.date ?? p.date;
+  const kind = rdv?.coupe ? 'cup' : 'league';
+  const effectif = p.squads[p.clubId] ?? [];
+  const travail = new Set(absentsTravail(p, date));
+  const conges = new Set(congesDuJour(p, date));
+  const raison = (id: string): string | null => {
+    const j = p.players[id];
+    if (!j || !effectif.includes(id)) return 'n’est plus au club';
+    if (j.injuryDays > 0) return 'est blessé';
+    if (!isAvailable(j, kind)) return 'est suspendu';
+    if (!qualifie(p, id)) return 'n’est pas encore qualifié';
+    if (conges.has(id)) return 'a reçu congé';
+    if (travail.has(id)) return `est absent (${motifAbsence(p, id, date)})`;
+    return null;
+  };
+  const disponibles = effectif.filter((id) => !raison(id)).length;
+  const problemes: string[] = [];
+  if (!effectif.some((id) => !raison(id) && p.players[id]!.position === 'GK')) problemes.push('Aucun gardien disponible : un joueur de champ ira au but.');
+  let valides = 11;
+  if (p.mode === 'total' && p.terrain) {
+    const postes = FORMATIONS[p.terrain.formation];
+    const vus = new Set<string>();
+    valides = 0;
+    postes.forEach((pos, i) => {
+      const id = p.terrain!.titulaires[i];
+      if (!id) { problemes.push(`Poste ${POSTE_FR[pos] ?? pos} sans titulaire.`); return; }
+      const j = p.players[id];
+      const nom = j ? `${j.firstName} ${j.lastName}` : 'Un joueur';
+      if (vus.has(id)) { problemes.push(`${nom} est placé deux fois.`); return; }
+      vus.add(id);
+      const r = raison(id);
+      if (r) problemes.push(`${nom} ${r}.`);
+      else valides++;
+    });
+  }
+  if (disponibles < 11) problemes.push(`Seulement ${disponibles} joueurs disponibles : l’équipe jouera à moins de onze.`);
+  return { valides, disponibles, problemes, incomplet: disponibles < 11 };
+}
+
 /** Match du club (championnat ou coupe) : absences, composition, causeries, moteur complet, recettes. */
 export function jouerMatchClub(
   p: Partie, homeId: string, awayId: string,
@@ -407,6 +465,7 @@ export function finDeSaison(p: Partie): void {
     p.nouvelles.push({ date: p.date, type: 'saison', texte: 'Licence refusée : le club ne peut pas monter, il manque des installations ou les comptes sont dans le rouge.' });
   }
   proFinSaison(p);
+  const avantIds = [...series.clubIds];
   const moves = applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
   const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);
   p.historique.push({
@@ -428,6 +487,21 @@ export function finDeSaison(p: Partie): void {
     pl.fatigue = 0;
   }
   scheduleSeason(p.pyramid, p.seed);
+  // Composition de la nouvelle série, annoncée clairement (arrivées, départs, club exempt si nombre impair).
+  {
+    const n = now.clubIds.length;
+    const nom = (id: string) => p.pyramid.clubs[id]?.name ?? id;
+    const nouveaux = now.clubIds.filter((id) => id !== p.clubId && !avantIds.includes(id));
+    const partis = now.id === series.id ? avantIds.filter((id) => id !== p.clubId && !now.clubIds.includes(id)) : [];
+    const journees = p.pyramid.rounds[now.id]?.length ?? 0;
+    p.nouvelles.push({
+      date: `${p.pyramid.year}-07-01`, type: 'saison',
+      texte: `${now.name} ${p.pyramid.year}-${String((p.pyramid.year + 1) % 100).padStart(2, '0')} : ${n} clubs, ${journees} journées.`
+        + (nouveaux.length ? ` Arrivent : ${nouveaux.map(nom).join(', ')}.` : '')
+        + (partis.length ? ` Partent : ${partis.map(nom).join(', ')}.` : '')
+        + (n % 2 ? ' Nombre impair de clubs : à chaque journée, un club est exempt (il joue donc un match de moins à ce moment-là).' : ''),
+    });
+  }
   mercatoFinSaison(p);
   prepareSeries(p);
   coupesNouvelleSaison(p);
@@ -484,6 +558,7 @@ export function monEffectif(p: Partie): Player[] {
 
 export function changerMode(p: Partie, mode: ModeGestion): void {
   p.mode = mode;
+  if (mode === 'total' && !assurerTerrain(p).titulaires.some(Boolean)) compositionAuto(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: mode === 'total' ? 'Vous reprenez la main sur le terrain : composition et entraînement.' : "L'entraîneur reprend la main sur le terrain." });
 }
 

@@ -32,6 +32,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const [couleurs, setCouleurs] = useState<[string, string]>(['#c8102e', '#ffffff']);
   const [mode, setMode] = useState<ModeGestion>('president');
   const [bac, setBac] = useState(false);
+  const [direct, setDirect] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
 
   const series = useMemo(() => Object.values(pyramid.series).filter((s) => s.level === level).sort((a, b) => a.name.localeCompare(b.name)), [pyramid, level]);
   const parProvince = useMemo(() => {
@@ -54,6 +55,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
 
   function lancer() {
     if (!club) return;
+    try { localStorage.setItem('pfc2-direct', direct ? 'oui' : 'non'); } catch { /* sans gravité */ }
     onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs }));
   }
 
@@ -174,6 +176,17 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
             <button className={mode === 'total' ? 'on' : ''} onClick={() => setMode('total')}>
               <strong>Gestion totale</strong>
               <small>Vous faites aussi la composition, l’entraînement et les causeries.</small>
+            </button>
+          </div>
+          <h2 className="v2-sub">Les matchs</h2>
+          <div className="v2-choice">
+            <button className={direct ? 'on' : ''} onClick={() => setDirect(true)}>
+              <strong>En direct</strong>
+              <small>Vous suivez le match en 2D, minute par minute.</small>
+            </button>
+            <button className={!direct ? 'on' : ''} onClick={() => setDirect(false)}>
+              <strong>Résultat direct</strong>
+              <small>Le score et la feuille de match tout de suite.</small>
             </button>
           </div>
           <p className="v2-muted">Modifiable à tout moment dans Président.</p>

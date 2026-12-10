@@ -1,5 +1,6 @@
 /**
- * Sauvegardes de la nouvelle partie (IndexedDB) : 3 emplacements, JSON compressé avec somme de contrôle.
+ * Sauvegardes de la nouvelle partie (IndexedDB) : 5 emplacements nommés, JSON compressé avec somme de contrôle.
+ * Une partie n'en remplace jamais une autre sans confirmation, et la partie remplacée est gardée en copie de secours.
  * Base séparée de l'ancienne version, qui reste jouable à part.
  */
 import { validerPartie, type Partie } from '@president-fc/engine';
@@ -7,7 +8,8 @@ import { decodeSave, encodeSave, parseExportFile } from '../saveCodec.ts';
 
 const DB = 'president-fc-v2';
 const STORE = 'parties';
-export const SLOTS = ['1', '2', '3'] as const;
+export const SLOTS = ['1', '2', '3', '4', '5'] as const;
+const SECOURS = 'secours';
 export type SlotId = (typeof SLOTS)[number];
 
 export interface SlotInfo {
@@ -17,6 +19,8 @@ export interface SlotInfo {
   date: string;
   couleurs: [string, string];
   savedAt: string;
+  /** Nom donné par le joueur (le nom du club par défaut). */
+  nom?: string;
 }
 
 interface Rec { info: SlotInfo; bytes: Uint8Array; checksum: string }
@@ -47,7 +51,10 @@ export function infoOf(slot: SlotId, p: Partie): SlotInfo {
 
 export async function savePartie(slot: SlotId, p: Partie): Promise<void> {
   const enc = await encodeSave(p);
-  const rec: Rec = { info: infoOf(slot, p), bytes: enc.bytes, checksum: enc.checksum };
+  const avant = (await tx('readonly', (s) => s.get(slot))) as Rec | undefined;
+  const info = infoOf(slot, p);
+  if (avant?.info.nom && avant.info.club === info.club) info.nom = avant.info.nom;
+  const rec: Rec = { info, bytes: enc.bytes, checksum: enc.checksum };
   await tx('readwrite', (s) => s.put(rec, slot));
   try { localStorage.setItem('pfc2-slot', slot); } catch { /* sans gravité */ }
 }
@@ -67,9 +74,48 @@ export async function listSlots(): Promise<SlotInfo[]> {
   return out;
 }
 
+/** Avant de remplacer ou de supprimer un emplacement, sa partie est gardée en copie de secours (une seule). */
+async function garderSecours(slot: SlotId): Promise<void> {
+  const rec = (await tx('readonly', (s) => s.get(slot))) as Rec | undefined;
+  if (rec) await tx('readwrite', (s) => s.put(rec, SECOURS));
+}
+
 export async function deleteSlot(slot: SlotId): Promise<void> {
+  await garderSecours(slot);
   await tx('readwrite', (s) => s.delete(slot));
 }
+
+/** Remplace (après confirmation) la partie d'un emplacement ; l'ancienne devient la copie de secours. */
+export async function remplacerSlot(slot: SlotId, p: Partie): Promise<void> {
+  await garderSecours(slot);
+  await tx('readwrite', (s) => s.delete(slot));
+  await savePartie(slot, p);
+}
+
+export async function renommerSlot(slot: SlotId, nom: string): Promise<void> {
+  const rec = (await tx('readonly', (s) => s.get(slot))) as Rec | undefined;
+  if (!rec) return;
+  const n = nom.trim().slice(0, 40);
+  if (n) rec.info.nom = n; else delete rec.info.nom;
+  await tx('readwrite', (s) => s.put(rec, slot));
+}
+
+export async function infoSecours(): Promise<SlotInfo | null> {
+  const rec = (await tx('readonly', (s) => s.get(SECOURS))) as Rec | undefined;
+  return rec?.info ?? null;
+}
+
+export async function loadSecours(): Promise<Partie | null> {
+  const rec = (await tx('readonly', (s) => s.get(SECOURS))) as Rec | undefined;
+  if (!rec) return null;
+  return validerPartie(await decodeSave(rec.bytes, rec.checksum));
+}
+
+export function emplacementLibre(slots: SlotInfo[]): SlotId | null {
+  return SLOTS.find((s) => !slots.some((x) => x.slot === s)) ?? null;
+}
+
+export const nomSlot = (s: SlotInfo) => s.nom || s.club;
 
 export function lastSlot(): SlotId | null {
   try {

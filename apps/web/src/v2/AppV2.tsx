@@ -6,10 +6,10 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   type MatchJoue, type Partie, type PyramidSeries,
-  bureauDe, apercuMatch, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, apercuMatch, verifierComposition, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
-import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
+import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
 import { BureauDessin, StadeDessin } from './Stade.tsx';
 import { Recrutement } from './Mercato.tsx';
 import { EcoleDesJeunes } from './Jeunes.tsx';
@@ -53,6 +53,9 @@ export function AppV2() {
   const [direct, setDirectState] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
   const setDirect = (v: boolean) => { setDirectState(v); try { localStorage.setItem('pfc2-direct', v ? 'oui' : 'non'); } catch { /* sans gravité */ } };
   const [msg, setMsg] = useState<string | null>(null);
+  /** Partie à ranger (nouvelle, importée ou restaurée) quand tous les emplacements sont pris. */
+  const [aPlacer, setAPlacer] = useState<Partie | null>(null);
+  const [secours, setSecours] = useState<SlotInfo | null>(null);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
@@ -67,6 +70,7 @@ export function AppV2() {
       try {
         const l = await listSlots();
         setSlots(l);
+        setSecours(await infoSecours());
         const last = lastSlot();
         if (last && l.some((s) => s.slot === last)) {
           const p = await loadPartie(last);
@@ -92,6 +96,28 @@ export function AppV2() {
     } catch {
       setMsg('Sauvegarde impossible sur cet appareil.');
     }
+  }
+
+  /** Range une partie dans un emplacement libre ; s'il n'y en a pas, demande lequel remplacer. */
+  async function placer(p: Partie) {
+    const l = await listSlots();
+    setSlots(l);
+    const libre = emplacementLibre(l);
+    if (!libre) { setAPlacer(p); return; }
+    await ouvrir(p, libre);
+  }
+
+  async function ouvrir(p: Partie, s: SlotId, remplacer = false) {
+    try {
+      if (remplacer) await remplacerSlot(s, p); else await savePartie(s, p);
+    } catch {
+      setMsg('Sauvegarde impossible sur cet appareil.');
+    }
+    setAPlacer(null);
+    setPartie(p);
+    setSlot(s);
+    setMenu('accueil');
+    setEcran('jeu');
   }
 
   async function onContinuer() {
@@ -128,19 +154,19 @@ export function AppV2() {
 
   if (ecran === 'chargement') return <div className="v2 v2-loading">Chargement…</div>;
 
+  if (aPlacer)
+    return (
+      <div className="v2">
+        <ChoixEmplacement slots={slots} p={aPlacer} onChoisir={(s) => void ouvrir(aPlacer, s, true)} onAnnuler={() => { setAPlacer(null); setEcran('accueil-jeu'); }} />
+      </div>
+    );
+
   if (ecran === 'nouvelle')
     return (
       <div className="v2">
         <NewGameV2
           onCancel={slots.length ? () => setEcran('accueil-jeu') : undefined}
-          onStart={async (p) => {
-            const libre = SLOTS.find((s) => !slots.some((x) => x.slot === s)) ?? slot;
-            setPartie(p);
-            setSlot(libre);
-            setMenu('accueil');
-            setEcran('jeu');
-            await enregistrer(p, libre);
-          }}
+          onStart={(p) => void placer(p)}
         />
       </div>
     );
@@ -158,11 +184,15 @@ export function AppV2() {
               if (p) { setPartie(p); setSlot(s.slot); setEcran('jeu'); setMenu('accueil'); }
             }}>
               <Crest colors={s.couleurs} name={s.club} size={34} />
-              <span><strong>{s.club}</strong><small>{s.serie} · {dateCourte(s.date)}</small></span>
+              <span><strong>{nomSlot(s)}</strong><small>{s.nom ? `${s.club} · ` : ''}{s.serie} · {dateCourte(s.date)}</small></span>
             </button>
           ))}
-          <ImportButton onImport={(p) => { setPartie(p); setEcran('jeu'); }} />
-          <a className="v2-link" href="?classique">Ancienne version du jeu</a>
+          <ImportButton onImport={(p) => void placer(p)} />
+          {secours && (
+            <button className="v2-ghost" onClick={async () => { const p = await loadSecours(); if (p) await placer(p); }}>
+              Restaurer la copie de secours ({nomSlot(secours)}, {dateCourte(secours.date)})
+            </button>
+          )}
         </div>
       </div>
     );
@@ -180,13 +210,14 @@ export function AppV2() {
           <strong>{club.short}</strong>
           <small>{dateLongue(p.date)}</small>
         </div>
-        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={() => (matchAujourdhui && p.mode === 'total' ? setVestiaire(true) : void onContinuer())} disabled={busy || !!p.comite?.fin}>
+        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={() => (matchAujourdhui && (p.mode === 'total' || verifierComposition(p).incomplet) ? setVestiaire(true) : void onContinuer())} disabled={busy || !!live || !!p.comite?.fin}>
           {busy ? '…' : matchAujourdhui ? 'Jouer le match' : 'Continuer'}
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5l8 7-8 7z" fill="currentColor" /></svg>
         </button>
       </header>
-      {msg && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
-      <main className="v2-main">
+      {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
+      {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
+      {live ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -195,18 +226,46 @@ export function AppV2() {
           <President p={p} slot={slot} direct={direct} setDirect={setDirect} onChange={(t?: string) => { if (t) setMsg(t); refresh(); void enregistrer(p); }}
             onQuit={async () => { setSlots(await listSlots()); setPartie(null); setEcran('accueil-jeu'); }} />
         )}
-      </main>
-      <nav className="v2-nav" aria-label="Menus">
+      </main>}
+      {!live && <nav className="v2-nav" aria-label="Menus">
         {MENUS.map((m) => (
           <button key={m.id} className={menu === m.id ? 'on' : ''} aria-current={menu === m.id ? 'page' : undefined} onClick={() => setMenu(m.id)}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={m.icon} fill="currentColor" /></svg>
             <span>{m.label}</span>
           </button>
         ))}
-      </nav>
-      {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} />}
+      </nav>}
+      {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m) => { setFeuille(m); setLive(null); setMiTemps(null); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
+    </div>
+  );
+}
+
+/** Tous les emplacements sont pris : choisir lequel remplacer, en deux temps. */
+function ChoixEmplacement({ slots, p, onChoisir, onAnnuler }: { slots: SlotInfo[]; p: Partie; onChoisir: (s: SlotId) => void; onAnnuler: () => void }) {
+  const [cible, setCible] = useState<SlotInfo | null>(null);
+  const club = p.pyramid.clubs[p.clubId]!;
+  return (
+    <div className="v2-start">
+      <h1>Où ranger cette partie ?</h1>
+      <p className="v2-muted">Les {slots.length} emplacements sont pris. Choisissez la partie à remplacer par {club.name}. Elle sera gardée comme copie de secours.</p>
+      {slots.map((s) => (
+        <button key={s.slot} className={`v2-slot ${cible?.slot === s.slot ? 'on' : ''}`} onClick={() => setCible(s)}>
+          <Crest colors={s.couleurs} name={s.club} size={34} />
+          <span><strong>{nomSlot(s)}</strong><small>{s.serie} · {dateCourte(s.date)}</small></span>
+        </button>
+      ))}
+      {cible && (
+        <div className="v2-confirm" role="alertdialog" aria-label="Confirmer le remplacement">
+          <p>Remplacer <strong>{nomSlot(cible)}</strong> ({dateCourte(cible.date)}) ?</p>
+          <div className="v2-actions">
+            <button className="v2-ghost" onClick={() => setCible(null)}>Non</button>
+            <button className="v2-danger" onClick={() => onChoisir(cible.slot)}>Oui, remplacer</button>
+          </div>
+        </div>
+      )}
+      <button className="v2-ghost" onClick={onAnnuler}>Annuler</button>
     </div>
   );
 }
@@ -559,6 +618,8 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
 
 function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie; slot: SlotId; direct: boolean; setDirect: (v: boolean) => void; onChange: (t?: string) => void; onQuit: () => void }) {
   const [confirm, setConfirm] = useState(false);
+  const [nom, setNom] = useState<string | null>(null);
+  useEffect(() => { void listSlots().then((l) => setNom(l.find((x) => x.slot === slot)?.nom ?? '')); }, [slot]);
   return (
     <div className="v2-stack">
       <Card title={`${p.president.titre} ${p.president.nom}`}>
@@ -585,7 +646,13 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
         </div>
       </Card>
       <Card title="Sauvegarde">
-        <p className="v2-muted">Enregistrée automatiquement à chaque Continuer (emplacement {slot}).</p>
+        <p className="v2-muted">Enregistrée automatiquement à chaque Continuer (emplacement {slot}). Exportez de temps en temps une copie sur l’appareil.</p>
+        {nom !== null && (
+          <label className="v2-field">
+            <span>Nom de la sauvegarde</span>
+            <input value={nom} maxLength={40} placeholder={p.pyramid.clubs[p.clubId]!.name} onChange={(e) => setNom(e.target.value)} onBlur={() => void renommerSlot(slot, nom)} />
+          </label>
+        )}
         <div className="v2-actions">
           <button className="v2-ghost" onClick={async () => {
             const blob = await exportPartie(p);
@@ -601,13 +668,12 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
           <button className="v2-danger" onClick={() => setConfirm(true)}>Supprimer cette partie</button>
         ) : (
           <div className="v2-actions">
-            <span>Supprimer définitivement ?</span>
+            <span>Supprimer cette partie ? Elle restera récupérable comme copie de secours jusqu’au prochain remplacement.</span>
             <button className="v2-ghost" onClick={() => setConfirm(false)}>Non</button>
             <button className="v2-danger" onClick={async () => { await deleteSlot(slot); onQuit(); }}>Oui, supprimer</button>
           </div>
         )}
       </Card>
-      <a className="v2-link" href="?classique">Ouvrir l’ancienne version du jeu</a>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
   assurerTerrain, CAUSERIES, causerieApres, changerFormation, choisirCauserie, choisirSeance, choisirTitulaire, compositionAuto,
-  isAvailable, matchReadiness, monEffectif, moralMoyen, postesDe, SEANCES, SOIRS,
+  isAvailable, matchReadiness, monEffectif, moralMoyen, postesDe, SEANCES, SOIRS, verifierComposition,
   type Causerie, type CauserieApres, type Formation, type MatchJoue, type Partie, type Seance,
 } from '@president-fc/engine';
 import { Card, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
@@ -100,7 +100,24 @@ export function Entrainement({ p, onChange }: { p: Partie; onChange: () => void 
 }
 
 /** Avant le match : choisir la causerie, puis jouer. */
-export function CauserieAvant({ p, onJouer, onClose }: { p: Partie; onJouer: () => void; onClose: () => void }) {
+export function CauserieAvant({ p, onJouer, onClose, onCorriger }: { p: Partie; onJouer: () => void; onClose: () => void; onCorriger: () => void }) {
+  const [verif] = useState(() => verifierComposition(p));
+  const [accepte, setAccepte] = useState(verif.problemes.length === 0);
+  if (!accepte)
+    return (
+      <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Composition à vérifier" onClick={onClose}>
+        <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
+          <h2>Composition à vérifier</h2>
+          {p.mode === 'total' && <p className="v2-muted">{verif.valides} titulaire{verif.valides > 1 ? 's' : ''} sur 11 peuvent jouer.</p>}
+          <ul className="v2-list">{verif.problemes.map((x) => <li key={x}>{x}</li>)}</ul>
+          {p.mode === 'total' && verif.valides < 11 && <p className="v2-muted">Si vous jouez quand même, l’entraîneur remplace les absents par les meilleurs disponibles.</p>}
+          <div className="v2-actions">
+            {p.mode === 'total' && <button className="v2-primary" onClick={onCorriger}>Corriger la composition</button>}
+            <button className="v2-ghost" onClick={() => (p.mode === 'total' ? setAccepte(true) : onJouer())}>Jouer quand même</button>
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Causerie d’avant-match" onClick={onClose}>
       <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>

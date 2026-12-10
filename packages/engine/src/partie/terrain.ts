@@ -104,7 +104,7 @@ export function compositionAuto(p: Partie): void {
   // Garder les choix de l'entraîneur pour les postes identiques, compléter par les meilleurs disponibles.
   t.titulaires = cible.map((pos) => {
     const s = l.starters.find((x) => x.position === pos && !used.has(x.playerId));
-    const id = s?.playerId ?? meilleur(p, pos, used);
+    const id = s?.playerId ?? meilleur(p, pos, used) ?? meilleur(p, pos, used, new Set(), true);
     if (id) used.add(id);
     return id ?? '';
   });
@@ -114,10 +114,10 @@ function clubLite(p: Partie): Club {
   return { id: p.clubId, playerIds: p.squads[p.clubId] ?? [], coach: p.coaches[p.clubId] ?? { tactics: 8, attackingBias: 0, manManagement: 8 } } as Club;
 }
 
-function meilleur(p: Partie, pos: LineupSlot['position'], used: ReadonlySet<string>, exclus: ReadonlySet<string> = new Set()): string | undefined {
+function meilleur(p: Partie, pos: LineupSlot['position'], used: ReadonlySet<string>, exclus: ReadonlySet<string> = new Set(), toutPoste = false): string | undefined {
   return (p.squads[p.clubId] ?? [])
     .map((id) => p.players[id]!)
-    .filter((j) => j && !used.has(j.id) && !exclus.has(j.id) && isAvailable(j) && (pos === 'GK') === (j.position === 'GK'))
+    .filter((j) => j && !used.has(j.id) && !exclus.has(j.id) && isAvailable(j) && (toutPoste || (pos === 'GK') === (j.position === 'GK')))
     .sort((a, b) => matchReadiness(b, pos) - matchReadiness(a, pos))[0]?.id;
 }
 
@@ -138,7 +138,8 @@ export function compositionDuMatch(p: Partie, absents: ReadonlySet<string>): { l
       return;
     }
     if (voulu) remplaces.push(voulu);
-    const id = meilleur(p, pos, used, absents);
+    // Sans gardien disponible, un joueur de champ va au but : on joue toujours à onze si l'effectif le permet.
+    const id = meilleur(p, pos, used, absents) ?? meilleur(p, pos, used, absents, true);
     if (id) {
       used.add(id);
       starters.push({ playerId: id, position: pos });

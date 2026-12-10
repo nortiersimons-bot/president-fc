@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assurerTerrain, changerMode, continuer, createPyramid, nouvellePartie, seriesTable, takeoverCandidates, verifierComposition,
+} from '../src/index.ts';
+
+function partie(level: number, seed = 'fiab') {
+  const pyr = createPyramid(seed);
+  const s = Object.values(pyr.series).filter((x) => x.level === level).sort((a, b) => a.id.localeCompare(b.id))[0]!;
+  const c = takeoverCandidates(pyr, s.id)[2]!;
+  return nouvellePartie({ seed, presidentNom: 'T', titre: 'Président', clubId: c.id, mode: 'president', bacASable: true, pyramid: pyr });
+}
+
+describe('fiabilité (lot A)', () => {
+  it('la composition est vérifiée avant le match : un titulaire blessé est signalé', () => {
+    const p = partie(9);
+    changerMode(p, 'total');
+    const t = assurerTerrain(p);
+    expect(t.titulaires.filter(Boolean).length).toBe(11);
+    const v0 = verifierComposition(p);
+    const id = t.titulaires.find((x) => x && !v0.problemes.some((pb) => pb.includes(p.players[x]!.lastName)))!;
+    p.players[id]!.injuryDays = 10;
+    const v = verifierComposition(p);
+    expect(v.valides).toBeLessThan(11);
+    expect(v.problemes.some((x) => x.includes(p.players[id]!.lastName) && x.includes('blessé'))).toBe(true);
+    t.titulaires[0] = t.titulaires[1]!;
+    expect(verifierComposition(p).problemes.some((x) => x.includes('deux fois'))).toBe(true);
+  });
+
+  it('effectif trop court : le président est prévenu', () => {
+    const p = partie(9);
+    const ids = p.squads[p.clubId]!;
+    for (const id of ids.slice(0, ids.length - 9)) p.players[id]!.injuryDays = 30;
+    const v = verifierComposition(p);
+    expect(v.incomplet).toBe(true);
+    expect(v.problemes.at(-1)).toContain('moins de onze');
+  });
+
+  it('transition de saison : tous les clubs ont joué autant de matchs, la nouvelle série est annoncée', () => {
+    const p = partie(9, 'fiab-saison');
+    const y = p.pyramid.year;
+    const sid = p.seriesId;
+    let last = seriesTable(p.pyramid, sid);
+    for (let k = 0; k < 420 && p.pyramid.year === y; k++) { last = seriesTable(p.pyramid, sid); continuer(p); }
+    expect(p.pyramid.year).toBe(y + 1);
+    expect(new Set(last.map((r) => r.played)).size).toBe(1);
+    const annonce = p.nouvelles.find((n) => n.type === 'saison' && /clubs, \d+ journées/.test(n.texte));
+    expect(annonce).toBeDefined();
+    for (const s of Object.values(p.pyramid.series)) {
+      const n = s.clubIds.length;
+      const rounds = p.pyramid.rounds[s.id] ?? [];
+      if (!rounds.length) continue;
+      expect(rounds.length).toBe(n % 2 ? 2 * n : 2 * (n - 1));
+      const vus = new Set(rounds[0]!.matches.flatMap((m) => [m[0], m[1]]));
+      expect(vus.size).toBe(n - (n % 2));
+    }
+  }, 300_000);
+});

@@ -31,7 +31,10 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     const passerDirect = async () => {
       if (!(await p.getByRole('dialog', { name: 'Match en direct' }).count())) return;
       directs++;
-      if (directs === 1) { await p.waitForTimeout(2500); await shot('direct'); }
+      if (directs === 1) {
+        check(await p.locator('.v2-main > *').count() === 0 && await p.locator('.v2-nav').count() === 0, 'rien n’est affiché derrière le direct (pas de score dévoilé)');
+        await p.waitForTimeout(2500); await shot('direct');
+      }
       if (await p.getByRole('button', { name: 'Aller à la mi-temps' }).count()) {
         await p.getByRole('button', { name: 'Aller à la mi-temps' }).click();
         if (mitemps === 0) await shot('mi-temps');
@@ -75,7 +78,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     let sheets = 0;
     for (let i = 0; i < 14; i++) {
       await p.locator('.v2-go').click();
-      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await p.waitForFunction(() => !!document.querySelector('.v2-live-wrap') || !document.querySelector('.v2-go')?.hasAttribute('disabled'));
       await passerDirect();
       if (await p.locator('.v2-sheet').count()) {
         sheets++;
@@ -92,7 +95,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     // Vestiaire : une situation à trancher a pu apparaître ; sinon on avance jusqu'à la suivante.
     for (let k = 0; k < 8 && !(await p.locator('.v2-situation[aria-label="À trancher"]').count()); k++) {
       await p.locator('.v2-go').click();
-      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await p.waitForFunction(() => !!document.querySelector('.v2-live-wrap') || !document.querySelector('.v2-go')?.hasAttribute('disabled'));
       await passerDirect();
       if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();
     }
@@ -152,9 +155,11 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('club-benevoles', true);
     await p.getByRole('tab', { name: 'Responsables' }).click();
     check(await p.locator('.v2-deleg').count() === 4, 'responsables : quatre pôles en P4');
-    await p.getByRole('button', { name: 'Chercher un responsable' }).first().click();
-    await p.getByRole('button', { name: 'Nommer' }).first().click();
-    check(await p.getByText(/devient /).count() >= 1, 'responsable nommé');
+    if (await p.getByRole('button', { name: 'Chercher un responsable' }).count()) {
+      await p.getByRole('button', { name: 'Chercher un responsable' }).first().click();
+      await p.getByRole('button', { name: 'Nommer' }).first().click();
+      check(await p.getByText(/devient /).count() >= 1, 'responsable nommé');
+    } else console.log('  (les quatre pôles ont déjà un responsable)');
     await p.locator('.v2-deleg').first().getByRole('radio', { name: 'Il gère seul' }).click();
     check(await p.locator('.v2-deleg').first().locator('[aria-checked="true"]').innerText() === 'Il gère seul', 'délégation réglée');
     check(await noOverflow(), 'Club › Responsables sans défilement horizontal');
@@ -233,15 +238,20 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('tab', { name: 'Entraînement' }).click();
     await p.locator('.v2-soir').first().getByRole('button', { name: 'Repos' }).click();
     check((await p.locator('.v2-soir').first().locator('button.on').innerText()) === 'Repos', 'séance d’entraînement choisie');
-    let vestiaire = false, apres = false;
+    let vestiaire = false, apres = false, compoVerif = false;
     for (let i = 0; i < 10 && !apres; i++) {
       await p.locator('.v2-go').click();
+      if (await p.getByRole('dialog', { name: 'Composition à vérifier' }).count()) {
+        compoVerif = true;
+        await shot('compo-a-verifier');
+        await p.getByRole('button', { name: 'Jouer quand même' }).click();
+      }
       if (await p.getByRole('dialog', { name: 'Causerie d’avant-match' }).count()) {
         vestiaire = true;
         await shot('vestiaire');
         await p.getByRole('button', { name: /Motiver/ }).click();
       }
-      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await p.waitForFunction(() => !!document.querySelector('.v2-live-wrap') || !document.querySelector('.v2-go')?.hasAttribute('disabled'));
       await passerDirect();
       if (await p.locator('.v2-sheet').count()) {
         if (await p.locator('.v2-apres').count()) { apres = true; await p.getByRole('button', { name: 'Féliciter' }).click(); }
@@ -249,6 +259,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       }
     }
     check(vestiaire, 'causerie d’avant-match proposée le jour du match');
+    console.log(`  (composition à vérifier affichée : ${compoVerif})`);
     check(apres, 'causerie d’après-match proposée sur la feuille');
     check(mitemps >= 1, `consigne de mi-temps donnée en direct (${mitemps})`);
     const avant = await p.locator('.v2-top-id small').innerText();
@@ -277,7 +288,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     let presse = false;
     for (let i = 0; i < 12 && !presse; i++) {
       await p.locator('.v2-go').click();
-      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await p.waitForFunction(() => !!document.querySelector('.v2-live-wrap') || !document.querySelector('.v2-go')?.hasAttribute('disabled'));
       await passerDirect();
       if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();
       presse = (await p.locator('.v2-situation[aria-label="Conférence de presse"]').count()) > 0;

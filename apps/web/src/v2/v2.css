@@ -383,3 +383,6 @@
 .v2-budget { align-items: center; }
 .v2-budget span { flex: 1; min-width: 12rem; }
 .v2-rapport h3 { margin-top: .8rem; }
+.v2-confirm { border: 1px solid var(--line-strong); border-radius: 12px; padding: .8rem; background: var(--sunken); }
+.v2-confirm p { margin: 0 0 .5rem; }
+.v2-slot.on { outline: 2px solid var(--club, #2a7); }
