@@ -393,6 +393,7 @@ async function runScenario(width, height = 760) {
   await p.goto(URL);
   await p.waitForSelector('[data-testid=wizard-steps]');
   await wizStep(p, 'Scénario');
+  await p.locator('[data-testid=scenario-pick] [role=radio]').nth(8).waitFor({ timeout: 10000 }).catch(() => {});
   check(await p.locator('[data-testid=scenario-pick] [role=radio]').count() >= 9, 'scénarios : au moins 8 archétypes et la partie libre');
   check(await p.locator('text=curseur').count() === 0 && await p.locator('text=Très aisé').count() === 0, 'scénarios : pas de curseur de difficulté');
   check(await overflowFree(p), 'scénarios sans défilement horizontal');
