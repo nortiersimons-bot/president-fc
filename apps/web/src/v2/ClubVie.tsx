@@ -23,14 +23,15 @@ import { BenevolesVue } from './Benevoles.tsx';
 import { ProgressionVue } from './Progression.tsx';
 
 import { FederationVue } from './Federation.tsx';
+import { SectionsVue } from './Sections.tsx';
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village' | 'federation';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village' | 'federation' | 'sections';
 
 /** Cinq familles ; un module qui n'existe pas encore au niveau du club n'est pas affiché (voir Progression). */
 const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
   { id: 'finances', nom: 'Finances', onglets: [['caisse', 'Caisse'], ['buvette', 'Buvette'], ['partenaires', 'Partenaires'], ['pro', 'Pro']] },
-  { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['federation', 'Fédération'], ['progression', 'Progression']] },
+  { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['federation', 'Fédération'], ['sections', 'Sections'], ['progression', 'Progression']] },
   { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Entraîneurs'], ['sportif', 'Staff sportif'], ['benevoles', 'Bénévoles']] },
   { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel']] },
   { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village']] },
@@ -60,6 +61,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       )}
       {onglet === 'progression' && <ProgressionVue p={p} />}
       {onglet === 'federation' && <FederationVue p={p} onChange={onChange} />}
+      {onglet === 'sections' && <SectionsVue p={p} onChange={onChange} />}
       {onglet === 'caisse' && <Caisse p={p} />}
       {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}

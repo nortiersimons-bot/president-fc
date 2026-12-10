@@ -128,6 +128,7 @@ export * from './partie/terrain.ts';
 export * from './partie/stade.ts';
 export * from './partie/mercato.ts';
 export * from './partie/marche.ts';
+export * from './partie/sections.ts';
 export * from './partie/jeunes.ts';
 export * from './partie/reserve.ts';
 export * from './partie/encadrement.ts';

@@ -13,6 +13,7 @@ import type { Terrain } from './terrain.ts';
 import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
 import type { Marche } from './marche.ts';
+import type { Sections } from './sections.ts';
 import type { Jeunes } from './jeunes.ts';
 import type { Reserve } from './reserve.ts';
 import type { Encadrement } from './encadrement.ts';
@@ -86,6 +87,8 @@ export interface Partie {
   mercato?: Mercato;
   /** Prêts, club pro partenaire, clauses de revente, dernier jour du mercato (créé au besoin). */
   marche?: Marche;
+  /** Autres équipes : dames, vétérans, walking, foot adapté, futsal, e-sport (créé au besoin). */
+  sections?: Sections;
   /** École des jeunes (créée au besoin). */
   jeunes?: Jeunes;
   /** Équipe réserve (créée au besoin). */

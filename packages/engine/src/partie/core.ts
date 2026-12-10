@@ -30,6 +30,7 @@ import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, comp
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { marcheFinSaison, marcheJour } from './marche.ts';
+import { sectionsFinSaison, sectionsJour } from './sections.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
@@ -506,6 +507,7 @@ export function continuer(p: Partie): Avance {
     stadeJour(p);
     mercatoJour(p);
     const deadline = marcheJour(p);
+    sectionsJour(p);
     jeunesJour(p);
     reserveJour(p);
     encadrementJour(p);
@@ -622,6 +624,7 @@ export function finDeSaison(p: Partie): void {
   }
   mercatoFinSaison(p);
   marcheFinSaison(p);
+  sectionsFinSaison(p);
   prepareSeries(p);
   coupesNouvelleSaison(p);
   europeNouvelleSaison(p);
