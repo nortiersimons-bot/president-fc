@@ -18,10 +18,11 @@ import type { MatchJoue, Partie } from './types.ts';
 import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 import { METEO, meteoDu } from './coupes.ts';
 import { competence } from './carriere.ts';
+import { vendre } from './buvette.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette';
 
 export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité'];
 
@@ -160,7 +161,7 @@ export function vieJour(p: Partie): void {
   if (enSaison && niveau(p) >= 3) {
     // Après les entraînements, les joueurs passent à la buvette.
     const joueurs = p.squads[p.clubId]?.length ?? 22;
-    mouvement(p, 'buvette', joueurs * 2 * 1.6 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v) * facteurBuvette(p));
+    vendre(p, Math.round(joueurs * 1.6), 'après l’entraînement');
   }
   for (const b of v.benevoles) b.motivation = clamp(b.motivation - 0.6 * (1 - 0.08 * competence(p, 'communication')));
   // Confiance du comité : glisse vers un niveau lié à la caisse (sauf bac à sable).
@@ -181,7 +182,7 @@ function consommation(prix: number, ref: number): number {
   return Math.pow(ref / Math.max(0.5, prix), 1.3);
 }
 
-function presenceBuvette(v: Vie): number {
+export function presenceBuvette(v: Vie): number {
   return Math.min(1, 0.35 + actifs(v, 'buvette') * 0.33);
 }
 
@@ -230,8 +231,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3));
     v.derniereAffluence = aff;
     mouvement(p, 'entrées', aff * v.prixEntree * 0.8);
-    const buveurs = aff + 30;
-    mouvement(p, 'buvette', buveurs * 1.9 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v) * facteurBuvette(p));
+    vendre(p, aff + 30, 'jour de match');
     mouvement(p, 'arbitrage', -e.arbitre);
     if (actifs(v, 'buvette') < 2) notes.push('Il manquait du monde au bar : la buvette a tourné au ralenti.');
     if (actifs(v, 'terrain') < 1) notes.push('Personne pour tracer le terrain : le comité râle.');

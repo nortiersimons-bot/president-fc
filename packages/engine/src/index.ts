@@ -134,3 +134,4 @@ export * from './partie/vestiaire.ts';
 export * from './partie/coupes.ts';
 export * from './partie/comite.ts';
 export * from './partie/carriere.ts';
+export * from './partie/buvette.ts';

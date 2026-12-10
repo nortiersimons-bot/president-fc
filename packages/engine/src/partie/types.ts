@@ -16,6 +16,7 @@ import type { Vestiaire } from './vestiaire.ts';
 import type { Coupes } from './coupes.ts';
 import type { Comite } from './comite.ts';
 import type { Carriere } from './carriere.ts';
+import type { Buvette } from './buvette.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -90,6 +91,8 @@ export interface Partie {
   comite?: Comite;
   /** Carrière du président : réputation, compétences, palmarès, offres (créée au besoin). */
   carriere?: Carriere;
+  /** Buvette : carte, stock, brasseur, bière du club (créée au besoin). */
+  buvette?: Buvette;
 }
 
 export interface Avance {

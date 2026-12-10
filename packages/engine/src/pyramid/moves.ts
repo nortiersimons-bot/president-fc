@@ -44,7 +44,11 @@ interface Group {
   size: number;
 }
 
-export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySet<string> = new Set()): SeasonMove[] {
+/**
+ * `protege` : club du joueur. S'il devait descendre dans une province qui n'est pas jouée en détail (réservoir),
+ * il est repêché et le suivant au classement descend à sa place.
+ */
+export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySet<string> = new Set(), protege?: string): SeasonMove[] {
   const rng = Rng.fromSeed(`mouvements:${seed}:${pyr.year}`);
   const tables: Record<string, TableRow[]> = {};
   for (const s of Object.values(pyr.series)) tables[s.id] = seriesTable(pyr, s.id);
@@ -123,7 +127,8 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
     }
     const bottom = !kids.length && g.level >= 6;
     if (bottom) need = 0; // la P4 ne relègue pas
-    const goingDown = need > 0 ? pickRelegated(g, tables, up, need) : [];
+    const exclus = protege && destinationKey(g.level, pyr.clubs[protege]!, hasGroup)?.startsWith('reservoir:') ? protege : undefined;
+    const goingDown = need > 0 ? pickRelegated(g, tables, up, need, exclus) : [];
     for (const s of g.series) down.set(s.id, goingDown.filter((id) => s.clubIds.includes(id)));
     for (const id of goingDown) {
       const dest = destinationKey(g.level, pyr.clubs[id]!, hasGroup) ?? kids[0]?.key;
@@ -188,14 +193,14 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   return moves;
 }
 
-function pickRelegated(g: Group, tables: Record<string, TableRow[]>, up: Map<string, string[]>, count: number): string[] {
+function pickRelegated(g: Group, tables: Record<string, TableRow[]>, up: Map<string, string[]>, count: number, exclus?: string): string[] {
   const out: string[] = [];
   for (let fromBottom = 0; out.length < count && fromBottom < 40; fromBottom++) {
     const candidates = g.series
       .map((s) => {
         const t = tables[s.id]!;
         const row = t[t.length - 1 - fromBottom];
-        return row && !up.get(s.id)!.includes(row.clubId) ? { row, ppm: row.points / Math.max(1, row.played) } : null;
+        return row && row.clubId !== exclus && !up.get(s.id)!.includes(row.clubId) ? { row, ppm: row.points / Math.max(1, row.played) } : null;
       })
       .filter((x): x is { row: TableRow; ppm: number } => !!x && !out.includes(x.row.clubId))
       .sort((a, b) => a.ppm - b.ppm);

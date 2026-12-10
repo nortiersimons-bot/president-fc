@@ -22,6 +22,7 @@ import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochai
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
 import { assurerComite, comiteJour, comiteNouvelleSaison } from './comite.ts';
 import { assurerCarriere, carriereFinSaison, carriereJour } from './carriere.ts';
+import { assurerBuvette, buvetteJour, buvetteNouvelleSaison } from './buvette.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -84,6 +85,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, true);
   assurerCarriere(p);
+  assurerBuvette(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
@@ -326,6 +328,7 @@ export function continuer(p: Partie): Avance {
     jours++;
     dailyRecovery(p);
     vieJour(p);
+    buvetteJour(p);
     stadeJour(p);
     mercatoJour(p);
     jeunesJour(p);
@@ -377,7 +380,7 @@ export function finDeSaison(p: Partie): void {
   progressionFinSaison(p);
   p.pyramid.clubs[p.clubId]!.strength = squadStrength(p, p.clubId);
   for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
-  const moves = applySeasonMoves(p.pyramid, p.seed);
+  const moves = applySeasonMoves(p.pyramid, p.seed, new Set(), p.clubId);
   const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);
   p.historique.push({
     annee: p.pyramid.year - 1, seriesId: series.id, seriesName: series.name, level: series.level, position: pos,
@@ -402,6 +405,7 @@ export function finDeSaison(p: Partie): void {
   prepareSeries(p);
   coupesNouvelleSaison(p);
   vieNouvelleSaison(p, false);
+  buvetteNouvelleSaison(p);
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
 }
@@ -419,7 +423,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   k.offres = [];
   // Tout ce qui appartient au club quitté reste au club quitté.
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
-  delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite;
+  delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite; delete p.buvette;
   p.clubId = clubId;
   p.seriesId = series.id;
   p.matchs = [];

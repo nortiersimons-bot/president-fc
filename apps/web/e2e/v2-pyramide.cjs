@@ -111,8 +111,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-bilan li').count() >= 4, 'bilan de la saison par catégorie');
     await p.getByRole('tab', { name: 'Buvette' }).click();
     const prix = await p.locator('.v2-stepper output').first().innerText();
-    await p.getByRole('button', { name: 'Augmenter Prix de la bière' }).click();
+    await p.getByRole('button', { name: 'Augmenter Prix', exact: true }).first().click();
     check((await p.locator('.v2-stepper output').first().innerText()) !== prix, 'prix de la bière réglable');
+    check(await p.locator('.v2-carte li').count() >= 4, 'carte de la buvette');
+    await p.locator('.v2-carte .v2-ghost').first().click();
+    check(await p.getByText(/commandés pour/).count() >= 1, 'commande au brasseur');
+    check(await noOverflow(), 'Club › Buvette sans défilement horizontal');
     await shot('club-buvette', true);
     // Stade illustré : installations, devis, dossier de travaux.
     await p.getByRole('tab', { name: 'Stade' }).click();

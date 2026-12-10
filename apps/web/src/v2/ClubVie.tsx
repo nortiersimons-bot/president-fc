@@ -9,6 +9,7 @@ import { Card } from './ui.tsx';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
 import { ComiteVue } from './Comite.tsx';
+import { BuvetteVue } from './Buvette.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
@@ -113,8 +114,8 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 }
 
 const LIBELLES: Record<Categorie, string> = {
-  buvette: 'Buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel',
+  buvette: 'Ventes de la buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', 'achats buvette': 'Achats de la buvette (boissons, nourriture)',
 };
 
 function Caisse({ p }: { p: Partie }) {
@@ -172,8 +173,8 @@ function Buvette({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
   const set = (champ: 'prixBiere' | 'prixEntree' | 'cotisation' | 'defraiement') => (x: number) => { reglerPrix(p, champ, x); onChange(); };
   return (
     <>
-      <Card title="Buvette et entrées">
-        <Pas label="Prix de la bière" aide={`Habituel à ce niveau : ${e.biere.toFixed(2)} €. Trop cher, on boit moins.`} valeur={v.prixBiere} unite="€" pas={0.1} onSet={set('prixBiere')} />
+      <BuvetteVue p={p} onChange={onChange} />
+      <Card title="Entrées">
         <Pas label="Prix d’entrée" aide={`Habituel : ${e.entree} €. Plus cher, moins de monde.`} valeur={v.prixEntree} unite="€" pas={1} onSet={set('prixEntree')} />
         {v.derniereAffluence > 0 && <p className="v2-muted">Dernier match à domicile : {v.derniereAffluence} spectateurs.</p>}
       </Card>

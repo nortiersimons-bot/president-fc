@@ -343,3 +343,10 @@
 .v2-niveaux i { width: 1.4rem; height: .45rem; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line-strong); }
 .v2-niveaux i.on { background: var(--brand); border-color: var(--brand); }
 .v2-ca .v2-ghost { justify-self: start; }
+.v2-carte { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.v2-carte li { display: grid; gap: .3rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+.v2-carte li:first-child { border-top: 0; }
+.v2-carte .hd { display: grid; gap: .1rem; }
+.v2-carte .v2-ghost { justify-self: start; }
+.v2-input { min-height: 44px; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; width: 100%; box-sizing: border-box; margin-bottom: .5rem; }
+.v2-neg { color: var(--danger, #b42318); }

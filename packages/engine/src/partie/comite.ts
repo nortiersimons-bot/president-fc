@@ -13,7 +13,7 @@ import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, organiserEvenement, peutPayer, totalBilan, type Resultat, type Vie } from './vie.ts';
 import { assurerVestiaire } from './vestiaire.ts';
 import { assurerEncadrement, membre, renvoyer } from './encadrement.ts';
-import { assurerJeunes, CATEGORIES, ouvrirCategorie } from './jeunes.ts';
+import { assurerJeunes, CATEGORIES, formateursLibres, ouvrirCategorie } from './jeunes.ts';
 import { assurerCarriere, competence, genererOffres } from './carriere.ts';
 
 export type Fonction = 'vice-président' | 'secrétaire' | 'trésorier' | 'responsable des jeunes' | 'responsable buvette' | 'administrateur';
@@ -29,7 +29,7 @@ export type PositionVote = 'pour' | 'contre';
 
 export interface Point { sujet: SujetId; titre: string; texte: string; porteur: string; cout: number; position?: PositionVote }
 export interface Reunion { date: string; points: Point[]; assemblee?: boolean }
-export interface Decision { date: string; titre: string; adopte: boolean; pour: number; contre: number; president: PositionVote | 'absent' }
+export interface Decision { date: string; sujet?: SujetId; titre: string; adopte: boolean; pour: number; contre: number; president: PositionVote | 'absent' }
 
 export type AmbitionComite = 'prudent' | 'proposé' | 'ambitieux';
 export type Objectif = Vie['comite']['objectif'];
@@ -199,7 +199,7 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
   },
   jeunes: {
     titre: (p) => `Créer une équipe de ${prochaineCategorie(p) ?? 'jeunes'}`, texte: 'Des parents demandent une équipe pour leurs enfants. Il faut un formateur et de l’équipement.',
-    cout: () => 400, possible: (p) => !!prochaineCategorie(p),
+    cout: () => 400, possible: (p) => !!prochaineCategorie(p) && formateursLibres(p).length > 0,
     avis: { jeunes: 1, prudent: -1 }, porteur: ['jeunes'],
     appliquer: (p) => { const cat = prochaineCategorie(p); return cat ? ouvrirCategorie(p, cat).texte : 'Toutes les catégories existent.'; },
   },
@@ -216,7 +216,7 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
   },
   primes: {
     titre: (p) => `Prime par point : ${assurerVie(p).defraiement + 10} €`, texte: 'Pour garder les meilleurs et en attirer d’autres.',
-    cout: () => 0, possible: (p) => assurerVie(p).defraiement + 10 <= ECHELLE[niveau(p)]!.defraiementMax,
+    cout: () => 0, possible: (p) => assurerVie(p).defraiement + 10 <= ECHELLE[niveau(p)]!.defraiementMax * 0.3,
     avis: { ambitieux: 1, prudent: -1 }, porteur: ['ambitieux'],
     appliquer: (p) => {
       const v = assurerVie(p); v.defraiement += 10;
@@ -270,8 +270,9 @@ export function comiteJour(p: Partie): boolean {
     const porteur = [...c.administrateurs].sort((a, b) => a.satisfaction - b.satisfaction)[0]!;
     points.push({ sujet: 'defiance', titre: titreSujet(p, 'defiance'), texte: `${porteur.nom} estime que le club va droit dans le mur et demande un vote.`, porteur: porteur.id, cout: 0 });
   }
-  const recents = new Set(c.decisions.filter((d) => d.date >= addDays(p.date, -95)).map((d) => d.titre));
-  const ids = rng.shuffle(Object.keys(SUJETS) as (keyof typeof SUJETS)[]).filter((id) => SUJETS[id].possible(p) && !recents.has(SUJETS[id].titre(p)));
+  // Un même sujet ne revient pas avant quatre mois.
+  const recents = new Set(c.decisions.filter((d) => d.date >= addDays(p.date, -120)).map((d) => d.sujet ?? d.titre));
+  const ids = rng.shuffle(Object.keys(SUJETS) as (keyof typeof SUJETS)[]).filter((id) => SUJETS[id].possible(p) && !recents.has(id));
   // L'entraîneur passe devant si la série noire est là.
   ids.sort((a, b) => (a === 'entraineur' ? -1 : b === 'entraineur' ? 1 : 0));
   for (const id of ids.slice(0, 2)) {
@@ -302,7 +303,7 @@ function voix(p: Partie, m: Administrateur, pt: Point, absent: boolean): Positio
     return rng.chance(proba) ? 'pour' : 'contre';
   }
   const s = SUJETS[pt.sujet];
-  let penchant = (s.avis[m.caractere] ?? 0) * 0.35 + (pt.porteur === m.id ? 0.6 : 0);
+  let penchant = (s.avis[m.caractere] ?? 0) * 0.35 + (pt.porteur === m.id ? 0.4 : 0) - 0.05;
   if (pt.cout > 0 && !peutPayer(p, pt.cout)) penchant -= 0.6;
   // Un administrateur satisfait suit volontiers le président.
   if (!absent && pt.position) penchant += (pt.position === 'pour' ? 1 : -1) * clamp((m.satisfaction - 35) / 60, 0, 0.8) * (0.6 + conf / 250);
@@ -325,7 +326,7 @@ export function voter(p: Partie, absent = false): string[] {
     if (pres === 'pour') pour++;
     if (pres === 'contre') contre++;
     const adopte = pour > contre || (pour === contre && pres === 'pour');
-    c.decisions.push({ date: p.date, titre: pt.titre, adopte, pour, contre, president: pres });
+    c.decisions.push({ date: p.date, sujet: pt.sujet, titre: pt.titre, adopte, pour, contre, president: pres });
     for (const x of votes) x.m.satisfaction = clamp(x.m.satisfaction + ((x.v === 'pour') === adopte ? 3 : -3));
     const porteur = c.administrateurs.find((m) => m.id === pt.porteur);
     if (porteur && !adopte && pt.sujet !== 'defiance') porteur.satisfaction = clamp(porteur.satisfaction - 6);
