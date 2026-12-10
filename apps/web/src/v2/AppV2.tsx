@@ -5,6 +5,7 @@
 import { Visage } from './Visage.tsx';
 import { CourbePlace } from './Courbe.tsx';
 import { HistoireAccueil, ParoleAccueil } from './Village.tsx';
+import { MemoireClub } from './Memoire.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
@@ -654,6 +655,7 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
         )}
       </Card>
       <ClubVie p={p} onChange={onChange} />
+      <MemoireClub p={p} />
     </div>
   );
 }

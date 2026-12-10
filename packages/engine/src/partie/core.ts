@@ -4,6 +4,7 @@
 import { courbePlace, courbesJour } from './courbes.ts';
 import { villageJour } from './village.ts';
 import { rivaliteApresMatch, rivalitesNouvelleSaison } from './rivalites.ts';
+import { memoireApresMatch, memoireFinSaison, retourAncien } from './memoire.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
@@ -347,6 +348,7 @@ export function jouerMatchClub(
   p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${dom ? 'contre' : 'à'} ${opp.short} (${o.label}).` });
   for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of rivaliteApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
+  for (const texte of memoireApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   proApresMatch(p, gf, ga);
   if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
   return mine;
@@ -503,6 +505,7 @@ export function finDeSaison(p: Partie): void {
     points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien',
   });
   const now = seriesOf(p.pyramid, p.clubId)!;
+  memoireFinSaison(p, { position: pos, serie: series.name, level: series.level, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', coupes: coupesGagnees });
   carriereFinSaison(p, { position: pos, serie: series.name, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', objectifAtteint, coupes: coupesGagnees });
   p.nouvelles.push({
     date: p.date, type: 'saison',
@@ -537,6 +540,7 @@ export function finDeSaison(p: Partie): void {
   coupesNouvelleSaison(p);
   vieNouvelleSaison(p, false);
   rivalitesNouvelleSaison(p);
+  { const t = retourAncien(p); if (t) p.nouvelles.push({ date: p.date, type: 'club', texte: t }); }
   buvetteNouvelleSaison(p);
   responsablesNouvelleSaison(p);
   supportersNouvelleSaison(p, mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien');

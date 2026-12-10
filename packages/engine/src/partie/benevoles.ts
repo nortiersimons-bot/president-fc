@@ -159,7 +159,7 @@ export function anciennete(p: Partie, b: Benevole): number {
 const PRENOMS_B = ['Sébastien', 'Aurélie', 'Gaëtan', 'Mélanie', 'Jordan', 'Céline', 'Kevin', 'Sarah', 'Geoffrey', 'Audrey', 'Maxime', 'Julie', 'René', 'Ginette', 'Fernand', 'Monique'];
 const NOMS_B = ['Lefebvre', 'Wauthier', 'Deprez', 'Hanquet', 'Moreau', 'Leclercq', 'Delcourt', 'Mahy', 'Piret', 'Lorent', 'Joris', 'Baudoux'];
 
-function arrive(p: Partie, rng: Rng, origine: string, profil: Profil, role: Role): Benevole {
+export function arrive(p: Partie, rng: Rng, origine: string, profil: Profil, role: Role): Benevole {
   const v = assurerVie(p);
   const b: Benevole = { id: `b${v.nextId++}`, nom: `${rng.pick(PRENOMS_B)} ${rng.pick(NOMS_B)}`, role, motivation: rng.int(65, 90), depuis: p.date, origine, profil };
   v.benevoles.push(b);

@@ -121,6 +121,7 @@ export interface Partie {
   village?: import('./village.ts').Village;
   /** Rivalité née de l'histoire (en plus de la proximité), par club. */
   rivalites?: Record<string, number>;
+  memoire?: import('./memoire.ts').Memoire;
   histoires?: import('./histoires.ts').Histoires;
   /** Écusson et maillot choisis à la création. */
   identite?: { motif: MotifEcusson; maillot: MotifMaillot };
