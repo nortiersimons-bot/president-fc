@@ -220,7 +220,7 @@ export function progressionFinSaison(p: Partie): void {
     for (const id of ids) {
       const pl = p.players[id];
       if (!pl) continue;
-      const part = club === p.clubId ? Math.min(1, (minutes[id] ?? 0) / total) : 0.5;
+      const part = club === p.clubId ? Math.min(1, ((minutes[id] ?? 0) + (p.reserve?.minutes[id] ?? 0) * 0.5) / total) : 0.5;
       developPlayer(rng, pl, ageDe(pl, p.date), part);
     }
   }

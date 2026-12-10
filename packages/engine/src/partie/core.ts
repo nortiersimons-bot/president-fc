@@ -17,6 +17,7 @@ import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
+import { reserveJour } from './reserve.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
@@ -250,6 +251,7 @@ export function continuer(p: Partie): Avance {
     stadeJour(p);
     mercatoJour(p);
     jeunesJour(p);
+    reserveJour(p);
     if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
       if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
     } else {

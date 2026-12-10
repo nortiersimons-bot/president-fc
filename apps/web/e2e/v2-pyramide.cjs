@@ -110,6 +110,11 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
     check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
     await shot('club-partenaires', true);
+    // Réserve : onglet de la compétition.
+    await p.locator('.v2-nav button', { hasText: 'Compétition' }).click();
+    await p.getByRole('tab', { name: 'Réserve' }).click();
+    check(await p.getByText('Équipe réserve').count() >= 1, 'onglet réserve affiché');
+    check(await noOverflow(), 'Compétition › Réserve sans défilement horizontal');
     // Recrutement : prospection, essai, proposition.
     await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
     await p.getByRole('tab', { name: 'Recrutement' }).click();

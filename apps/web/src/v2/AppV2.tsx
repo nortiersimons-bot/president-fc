@@ -13,6 +13,7 @@ import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie
 import { BureauDessin, StadeDessin } from './Stade.tsx';
 import { Recrutement } from './Mercato.tsx';
 import { EcoleDesJeunes } from './Jeunes.tsx';
+import { ReserveVue } from './Reserve.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -158,7 +159,7 @@ export function AppV2() {
       <main className="v2-main">
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
-        {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} />}
+        {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'president' && (
           <President p={p} slot={slot} direct={direct} setDirect={setDirect} onChange={() => { refresh(); void enregistrer(p); }}
@@ -344,16 +345,16 @@ function Joueurs({ p }: { p: Partie }) {
 
 /* ---------- Compétition ---------- */
 
-function Competition({ p, onFeuille }: { p: Partie; onFeuille: (m: MatchJoue) => void }) {
-  const [vue, setVue] = useState<'serie' | 'calendrier' | 'pyramide'>('serie');
+function Competition({ p, onFeuille, onChange }: { p: Partie; onFeuille: (m: MatchJoue) => void; onChange: (t?: string) => void }) {
+  const [vue, setVue] = useState<'serie' | 'calendrier' | 'reserve' | 'pyramide'>('serie');
   const [sid, setSid] = useState(p.seriesId);
   const s = p.pyramid.series[sid]!;
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
-        {(['serie', 'calendrier', 'pyramide'] as const).map((v) => (
+        {(['serie', 'calendrier', 'reserve', 'pyramide'] as const).map((v) => (
           <button key={v} role="tab" aria-selected={vue === v} className={vue === v ? 'on' : ''} onClick={() => setVue(v)}>
-            {v === 'serie' ? 'Classement' : v === 'calendrier' ? 'Calendrier' : 'Pyramide'}
+            {v === 'serie' ? 'Classement' : v === 'calendrier' ? 'Calendrier' : v === 'reserve' ? 'Réserve' : 'Pyramide'}
           </button>
         ))}
       </div>
@@ -364,6 +365,7 @@ function Competition({ p, onFeuille }: { p: Partie; onFeuille: (m: MatchJoue) =>
         </Card>
       )}
       {vue === 'calendrier' && <Calendrier p={p} onFeuille={onFeuille} />}
+      {vue === 'reserve' && <ReserveVue p={p} onChange={onChange} />}
       {vue === 'pyramide' && <Pyramide p={p} onPick={(id) => { setSid(id); setVue('serie'); }} />}
     </div>
   );

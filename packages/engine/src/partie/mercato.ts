@@ -269,7 +269,8 @@ export function minutesSaison(p: Partie): Record<string, number> {
 /** Part du temps de jeu (0 à 1). */
 export function tempsDeJeu(p: Partie, playerId: string): number {
   const total = p.matchs.length * 90;
-  return total ? (minutesSaison(p)[playerId] ?? 0) / total : 0.5;
+  const reserve = (p.reserve?.minutes[playerId] ?? 0) * 0.5;
+  return total ? Math.min(1, ((minutesSaison(p)[playerId] ?? 0) + reserve) / total) : 0.5;
 }
 
 /** Chaque jour : annonces de démission en avril. */

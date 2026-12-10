@@ -10,6 +10,7 @@ import type { Terrain } from './terrain.ts';
 import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
 import type { Jeunes } from './jeunes.ts';
+import type { Reserve } from './reserve.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -72,6 +73,8 @@ export interface Partie {
   mercato?: Mercato;
   /** École des jeunes (créée au besoin). */
   jeunes?: Jeunes;
+  /** Équipe réserve (créée au besoin). */
+  reserve?: Reserve;
 }
 
 export interface Avance {
