@@ -493,3 +493,6 @@
 .v2-note-mini { display: inline-block; margin: 0 .15rem; padding: 0 .3rem; border: 1px solid var(--line-strong); border-radius: 6px; font-weight: 700; color: var(--text); }
 .v2-objectif { display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .v2-objectif b { display: block; height: 100%; background: var(--info); }
+.v2-agrandir summary { cursor: pointer; color: var(--text-2); min-height: 36px; }
+.v2-agrandir ul { list-style: none; padding: 0; margin: .3rem 0; display: grid; gap: .4rem; }
+.v2-agrandir li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }

@@ -3,7 +3,7 @@
  * et son palmarès. Onglet « Stade » du menu Club : chantiers, devis, remise en état.
  */
 import {
-  abandonnerProjet, acheterEquipement, assurerStade, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, FICHES, INSTALLATIONS, LEVEL_LABELS,
+  abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, FICHES, INSTALLATIONS, LEVEL_LABELS,
   lancerProjet, meteoDu, projetsEnCours, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, contrast, dateCourte } from './ui.tsx';
@@ -122,6 +122,20 @@ export function StadeDessin({ p, compact }: { p: Partie; compact?: boolean }) {
       {meteo.type === 'vent' && <g stroke="#fff" strokeWidth="1" fill="none" opacity=".6"><path d="M20 30 q30 -8 60 0 t60 0" /><path d="M240 20 q30 -8 60 0 t60 0" /></g>}
       {/* Chantier en cours */}
       {chantiers.map((c) => <Chantier key={c} ou={c} />)}
+      {/* Le stade grandit avec ses places : tribune d'en face, puis virages fermés. */}
+      {(() => {
+        const pl = assurerPlaces(p);
+        const out = [];
+        if (pl.assises + pl.debout >= 8_000) {
+          out.push(<path key="vg" d="M0 104 L60 104 L4 196 H0 Z" fill="#7d8790" />, <path key="vd" d="M400 104 L340 104 L396 196 H400 Z" fill="#7d8790" />);
+          out.push(...[0, 1, 2, 3].map((r) => <path key={`vgr${r}`} d={`M${48 - r * 12} ${120 + r * 18} l-6 10`} stroke={c1} strokeWidth="3" />));
+        }
+        if (pl.assises >= 2_000) {
+          out.push(<rect key="f" x="0" y="200" width="400" height="20" fill="#6f7880" />);
+          out.push(...[0, 1].map((r) => <rect key={`fr${r}`} x="10" y={203 + r * 8} width="380" height="4" fill={r ? c2 : c1} opacity=".85" />));
+        }
+        return out;
+      })()}
     </svg>
   );
 }
@@ -246,6 +260,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
           </div>
         ))}
       </Card>
+      <CapaciteCarte p={p} onChange={onChange} />
       {INSTALLATIONS.map((i) => {
         const f = FICHES[i];
         const e = s.installations[i];
@@ -282,5 +297,36 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
         </ul>
       </Card>
     </>
+  );
+}
+
+/** Places assises et debout, remplissage et agrandissements. */
+function CapaciteCarte({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const pl = assurerPlaces(p);
+  const total = pl.assises + pl.debout;
+  const recents = (p.courbes?.match ?? []).slice(-5);
+  const moyenne = recents.length ? Math.round(recents.reduce((a, m) => a + m.affluence, 0) / recents.length) : null;
+  const blocs = blocsProposes(p);
+  return (
+    <Card title={`${pl.nom ?? 'Capacité'} · ${total.toLocaleString('fr-BE')} places`}>
+      <div className="v2-kpis v2-kpis-3">
+        <div><small>Assises</small><strong>{pl.assises.toLocaleString('fr-BE')}</strong></div>
+        <div><small>Debout</small><strong>{pl.debout.toLocaleString('fr-BE')}</strong></div>
+        <div><small>Remplissage</small><strong>{moyenne === null ? '—' : `${Math.min(100, Math.round((moyenne / total) * 100))} %`}</strong></div>
+      </div>
+      {pl.complets > 0 && <p className="v2-muted">Guichets fermés {pl.complets} fois : des supporters restent dehors.</p>}
+      {pl.chantiers.map((c, i) => <p key={i}><strong>Chantier :</strong> {c.places.toLocaleString('fr-BE')} places {c.type}, ouverture le {dateCourte(c.fin)}.</p>)}
+      <details className="v2-agrandir">
+        <summary>Agrandir le stade</summary>
+        <ul>
+          {blocs.map((b) => (
+            <li key={`${b.type}${b.places}`}>
+              <span>+{b.places.toLocaleString('fr-BE')} places {b.type}<small className="v2-muted"> · {euros(b.cout)} · {b.jours} jours</small></span>
+              <button className="v2-mini" disabled={pl.chantiers.some((c) => c.type === b.type)} onClick={() => onChange(agrandir(p, b.type, b.places).texte)}>Lancer</button>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </Card>
   );
 }

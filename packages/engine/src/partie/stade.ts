@@ -101,6 +101,8 @@ export interface Stade {
   refus?: number;
   /** Petits équipements achetés (date). */
   equipements?: Partial<Record<import('./licence.ts').Equipement, string>>;
+  /** Places assises et debout (créées au besoin). */
+  places?: import('./places.ts').Places;
 }
 
 /** Niveau d'installation habituel d'un club de cette division (les effets se mesurent par rapport à lui). */

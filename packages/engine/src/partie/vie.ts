@@ -11,6 +11,7 @@
  * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
+import { admettre, capacite } from './places.ts';
 import { courbeMatch } from './courbes.ts';
 import { souvenir } from './village.ts';
 import { facteurDerby } from './rivalites.ts';
@@ -259,7 +260,7 @@ export function affluencePrevue(p: Partie, awayId: string): number {
 }
 
 /** L'affluence attendue et ce qui la fait monter ou descendre (pour l'expliquer au président). */
-export function affluenceDetail(p: Partie, awayId: string): { base: number; total: number; facteurs: { nom: string; f: number }[] } {
+export function affluenceDetail(p: Partie, awayId: string): { base: number; total: number; capacite: number; demande: number; facteurs: { nom: string; f: number }[] } {
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
   const table = seriesTable(p.pyramid, p.seriesId);
@@ -280,8 +281,9 @@ export function affluenceDetail(p: Partie, awayId: string): { base: number; tota
     { nom: 'Réseaux sociaux', f: bonusReseau(p) },
     { nom: 'Météo', f: METEO[meteoDu(p, p.date).type].public },
   ];
-  const total = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
-  return { base: e.spect, total, facteurs };
+  const demande = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
+  const cap = capacite(p);
+  return { base: e.spect, total: Math.min(demande, cap), capacite: cap, demande, facteurs };
 }
 
 /** Après un match du club : recettes à domicile, défraiements, arbitrage, comité. */
@@ -308,7 +310,9 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   if (dom) {
     const rng = rngOf(p, 'match');
     const jm = p.jourMatch?.date === p.date ? p.jourMatch : null;
-    const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1));
+    const admis = admettre(p, Math.round(affluenceDetail(p, m.awayId).demande * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1)));
+    const aff = admis.public;
+    if (admis.note) notes.push(admis.note);
     v.derniereAffluence = aff;
     // Les abonnés ont déjà payé : seuls les autres paient l'entrée.
     mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8 * facteurCaisse(p) * (jm?.payants ?? 1));

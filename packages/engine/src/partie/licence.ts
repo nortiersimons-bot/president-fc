@@ -6,6 +6,7 @@
  * tribune et un éclairage plus puissant plus haut ; un club qui a des dettes (fédération, ONSS, fournisseurs) n'obtient
  * pas sa licence. Un champion sans licence ne monte pas : le suivant prend sa place.
  */
+import { assurerPlaces, LICENCE_D1 } from './places.ts';
 import type { Partie } from './types.ts';
 import { assurerStade, FICHES, type Installation } from './stade.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -39,6 +40,10 @@ export function exigences(p: Partie, level: number): Exigence[] {
   if (level <= 4) out.push(inst('tribune', 1), inst('terrain', 1));
   if (level <= 3) out.push(inst('eclairage', 2), inst('tribune', 2));
   if (level <= 2) out.push(inst('vestiaires', 2), { quoi: 'Dossier de licence professionnelle déposé (avant le 16 février)', ok: dossierDepose(p) });
+  if (level <= 1) {
+    const pl = assurerPlaces(p);
+    out.push({ quoi: `Stade de ${LICENCE_D1.total.toLocaleString('fr-BE')} places dont ${LICENCE_D1.assises.toLocaleString('fr-BE')} assises (actuellement ${(pl.assises + pl.debout).toLocaleString('fr-BE')}, dont ${pl.assises.toLocaleString('fr-BE')} assises)`, ok: pl.assises + pl.debout >= LICENCE_D1.total && pl.assises >= LICENCE_D1.assises });
+  }
   out.push({ quoi: 'Aucune dette : caisse positive au printemps', ok: p.bacASable || v.caisse >= 0 });
   return out;
 }

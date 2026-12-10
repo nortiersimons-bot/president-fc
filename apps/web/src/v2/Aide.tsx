@@ -94,6 +94,8 @@ export function PourquoiAffluence({ p, awayId }: { p: Partie; awayId: string }) 
             return <li key={f.nom}><span>{f.nom}</span><b className={pc >= 0 ? 'plus' : 'moins'}>{pc >= 0 ? '+' : '−'}{Math.abs(pc)} %</b></li>;
           })}
           {notables.length === 0 && <li><span>Rien de particulier cette fois.</span></li>}
+          <li><span>Capacité du stade</span><b>{d.capacite.toLocaleString('fr-BE')} places</b></li>
+          {d.demande > d.capacite && <li><span>Le stade sera plein : des gens resteront dehors.</span></li>}
         </ul>
       )}
     </div>
