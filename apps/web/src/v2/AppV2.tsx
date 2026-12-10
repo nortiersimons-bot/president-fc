@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
   type MatchJoue, type Partie, type PyramidSeries,
-  bureauDe,
+  bureauDe, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
@@ -15,7 +15,7 @@ import { Recrutement } from './Mercato.tsx';
 import { EcoleDesJeunes } from './Jeunes.tsx';
 import { ReserveVue } from './Reserve.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
-import { ClubVie, euros } from './ClubVie.tsx';
+import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
 import './v2.css';
@@ -157,7 +157,7 @@ export function AppV2() {
       </header>
       {msg && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       <main className="v2-main">
-        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} />}
+        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -198,7 +198,8 @@ function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
 
 /* ---------- Accueil ---------- */
 
-function Accueil({ p, onFeuille, go }: { p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void }) {
+function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
+  const sit = ficheSituation(p);
   const next = prochainMatch(p);
   const series = p.pyramid.series[p.seriesId]!;
   const table = seriesTable(p.pyramid, p.seriesId);
@@ -224,6 +225,16 @@ function Accueil({ p, onFeuille, go }: { p: Partie; onFeuille: (m: MatchJoue) =>
         <section className="v2-next">
           <div className="v2-next-head"><span>Intersaison</span></div>
           <p className="v2-next-foot">Le calendrier de la saison prochaine sera connu à la reprise. Continuez pour avancer.</p>
+        </section>
+      )}
+      {sit && (
+        <section className="v2-situation" aria-label="À trancher">
+          <small>À trancher</small>
+          <h2>{sit.titre}</h2>
+          <p>{sit.texte}</p>
+          <div className="v2-actions">
+            {sit.choix.map((c, i) => <button key={i} className="v2-ghost" onClick={() => { const t = trancher(p, i); onChange(t ?? undefined); }}>{c}</button>)}
+          </div>
         </section>
       )}
       {last && (
@@ -307,14 +318,15 @@ function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }
       </div>
       {v === 'compo' && <Composition p={p} onChange={onChange} />}
       {v === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
-      {v === 'joueurs' && <Joueurs p={p} />}
+      {v === 'joueurs' && <Joueurs p={p} onChange={onChange} />}
       {v === 'recrutement' && <Recrutement p={p} onChange={onChange} />}
       {v === 'jeunes' && <EcoleDesJeunes p={p} onChange={onChange} />}
     </div>
   );
 }
 
-function Joueurs({ p }: { p: Partie }) {
+function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const ve = assurerVestiaire(p);
   const joueurs = monEffectif(p).sort((a, b) => ORDRE.indexOf(a.position) - ORDRE.indexOf(b.position) || playerAbility(b) - playerAbility(a));
   const all = joueurs.map((j) => playerAbility(j));
   const moy = all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
@@ -322,13 +334,22 @@ function Joueurs({ p }: { p: Partie }) {
   return (
     <Card title={`Effectif · ${joueurs.length} joueurs`}>
       <p className="v2-muted">{p.mode === 'president' ? 'L’entraîneur choisit l’équipe. Vous pouvez reprendre la main dans Président (gestion totale).' : 'Moral, forme et disponibilité de chaque joueur.'}</p>
+      <Jauge value={ve.ambiance} label="Ambiance du vestiaire" large />
+      <div className="v2-actions">
+        <label className="v2-ghost">Capitaine{' '}
+          <select value={ve.capitaine ?? ''} aria-label="Capitaine" onChange={(e) => { choisirCapitaine(p, e.target.value); onChange('Nouveau capitaine désigné.'); }}>
+            {!ve.capitaine && <option value="">Aucun</option>}
+            {joueurs.map((j) => <option key={j.id} value={j.id}>{j.firstName} {j.lastName}</option>)}
+          </select>
+        </label>
+      </div>
       <ul className="v2-squad">
         {joueurs.map((j) => {
           const age = annee - Number(j.birthDate.slice(0, 4)) - (p.date.slice(5) < j.birthDate.slice(5) ? 1 : 0);
           return (
             <li key={j.id}>
               <span className="pos" title={POSTES[j.position]}>{POSTES_COURTS[j.position]}</span>
-              <span className="nm">{j.firstName} {j.lastName}<small>{age} ans</small></span>
+              <span className="nm">{j.firstName} {j.lastName}{ve.capitaine === j.id && <b className="v2-cap" title="Capitaine">C</b>}<small>{age} ans · {humeur(p, j.id)}</small></span>
               <Stars value={3 + (playerAbility(j) - moy) * 0.9} />
               <span className="st">
                 {j.injuryDays > 0 && <i className="bad" title={`Blessé ${j.injuryDays} j`}>✚ {j.injuryDays} j</i>}

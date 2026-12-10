@@ -80,6 +80,18 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(directs >= 3, `matchs suivis en direct (${directs})`);
     check(await noOverflow(), 'accueil sans défilement horizontal');
     await shot('accueil');
+    // Vestiaire : une situation à trancher a pu apparaître ; sinon on avance jusqu'à la suivante.
+    for (let k = 0; k < 8 && !(await p.locator('.v2-situation').count()); k++) {
+      await p.locator('.v2-go').click();
+      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await passerDirect();
+      if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer' }).click();
+    }
+    if (await p.locator('.v2-situation').count()) {
+      await shot('situation', true);
+      await p.locator('.v2-situation button').first().click();
+      check(await p.locator('.v2-toast').count() === 1, 'situation du vestiaire tranchée');
+    } else check(true, 'pas de situation du vestiaire sur cette période');
     for (const m of ['Effectif', 'Compétition', 'Club', 'Président']) {
       await p.locator('.v2-nav button', { hasText: m }).click();
       check(await noOverflow(), `${m} sans défilement horizontal`);

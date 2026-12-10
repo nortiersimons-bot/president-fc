@@ -19,6 +19,7 @@ import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { reserveJour } from './reserve.ts';
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
+import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
@@ -73,6 +74,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerStade(p);
   assurerJeunes(p);
   assurerEncadrement(p);
+  assurerVestiaire(p);
   vieNouvelleSaison(p, true);
   jeunesNouvelleSaison(p, true);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
@@ -132,8 +134,9 @@ function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new 
 
 function coachDuMatch(p: Partie, id: string) {
   const c = p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 };
-  if (id !== p.clubId || p.mode !== 'total') return c;
-  return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonusCohesion(p))) };
+  if (id !== p.clubId) return c;
+  const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0);
+  return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus)) };
 }
 
 /** Prochain match du club (non joué), avec sa journée. */
@@ -156,9 +159,10 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
       if (m[2] >= 0) return;
       const moi = m[0] === p.clubId || m[1] === p.clubId;
       const absents = new Set(moi ? absentsTravail(p, p.date).filter((id) => p.players[id]!.injuryDays <= 0 && p.players[id]!.suspensionMatches <= 0) : []);
+      if (moi) for (const id of congesDuJour(p, p.date)) if ((p.squads[p.clubId] ?? []).includes(id)) absents.add(id);
       if (absents.size) {
-        const noms = [...absents].map((id) => `${p.players[id]!.firstName} ${p.players[id]!.lastName}`);
-        p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents (travail ou famille) : ${noms.join(', ')}.` });
+        const noms = [...absents].map((id) => `${p.players[id]!.firstName} ${p.players[id]!.lastName} (${motifAbsence(p, id, p.date)})`);
+        p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents : ${noms.join(', ')}.` });
       }
       if (moi) for (const id of p.squads[p.clubId] ?? []) if (!qualifie(p, id)) absents.add(id);
       const compo = moi ? compositionDuMatch(p, absents) : null;
@@ -255,6 +259,8 @@ export function continuer(p: Partie): Avance {
     jeunesJour(p);
     reserveJour(p);
     encadrementJour(p);
+    vestiaireJour(p);
+    situationOubliee(p);
     if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
       if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
     } else {

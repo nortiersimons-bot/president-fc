@@ -1,0 +1,221 @@
+/**
+ * Vie du vestiaire : capitaine, ambiance, absences avec motif, situations à trancher par le président.
+ */
+import { Rng } from '../rng.ts';
+import { addDays, weekday } from '../world/dates.ts';
+import { playerAbility } from '../world/positions.ts';
+import type { Partie } from './types.ts';
+import { assurerMercato, ageDe, tempsDeJeu } from './mercato.ts';
+import { assurerStade } from './stade.ts';
+import { mouvement, peutPayer } from './vie.ts';
+
+export type TypeSituation = 'dispute' | 'retards' | 'temps' | 'fete' | 'mariage' | 'douches' | 'jeune';
+
+export interface Situation { id: string; type: TypeSituation; joueurs: string[]; date: string }
+
+export interface Vestiaire {
+  capitaine: string | null;
+  /** Ambiance de 0 à 100. */
+  ambiance: number;
+  situation: Situation | null;
+  derniere?: string;
+  /** Absences prévues : date du match → joueurs. */
+  conges: Record<string, string[]>;
+  nextId: number;
+}
+
+const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+
+export function assurerVestiaire(p: Partie): Vestiaire {
+  if (p.vestiaire) return p.vestiaire;
+  const ids = p.squads[p.clubId] ?? [];
+  // Le plus ancien des bons joueurs porte le brassard.
+  const cap = [...ids].map((id) => p.players[id]!).filter(Boolean)
+    .sort((a, b) => (ageDe(b, p.date) + playerAbility(b)) - (ageDe(a, p.date) + playerAbility(a)))[0];
+  p.vestiaire = { capitaine: cap?.id ?? null, ambiance: 60, situation: null, conges: {}, nextId: 1 };
+  return p.vestiaire;
+}
+
+export function choisirCapitaine(p: Partie, id: string): void {
+  const v = assurerVestiaire(p);
+  if (!(p.squads[p.clubId] ?? []).includes(id) || v.capitaine === id) return;
+  const ancien = v.capitaine ? p.players[v.capitaine] : undefined;
+  if (ancien) ancien.morale = clamp(ancien.morale - 8);
+  v.capitaine = id;
+  const j = p.players[id]!;
+  j.morale = clamp(j.morale + 8);
+}
+
+/** Bonus de match lié à l'ambiance (−2 à +2). */
+export function bonusAmbiance(p: Partie): number {
+  const v = p.vestiaire;
+  if (!v) return 0;
+  return Math.round(((v.ambiance - 50) / 25) * 10) / 10;
+}
+
+const MOTIFS_ADULTES = ['travail', 'garde de nuit', 'enfant malade', 'mariage d’un proche', 'vacances', 'déménagement', 'communion de la filleule'];
+const MOTIFS_JEUNES = ['examens', 'travail étudiant', 'voyage scolaire', 'malade'];
+
+/** Motif d'une absence (stable pour un joueur et une date). */
+export function motifAbsence(p: Partie, id: string, date: string): string {
+  const j = p.players[id];
+  const rng = Rng.fromSeed(`motif:${p.seed}:${id}:${date}`);
+  return j && ageDe(j, date) <= 21 ? rng.pick(MOTIFS_JEUNES) : rng.pick(MOTIFS_ADULTES);
+}
+
+/** Congés accordés pour un jour de match. */
+export function congesDuJour(p: Partie, date: string): string[] {
+  return p.vestiaire?.conges[date] ?? [];
+}
+
+interface Choix { label: string; effet: (p: Partie, s: Situation) => string }
+interface Fiche { titre: (p: Partie, s: Situation) => string; texte: (p: Partie, s: Situation) => string; choix: Choix[] }
+
+const nom = (p: Partie, id: string) => { const j = p.players[id]; return j ? `${j.firstName} ${j.lastName}` : 'Un joueur'; };
+const moral = (p: Partie, id: string, d: number) => { const j = p.players[id]; if (j) j.morale = clamp(j.morale + d); };
+const amb = (p: Partie, d: number) => { const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance + d); };
+
+export const SITUATIONS: Record<TypeSituation, Fiche> = {
+  dispute: {
+    titre: (p, s) => `Accrochage entre ${nom(p, s.joueurs[0]!)} et ${nom(p, s.joueurs[1]!)}`,
+    texte: () => 'Le ton est monté à l’entraînement, il a fallu les séparer. Le groupe attend votre réaction.',
+    choix: [
+      { label: 'Les sanctionner tous les deux', effet: (p, s) => { s.joueurs.forEach((id) => moral(p, id, -10)); amb(p, 4); return 'Sanction acceptée : le groupe apprécie la fermeté.'; } },
+      { label: 'Les réunir pour en parler', effet: (p, s) => { const ok = Rng.fromSeed(`dispute:${s.id}`).chance(0.6); s.joueurs.forEach((id) => moral(p, id, ok ? 4 : -4)); amb(p, ok ? 5 : -3); return ok ? 'Ils se serrent la main. L’affaire est close.' : 'La discussion tourne court : la tension reste.'; } },
+      { label: 'Laisser couler', effet: (p) => { amb(p, -6); return 'Rien n’est réglé et ça se sent dans le vestiaire.'; } },
+    ],
+  },
+  retards: {
+    titre: (p, s) => `${nom(p, s.joueurs[0]!)} arrive toujours en retard`,
+    texte: () => 'Troisième retard à l’entraînement ce mois-ci. Le capitaine vous en parle.',
+    choix: [
+      { label: 'Amende de 20 € (caisse des joueurs)', effet: (p, s) => { moral(p, s.joueurs[0]!, -6); amb(p, 3); mouvement(p, 'événements', 20); return 'L’amende tombe, le message passe.'; } },
+      { label: 'Simple avertissement', effet: (p, s) => { moral(p, s.joueurs[0]!, -2); amb(p, 1); return 'Il promet de faire attention.'; } },
+      { label: 'Fermer les yeux', effet: (p) => { amb(p, -4); return 'D’autres commencent à arriver en retard.'; } },
+    ],
+  },
+  temps: {
+    titre: (p, s) => `${nom(p, s.joueurs[0]!)} veut plus de temps de jeu`,
+    texte: (p, s) => `Il a joué ${Math.round(tempsDeJeu(p, s.joueurs[0]!) * 100)} % des minutes. Il parle d’aller voir ailleurs en fin de saison.`,
+    choix: [
+      { label: 'Lui promettre une place de titulaire', effet: (p, s) => { assurerMercato(p).promesses[s.joueurs[0]!] = 'titulaire'; moral(p, s.joueurs[0]!, 15); return 'Il est content. Il faudra tenir parole.'; } },
+      { label: 'Lui dire de se battre à l’entraînement', effet: (p, s) => { moral(p, s.joueurs[0]!, -5); return 'Il l’entend, mais reste frustré.'; } },
+      { label: 'Lui proposer de jouer en réserve', effet: (p, s) => { moral(p, s.joueurs[0]!, p.reserve?.active ? 3 : -8); return p.reserve?.active ? 'Il accepte de se relancer en réserve.' : 'Le club n’a pas de réserve : il le prend mal.'; } },
+    ],
+  },
+  fete: {
+    titre: () => 'Les joueurs veulent fêter la victoire au bar',
+    texte: () => 'Après le match, le groupe propose une troisième mi-temps. Le club offre une tournée ?',
+    choix: [
+      { label: 'Offrir une tournée (80 €)', effet: (p) => { if (!peutPayer(p, 80)) return 'La caisse est vide : pas de tournée.'; mouvement(p, 'buvette', -80); amb(p, 8); return 'Belle soirée : le groupe vit bien.'; } },
+      { label: 'Les laisser payer eux-mêmes', effet: (p) => { mouvement(p, 'buvette', 60); amb(p, 2); return 'La soirée fait tourner le bar.'; } },
+    ],
+  },
+  mariage: {
+    titre: (p, s) => `${nom(p, s.joueurs[0]!)} demande congé dimanche`,
+    texte: () => 'Il est témoin à un mariage le jour du prochain match.',
+    choix: [
+      { label: 'Accepter', effet: (p, s) => { const d = prochainMatchDate(p); if (d) (assurerVestiaire(p).conges[d] ??= []).push(s.joueurs[0]!); moral(p, s.joueurs[0]!, 8); return 'Il sera absent, mais il vous en remercie.'; } },
+      { label: 'Refuser : le club passe d’abord', effet: (p, s) => { moral(p, s.joueurs[0]!, -20); amb(p, -2); return 'Il jouera, la tête ailleurs.'; } },
+    ],
+  },
+  douches: {
+    titre: () => 'Plus d’eau chaude dans les douches',
+    texte: () => 'Les joueurs se plaignent : douches froides après l’entraînement depuis une semaine.',
+    choix: [
+      { label: 'Faire venir le chauffagiste (350 €)', effet: (p) => { if (!peutPayer(p, 350)) return 'Pas assez en caisse pour le chauffagiste.'; mouvement(p, 'travaux', -350); const e = assurerStade(p).installations.vestiaires; e.etat = clamp(e.etat + 15); amb(p, 4); return 'L’eau chaude est revenue.'; } },
+      { label: 'Demander à un bénévole de bricoler', effet: (p) => { const ok = Rng.fromSeed(`douches:${p.date}`).chance(0.5); amb(p, ok ? 2 : -5); return ok ? 'Le bricolage tient. Pour l’instant.' : 'Le bricolage n’a rien donné : ça râle.'; } },
+      { label: 'Attendre', effet: (p) => { amb(p, -7); return 'Le froid s’installe aussi dans le groupe.'; } },
+    ],
+  },
+  jeune: {
+    titre: (p, s) => `Le père de ${nom(p, s.joueurs[0]!)} vient vous voir`,
+    texte: () => 'Il trouve que son fils mérite sa chance en équipe première et le fait savoir à la buvette.',
+    choix: [
+      { label: 'Promettre des minutes', effet: (p, s) => { assurerMercato(p).promesses[s.joueurs[0]!] = 'rotation'; moral(p, s.joueurs[0]!, 10); amb(p, -2); return 'Le père est satisfait. Certains anciens grincent des dents.'; } },
+      { label: 'C’est l’entraîneur qui décide', effet: (p, s) => { moral(p, s.joueurs[0]!, -4); amb(p, 2); return 'Le père repart mécontent, le vestiaire apprécie.'; } },
+    ],
+  },
+};
+
+function prochainMatchDate(p: Partie): string | null {
+  for (const r of p.pyramid.rounds[p.seriesId] ?? []) {
+    if (r.date >= p.date && r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0)) return r.date;
+  }
+  return null;
+}
+
+/** Chaque jour : l'ambiance suit le moral, une situation de temps en temps (le mercredi). */
+export function vestiaireJour(p: Partie): void {
+  const v = assurerVestiaire(p);
+  const ids = p.squads[p.clubId] ?? [];
+  if (v.capitaine && !ids.includes(v.capitaine)) v.capitaine = null;
+  const moy = ids.reduce((a, id) => a + (p.players[id]?.morale ?? 50), 0) / Math.max(1, ids.length);
+  const cap = v.capitaine ? p.players[v.capitaine] : undefined;
+  const cible = moy + (cap ? (cap.morale - 50) * 0.1 + 3 : -5);
+  v.ambiance = clamp(v.ambiance + (cible - v.ambiance) * 0.05);
+  if (weekday(p.date) !== 3 || v.situation) return;
+  if (v.derniere && addDays(v.derniere, 9) > p.date) return;
+  const rng = Rng.fromSeed(`situation:${p.seed}:${p.date}`);
+  if (!rng.chance(0.55)) return;
+  const joueurs = ids.map((id) => p.players[id]!).filter(Boolean);
+  if (joueurs.length < 2) return;
+  const types: TypeSituation[] = ['dispute', 'retards', 'mariage'];
+  const frustres = joueurs.filter((j) => tempsDeJeu(p, j.id) < 0.3 && p.matchs.length >= 4);
+  if (frustres.length) types.push('temps', 'temps');
+  const jeunes = joueurs.filter((j) => ageDe(j, p.date) <= 20 && tempsDeJeu(p, j.id) < 0.4);
+  if (jeunes.length) types.push('jeune');
+  const der = p.matchs.at(-1);
+  if (der && der.date >= addDays(p.date, -4)) {
+    const dom = der.homeId === p.clubId;
+    if ((dom ? der.result.homeGoals - der.result.awayGoals : der.result.awayGoals - der.result.homeGoals) > 0) types.push('fete');
+  }
+  if (assurerStade(p).installations.vestiaires.etat < 50) types.push('douches', 'douches');
+  const type = rng.pick(types);
+  const choisir = (liste: typeof joueurs) => rng.pick(liste).id;
+  const j1 = type === 'temps' ? choisir(frustres) : type === 'jeune' ? choisir(jeunes) : choisir(joueurs);
+  let j2 = choisir(joueurs);
+  if (j2 === j1) j2 = joueurs.find((j) => j.id !== j1)!.id;
+  v.situation = { id: `sit${v.nextId++}`, type, joueurs: type === 'dispute' ? [j1, j2] : [j1], date: p.date };
+  v.derniere = p.date;
+}
+
+export function ficheSituation(p: Partie): { titre: string; texte: string; choix: string[] } | null {
+  const s = p.vestiaire?.situation;
+  if (!s) return null;
+  const f = SITUATIONS[s.type];
+  return { titre: f.titre(p, s), texte: f.texte(p, s), choix: f.choix.map((c) => c.label) };
+}
+
+/** Trancher la situation en cours. */
+export function trancher(p: Partie, index: number): string | null {
+  const v = assurerVestiaire(p);
+  const s = v.situation;
+  if (!s) return null;
+  const c = SITUATIONS[s.type].choix[index];
+  if (!c) return null;
+  v.situation = null;
+  const texte = c.effet(p, s);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${SITUATIONS[s.type].titre(p, s)} : ${texte}` });
+  return texte;
+}
+
+/** Humeur d'un joueur, pour l'affichage. */
+export function humeur(p: Partie, id: string): 'content' | 'frustré' | 'neutre' {
+  const j = p.players[id];
+  if (!j) return 'neutre';
+  const promis = p.mercato?.promesses[id];
+  const tj = tempsDeJeu(p, id);
+  if (j.morale < 35 || (promis === 'titulaire' && tj < 0.5 && p.matchs.length >= 4)) return 'frustré';
+  if (j.morale >= 65) return 'content';
+  return 'neutre';
+}
+
+/** Situation non tranchée depuis une semaine : l'ambiance en pâtit et elle se règle d'elle-même. */
+export function situationOubliee(p: Partie): void {
+  const v = p.vestiaire;
+  if (v?.situation && addDays(v.situation.date, 7) <= p.date) {
+    v.ambiance = clamp(v.ambiance - 4);
+    v.situation = null;
+  }
+}
