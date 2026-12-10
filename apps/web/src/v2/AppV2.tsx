@@ -6,7 +6,7 @@ import { Visage } from './Visage.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  type MatchJoue, type Partie, type PyramidSeries,
+  type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, apercuMatch, verifierComposition, bilanEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -28,7 +28,7 @@ import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees } from './Bilan.tsx';
 import { demanderOnglet, prendreOnglet } from './nav.ts';
-import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
+import { Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
@@ -190,7 +190,7 @@ export function AppV2() {
               const p = await loadPartie(s.slot);
               if (p) { setPartie(p); setSlot(s.slot); setEcran('jeu'); setMenu('accueil'); }
             }}>
-              <Crest colors={s.couleurs} name={s.club} size={34} />
+              <Crest colors={s.couleurs} name={s.club} size={34} {...(s.motif ? { motif: s.motif } : {})} />
               <span><strong>{nomSlot(s)}</strong><small>{s.nom ? `${s.club} · ` : ''}{s.serie} · {dateCourte(s.date)}</small></span>
             </button>
           ))}
@@ -212,7 +212,7 @@ export function AppV2() {
   return (
     <div className="v2 v2-game">
       <header className="v2-top">
-        <Crest colors={club.colors} name={club.short} size={30} />
+        <Crest colors={club.colors} name={club.short} size={30} motif={identiteDe(p, p.clubId).motif} />
         <div className="v2-top-id">
           <strong>{club.short}</strong>
           <small>{dateLongue(p.date)}</small>
@@ -260,7 +260,7 @@ function ChoixEmplacement({ slots, p, onChoisir, onAnnuler }: { slots: SlotInfo[
       <p className="v2-muted">Les {slots.length} emplacements sont pris. Choisissez la partie à remplacer par {club.name}. Elle sera gardée comme copie de secours.</p>
       {slots.map((s) => (
         <button key={s.slot} className={`v2-slot ${cible?.slot === s.slot ? 'on' : ''}`} onClick={() => setCible(s)}>
-          <Crest colors={s.couleurs} name={s.club} size={34} />
+          <Crest colors={s.couleurs} name={s.club} size={34} {...(s.motif ? { motif: s.motif } : {})} />
           <span><strong>{nomSlot(s)}</strong><small>{s.serie} · {dateCourte(s.date)}</small></span>
         </button>
       ))}
@@ -418,7 +418,7 @@ function ClubBadge({ p, id }: { p: Partie; id: string }) {
   const row = seriesTable(p.pyramid, p.seriesId).findIndex((r) => r.clubId === id) + 1;
   return (
     <div className={`v2-badge ${id === p.clubId ? 'me' : ''}`}>
-      <Crest colors={c.colors} name={c.short} size={52} />
+      <Crest colors={c.colors} name={c.short} size={52} motif={identiteDe(p, id).motif} />
       <strong>{c.short}</strong>
       {row > 0 && <small>{row}e</small>}
     </div>
@@ -555,7 +555,7 @@ function TableView({ p, s, rows, offset, compact }: { p: Partie; s: PyramidSerie
           return (
             <tr key={r.clubId} className={`${zone} ${r.clubId === p.clubId ? 'me' : ''}`}>
               <td className="ps">{pos}</td>
-              <td className="cl"><Crest colors={c.colors} name={c.short} size={16} /> {c.short}</td>
+              <td className="cl"><Crest colors={c.colors} name={c.short} size={16} motif={identiteDe(p, r.clubId).motif} /> {c.short}</td>
               <td>{r.played}</td>
               {!compact && <><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></>}
               <td>{r.gf - r.ga > 0 ? '+' : ''}{r.gf - r.ga}</td>
@@ -627,7 +627,8 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
   return (
     <div className="v2-stack">
       <section className="v2-identity" style={{ background: `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }}>
-        <Crest colors={c.colors} name={c.short} size={72} />
+        <Crest colors={c.colors} name={c.short} size={72} motif={identiteDe(p, p.clubId).motif} />
+        <Maillot colors={c.colors} motif={identiteDe(p, p.clubId).maillot} size={64} numero={10} />
         <div>
           <h1>{c.name}</h1>
           <p>{LEVEL_LABELS[s.level]} · {s.name}</p>
@@ -676,6 +677,19 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
           <button className={p.mode === 'total' ? 'on' : ''} onClick={() => { if (p.mode !== 'total') { changerMode(p, 'total'); onChange(); } }}>
             <strong>Gestion totale</strong><small>Vous gérez aussi le terrain.</small>
           </button>
+        </div>
+      </Card>
+      <Card title="Écusson et maillot">
+        <p className="v2-muted">Le maillot peut changer chaque saison ; l’écusson, c’est l’histoire du club.</p>
+        <div className="v2-seg" role="radiogroup" aria-label="Motif de l’écusson">
+          {(Object.keys(MOTIFS_ECUSSON) as MotifEcusson[]).map((m) => (
+            <button key={m} role="radio" aria-checked={identiteDe(p, p.clubId).motif === m} className={identiteDe(p, p.clubId).motif === m ? 'on' : ''} onClick={() => { p.identite = { ...identiteDe(p, p.clubId), motif: m }; onChange(); }}>{MOTIFS_ECUSSON[m]}</button>
+          ))}
+        </div>
+        <div className="v2-seg" role="radiogroup" aria-label="Motif du maillot">
+          {(Object.keys(MOTIFS_MAILLOT) as MotifMaillot[]).map((m) => (
+            <button key={m} role="radio" aria-checked={identiteDe(p, p.clubId).maillot === m} className={identiteDe(p, p.clubId).maillot === m ? 'on' : ''} onClick={() => { p.identite = { ...identiteDe(p, p.clubId), maillot: m }; onChange(); }}>{MOTIFS_MAILLOT[m]}</button>
+          ))}
         </div>
       </Card>
       <Affichage />
@@ -751,9 +765,9 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Feuille de match" onClick={onClose}>
       <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="v2-sheet-score">
-          <div><Crest colors={h.colors} name={h.short} size={48} /><strong>{h.short}</strong></div>
+          <div><Crest colors={h.colors} name={h.short} size={48} motif={identiteDe(p, m.homeId).motif} /><strong>{h.short}</strong></div>
           <span className="s">{m.result.homeGoals} – {m.result.awayGoals}</span>
-          <div><Crest colors={a.colors} name={a.short} size={48} /><strong>{a.short}</strong></div>
+          <div><Crest colors={a.colors} name={a.short} size={48} motif={identiteDe(p, m.awayId).motif} /><strong>{a.short}</strong></div>
         </div>
         <p className="v2-muted center">{nomCompetition(p, m)} · {tourOuJournee(p, m)} · {dateCourte(m.date)}</p>
         <ul className="v2-events">

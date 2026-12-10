@@ -18,6 +18,7 @@ export interface SlotInfo {
   serie: string;
   date: string;
   couleurs: [string, string];
+  motif?: import('@president-fc/engine').MotifEcusson;
   savedAt: string;
   /** Nom donné par le joueur (le nom du club par défaut). */
   nom?: string;
@@ -46,7 +47,7 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 
 export function infoOf(slot: SlotId, p: Partie): SlotInfo {
   const c = p.pyramid.clubs[p.clubId]!;
-  return { slot, club: c.name, serie: p.pyramid.series[p.seriesId]!.name, date: p.date, couleurs: c.colors, savedAt: new Date().toISOString() };
+  return { slot, club: c.name, serie: p.pyramid.series[p.seriesId]!.name, date: p.date, couleurs: c.colors, ...(p.identite ? { motif: p.identite.motif } : {}), savedAt: new Date().toISOString() };
 }
 
 export async function savePartie(slot: SlotId, p: Partie): Promise<void> {

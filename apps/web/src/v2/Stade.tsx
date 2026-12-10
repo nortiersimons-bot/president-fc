@@ -4,7 +4,7 @@
  */
 import {
   abandonnerProjet, acheterEquipement, assurerStade, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, FICHES, INSTALLATIONS, LEVEL_LABELS,
-  lancerProjet, niveau, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
+  lancerProjet, meteoDu, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, contrast, dateCourte } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
@@ -23,13 +23,18 @@ export function StadeDessin({ p, compact }: { p: Partie; compact?: boolean }) {
   const herbe2 = t.niveau === 2 ? '#34a852' : t.niveau === 1 ? '#56a544' : '#7aa443';
   const ville = p.pyramid.series[p.seriesId]!.level <= 2;
   const public_ = Math.min(60, Math.round((assurerVie(p).derniereAffluence || 30) / (ville ? 200 : 8)));
-  const label = `Le stade : ${INSTALLATIONS.map((i) => FICHES[i].niveaux[I[i].niveau]).join(', ').toLowerCase()}.`;
+  const meteo = meteoDu(p, p.date);
+  const rdv = prochainRendezVous(p);
+  const soir = !!rdv && rdv.date === p.date && rdv.homeId === p.clubId && I.eclairage.niveau >= 1 && ['10', '11', '12', '01', '02', '03'].includes(p.date.slice(5, 7));
+  const gris = meteo.type === 'pluie' || meteo.type === 'nuages' || meteo.type === 'neige' || meteo.type === 'froid';
+  const ciel: [string, string] = soir ? ['#0f1a33', '#2a3a5c'] : gris ? ['#a7b1ba', '#dde3e8'] : ['#9fd0f0', '#e4f2fb'];
+  const label = `Le stade (${METEO[meteo.type].nom.toLowerCase()}${soir ? ', soir de match' : ''}) : ${INSTALLATIONS.map((i) => FICHES[i].niveaux[I[i].niveau]).join(', ').toLowerCase()}.`;
   return (
     <svg className={`v2-stade ${compact ? 'compact' : ''}`} viewBox="0 0 400 220" role="img" aria-label={label}>
       <defs>
         <linearGradient id="st-ciel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9fd0f0" />
-          <stop offset="1" stopColor="#e4f2fb" />
+          <stop offset="0" stopColor={ciel[0]} />
+          <stop offset="1" stopColor={ciel[1]} />
         </linearGradient>
         <pattern id="st-bandes" width="40" height="220" patternUnits="userSpaceOnUse">
           <rect width="20" height="220" fill={herbe} />
@@ -110,6 +115,11 @@ export function StadeDessin({ p, compact }: { p: Partie; compact?: boolean }) {
           return <g key={k}><circle cx={x} cy={207} r="3" fill={k % 4 ? '#2e2e2e' : c1} /><rect x={x - 3} y={210} width="6" height="8" rx="2" fill={k % 3 ? '#4a5560' : c2} /></g>;
         })}
       </g>
+      {/* Météo et soir de match */}
+      {soir && <g>{[[64, 26], [336, 26], [20, 122], [380, 122]].map(([x, y], k) => <ellipse key={k} cx={x} cy={y} rx="40" ry="22" fill="#fff6c8" opacity=".18" />)}<rect width="400" height="220" fill="#0b1530" opacity=".18" /></g>}
+      {meteo.type === 'pluie' && <g stroke="#dfe8f0" strokeWidth=".8" opacity=".7">{Array.from({ length: 70 }, (_, k) => { const x = (k * 61) % 400; const y = (k * 37) % 210; return <path key={k} d={`M${x} ${y} l-3 8`} />; })}</g>}
+      {meteo.type === 'neige' && <g fill="#fff" opacity=".9">{Array.from({ length: 60 }, (_, k) => <circle key={k} cx={(k * 67) % 400} cy={(k * 41) % 215} r={k % 3 ? 1 : 1.6} />)}<path d="M70 100 H330 L392 196 H8 Z" fill="#fff" opacity=".35" /></g>}
+      {meteo.type === 'vent' && <g stroke="#fff" strokeWidth="1" fill="none" opacity=".6"><path d="M20 30 q30 -8 60 0 t60 0" /><path d="M240 20 q30 -8 60 0 t60 0" /></g>}
       {/* Chantier en cours */}
       {chantier && <Chantier ou={chantier} />}
     </svg>

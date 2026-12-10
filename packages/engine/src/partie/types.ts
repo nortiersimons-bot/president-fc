@@ -117,6 +117,8 @@ export interface Partie {
   bilansSaison?: import('./bilan.ts').BilanSaison[];
   /** Alertes prises en compte : clé → date jusqu'à laquelle elles sont masquées. */
   alertesReportees?: Record<string, string>;
+  /** Écusson et maillot choisis à la création. */
+  identite?: { motif: MotifEcusson; maillot: MotifMaillot };
   /** Guidage des premières semaines. */
   guide?: import('./guide.ts').Guide;
   /** Le dernier bilan n'a pas encore été montré. */
@@ -130,3 +132,6 @@ export interface Avance {
   arret: 'jour-de-match' | 'semaine' | 'nouvelle-saison' | 'reunion' | 'fin';
   match?: MatchJoue;
 }
+
+export type MotifEcusson = 'parti' | 'bande' | 'plein' | 'chevron' | 'croix' | 'etoile';
+export type MotifMaillot = 'uni' | 'rayures' | 'cerceaux' | 'moitie' | 'echarpe' | 'manches';

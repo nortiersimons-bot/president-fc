@@ -4,7 +4,8 @@ import {
   createPyramid, LEVEL_LABELS, LEVEL_STRENGTH, nouvellePartie, PROVINCE_NAMES, takeoverCandidates,
   type ModeGestion, type Partie, type PyramidClub, type PyramidSeries,
 } from '@president-fc/engine';
-import { Crest, PALETTE, Stars } from './ui.tsx';
+import { Crest, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, PALETTE, Stars } from './ui.tsx';
+import type { MotifEcusson, MotifMaillot } from '@president-fc/engine';
 
 type Etape = 'president' | 'niveau' | 'club' | 'reglages';
 
@@ -30,6 +31,8 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const [seriesId, setSeriesId] = useState<string | null>(null);
   const [club, setClub] = useState<PyramidClub | null>(null);
   const [couleurs, setCouleurs] = useState<[string, string]>(['#c8102e', '#ffffff']);
+  const [motif, setMotif] = useState<MotifEcusson>('parti');
+  const [maillot, setMaillot] = useState<MotifMaillot>('uni');
   const [mode, setMode] = useState<ModeGestion>('president');
   const [bac, setBac] = useState(false);
   const [guide, setGuide] = useState(true);
@@ -57,7 +60,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   function lancer() {
     if (!club) return;
     try { localStorage.setItem('pfc2-direct', direct ? 'oui' : 'non'); } catch { /* sans gravité */ }
-    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs, guide }));
+    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs, guide, identite: { motif, maillot } }));
   }
 
   return (
@@ -148,7 +151,8 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
       {etape === 'reglages' && club && (
         <section className="v2-pane">
           <div className="v2-hero-club">
-            <Crest colors={couleurs} name={club.short} size={64} />
+            <Crest colors={couleurs} name={club.short} size={64} motif={motif} />
+            <Maillot colors={couleurs} motif={maillot} size={64} numero={10} />
             <div>
               <h1>{club.name}</h1>
               <p className="v2-muted">{pyramid.series[seriesId!]!.name}</p>
@@ -166,6 +170,18 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
                   ))}
                 </div>
               </div>
+            ))}
+          </div>
+          <h2 className="v2-sub">Écusson</h2>
+          <div className="v2-seg" role="radiogroup" aria-label="Motif de l’écusson">
+            {(Object.keys(MOTIFS_ECUSSON) as MotifEcusson[]).map((m) => (
+              <button key={m} role="radio" aria-checked={motif === m} className={motif === m ? 'on' : ''} onClick={() => setMotif(m)}>{MOTIFS_ECUSSON[m]}</button>
+            ))}
+          </div>
+          <h2 className="v2-sub">Maillot</h2>
+          <div className="v2-seg" role="radiogroup" aria-label="Motif du maillot">
+            {(Object.keys(MOTIFS_MAILLOT) as MotifMaillot[]).map((m) => (
+              <button key={m} role="radio" aria-checked={maillot === m} className={maillot === m ? 'on' : ''} onClick={() => setMaillot(m)}>{MOTIFS_MAILLOT[m]}</button>
             ))}
           </div>
           <h2 className="v2-sub">Votre rôle</h2>

@@ -57,6 +57,8 @@ export interface NouvellePartieParams {
   couleurs?: [string, string];
   /** Guidage des trois premières semaines (oui par défaut). */
   guide?: boolean;
+  /** Écusson et maillot. */
+  identite?: { motif: import('./types.ts').MotifEcusson; maillot: import('./types.ts').MotifMaillot };
 }
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
@@ -104,6 +106,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerResponsables(p);
   p.photoSaison = photoSaison(p);
   if (params.guide !== false) p.guide = { debut: p.date, vus: [] };
+  if (params.identite) p.identite = params.identite;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
