@@ -74,6 +74,8 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('reglages', true);
     await p.getByRole('button', { name: 'Reprendre le club' }).click();
     await p.waitForSelector('.v2-top');
+    check(await p.getByRole('region', { name: 'Premiers pas' }).count() === 1, 'guide des premières semaines sur l’accueil');
+    check(await p.getByRole('region', { name: 'À décider maintenant' }).count() === 1, 'accueil : zone « À décider maintenant »');
     await shot('accueil-depart');
     let sheets = 0;
     for (let i = 0; i < 14; i++) {
@@ -114,7 +116,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-caisse').count() === 1, 'caisse du club affichée');
     check((await p.locator('.v2-caisse strong').innerText()) === 'Illimitée', 'bac à sable : caisse illimitée');
     check(await p.locator('.v2-bilan li').count() >= 4, 'bilan de la saison par catégorie');
-    await p.getByRole('tab', { name: 'Buvette' }).click();
+    await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Buvette' }).click();
     const prix = await p.locator('.v2-stepper output').first().innerText();
     await p.getByRole('button', { name: 'Augmenter Prix', exact: true }).first().click();
     check((await p.locator('.v2-stepper output').first().innerText()) !== prix, 'prix de la bière réglable');
@@ -122,7 +124,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.locator('.v2-carte .v2-ghost').first().click();
     check(await p.getByText(/commandés pour/).count() >= 1, 'commande au brasseur');
     check(await noOverflow(), 'Club › Buvette sans défilement horizontal');
-    await p.getByRole('tab', { name: 'Supporters' }).click();
+    await p.getByRole('radio', { name: 'Public' }).click();
     check(await p.getByText(/^Cartes de saison ·/).count() === 1, 'supporters : cartes de saison');
     await p.getByRole('button', { name: /^Commander/ }).first().click();
     check(await p.getByText(/aux couleurs du club pour/).count() >= 1, 'boutique : commande');
@@ -130,7 +132,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('club-supporters', true);
     await shot('club-buvette', true);
     // Stade illustré : installations, devis, dossier de travaux.
-    await p.getByRole('tab', { name: 'Stade' }).click();
+    await p.getByRole('radio', { name: 'Stade' }).click(); await p.getByRole('tab', { name: 'Installations' }).click();
     check(await p.locator('svg.v2-stade').count() === 1, 'stade illustré');
     check(await p.locator('.v2-devis').count() >= 3, 'devis des installations');
     await p.getByRole('button', { name: 'Monter le dossier' }).first().click();
@@ -139,13 +141,13 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/installé \(/).count() >= 1, 'équipement du stade installé');
     check(await noOverflow(), 'Club › Stade sans défilement horizontal');
     await shot('club-stade', true);
-    await p.getByRole('tab', { name: 'Staff' }).click();
+    await p.getByRole('radio', { name: 'Personnel' }).click(); await p.getByRole('tab', { name: 'Staff' }).click();
     check(await p.getByText('Entraîneur principal').count() >= 1, 'staff affiché');
     await p.getByRole('button', { name: /Chercher/ }).nth(1).click();
     check(await p.getByRole('button', { name: 'Engager' }).count() === 3, 'trois candidats pour le staff');
     check(await noOverflow(), 'Club › Staff sans défilement horizontal');
     await shot('club-staff', true);
-    await p.getByRole('tab', { name: 'Bénévoles' }).click();
+    await p.getByRole('radio', { name: 'Personnel' }).click(); await p.getByRole('tab', { name: 'Bénévoles' }).click();
     check(await p.locator('.v2-benom').count() >= 5, 'liste des bénévoles');
     check(await p.getByText(/^Délégué du club :/).count() === 1, 'postes du jour de match');
     await p.locator('.v2-benom').first().click();
@@ -153,7 +155,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/suit une formation/).count() >= 1, 'bénévole formé');
     check(await noOverflow(), 'Club › Bénévoles sans défilement horizontal');
     await shot('club-benevoles', true);
-    await p.getByRole('tab', { name: 'Responsables' }).click();
+    await p.getByRole('radio', { name: 'Direction' }).click(); await p.getByRole('tab', { name: 'Responsables' }).click();
     check(await p.locator('.v2-deleg').count() === 4, 'responsables : quatre pôles en P4');
     if (await p.getByRole('button', { name: 'Chercher un responsable' }).count()) {
       await p.getByRole('button', { name: 'Chercher un responsable' }).first().click();
@@ -164,19 +166,19 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-deleg').first().locator('[aria-checked="true"]').innerText() === 'Il gère seul', 'délégation réglée');
     check(await noOverflow(), 'Club › Responsables sans défilement horizontal');
     await shot('club-responsables', true);
-    await p.getByRole('tab', { name: 'Matériel' }).click();
+    await p.getByRole('radio', { name: 'Stade' }).click(); await p.getByRole('tab', { name: 'Matériel' }).click();
     check(await p.locator('.v2-materiel li').count() === 7, 'sept objets de matériel');
     await p.getByRole('button', { name: /^Acheter 10 ballons/ }).click();
     check(await p.getByText(/Acheter 10 ballons : 280/).count() >= 1, 'ballons achetés');
     check(await noOverflow(), 'Club › Matériel sans défilement horizontal');
     await shot('club-materiel', true);
-    await p.getByRole('tab', { name: 'Partenaires' }).click();
+    await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Partenaires' }).click();
     await p.getByRole('button', { name: 'Faire le tour des commerçants' }).click();
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
     check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
     await shot('club-partenaires', true);
     // Comité : objectif de la saison, conseil d'administration.
-    await p.getByRole('tab', { name: 'Comité' }).click();
+    await p.getByRole('radio', { name: 'Direction' }).click(); await p.getByRole('tab', { name: 'Comité' }).click();
     check(await p.getByText('Conseil d’administration', { exact: false }).count() >= 1, 'conseil d’administration affiché');
     const choix = p.locator('.v2-choix button');
     if (await choix.count()) {
@@ -200,6 +202,18 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     }
     check(await noOverflow(), 'Compétition › Coupes sans défilement horizontal');
     await shot('competition-coupes', true);
+    // Fiche joueur.
+    await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
+    if (await p.getByRole('tab', { name: 'Joueurs' }).count()) await p.getByRole('tab', { name: 'Joueurs' }).click();
+    await p.locator('.v2-squad li.clic').first().click();
+    check(await p.locator('.v2-carac > div').count() >= 5, 'fiche joueur : caractéristiques');
+    await shot('fiche-joueur');
+    await p.getByRole('button', { name: 'Fermer', exact: true }).click();
+    // Progression du club.
+    await p.locator('.v2-nav button', { hasText: 'Club' }).click();
+    await p.getByRole('radio', { name: 'Direction' }).click(); await p.getByRole('tab', { name: 'Progression' }).click();
+    check(await p.locator('.v2-paliers > li').count() === 9, 'progression : neuf paliers');
+    await shot('club-progression', true);
     // Recrutement : prospection, essai, proposition.
     await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
     await p.getByRole('tab', { name: 'Recrutement' }).click();
@@ -279,7 +293,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('button', { name: 'Reprendre le club' }).click();
     await p.waitForSelector('.v2-top');
     await p.locator('.v2-nav button', { hasText: 'Club' }).click();
-    await p.getByRole('tab', { name: 'Pro' }).click();
+    await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Pro' }).click();
     check(await p.getByText(/Salaires des joueurs :/).count() === 1, 'pro : masse salariale affichée');
     check(await p.locator('.v2-contrats li').count() >= 16, 'pro : contrats des joueurs');
     check(await noOverflow(), 'Club › Pro sans défilement horizontal');

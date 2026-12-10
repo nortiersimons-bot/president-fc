@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORMATIONS, MI_TEMPS, type CauserieMiTemps, type MatchJoue, type Partie } from '@president-fc/engine';
 import { contrast } from './ui.tsx';
+import { animationsReduites } from './reglages.ts';
 
 /** Places de base (en % du terrain, l'équipe attaque vers le haut) dans l'ordre des postes de la formation. */
 const BASE: Record<string, [number, number][]> = {
@@ -48,7 +49,7 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
   const last = useRef(0);
   const fin = 90 + (r.extraTime ? 30 : 0);
   const butee = attente ? 45 : fin;
-  const reduit = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduit = animationsReduites();
 
   useEffect(() => {
     if (pause || minute >= butee) return;

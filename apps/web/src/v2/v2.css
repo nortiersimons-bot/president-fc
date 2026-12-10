@@ -87,7 +87,7 @@
 .v2-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .v2-nav button { flex: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .45rem 0 .5rem; min-height: 60px; color: var(--text-3) !important; font-size: var(--fs-xs); font-weight: 600; }
 .v2-nav button.on { color: var(--text) !important; box-shadow: inset 0 3px 0 var(--club); }
-.v2-toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); width: min(92vw, 480px); box-shadow: var(--shadow); background: var(--surface-3); color: var(--text); border: 1px solid var(--club-line); padding: .6rem 1rem; border-radius: 10px; z-index: 20; }
+.v2-toast { position: fixed; bottom: calc(5.4rem + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(92vw, 480px); box-shadow: var(--shadow); background: var(--surface-3); color: var(--text); border: 1px solid var(--club-line); padding: .6rem 1rem; border-radius: 10px; z-index: 20; }
 
 .v2-grid { display: grid; gap: .9rem; }
 .v2-stack { display: grid; gap: .9rem; }
@@ -397,3 +397,41 @@
 .v2-prepa { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .v2-prepa li { display: flex; gap: .5rem; align-items: baseline; }
 .v2-prepa li.ok { color: var(--muted); }
+/* Accueil en quatre zones : décider, semaine, état du club, à lire. Deux colonnes sur grand écran. */
+.v2-accueil { display: grid; gap: 1.1rem; }
+.v2-col { display: grid; gap: 1.1rem; align-content: start; }
+.v2-zone { display: grid; gap: .6rem; }
+.v2-zone-titre { margin: 0; font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.v2-zone-corps { display: grid; gap: .8rem; }
+.v2-zone-decider .v2-zone-corps:empty::before { content: 'Rien d’urgent : vous pouvez continuer.'; color: var(--muted); padding: .6rem .2rem; }
+@media (min-width: 960px) {
+  .v2-accueil { grid-template-columns: 1.15fr 1fr; align-items: start; }
+}
+.v2-guide { background: var(--surface); border: 2px solid var(--club); border-radius: 16px; padding: .9rem 1rem; display: grid; gap: .5rem; }
+.v2-guide-tete { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.v2-guide-tete small { text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.v2-guide ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .55rem; }
+.v2-guide li p { margin: .2rem 0 .35rem; color: var(--muted); }
+.v2-guide li.ok { color: var(--muted); }
+.v2-familles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.v2-familles button { min-height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; font-size: .85rem; padding: .3rem .2rem; }
+.v2-familles button.on { background: var(--surface-3); box-shadow: inset 0 -3px 0 var(--club); border-color: var(--club); }
+.v2-paliers { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.v2-paliers > li { border-left: 3px solid var(--line-strong); padding-left: .7rem; }
+.v2-paliers > li.atteint { opacity: .65; }
+.v2-paliers > li.actuel { border-color: var(--club); opacity: 1; }
+.v2-paliers ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+.v2-licence { margin-top: .35rem; }
+.v2-carac { display: grid; gap: .3rem; }
+.v2-carac > div { display: grid; grid-template-columns: 6.5rem 1fr 1.8rem; align-items: center; gap: .5rem; }
+.v2-carac i { height: 8px; background: var(--sunken); border-radius: 4px; overflow: hidden; }
+.v2-carac b { display: block; height: 100%; background: var(--club); }
+.v2-carac strong { text-align: right; }
+.v2-kpis-4 { grid-template-columns: repeat(4, 1fr); }
+.v2-squad li.clic { cursor: pointer; }
+/* Réglages d'affichage */
+.pfc-contraste { --text-2: var(--text); --text-3: var(--text); --line: var(--line-strong); }
+.pfc-contraste .v2-muted, .pfc-contraste small { color: var(--text) !important; }
+.pfc-calme *, .pfc-calme *::before, .pfc-calme *::after { animation: none !important; transition: none !important; }
+:focus-visible { outline: 3px solid var(--club); outline-offset: 2px; }
+@media (min-width: 900px) { .v2-toast { bottom: 1.2rem; } }

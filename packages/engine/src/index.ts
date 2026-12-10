@@ -144,4 +144,7 @@ export * from './partie/materiel.ts';
 export * from './partie/pro.ts';
 export * from './partie/responsables.ts';
 export * from './partie/bilan.ts';
+export * from './partie/guide.ts';
+export * from './partie/progression.ts';
+export * from './partie/fiche.ts';
 export * from './partie/accueil.ts';

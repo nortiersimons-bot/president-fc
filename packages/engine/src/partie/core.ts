@@ -54,6 +54,8 @@ export interface NouvellePartieParams {
   pyramid?: Pyramid;
   /** Couleurs du club choisies par le joueur. */
   couleurs?: [string, string];
+  /** Guidage des trois premières semaines (oui par défaut). */
+  guide?: boolean;
 }
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
@@ -100,6 +102,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerMateriel(p);
   assurerResponsables(p);
   p.photoSaison = photoSaison(p);
+  if (params.guide !== false) p.guide = { debut: p.date, vus: [] };
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }

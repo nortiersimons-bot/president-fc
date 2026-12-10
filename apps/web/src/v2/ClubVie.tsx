@@ -17,22 +17,44 @@ import { BuvetteVue } from './Buvette.tsx';
 import { SupportersVue } from './Supporters.tsx';
 import { SponsorsVue } from './Sponsors.tsx';
 import { BenevolesVue } from './Benevoles.tsx';
+import { ProgressionVue } from './Progression.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression';
+
+/** Cinq familles ; un module qui n'existe pas encore au niveau du club n'est pas affiché (voir Progression). */
+const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
+  { id: 'finances', nom: 'Finances', onglets: [['caisse', 'Caisse'], ['buvette', 'Buvette'], ['partenaires', 'Partenaires'], ['pro', 'Pro']] },
+  { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['progression', 'Progression']] },
+  { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Staff'], ['benevoles', 'Bénévoles']] },
+  { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel']] },
+  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters']] },
+];
+const TOUS: Onglet[] = FAMILLES.flatMap((f) => f.onglets.map(([o]) => o));
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
-  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', ['caisse', 'comite', 'buvette', 'supporters', 'stade', 'staff', 'benevoles', 'materiel', 'partenaires', 'pro', 'responsables']));
+  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', TOUS));
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
+  const visible = (o: Onglet) => o !== 'pro' || niveau(p) <= 3;
+  const famille = FAMILLES.find((f) => f.onglets.some(([o]) => o === onglet))!;
+  const sous = famille.onglets.filter(([o]) => visible(o));
   return (
     <div className="v2-stack">
-      <div className="v2-seg" role="tablist">
-        {([['caisse', 'Caisse'], ['responsables', 'Responsables'], ['comite', 'Comité'], ['buvette', 'Buvette'], ['supporters', 'Supporters'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['materiel', 'Matériel'], ['partenaires', 'Partenaires'], ...(niveau(p) <= 3 ? [['pro', 'Pro']] : [])] as [Onglet, string][]).map(([id, l]) => (
-          <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
+      <div className="v2-familles" role="radiogroup" aria-label="Familles">
+        {FAMILLES.map((f) => (
+          <button key={f.id} role="radio" aria-checked={f === famille} className={f === famille ? 'on' : ''} onClick={() => setOnglet(f.onglets[0]![0])}>{f.nom}</button>
         ))}
       </div>
+      {sous.length > 1 && (
+        <div className="v2-seg" role="tablist" aria-label={famille.nom}>
+          {sous.map(([id, l]) => (
+            <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
+          ))}
+        </div>
+      )}
+      {onglet === 'progression' && <ProgressionVue p={p} />}
       {onglet === 'caisse' && <Caisse p={p} />}
       {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}

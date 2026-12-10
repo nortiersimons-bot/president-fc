@@ -115,6 +115,8 @@ export interface Partie {
   photoSaison?: import('./bilan.ts').PhotoSaison;
   /** Bilans des saisons terminées (les dix dernières). */
   bilansSaison?: import('./bilan.ts').BilanSaison[];
+  /** Guidage des premières semaines. */
+  guide?: import('./guide.ts').Guide;
   /** Le dernier bilan n'a pas encore été montré. */
   bilanAVoir?: boolean;
 }

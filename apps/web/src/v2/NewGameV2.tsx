@@ -32,6 +32,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const [couleurs, setCouleurs] = useState<[string, string]>(['#c8102e', '#ffffff']);
   const [mode, setMode] = useState<ModeGestion>('president');
   const [bac, setBac] = useState(false);
+  const [guide, setGuide] = useState(true);
   const [direct, setDirect] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
 
   const series = useMemo(() => Object.values(pyramid.series).filter((s) => s.level === level).sort((a, b) => a.name.localeCompare(b.name)), [pyramid, level]);
@@ -56,7 +57,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   function lancer() {
     if (!club) return;
     try { localStorage.setItem('pfc2-direct', direct ? 'oui' : 'non'); } catch { /* sans gravité */ }
-    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs }));
+    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs, guide }));
   }
 
   return (
@@ -176,6 +177,17 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
             <button className={mode === 'total' ? 'on' : ''} onClick={() => setMode('total')}>
               <strong>Gestion totale</strong>
               <small>Vous faites aussi la composition, l’entraînement et les causeries.</small>
+            </button>
+          </div>
+          <h2 className="v2-sub">Premiers pas</h2>
+          <div className="v2-choice">
+            <button className={guide ? 'on' : ''} onClick={() => setGuide(true)}>
+              <strong>Découvrir pas à pas</strong>
+              <small>Trois semaines guidées, une découverte à la fois.</small>
+            </button>
+            <button className={!guide ? 'on' : ''} onClick={() => setGuide(false)}>
+              <strong>Je connais déjà le jeu</strong>
+              <small>Pas de guide (il reste disponible dans Président).</small>
             </button>
           </div>
           <h2 className="v2-sub">Les matchs</h2>

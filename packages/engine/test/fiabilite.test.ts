@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assurerTerrain, bilanEnAttente, bilanVu, changerMode, continuer, createPyramid, nouvellePartie, seriesTable, takeoverCandidates, verifierComposition,
+  assurerTerrain, bilanEnAttente, bilanVu, changerMode, continuer, ficheJoueur, guideDuJour, guideVu, masquerGuide, progressionClub, createPyramid, nouvellePartie, seriesTable, takeoverCandidates, verifierComposition,
 } from '../src/index.ts';
 
 function partie(level: number, seed = 'fiab') {
@@ -73,4 +73,32 @@ describe('bilan de saison (lot B)', () => {
     expect(bilanEnAttente(p)).toBeNull();
     expect(p.photoSaison?.annee).toBe(y + 1);
   }, 300_000);
+});
+
+describe('lisibilité (lot C)', () => {
+  it('guide des trois semaines, désactivable', () => {
+    const p = partie(9, 'fiab-guide');
+    const g = guideDuJour(p)!;
+    expect(g.semaine).toBe(1);
+    expect(g.etapes.map((e) => e.id)).toContain('caisse');
+    guideVu(p, 'caisse');
+    expect(guideDuJour(p)!.etapes.find((e) => e.id === 'caisse')!.fait).toBe(true);
+    masquerGuide(p);
+    expect(guideDuJour(p)).toBeNull();
+    const sans = nouvellePartie({ seed: 'x', presidentNom: 'T', titre: 'Président', clubId: p.clubId, mode: 'president', bacASable: false, guide: false });
+    expect(guideDuJour(sans)).toBeNull();
+  });
+
+  it('progression du club et fiche joueur', () => {
+    const p = partie(9, 'fiab-prog');
+    const l = progressionClub(p);
+    expect(l).toHaveLength(9);
+    expect(l.find((x) => x.actuel)!.niveau).toBe(9);
+    for (let k = 0; k < 40 && p.matchs.length < 3; k++) continuer(p);
+    const id = p.squads[p.clubId]![0]!;
+    const f = ficheJoueur(p, id)!;
+    expect(f.caracteristiques.length).toBeGreaterThanOrEqual(5);
+    expect(f.saison.matchs).toBeGreaterThanOrEqual(0);
+    expect(f.souhait.length).toBeGreaterThan(0);
+  });
 });
