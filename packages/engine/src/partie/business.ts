@@ -1,0 +1,168 @@
+/**
+ * Football professionnel, la partie « entreprise » : sièges business et loges, actionnaire qui finance (ou pas).
+ *
+ * Réglages du jeu (estimations calées sur l'ordre de grandeur belge, jamais montrées au joueur) :
+ * - sièges business vendus à la saison, environ 2 500 € en première division et 900 € en Challenger Pro League ;
+ *   loges d'entreprise 30 000 € et 8 000 € la saison ; la licence de D1 exige 100 places VIP ;
+ * - les propriétaires des clubs pros ont remis environ 200 M€ en 2025 pour couvrir les pertes ; un actionnaire
+ *   finance tant qu'il croit au projet, puis cherche à vendre.
+ */
+import { Rng } from '../rng.ts';
+import { seriesTable } from '../pyramid/season.ts';
+import type { Partie } from './types.ts';
+import { assurerVie, ECHELLE, mouvement, niveau, type Resultat } from './vie.ts';
+import { estPro, reputationClub } from './pro.ts';
+
+export interface Business {
+  sieges: number;
+  prixSiege: number;
+  loges: number;
+  prixLoge: number;
+  /** Ventes de la saison en cours. */
+  siegesVendus: number;
+  logesVendues: number;
+  /** Agrandissement de l'espace business en cours (date d'ouverture). */
+  chantier?: { sieges: number; loges: number; fin: string };
+  saison: number;
+}
+
+export interface Actionnaire {
+  nom: string;
+  /** Patience envers le président (0 à 100). */
+  patience: number;
+  /** Apports par saison. */
+  apports: Record<number, number>;
+  /** Dernière demande d'augmentation de capital (saison). */
+  demande?: number;
+  /** L'actionnaire cherche un repreneur. */
+  enVente?: boolean;
+}
+
+const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+const REFS = { 1: { siege: 2_500, loge: 30_000, sieges: 900, loges: 14 }, 2: { siege: 900, loge: 8_000, sieges: 180, loges: 3 } } as const;
+const NOMS_ACTIONNAIRES = ['un groupe d’investisseurs américain', 'un entrepreneur de la région', 'une holding familiale flamande', 'un fonds multiclub européen'];
+
+function ref(p: Partie) {
+  return REFS[niveau(p) === 1 ? 1 : 2];
+}
+
+export function assurerBusiness(p: Partie): Business | null {
+  if (!estPro(p)) return null;
+  if (p.business) return p.business;
+  const r = ref(p);
+  p.business = { sieges: r.sieges, prixSiege: r.siege, loges: r.loges, prixLoge: r.loge, siegesVendus: 0, logesVendues: 0, saison: 0 };
+  vendreSaison(p);
+  return p.business;
+}
+
+export function assurerActionnaire(p: Partie): Actionnaire | null {
+  if (niveau(p) > 3) return null;
+  if (p.actionnaire) return p.actionnaire;
+  const rng = Rng.fromSeed(`actionnaire:${p.seed}:${p.clubId}`);
+  p.actionnaire = { nom: rng.pick(NOMS_ACTIONNAIRES), patience: 65, apports: {} };
+  return p.actionnaire;
+}
+
+/** Demande de places business selon la réputation, le classement et le prix. */
+function demande(p: Partie, prix: number, refPrix: number, offre: number): number {
+  const t = seriesTable(p.pyramid, p.seriesId);
+  const pos = t.findIndex((x) => x.clubId === p.clubId) + 1 || Math.ceil(t.length / 2);
+  const attrait = (0.55 + reputationClub(p) / 200) * (1.1 - (pos / Math.max(1, t.length)) * 0.2);
+  const elasticite = Math.pow(refPrix / Math.max(1, prix), 1.3);
+  return Math.min(offre, Math.round(offre * attrait * elasticite));
+}
+
+/** Campagne de vente de la saison (1er juillet, ou à l'arrivée en pro). */
+function vendreSaison(p: Partie): void {
+  const b = p.business!;
+  const r = ref(p);
+  b.siegesVendus = demande(p, b.prixSiege, r.siege, b.sieges);
+  b.logesVendues = demande(p, b.prixLoge, r.loge, b.loges);
+  b.saison = p.pyramid.year;
+}
+
+export function recetteBusiness(p: Partie): number {
+  const b = p.business;
+  if (!b) return 0;
+  return b.siegesVendus * b.prixSiege + b.logesVendues * b.prixLoge;
+}
+
+export function reglerBusiness(p: Partie, prixSiege: number, prixLoge: number): Resultat {
+  const b = assurerBusiness(p);
+  if (!b) return { ok: false, texte: 'Seulement en football professionnel.' };
+  const r = ref(p);
+  b.prixSiege = Math.round(Math.max(r.siege * 0.4, Math.min(r.siege * 2.5, prixSiege)) / 50) * 50;
+  b.prixLoge = Math.round(Math.max(r.loge * 0.4, Math.min(r.loge * 2.5, prixLoge)) / 500) * 500;
+  const md = p.date.slice(5);
+  // Les contrats se signent l'été : un nouveau prix ne vaut que pour la saison prochaine, sauf avant la reprise.
+  if (md >= '06-15' || md <= '08-31') { vendreSaison(p); return { ok: true, texte: `Nouveaux prix : ${b.siegesVendus} sièges et ${b.logesVendues} loges vendus pour la saison.` }; }
+  return { ok: true, texte: 'Nouveaux prix enregistrés : ils serviront à la campagne de l’été prochain.' };
+}
+
+/** Agrandir l'espace business : 100 sièges (et 2 loges) de plus, ouverts après 120 jours. */
+export function agrandirBusiness(p: Partie): Resultat {
+  const b = assurerBusiness(p);
+  if (!b) return { ok: false, texte: 'Seulement en football professionnel.' };
+  if (b.chantier) return { ok: false, texte: 'Un chantier business est déjà en cours.' };
+  const cout = niveau(p) === 1 ? 650_000 : 350_000;
+  if (!p.bacASable && assurerVie(p).caisse < cout) return { ok: false, texte: `Il faut ${cout.toLocaleString('fr-BE')} € en caisse.` };
+  mouvement(p, 'travaux', -cout);
+  const d = new Date(`${p.date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 120);
+  b.chantier = { sieges: 100, loges: 2, fin: d.toISOString().slice(0, 10) };
+  return { ok: true, texte: `Travaux lancés (${cout.toLocaleString('fr-BE')} €) : 100 sièges et 2 loges de plus dans quatre mois.` };
+}
+
+/** Demander une augmentation de capital à l'actionnaire (une fois par saison). */
+export function demanderCapital(p: Partie): Resultat {
+  const a = assurerActionnaire(p);
+  if (!a) return { ok: false, texte: 'Le club n’a pas d’actionnaire à ce niveau.' };
+  if (a.demande === p.pyramid.year) return { ok: false, texte: 'Vous avez déjà sollicité l’actionnaire cette saison.' };
+  if (a.enVente) return { ok: false, texte: 'L’actionnaire cherche un repreneur : il ne remet plus un euro.' };
+  a.demande = p.pyramid.year;
+  const e = ECHELLE[niveau(p)]!;
+  const t = seriesTable(p.pyramid, p.seriesId);
+  const pos = t.findIndex((x) => x.clubId === p.clubId) + 1 || Math.ceil(t.length / 2);
+  const rng = Rng.fromSeed(`capital:${p.seed}:${p.pyramid.year}`);
+  const chance = clamp(a.patience / 100 + (0.5 - pos / Math.max(1, t.length)) * 0.4, 0.05, 0.95);
+  if (!rng.chance(chance)) {
+    a.patience = clamp(a.patience - 10);
+    return { ok: false, texte: `${cap(a.nom)} refuse : « Montrez-moi d’abord des résultats et des économies. »` };
+  }
+  const montant = Math.round((e.caisse * (0.5 + a.patience / 100)) / 10_000) * 10_000;
+  mouvement(p, 'comité', montant);
+  a.apports[p.pyramid.year] = (a.apports[p.pyramid.year] ?? 0) + montant;
+  a.patience = clamp(a.patience - 15);
+  return { ok: true, texte: `Augmentation de capital accordée : ${montant.toLocaleString('fr-BE')} €. L’actionnaire attend un retour.` };
+}
+
+const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** Chaque jour en pro : recettes business mensuelles (août à mai), ouverture des agrandissements, humeur de l'actionnaire. */
+export function businessJour(p: Partie): void {
+  const b = assurerBusiness(p);
+  if (b) {
+    if (p.date.slice(5) === '07-01' && b.saison !== p.pyramid.year) vendreSaison(p);
+    const mois = Number(p.date.slice(5, 7));
+    if (p.date.slice(8) === '01' && (mois >= 8 || mois <= 5)) mouvement(p, 'hospitalité', recetteBusiness(p) / 10);
+    if (b.chantier && b.chantier.fin <= p.date) {
+      b.sieges += b.chantier.sieges;
+      b.loges += b.chantier.loges;
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `Espace business agrandi : ${b.sieges} sièges et ${b.loges} loges.` });
+      delete b.chantier;
+    }
+  }
+  const a = assurerActionnaire(p);
+  if (!a || p.bacASable || p.date.slice(8) !== '01') return;
+  // Chaque mois : l'actionnaire juge le classement et les comptes.
+  const t = seriesTable(p.pyramid, p.seriesId);
+  const pos = t.findIndex((x) => x.clubId === p.clubId) + 1;
+  if (pos > 0 && t.length) a.patience = clamp(a.patience + (0.5 - pos / t.length) * 4 + (assurerVie(p).caisse < 0 ? -2 : 0.5));
+  if (a.patience < 10 && !a.enVente) {
+    a.enVente = true;
+    assurerVie(p).comite.confiance = clamp(assurerVie(p).comite.confiance - 15);
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `${cap(a.nom)} a perdu patience : le club est à vendre. Il ne remettra plus d’argent.` });
+  } else if (a.enVente && a.patience >= 40) {
+    delete a.enVente;
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Les résultats ont rassuré ${a.nom} : le club n’est plus à vendre.` });
+  }
+}

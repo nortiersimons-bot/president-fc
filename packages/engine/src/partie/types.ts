@@ -115,6 +115,10 @@ export interface Partie {
   materiel?: Materiel;
   /** Football professionnel : contrats, offres, licence, presse (créé au besoin). */
   pro?: Pro;
+  /** Sièges business et loges (football professionnel). */
+  business?: import('./business.ts').Business;
+  /** Actionnaire du club (nationale et pro). */
+  actionnaire?: import('./business.ts').Actionnaire;
   /** Responsables des pôles du club et délégation (créés au besoin). */
   responsables?: Responsables;
   /** Photo du club au début de la saison (pour le bilan). */

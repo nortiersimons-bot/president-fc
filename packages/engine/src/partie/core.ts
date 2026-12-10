@@ -9,6 +9,7 @@ import { preparerSoiree, tenirPromesse } from './soiree.ts';
 import { apresMatchDomicile, avantCoupEnvoi, preparerJourMatch } from './jourdematch.ts';
 import { mondeFinSaison, mondeJour } from './monde.ts';
 import { placesJour } from './places.ts';
+import { businessJour } from './business.ts';
 import { apresMatchEurope, europeNouvelleSaison, libelleEurope, prochainMatchEurope, qualificationEurope, type MatchEurope } from './europe.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
@@ -481,6 +482,7 @@ export function continuer(p: Partie): Avance {
     villageJour(p);
     mondeJour(p);
     placesJour(p);
+    businessJour(p);
     histoiresJour(p);
     buvetteJour(p);
     supportersJour(p);

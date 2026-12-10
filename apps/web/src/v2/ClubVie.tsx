@@ -119,7 +119,7 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 export const LIBELLES: Record<Categorie, string> = {
   buvette: 'Ventes de la buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)', europe: 'Primes UEFA (coupes d’Europe)',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)', europe: 'Primes UEFA (coupes d’Europe)', hospitalité: 'Sièges business et loges',
 };
 
 function Caisse({ p }: { p: Partie }) {

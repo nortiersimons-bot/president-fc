@@ -3,6 +3,8 @@ import {
   assurerPro, contratDe, deposerDossier, dossierDepose, droitsTV, estPro, masseSalariale, niveau, prolonger, repondreOffre,
   repondrePresse, TONS, valeurJoueur, type Partie, type Ton,
 } from '@president-fc/engine';
+import { useState } from 'react';
+import { agrandirBusiness, assurerActionnaire, assurerBusiness, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
 import { Card } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
@@ -43,6 +45,8 @@ export function ProVue({ p, onChange }: Props) {
           </button>
         )}
       </Card>
+      <ActionnaireCarte p={p} onChange={onChange} />
+      {estPro(p) && <BusinessCarte p={p} onChange={onChange} />}
       {estPro(p) && (
         <>
           <Card title="Masse salariale et droits TV">
@@ -95,5 +99,49 @@ export function ProVue({ p, onChange }: Props) {
         </>
       )}
     </>
+  );
+}
+
+function BusinessCarte({ p, onChange }: Props) {
+  const b = assurerBusiness(p);
+  const [siege, setSiege] = useState(b?.prixSiege ?? 0);
+  const [loge, setLoge] = useState(b?.prixLoge ?? 0);
+  if (!b) return null;
+  return (
+    <Card title="Sièges business et loges">
+      <div className="v2-kpis">
+        <div><small>Sièges vendus</small><strong>{b.siegesVendus} / {b.sieges}</strong></div>
+        <div><small>Loges louées</small><strong>{b.logesVendues} / {b.loges}</strong></div>
+        <div><small>Recette de la saison</small><strong>{euros(recetteBusiness(p))}</strong></div>
+      </div>
+      <p className="v2-muted">Les entreprises signent l’été pour toute la saison. Trop cher, elles vont ailleurs ; un bon classement les attire.</p>
+      <label className="v2-field">Siège business (la saison) : {euros(siege)}
+        <input type="range" min={Math.round(b.prixSiege * 0.4)} max={Math.round(b.prixSiege * 2)} step={50} value={siege} onChange={(e) => setSiege(Number(e.target.value))} />
+      </label>
+      <label className="v2-field">Loge (la saison) : {euros(loge)}
+        <input type="range" min={Math.round(b.prixLoge * 0.4)} max={Math.round(b.prixLoge * 2)} step={500} value={loge} onChange={(e) => setLoge(Number(e.target.value))} />
+      </label>
+      <div className="v2-actions">
+        <button className="v2-ghost" onClick={() => onChange(reglerBusiness(p, siege, loge).texte)}>Appliquer ces prix</button>
+        <button className="v2-ghost" disabled={!!b.chantier} onClick={() => onChange(agrandirBusiness(p).texte)}>{b.chantier ? `Agrandissement en cours` : 'Agrandir l’espace business'}</button>
+      </div>
+    </Card>
+  );
+}
+
+function ActionnaireCarte({ p, onChange }: Props) {
+  const a = assurerActionnaire(p);
+  if (!a) return null;
+  const total = Object.values(a.apports).reduce((x, y) => x + y, 0);
+  const humeur = a.enVente ? 'cherche un repreneur' : a.patience >= 60 ? 'confiant' : a.patience >= 30 ? 'attentif' : 'à bout de patience';
+  return (
+    <Card title="Actionnaire">
+      <p>Le club appartient à {a.nom}. Il est <strong>{humeur}</strong>.</p>
+      {total > 0 && !p.bacASable && <p className="v2-muted">Apports déjà faits : {euros(total)}.</p>}
+      <p className="v2-muted">Il comble les trous de trésorerie, mais chaque apport use sa patience. Le classement et des comptes en ordre la font remonter.</p>
+      <button className="v2-ghost" disabled={a.demande === p.pyramid.year || !!a.enVente} onClick={() => onChange(demanderCapital(p).texte)}>
+        {a.demande === p.pyramid.year ? 'Déjà sollicité cette saison' : 'Demander une augmentation de capital'}
+      </button>
+    </Card>
   );
 }

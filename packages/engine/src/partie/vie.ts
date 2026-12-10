@@ -31,9 +31,9 @@ import { abonnesPresents, facteurSupporters, supportersMatch } from './supporter
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters' | 'salaires' | 'droits TV' | 'agents' | 'personnel' | 'europe';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters' | 'salaires' | 'droits TV' | 'agents' | 'personnel' | 'europe' | 'hospitalité';
 
-export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique', 'droits TV', 'europe'];
+export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique', 'droits TV', 'europe', 'hospitalité'];
 
 export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'formateur';
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];
@@ -205,7 +205,7 @@ const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
  */
 function apportActionnaire(p: Partie): void {
   const v = assurerVie(p);
-  if (p.bacASable || niveau(p) > 3 || p.date.slice(8) !== '01' || v.caisse >= 0) return;
+  if (p.bacASable || niveau(p) > 3 || p.date.slice(8) !== '01' || v.caisse >= 0 || p.actionnaire?.enVente) return;
   const e = ECHELLE[niveau(p)]!;
   v.apports ??= {};
   const deja = v.apports[p.pyramid.year] ?? 0;
@@ -215,6 +215,7 @@ function apportActionnaire(p: Partie): void {
   v.apports[p.pyramid.year] = deja + montant;
   mouvement(p, 'comité', montant);
   v.comite.confiance = clamp(v.comite.confiance - 8);
+  if (p.actionnaire) p.actionnaire.patience = clamp(p.actionnaire.patience - 8);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `Les actionnaires remettent ${montant.toLocaleString('fr-BE')} € pour payer les factures. Ils attendent des économies.` });
 }
 
