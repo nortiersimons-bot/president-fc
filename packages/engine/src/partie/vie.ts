@@ -19,6 +19,7 @@ import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 import { METEO, meteoDu } from './coupes.ts';
 import { competence } from './carriere.ts';
 import { vendre } from './buvette.ts';
+import { facteurCaisse, postesDuMatch } from './benevoles.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 
 export type Categorie =
@@ -30,7 +31,14 @@ export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'spo
 export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'formateur';
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];
 
-export interface Benevole { id: string; nom: string; role: Role; motivation: number }
+export interface Benevole {
+  id: string; nom: string; role: Role; motivation: number;
+  profil?: import('./benevoles.ts').Profil;
+  /** Savoir-faire de 1 à 5. */ savoir?: number;
+  /** Heures données par semaine. */ heures?: number;
+  defraye?: boolean;
+  /** Date de la dernière formation. */ formation?: string;
+}
 /** Emplacements à vendre aux sponsors (panneaux autour du terrain, maillot, buvette, tableau, tribune). */
 export type Emplacement = 'panneau' | 'poitrine' | 'dos' | 'short' | 'buvette' | 'tableau' | 'tribune';
 export const EMPLACEMENTS: Record<Emplacement, { nom: string; valeur: number; niveauMax: number }> = {
@@ -72,6 +80,8 @@ export interface Vie {
   /** Affluence du dernier match à domicile. */
   derniereAffluence: number;
   nextId: number;
+  /** Saison où un bénévole a été mis à l'honneur. */
+  honneur?: number;
 }
 
 interface Echelle {
@@ -247,7 +257,9 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3));
     v.derniereAffluence = aff;
     // Les abonnés ont déjà payé : seuls les autres paient l'entrée.
-    mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8);
+    mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8 * facteurCaisse(p));
+    if (facteurCaisse(p) < 1) notes.push('Pas assez de monde à l’entrée : des spectateurs sont passés sans payer.');
+    if (!postesDuMatch(p).find((x) => x.role === 'délégué')!.presents) { mouvement(p, 'arbitrage', -25); notes.push('Pas de délégué du club : amende de 25 €.'); }
     vendre(p, aff + 30, 'jour de match');
     mouvement(p, 'arbitrage', -e.arbitre);
     if (actifs(v, 'buvette') < 2) notes.push('Il manquait du monde au bar : la buvette a tourné au ralenti.');
@@ -405,7 +417,8 @@ export function appelBenevoles(p: Partie, role: Role): Resultat {
   if (!delai(v, 'appel', p.date, 14)) return { ok: false, texte: 'Votre dernier appel date de moins de deux semaines.' };
   v.derniers.appel = p.date;
   const rng = rngOf(p, 'appel');
-  if (!rng.chance(0.55)) {
+  const enfants = (p.jeunes?.equipes ?? []).reduce((a, e) => a + e.enfants, 0);
+  if (!rng.chance(Math.min(0.8, 0.5 + enfants / 400))) {
     v.nextId++;
     return { ok: false, texte: 'Pas de volontaire pour l’instant. Réessayez plus tard.' };
   }

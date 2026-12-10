@@ -136,3 +136,4 @@ export * from './partie/comite.ts';
 export * from './partie/carriere.ts';
 export * from './partie/buvette.ts';
 export * from './partie/supporters.ts';
+export * from './partie/benevoles.ts';

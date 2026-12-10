@@ -1,9 +1,9 @@
 /** Menu Club : caisse, buvette et entrées, joueurs, bénévoles, sponsors, commune, comité, événements. */
 import { useState } from 'react';
 import {
-  appelBenevoles, assurerVie, changerRole, demanderSubside, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
-  organiserEvenement, reglerPrix, remercierBenevoles, ROLES, RECETTES, totalBilan,
-  type Categorie, type Evenement, type Partie, type Resultat, type Role,
+  assurerVie, demanderSubside, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
+  organiserEvenement, reglerPrix, RECETTES, totalBilan,
+  type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
 import { StadeVue } from './Stade.tsx';
@@ -12,6 +12,7 @@ import { ComiteVue } from './Comite.tsx';
 import { BuvetteVue } from './Buvette.tsx';
 import { SupportersVue } from './Supporters.tsx';
 import { SponsorsVue } from './Sponsors.tsx';
+import { BenevolesVue } from './Benevoles.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
@@ -19,7 +20,6 @@ type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff'
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
   const [onglet, setOnglet] = useState<Onglet>('caisse');
-  const [roleAppel, setRoleAppel] = useState<Role>('buvette');
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
   return (
@@ -35,29 +35,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'supporters' && <SupportersVue p={p} onChange={onChange} />}
       {onglet === 'stade' && <StadeVue p={p} onChange={onChange} />}
       {onglet === 'staff' && <StaffVue p={p} onChange={onChange} />}
-      {onglet === 'benevoles' && (
-        <Card title={`Bénévoles · ${v.benevoles.length}`}>
-          <p className="v2-muted">Sans eux, pas de buvette ni de terrain tracé. Leur motivation baisse avec le travail ; un souper la remonte.</p>
-          <ul className="v2-ben">
-            {v.benevoles.map((b) => (
-              <li key={b.id}>
-                <span className="nm">{b.nom}</span>
-                <select aria-label={`Rôle de ${b.nom}`} value={b.role} onChange={(e) => { changerRole(p, b.id, e.target.value as Role); onChange(); }}>
-                  {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                </select>
-                <Jauge value={b.motivation} label="Motivation" />
-              </li>
-            ))}
-          </ul>
-          <div className="v2-actions">
-            <select className="v2-ghost" value={roleAppel} onChange={(e) => setRoleAppel(e.target.value as Role)} aria-label="Rôle recherché">
-              {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-            <button className="v2-ghost" onClick={() => act(appelBenevoles(p, roleAppel))}>Lancer un appel</button>
-            <button className="v2-ghost" onClick={() => act(remercierBenevoles(p))}>Souper des bénévoles ({euros(v.benevoles.length * 25)})</button>
-          </div>
-        </Card>
-      )}
+      {onglet === 'benevoles' && <BenevolesVue p={p} onChange={onChange} />}
       {onglet === 'partenaires' && (
         <>
           <SponsorsVue p={p} onChange={onChange} />

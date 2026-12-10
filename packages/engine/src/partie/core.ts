@@ -24,6 +24,7 @@ import { assurerComite, comiteJour, comiteNouvelleSaison } from './comite.ts';
 import { assurerCarriere, carriereFinSaison, carriereJour } from './carriere.ts';
 import { assurerBuvette, buvetteJour, buvetteNouvelleSaison } from './buvette.ts';
 import { assurerSupporters, supportersJour, supportersNouvelleSaison } from './supporters.ts';
+import { benevolesJour } from './benevoles.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -332,6 +333,7 @@ export function continuer(p: Partie): Avance {
     vieJour(p);
     buvetteJour(p);
     supportersJour(p);
+    benevolesJour(p);
     stadeJour(p);
     mercatoJour(p);
     jeunesJour(p);

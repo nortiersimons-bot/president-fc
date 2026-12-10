@@ -1,0 +1,66 @@
+/** Bénévoles : postes du jour de match, profils, formations, défraiement, mise à l'honneur, appels. */
+import { useState } from 'react';
+import {
+  appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, remercierBenevoles, ROLES,
+  type Partie, type Resultat, type Role,
+} from '@president-fc/engine';
+import { Card } from './ui.tsx';
+import { euros, Jauge } from './ClubVie.tsx';
+
+export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const v = assurerVie(p);
+  const act = (r: Resultat) => onChange(r.texte);
+  const [roleAppel, setRoleAppel] = useState<Role>('buvette');
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  return (
+    <>
+      <Card title="Postes du prochain match à domicile">
+        <ul className="v2-ca">
+          {postesDuMatch(p).map((x) => (
+            <li key={x.role}>
+              <strong className={x.presents < x.besoin ? 'v2-neg' : ''}>{x.nom} : {x.presents} / {x.besoin}</strong>
+              {x.presents < x.besoin && <small className="v2-muted">{x.role === 'secrétariat' ? 'Des spectateurs entreront sans payer.' : x.role === 'délégué' ? 'Sans délégué, le club paie une amende.' : x.role === 'buvette' ? 'Le bar tournera au ralenti.' : 'Le terrain ne sera pas prêt.'}</small>}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title={`Bénévoles · ${v.benevoles.length}`}>
+        <p className="v2-muted">Les gros horaires usent, la trêve d’été recharge. Sous un certain seuil, certains arrêtent. Touchez un nom pour le détail.</p>
+        <ul className="v2-ca">
+          {v.benevoles.map((b) => {
+            const d = detail(p, b);
+            return (
+              <li key={b.id}>
+                <button className="v2-link v2-benom" aria-expanded={ouvert === b.id} onClick={() => setOuvert(ouvert === b.id ? null : b.id)}>
+                  {b.nom}{b.defraye ? ' · défrayé' : ''}
+                </button>
+                <small className="v2-muted">{PROFILS[d.profil].nom} · {d.heures} h par semaine · savoir-faire {d.savoir}/5</small>
+                <select aria-label={`Rôle de ${b.nom}`} value={b.role} onChange={(e) => { changerRole(p, b.id, e.target.value as Role); onChange(); }}>
+                  {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+                <Jauge value={b.motivation} label="Motivation" />
+                {ouvert === b.id && (
+                  <>
+                    <small className="v2-muted">{PROFILS[d.profil].texte}</small>
+                    <div className="v2-actions">
+                      <button className="v2-ghost" onClick={() => act(former(p, b.id))}>Former ({euros(60)})</button>
+                      <button className="v2-ghost" onClick={() => act(defrayer(p, b.id, !b.defraye))}>{b.defraye ? 'Ne plus défrayer' : 'Défrayer'}</button>
+                      <button className="v2-ghost" onClick={() => act(honorer(p, b.id))}>Mettre à l’honneur</button>
+                    </div>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="v2-actions">
+          <select className="v2-ghost" value={roleAppel} onChange={(e) => setRoleAppel(e.target.value as Role)} aria-label="Rôle recherché">
+            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <button className="v2-ghost" onClick={() => act(appelBenevoles(p, roleAppel))}>Lancer un appel</button>
+          <button className="v2-ghost" onClick={() => act(remercierBenevoles(p))}>Souper des bénévoles ({euros(v.benevoles.length * 25)})</button>
+        </div>
+      </Card>
+    </>
+  );
+}

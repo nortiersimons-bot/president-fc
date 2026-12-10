@@ -13,6 +13,7 @@ import { weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, presenceBuvette, type Resultat } from './vie.ts';
 import { assurerStade, facteurBuvette } from './stade.ts';
+import { savoirBuvette } from './benevoles.ts';
 
 export type Produit = 'pils' | 'speciale' | 'soft' | 'cafe' | 'snack' | 'cuvee';
 export const PRODUITS: Record<Produit, { nom: string; unite: string; ref: number; cout: number; conso: number; lot: number }> = {
@@ -96,7 +97,7 @@ export function vendre(p: Partie, visiteurs: number, quoi: string): number {
   const b = assurerBuvette(p);
   const v = assurerVie(p);
   const rng = rngOf(p, quoi);
-  const facteur = presenceBuvette(v) * facteurBuvette(p) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
+  const facteur = presenceBuvette(v) * facteurBuvette(p) * (1 + savoirBuvette(p)) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
   let recette = 0;
   const ruptures: Produit[] = [];
   for (const x of Object.keys(PRODUITS) as Produit[]) {

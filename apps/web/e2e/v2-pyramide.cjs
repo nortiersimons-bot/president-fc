@@ -139,7 +139,13 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await noOverflow(), 'Club › Staff sans défilement horizontal');
     await shot('club-staff', true);
     await p.getByRole('tab', { name: 'Bénévoles' }).click();
-    check(await p.locator('.v2-ben li').count() >= 5, 'liste des bénévoles');
+    check(await p.locator('.v2-benom').count() >= 5, 'liste des bénévoles');
+    check(await p.getByText(/^Délégué du club :/).count() === 1, 'postes du jour de match');
+    await p.locator('.v2-benom').first().click();
+    await p.getByRole('button', { name: /^Former/ }).click();
+    check(await p.getByText(/suit une formation/).count() >= 1, 'bénévole formé');
+    check(await noOverflow(), 'Club › Bénévoles sans défilement horizontal');
+    await shot('club-benevoles', true);
     await p.getByRole('tab', { name: 'Partenaires' }).click();
     await p.getByRole('button', { name: 'Faire le tour des commerçants' }).click();
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
