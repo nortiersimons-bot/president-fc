@@ -73,7 +73,7 @@ export function labelEcole(p: Partie): number {
 
 export function amende(p: Partie, motif: string, base: number): void {
   const f = assurerFederation(p);
-  const montant = ech(p, base);
+  const montant = Math.round(ech(p, base) * (p.realisme ? 1.5 : 1));
   f.amendes.push({ date: p.date, motif, montant });
   if (f.amendes.length > 30) f.amendes.shift();
   mouvement(p, 'arbitrage', -montant);

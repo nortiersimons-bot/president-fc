@@ -216,7 +216,7 @@ function apportActionnaire(p: Partie): void {
   const e = ECHELLE[niveau(p)]!;
   v.apports ??= {};
   const deja = v.apports[p.pyramid.year] ?? 0;
-  const plafond = e.caisse * 2;
+  const plafond = e.caisse * (p.realisme ? 1 : 2);
   if (deja >= plafond) return;
   const montant = Math.min(plafond - deja, Math.round((-v.caisse + e.caisse * 0.25) / 1000) * 1000);
   v.apports[p.pyramid.year] = deja + montant;
@@ -490,7 +490,7 @@ export function demanderSubside(p: Partie): Resultat {
     souvenir(p, 'echevin', 'Une demande de subside refusée', 0);
     return { ok: false, texte: 'L’échevin vous écoute, mais le budget communal est bouclé. Rien cette année.' };
   }
-  const montant = Math.round((e.subside * (0.6 + v.commune.relation / 100)) / 50) * 50;
+  const montant = Math.round((e.subside * (0.6 + v.commune.relation / 100) * (p.realisme ? 0.7 : 1)) / 50) * 50;
   mouvement(p, 'subsides', montant);
   souvenir(p, 'echevin', `Un subside de ${montant} € accordé au club`, 0);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `La commune accorde un subside de ${montant} €.` });

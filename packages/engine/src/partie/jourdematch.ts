@@ -15,7 +15,7 @@ import { estDerby } from './rivalites.ts';
 import { assurerSupporters } from './supporters.ts';
 import { souvenir } from './village.ts';
 
-export type CleDecision = 'pluie' | 'rupture' | 'tribune' | 'invite' | 'enfants' | 'arbitre' | 'grand' | 'vin' | 'programme' | 'diffusion';
+export type CleDecision = 'pluie' | 'rupture' | 'tribune' | 'invite' | 'enfants' | 'arbitre' | 'grand' | 'vin' | 'programme' | 'diffusion' | 'saison';
 export interface DecisionMatch { cle: CleDecision; titre: string; texte: string; choix: string[]; apres?: boolean }
 export interface JourMatch {
   date: string; adversaire: string;
@@ -51,6 +51,9 @@ export function preparerJourMatch(p: Partie, homeId: string, awayId: string): vo
   const grand = estDerby(p, awayId) ? 'Derby' : (p.pyramid.series[p.seriesId]?.clubIds.includes(awayId) && rng.chance(0.15)) ? 'Choc au sommet' : null;
   if (grand) possibles.push({ cle: 'grand', titre: `${grand} : faire de ce match une fête`, texte: 'Les supporters proposent un tifo et un cortège jusqu’au stade. On peut aussi ouvrir les portes gratuitement pour remplir les tribunes.', choix: [`Tifo et cortège avec les supporters (${ar(120 * echelle(p))} €)`, 'Entrée gratuite pour tous', 'Rien de spécial'] });
   if ((mois >= 11 || mois <= 2) && p.buvette) possibles.push({ cle: 'vin', titre: 'Il gèle en tribune', texte: 'Les bénévoles de la buvette proposent du vin chaud et de la soupe à l’oignon.', choix: ['Vin chaud et soupe à la buvette', 'Carte habituelle'] });
+  const md = p.date.slice(5);
+  if (p.buvette && md >= '12-01' && md <= '12-31') possibles.push({ cle: 'saison', titre: 'Bière de Noël', texte: 'Le dépositaire propose des bières de Noël pour les fêtes : plus chères à l’achat, très demandées.', choix: [`En commander (${ar(60 * echelle(p))} €)`, 'Pas cette année'] });
+  if (p.buvette && md >= '03-15' && md <= '05-15' && rng.chance(0.5)) possibles.push({ cle: 'saison', titre: 'Bières de printemps', texte: 'Le soleil revient : le brasseur propose ses bières de saison et un fût de blanche pour la terrasse.', choix: [`En commander (${ar(50 * echelle(p))} €)`, 'Carte habituelle'] });
   if (niveau(p) >= 2 && rng.chance(0.35)) possibles.push({ cle: 'programme', titre: 'Un programme de match ?', texte: 'Le secrétaire propose d’imprimer un livret pour le match : compositions, mot du président, publicités des commerçants.', choix: [`Imprimer le programme (${ar(40 * echelle(p))} €)`, 'Pas de programme'] });
   if (p.stade?.equipements?.camera) possibles.push({ cle: 'diffusion', titre: 'Diffuser le match en ligne ?', texte: 'La caméra du club peut filmer le match en direct sur internet.', choix: ['Diffusion gratuite', 'Diffusion payante (2 € le match)', 'Pas de diffusion'] });
   p.jourMatch = { date: p.date, adversaire: awayId, decisions: rng.shuffle(possibles).slice(0, 3), faits: {}, affluence: 1, payants: 1, securite: 1 };
@@ -118,6 +121,15 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       if (!oui) return 'Carte habituelle.';
       mouvement(p, 'buvette', ar(90 * echelle(p))); mouvement(p, 'achats buvette', -ar(30 * echelle(p)));
       return 'Le vin chaud part comme des petits pains.';
+    }
+    case 'saison': {
+      if (!oui) return 'Carte habituelle.';
+      const hiver = p.date.slice(5, 7) === '12';
+      const c = ar((hiver ? 60 : 50) * echelle(p));
+      const meteo = meteoDu(p, p.date).type;
+      const f = hiver ? 2.1 : meteo === 'soleil' ? 2.3 : meteo === 'pluie' ? 1.1 : 1.7;
+      mouvement(p, 'achats buvette', -c); mouvement(p, 'buvette', ar(c * f));
+      return hiver ? 'Les bières de Noël partent avant la mi-temps : les habitués en redemandent.' : f > 2 ? 'Grand soleil : la terrasse est pleine, les bières de saison s’arrachent.' : f < 1.5 ? 'Il pleut : les bières de saison restent au frigo.' : 'Les bières de saison se vendent bien.';
     }
     case 'programme': {
       if (!oui) return 'Pas de programme cette fois.';

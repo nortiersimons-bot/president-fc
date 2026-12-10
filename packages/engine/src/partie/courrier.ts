@@ -288,7 +288,7 @@ export function courrierJour(p: Partie): void {
   const j = weekday(p.date);
   if (j !== 2 && j !== 5) return;
   const rng = Rng.fromSeed(`courrier:${p.seed}:${p.date}`);
-  if (!rng.chance(0.4) || nonLues(p).length >= 4) return;
+  if (!rng.chance(p.realisme ? 0.6 : 0.4) || nonLues(p).length >= 4) return;
   const ids = Object.keys(MODELES).filter((k) => !MODELES[k]!.suite && MODELES[k]!.possible(p) && (!c.vus[k] || addDays(c.vus[k]!, MODELES[k]!.delai ?? 75) <= p.date));
   if (!ids.length) return;
   const k = rng.pick(ids);

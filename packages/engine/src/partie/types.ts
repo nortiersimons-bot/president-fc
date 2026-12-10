@@ -67,6 +67,8 @@ export interface Partie {
   mode: ModeGestion;
   /** Bac à sable : argent illimité et aucune sanction financière. */
   bacASable: boolean;
+  /** Mode réalisme total (choisi à la création). */
+  realisme?: boolean;
   clubId: string;
   pyramid: Pyramid;
   /** Série jouée en détail cette saison (celle du club). */

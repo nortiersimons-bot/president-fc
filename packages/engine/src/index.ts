@@ -132,6 +132,7 @@ export * from './partie/sections.ts';
 export * from './partie/commune.ts';
 export * from './partie/presidence.ts';
 export * from './partie/quotidien.ts';
+export * from './partie/adversaire.ts';
 export * from './partie/jeunes.ts';
 export * from './partie/reserve.ts';
 export * from './partie/encadrement.ts';

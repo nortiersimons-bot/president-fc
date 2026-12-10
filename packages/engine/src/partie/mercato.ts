@@ -448,7 +448,7 @@ export function mercatoFinSaison(p: Partie): string[] {
     if ((p.squads[p.clubId]?.length ?? 0) >= cible || pe.note < force - 1.2) break;
     faireMonter(p, pe.id);
   }
-  const manque = cible - (p.squads[p.clubId]?.length ?? 0);
+  const manque = Math.ceil((cible - (p.squads[p.clubId]?.length ?? 0)) * (p.realisme ? 0.5 : 1));
   if (manque > 0) {
     const rng = Rng.fromSeed(`complement:${p.seed}:${p.pyramid.year}`);
     const coach = membre(p, 'entraineur');

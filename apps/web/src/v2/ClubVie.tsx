@@ -25,9 +25,10 @@ import { ProgressionVue } from './Progression.tsx';
 import { FederationVue } from './Federation.tsx';
 import { SectionsVue } from './Sections.tsx';
 import { CommuneVue } from './Commune.tsx';
+import { CarteVue } from './Carte.tsx';
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village' | 'federation' | 'sections' | 'commune';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village' | 'federation' | 'sections' | 'commune' | 'carte';
 
 /** Cinq familles ; un module qui n'existe pas encore au niveau du club n'est pas affiché (voir Progression). */
 const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
@@ -35,7 +36,7 @@ const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
   { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['federation', 'Fédération'], ['sections', 'Sections'], ['progression', 'Progression']] },
   { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Entraîneurs'], ['sportif', 'Staff sportif'], ['benevoles', 'Bénévoles']] },
   { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel'], ['commune', 'Commune']] },
-  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village']] },
+  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village'], ['carte', 'Carte']] },
 ];
 const TOUS: Onglet[] = FAMILLES.flatMap((f) => f.onglets.map(([o]) => o));
 
@@ -64,6 +65,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'federation' && <FederationVue p={p} onChange={onChange} />}
       {onglet === 'sections' && <SectionsVue p={p} onChange={onChange} />}
       {onglet === 'commune' && <CommuneVue p={p} onChange={onChange} />}
+      {onglet === 'carte' && <CarteVue p={p} />}
       {onglet === 'caisse' && <Caisse p={p} />}
       {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}

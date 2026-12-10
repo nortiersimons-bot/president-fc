@@ -520,3 +520,14 @@
 .v2-deadline li { padding: .3rem 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
 .v2-deadline li b { display: inline-block; min-width: 4.2rem; }
 .v2-deadline li.fort { font-weight: 600; }
+.v2-carte { width: 100%; max-width: 420px; display: block; margin: 0 auto .6rem; }
+.v2-carte .anneau { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+.v2-carte .km { font-size: 8px; fill: var(--text-2); }
+.v2-carte .pt { fill: none; stroke: var(--text-2); stroke-width: 1.2; cursor: pointer; }
+.v2-carte .pt.serie { fill: var(--text-2); }
+.v2-carte .pt.rival { stroke: #c0392b; }
+.v2-carte .pt.serie.rival { fill: #c0392b; }
+.v2-carte .pt.sel { stroke-width: 3; }
+.v2-carte .moi { fill: var(--brand); stroke: #fff; stroke-width: 2; }
+.v2-fiche-adv { margin-top: .5rem; font-size: var(--fs-sm); }
+.v2-fiche-adv summary { cursor: pointer; font-weight: 600; }

@@ -55,7 +55,7 @@ function blessuresLongues(p: Partie, m: MatchJoue): string[] {
   for (const e of m.result.events) {
     if (e.type !== 'injury' || e.side !== cote) continue;
     const rng = Rng.fromSeed(`longue:${p.seed}:${m.date}:${e.playerId}`);
-    if (!rng.chance(0.04) || q.longues.some((l) => l.playerId === e.playerId)) continue;
+    if (!rng.chance(p.realisme ? 0.06 : 0.04) || q.longues.some((l) => l.playerId === e.playerId)) continue;
     const j = p.players[e.playerId];
     if (!j) continue;
     j.injuryDays = Math.max(j.injuryDays, rng.int(150, 230));
@@ -190,7 +190,7 @@ function securiteMatch(p: Partie, m: MatchJoue): string[] {
   if (estDerby(p, m.awayId)) risque *= 2.2;
   risque *= q.dispositif === 'renforce' ? 0.4 : q.dispositif === 'minimum' ? 1.9 : 1;
   if (p.jourMatch?.date === m.date) risque *= p.jourMatch.securite;
-  if (!rng.chance(risque)) return [];
+  if (!rng.chance(risque * (p.realisme ? 1.4 : 1))) return [];
   const saison = q.incidents.filter((x) => x.date >= `${p.pyramid.year}-07-01`).length;
   const quoi = rng.pick(['des fumigènes allumés en tribune', 'un envahissement de terrain après le coup de sifflet', 'des jets de projectiles vers le banc adverse', 'une bagarre à la sortie du parking', 'des chants insultants signalés par le délégué']);
   const base = (l <= 2 ? 2_500 : l === 3 ? 900 : 400) * (saison ? 2 : 1);

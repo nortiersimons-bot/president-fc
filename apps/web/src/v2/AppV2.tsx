@@ -23,6 +23,7 @@ import { ComiteAttente } from './Comite.tsx';
 import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { PresidenceVue } from './Presidence.tsx';
 import { BlessuresLongues } from './Quotidien.tsx';
+import { FicheAdversaireVue } from './Carte.tsx';
 import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue, ScenarioCarte } from './Defis.tsx';
 import { PresseAccueil } from './Pro.tsx';
@@ -363,6 +364,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
       </div>
       <p className="v2-next-foot">{next.homeId === p.clubId ? 'À domicile' : 'En déplacement'}{meteo && joursEntre(p.date, next.date) <= 5 ? ` · ${METEO[meteo.type].nom}, ${meteo.temperature} °C` : ''}</p>
       {next.homeId === p.clubId && <PourquoiAffluence p={p} awayId={next.awayId} />}
+      <FicheAdversaireVue p={p} advId={next.homeId === p.clubId ? next.awayId : next.homeId} />
     </section>
   ) : (
     <section className="v2-next">
@@ -731,7 +733,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
     <div className="v2-stack">
       <Card title={`${p.president.titre} ${p.president.nom}`}>
         <BureauDessin p={p} />
-        <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
+        <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}{p.realisme ? ' · mode réalisme total' : ''}</p>
       </Card>
       <PresidenceVue p={p} onChange={onChange} />
       <CarriereVue p={p} onChange={onChange} />

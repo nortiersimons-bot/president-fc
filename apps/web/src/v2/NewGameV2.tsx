@@ -36,6 +36,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const [maillot, setMaillot] = useState<MotifMaillot>('uni');
   const [mode, setMode] = useState<ModeGestion>('president');
   const [bac, setBac] = useState(false);
+  const [realisme, setRealisme] = useState(false);
   const [scenario, setScenario] = useState<ScenarioDepart>('libre');
   const [guide, setGuide] = useState(true);
   const [direct, setDirect] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
@@ -62,7 +63,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   function lancer() {
     if (!club) return;
     try { localStorage.setItem('pfc2-direct', direct ? 'oui' : 'non'); } catch { /* sans gravité */ }
-    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs, guide, identite: { motif, maillot }, scenario }));
+    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac && !realisme, realisme: realisme && !bac, pyramid, couleurs, guide, identite: { motif, maillot }, scenario }));
   }
 
   return (
@@ -233,10 +234,17 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
           </div>
           <p className="v2-muted">Modifiable à tout moment dans Président.</p>
           <label className="v2-toggle">
-            <input type="checkbox" checked={bac} onChange={(e) => setBac(e.target.checked)} />
+            <input type="checkbox" checked={bac} onChange={(e) => { setBac(e.target.checked); if (e.target.checked) setRealisme(false); }} />
             <span>
               <strong>Mode bac à sable</strong>
               <small>Argent illimité et aucune sanction financière. Pour jouer sans pression.</small>
+            </span>
+          </label>
+          <label className="v2-toggle">
+            <input type="checkbox" checked={realisme} onChange={(e) => { setRealisme(e.target.checked); if (e.target.checked) setBac(false); }} />
+            <span>
+              <strong>Mode réalisme total</strong>
+              <small>Plus d’imprévus, des amendes plus lourdes, moins de subsides et d’aide des actionnaires.</small>
             </span>
           </label>
           <div className="v2-actions">

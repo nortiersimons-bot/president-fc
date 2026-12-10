@@ -69,6 +69,8 @@ export interface NouvellePartieParams {
   clubId: string;
   mode: ModeGestion;
   bacASable: boolean;
+  /** Mode réalisme total : plus d'imprévus, des sanctions plus dures, moins d'aide. */
+  realisme?: boolean;
   /** Pyramide déjà créée avec la même graine (écran de choix du club). */
   pyramid?: Pyramid;
   /** Couleurs du club choisies par le joueur. */
@@ -96,7 +98,8 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
     date: `${pyramid.year}-07-01`,
     president: { nom: params.presidentNom.trim() || 'Président', titre: params.titre },
     mode: params.mode,
-    bacASable: params.bacASable,
+    bacASable: params.bacASable && !params.realisme,
+    ...(params.realisme && !params.bacASable ? { realisme: true } : {}),
     clubId: params.clubId,
     pyramid,
     seriesId: series.id,
