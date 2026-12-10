@@ -7,6 +7,7 @@ import type { Pyramid } from '../pyramid/types.ts';
 import type { CoachProfile, IsoDate, Player } from '../world/types.ts';
 import type { Vie } from './vie.ts';
 import type { Materiel } from './materiel.ts';
+import type { Pro } from './pro.ts';
 import type { Terrain } from './terrain.ts';
 import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
@@ -105,6 +106,8 @@ export interface Partie {
   defis?: Defis;
   /** Matériel : ballons, maillots, tondeuse… (créé au besoin). */
   materiel?: Materiel;
+  /** Football professionnel : contrats, offres, licence, presse (créé au besoin). */
+  pro?: Pro;
 }
 
 export interface Avance {

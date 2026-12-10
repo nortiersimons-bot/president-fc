@@ -190,6 +190,8 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   }
   pyr.year++;
   pyr.rounds = {};
+  delete pyr.penalites;
+  delete pyr.licenceRefusee;
   return moves;
 }
 

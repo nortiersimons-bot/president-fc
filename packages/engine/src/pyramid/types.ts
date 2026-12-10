@@ -92,6 +92,10 @@ export interface Pyramid {
   rounds: Record<string, LightRound[]>;
   /** Clubs des provinces dont les séries ne sont pas encore relevées (réservoir, par province). */
   reservoir: Partial<Record<Province, string[]>>;
+  /** Points retirés dans la saison en cours (licence). */
+  penalites?: Record<string, number>;
+  /** Clubs dont la licence est refusée : classés derniers, ils descendent. */
+  licenceRefusee?: string[];
 }
 
 export interface SeasonMove {

@@ -11,6 +11,7 @@
  * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
+import { reputationClub } from './pro.ts';
 import { controleFilets } from './materiel.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -26,9 +27,9 @@ import { abonnesPresents, facteurSupporters, supportersMatch } from './supporter
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters' | 'salaires' | 'droits TV' | 'agents';
 
-export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique'];
+export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique', 'droits TV'];
 
 export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'formateur';
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];
@@ -102,8 +103,8 @@ export const ECHELLE: Record<number, Echelle> = {
   5: { spect: 260, entree: 8, biere: 3, fixes: 26_200, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
   4: { spect: 420, entree: 10, biere: 3, fixes: 82_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
   3: { spect: 750, entree: 12, biere: 3.2, fixes: 143_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 24 },
-  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 1_340_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 1_500, benevoles: 40 },
-  1: { spect: 12_000, entree: 25, biere: 4, fixes: 12_560_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 8_000, benevoles: 80 },
+  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 450_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 600, benevoles: 40 },
+  1: { spect: 12_000, entree: 25, biere: 4, fixes: 4_500_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 3_000, benevoles: 80 },
 };
 
 const PRENOMS = ['Jean-Marc', 'Christiane', 'Didier', 'Martine', 'Patrick', 'Nadine', 'Eric', 'Josiane', 'Michel', 'Brigitte', 'Fabrice', 'Sylvie', 'José', 'Isabelle', 'Thierry', 'Sabrina', 'Kevin', 'Chantal', 'Marc', 'Véronique'];
@@ -115,6 +116,11 @@ const PRIME_DEPART: Record<number, number> = { 9: 0.05, 8: 0.08, 7: 0.12, 6: 0.2
 
 /** Plafond des primes d'un joueur amateur par saison (cadre financier du football amateur). */
 export const PLAFOND_AMATEUR = 4_500;
+
+/** En football pro, le sponsoring suit la taille du club (1 en amateur). */
+export function facteurSponsorPro(p: Partie): number {
+  return niveau(p) <= 2 ? Math.exp(0.015 * (reputationClub(p) - 50)) : 1;
+}
 
 export function niveau(p: Partie): number {
   return p.pyramid.series[p.seriesId]!.level;
@@ -147,7 +153,7 @@ export function assurerVie(p: Partie): Vie {
   const l = niveau(p);
   const nb = l >= 6 ? rng.int(2, 4) : l >= 3 ? rng.int(6, 9) : rng.int(12, 18);
   for (let i = 0; i < nb; i++) {
-    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
+    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * facteurSponsorPro(p) * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
   }
   return p.vie;
 }
@@ -343,7 +349,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   }
   const village = p.pyramid.clubs[p.clubId]!.short.replace(/ B$/, '');
   const visibilite = (p.stade?.equipements?.camera ? 1.05 : 1) * Math.min(1.3, Math.max(0.8, Math.sqrt((v.derniereAffluence || e.spect) / e.spect)));
-  const base = e.sponsor * EMPLACEMENTS[emplacement].valeur * visibilite * (1 + 0.04 * competence(p, 'negociation'));
+  const base = e.sponsor * facteurSponsorPro(p) * EMPLACEMENTS[emplacement].valeur * visibilite * (1 + 0.04 * competence(p, 'negociation'));
   const montant = Math.round((base * (0.6 + rng.next() * 0.5)) / 50) * 50 || 50;
   const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));
   v.offre = { nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 };

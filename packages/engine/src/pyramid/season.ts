@@ -115,8 +115,9 @@ export function seriesTable(pyr: Pyramid, seriesId: string): TableRow[] {
     }
   }
   const list = [...rows.values()];
-  for (const r of list) r.form = r.form.slice(-5);
-  return list.sort((x, y) => y.points - x.points || y.won - x.won || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.clubId.localeCompare(y.clubId));
+  for (const r of list) { r.form = r.form.slice(-5); r.points -= pyr.penalites?.[r.clubId] ?? 0; }
+  const refus = new Set(pyr.licenceRefusee ?? []);
+  return list.sort((x, y) => Number(refus.has(x.clubId)) - Number(refus.has(y.clubId)) || y.points - x.points || y.won - x.won || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.clubId.localeCompare(y.clubId));
 }
 
 export function seasonOver(pyr: Pyramid): boolean {

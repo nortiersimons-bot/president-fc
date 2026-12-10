@@ -10,6 +10,7 @@ import type { Partie } from './types.ts';
 import { assurerStade, FICHES, type Installation } from './stade.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 import { assurerSupporters } from './supporters.ts';
+import { dossierDepose } from './pro.ts';
 
 export type Equipement = 'abris' | 'sono' | 'tableau' | 'parking' | 'filets' | 'camera';
 export const EQUIPEMENTS: Record<Equipement, { nom: string; cout: number; effet: string }> = {
@@ -37,7 +38,7 @@ export function exigences(p: Partie, level: number): Exigence[] {
   ];
   if (level <= 4) out.push(inst('tribune', 1), inst('terrain', 1));
   if (level <= 3) out.push(inst('eclairage', 2), inst('tribune', 2));
-  if (level <= 2) out.push(inst('vestiaires', 2), { quoi: 'Stade aux normes du football professionnel', ok: false });
+  if (level <= 2) out.push(inst('vestiaires', 2), { quoi: 'Dossier de licence professionnelle déposé (avant le 16 février)', ok: dossierDepose(p) });
   out.push({ quoi: 'Aucune dette : caisse positive au printemps', ok: p.bacASable || v.caisse >= 0 });
   return out;
 }

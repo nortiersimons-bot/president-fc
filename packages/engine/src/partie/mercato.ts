@@ -17,6 +17,7 @@ import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
 import type { Partie } from './types.ts';
+import { commissionAgent, estPro, fenetrePro, indemnitePro, salaireDemande, signerContrat } from './pro.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export type RoleJoueur = 'titulaire' | 'rotation' | 'remplaçant';
@@ -72,6 +73,7 @@ export function ageDe(j: Player, date: string): number {
 
 /** Période des transferts : juin à août (et dès la dernière journée jouée). */
 export function fenetreOuverte(p: Partie): boolean {
+  if (estPro(p)) return fenetrePro(p.date);
   const m = Number(p.date.slice(5, 7));
   return m >= 6 && m <= 8;
 }
@@ -177,7 +179,7 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
   if (c.essai != null) s += 6; // venu à l'essai : déjà intéressé
   s += 2 * competence(p, 'negociation');
   s += (c.niveauOrigine - l) * 14; // jouer plus haut attire
-  s += ((v.defraiement - c.attente) / Math.max(10, c.attente)) * 25;
+  if (l > 2) s += ((v.defraiement - c.attente) / Math.max(10, c.attente)) * 25;
   s += role === 'titulaire' ? 14 : role === 'rotation' ? 3 : -15;
   s -= Math.max(0, c.distanceKm - 10) * 0.5;
   s += c.origine ? -8 : 12;
@@ -191,6 +193,7 @@ export function indemnite(p: Partie, playerId: string): number {
   const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
   if (!c?.origine) return 0;
   const j = p.players[playerId]!;
+  if (estPro(p)) return indemnitePro(p, j, c.niveauOrigine);
   const age = ageDe(j, p.date);
   if (age <= 21) {
     let total = 0;
@@ -212,7 +215,8 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur): Resulta
   const effectif = p.squads[p.clubId] ?? [];
   if (effectif.length >= EFFECTIF_MAX) return { ok: false, texte: `L’effectif est complet (${EFFECTIF_MAX} joueurs). Libérez quelqu’un d’abord.` };
   const ind = indemnite(p, playerId) + 12.5;
-  if (!peutPayer(p, ind)) return { ok: false, texte: `Il faut ${Math.round(ind)} € en caisse (indemnité et frais).` };
+  const agent = estPro(p) ? commissionAgent(salaireDemande(p, j), 2) : 0;
+  if (!peutPayer(p, ind + agent)) return { ok: false, texte: `Il faut ${Math.round(ind + agent).toLocaleString('fr-BE')} € en caisse (indemnité${agent ? ', agent' : ''} et frais).` };
   const chance = chancesAccord(p, playerId, role);
   const rng = Rng.fromSeed(`offre:${p.seed}:${playerId}:${role}`);
   if (!rng.chance(chance / 100)) {
@@ -220,6 +224,7 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur): Resulta
     return { ok: false, texte: `${j.firstName} ${j.lastName} décline : ${c.niveauOrigine > niveau(p) ? 'il préfère rester à son niveau' : assurerVie(p).defraiement < c.attente ? 'la prime par point est trop faible' : 'le projet ne le convainc pas'}.` };
   }
   mouvement(p, 'transferts', -ind);
+  const contrat = signerContrat(p, playerId, 2);
   j.clubId = p.clubId;
   j.morale = clamp(j.morale + 10);
   effectif.push(playerId);
@@ -230,7 +235,7 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur): Resulta
   if (c.origine && mois >= 9 && mois <= 12) m.nonQualifies[playerId] = `${Number(p.date.slice(0, 4)) + 1}-07-01`;
   const nom = `${j.firstName} ${j.lastName}`;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom} signe au club${c.origine ? ` (il vient de ${p.pyramid.clubs[c.origine]!.name})` : ''}.` });
-  return { ok: true, texte: `${nom} signe ! Rôle promis : ${role}.${m.nonQualifies[playerId] ? ' Il ne pourra jouer en équipe première qu’à partir de juillet.' : ''}` };
+  return { ok: true, texte: `${nom} signe ! Rôle promis : ${role}.${contrat ? ` Salaire : ${contrat.salaire.toLocaleString('fr-BE')} € par mois.` : ''}${m.nonQualifies[playerId] ? ' Il ne pourra jouer en équipe première qu’à partir de juillet.' : ''}` };
 }
 
 /** Le joueur peut-il jouer en équipe première ? */
@@ -278,7 +283,7 @@ export function tempsDeJeu(p: Partie, playerId: string): number {
 /** Chaque jour : annonces de démission en avril. */
 export function mercatoJour(p: Partie): void {
   const m = assurerMercato(p);
-  if (p.date.slice(5) !== '04-01' || m.annonces === p.pyramid.year) return;
+  if (p.date.slice(5) !== '04-01' || m.annonces === p.pyramid.year || estPro(p)) return;
   m.annonces = p.pyramid.year;
   const rng = Rng.fromSeed(`demissions:${p.seed}:${p.date}`);
   const v = assurerVie(p);

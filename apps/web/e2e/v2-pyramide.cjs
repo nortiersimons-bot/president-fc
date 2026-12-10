@@ -246,6 +246,39 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.reload();
     await p.waitForSelector('.v2-top');
     check((await p.locator('.v2-top-id small').innerText()) === avant, 'reprise de la partie après rechargement');
+    // Football professionnel : nouvelle partie en Pro League.
+    await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+    await p.getByRole('button', { name: 'Changer de partie' }).click();
+    await p.getByRole('button', { name: 'Nouvelle partie' }).click();
+    await p.fill('.v2-field input', 'Test pro');
+    await p.getByRole('button', { name: 'Choisir le niveau' }).click();
+    await p.locator('.v2-level').nth(8).click();
+    await p.locator('.v2-chips button').first().click();
+    await p.getByRole('button', { name: 'Choisir le club' }).click();
+    await p.locator('.v2-clubs button').first().click();
+    await p.getByRole('button', { name: 'Reprendre le club' }).click();
+    await p.waitForSelector('.v2-top');
+    await p.locator('.v2-nav button', { hasText: 'Club' }).click();
+    await p.getByRole('tab', { name: 'Pro' }).click();
+    check(await p.getByText(/Salaires des joueurs :/).count() === 1, 'pro : masse salariale affichée');
+    check(await p.locator('.v2-contrats li').count() >= 16, 'pro : contrats des joueurs');
+    check(await noOverflow(), 'Club › Pro sans défilement horizontal');
+    await shot('club-pro', true);
+    await p.locator('.v2-nav button', { hasText: 'Accueil' }).click();
+    let presse = false;
+    for (let i = 0; i < 12 && !presse; i++) {
+      await p.locator('.v2-go').click();
+      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await passerDirect();
+      if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();
+      presse = (await p.locator('.v2-situation[aria-label="Conférence de presse"]').count()) > 0;
+    }
+    check(presse, 'pro : conférence de presse après le match');
+    if (presse) {
+      await shot('presse', true);
+      await p.getByRole('button', { name: 'Défendre le groupe' }).click();
+      check(await p.locator('.v2-situation[aria-label="Conférence de presse"]').count() === 0, 'pro : réponse à la presse');
+    }
     check(errors.length === 0, `aucune erreur de page ${errors.join(' | ')}`);
   } catch (e) {
     console.error(e);

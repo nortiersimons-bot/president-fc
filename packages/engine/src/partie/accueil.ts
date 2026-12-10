@@ -72,7 +72,13 @@ export function alertes(p: Partie): Alerte[] {
   }
   const mois = Number(p.date.slice(5, 7));
   if (p.supporters && (mois === 7 || mois === 8) && !p.supporters.campagne?.vendus) out.push({ texte: 'Les cartes de saison se vendent dès lundi : vérifiez le prix.', menu: 'club', onglet: 'supporters' });
-  const m = p.materiel;
+  const pr = p.pro;
+  if (pr?.offres.length) out.push({ texte: `${pr.offres.length} offre${pr.offres.length > 1 ? 's' : ''} pour vos joueurs : réponse attendue.`, menu: 'club', onglet: 'pro' });
+  const md = p.date.slice(5);
+  if (l <= 3 && md >= '01-01' && md <= '02-16' && pr?.dossier !== p.pyramid.year) out.push({ texte: 'Licence professionnelle : déposez le dossier avant le 16 février.', menu: 'club', onglet: 'pro', grave: l <= 2 });
+  if (pr?.refusee === p.pyramid.year) out.push({ texte: 'Licence refusée : remettez la caisse à flot avant le 22 mai.', menu: 'club', onglet: 'pro', grave: true });
+  // En pro, l’intendant gère le matériel.
+  const m = l > 2 ? p.materiel : undefined;
   if (m && m.ballons < 12) out.push({ texte: `Plus que ${m.ballons} ballons : les séances en pâtissent.`, menu: 'club', onglet: 'materiel' });
   if (m && m.etat.tondeuse < 20) out.push({ texte: 'La tondeuse est à bout : le terrain s’abîme plus vite.', menu: 'club', onglet: 'materiel' });
   if (m && m.etat.filets < 15) out.push({ texte: 'Filets de but troués : risque d’amende au prochain match.', menu: 'club', onglet: 'materiel' });
