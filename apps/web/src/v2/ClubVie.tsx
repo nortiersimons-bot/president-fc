@@ -8,6 +8,7 @@ import {
 import { Card } from './ui.tsx';
 import { MaterielVue } from './Materiel.tsx';
 import { ProVue } from './Pro.tsx';
+import { ResponsablesVue } from './Responsables.tsx';
 import { prendreOnglet } from './nav.ts';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
@@ -19,16 +20,16 @@ import { BenevolesVue } from './Benevoles.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables';
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
-  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', ['caisse', 'comite', 'buvette', 'supporters', 'stade', 'staff', 'benevoles', 'materiel', 'partenaires', 'pro']));
+  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', ['caisse', 'comite', 'buvette', 'supporters', 'stade', 'staff', 'benevoles', 'materiel', 'partenaires', 'pro', 'responsables']));
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
-        {([['caisse', 'Caisse'], ['comite', 'Comité'], ['buvette', 'Buvette'], ['supporters', 'Supporters'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['materiel', 'Matériel'], ['partenaires', 'Partenaires'], ...(niveau(p) <= 3 ? [['pro', 'Pro']] : [])] as [Onglet, string][]).map(([id, l]) => (
+        {([['caisse', 'Caisse'], ['responsables', 'Responsables'], ['comite', 'Comité'], ['buvette', 'Buvette'], ['supporters', 'Supporters'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['materiel', 'Matériel'], ['partenaires', 'Partenaires'], ...(niveau(p) <= 3 ? [['pro', 'Pro']] : [])] as [Onglet, string][]).map(([id, l]) => (
           <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
         ))}
       </div>
@@ -41,6 +42,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'benevoles' && <BenevolesVue p={p} onChange={onChange} />}
       {onglet === 'materiel' && <MaterielVue p={p} onChange={onChange} />}
       {onglet === 'pro' && <ProVue p={p} onChange={onChange} />}
+      {onglet === 'responsables' && <ResponsablesVue p={p} onChange={onChange} />}
       {onglet === 'partenaires' && (
         <>
           <SponsorsVue p={p} onChange={onChange} />
@@ -87,7 +89,7 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 const LIBELLES: Record<Categorie, string> = {
   buvette: 'Ventes de la buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)',
 };
 
 function Caisse({ p }: { p: Partie }) {

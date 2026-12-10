@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assurerBuvette, assurerResponsables, assurerVie, chercherResponsable, createPyramid, nommer, nouvellePartie, polesOuverts,
+  refuserDemande, reglerDelegation, responsableDe, responsablesJour, takeoverCandidates, validerDemande,
+} from '../src/index.ts';
+
+function partie(level: number) {
+  const pyr = createPyramid('resp');
+  const s = Object.values(pyr.series).find((x) => x.level === level)!;
+  const c = takeoverCandidates(pyr, s.id)[0]!;
+  return nouvellePartie({ seed: 'resp', presidentNom: 'T', titre: 'Président', clubId: c.id, mode: 'president', bacASable: false, pyramid: pyr });
+}
+const lundi = (p: { date: string }) => { const d = new Date(`${p.date}T12:00:00Z`); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); p.date = d.toISOString().slice(0, 10); };
+
+describe('responsables', () => {
+  it('les pôles s’ouvrent en montant', () => {
+    expect(polesOuverts(partie(9)).length).toBe(4);
+    expect(polesOuverts(partie(1)).length).toBe(9);
+  });
+
+  it('la buvette déléguée est réassortie le lundi, pas si le président garde la main', () => {
+    const p = partie(9);
+    expect(responsableDe(p, 'buvette')).toBeDefined();
+    const b = assurerBuvette(p);
+    assurerVie(p).caisse = 50_000;
+    lundi(p);
+    b.stock.pils = 0;
+    reglerDelegation(p, 'buvette', 'moi');
+    responsablesJour(p);
+    expect(b.stock.pils).toBe(0);
+    reglerDelegation(p, 'buvette', 'seul');
+    responsablesJour(p);
+    expect(b.stock.pils).toBeGreaterThan(0);
+    expect(assurerResponsables(p).rapport?.lignes.some((l) => l.pole === 'buvette')).toBe(true);
+  });
+
+  it('« il propose » : une demande à valider ou refuser', () => {
+    const p = partie(9);
+    const r = assurerResponsables(p);
+    assurerVie(p).caisse = 50_000;
+    lundi(p);
+    assurerBuvette(p).stock.pils = 0;
+    reglerDelegation(p, 'buvette', 'propose');
+    responsablesJour(p);
+    const d = r.demandes.find((x) => x.pole === 'buvette')!;
+    expect(d).toBeDefined();
+    expect(validerDemande(p, d.id).ok).toBe(true);
+    expect(assurerBuvette(p).stock.pils).toBeGreaterThan(0);
+    assurerBuvette(p).stock.pils = 0;
+    p.date = '2099-01-05';
+    lundi(p);
+    responsablesJour(p);
+    const d2 = r.demandes.find((x) => x.pole === 'buvette')!;
+    const m = responsableDe(p, 'buvette')!;
+    const avant = m.motivation;
+    refuserDemande(p, d2.id);
+    expect(m.motivation).toBeLessThan(avant);
+  });
+
+  it('recruter et nommer un responsable ; un responsable démotivé finit par partir', () => {
+    const p = partie(9);
+    expect(chercherResponsable(p, 'communication').ok).toBe(true);
+    const c = assurerResponsables(p).candidats[2]!;
+    expect(nommer(p, c.id).ok).toBe(true);
+    expect(responsableDe(p, 'communication')?.nom).toBe(c.nom);
+    const m = responsableDe(p, 'communication')!;
+    m.motivation = 0;
+    lundi(p);
+    for (let i = 0; i < 40 && responsableDe(p, 'communication'); i++) { responsablesJour(p); m.motivation = 0; p.date = new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10); }
+    expect(responsableDe(p, 'communication')).toBeUndefined();
+  });
+
+  it('salariés en pro, bénévoles en provinciale', () => {
+    expect(assurerResponsables(partie(9)).membres.every((m) => m.statut === 'bénévole' && m.mensuel === 0)).toBe(true);
+    expect(assurerResponsables(partie(1)).membres.every((m) => m.statut === 'salarié' && m.mensuel > 0)).toBe(true);
+  });
+});

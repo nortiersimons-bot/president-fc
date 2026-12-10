@@ -149,11 +149,6 @@ export function buvetteJour(p: Partie): void {
   const v = assurerVie(p);
   const j = weekday(p.date);
   if (j === 1) {
-    // Le responsable de la buvette refait le stock jusqu'au niveau visé.
-    for (const x of Object.keys(PRODUITS) as Produit[]) {
-      const manque = b.cible[x] - b.stock[x];
-      if (manque > 0) commander(p, x, manque);
-    }
     // Les produits frais ne se gardent pas.
     b.stock.snack = Math.floor(b.stock.snack * 0.6);
     const etat = assurerStade(p).installations.buvette.etat;

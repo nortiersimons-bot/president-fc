@@ -378,3 +378,8 @@
 .v2-semaine li.match span { font-weight: 700; }
 .v2-semaine time { font-weight: 700; color: var(--text-2); }
 .v2-semaine small { grid-column: 2; color: var(--text-2); font-size: .78rem; }
+.v2-deleg { margin: .6rem 0; }
+.v2-deleg button { font-size: .82rem; padding: .45rem .3rem; }
+.v2-budget { align-items: center; }
+.v2-budget span { flex: 1; min-width: 12rem; }
+.v2-rapport h3 { margin-top: .8rem; }

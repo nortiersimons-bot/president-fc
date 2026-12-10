@@ -20,6 +20,7 @@ import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue } from './Defis.tsx';
 import { PresseAccueil } from './Pro.tsx';
+import { RapportLundi } from './Responsables.tsx';
 import { demanderOnglet, prendreOnglet } from './nav.ts';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
@@ -265,6 +266,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
       )}
       <OffresAccueil p={p} onChange={onChange} />
       <PresseAccueil p={p} onChange={onChange} />
+      <RapportLundi p={p} onChange={onChange} />
       <ComiteAttente p={p} onChange={onChange} />
       {sit && (
         <section className="v2-situation" aria-label="À trancher">

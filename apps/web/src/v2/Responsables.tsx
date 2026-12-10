@@ -1,0 +1,114 @@
+/** Responsables du club : pôles, délégation, enveloppes, nominations, rapport du lundi. */
+import {
+  assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, feliciter, nommer, POLES, polesOuverts, refuserDemande,
+  reglerBudget, reglerDelegation, remercier, responsableDe, validerDemande, type Delegation, type Partie, type Pole, type Responsable,
+} from '@president-fc/engine';
+import { Card } from './ui.tsx';
+import { euros, Jauge } from './ClubVie.tsx';
+
+type Props = { p: Partie; onChange: (t?: string) => void };
+
+export function RapportLundi({ p, onChange }: Props) {
+  const r = p.responsables;
+  if (!r || (!r.rapport?.lignes.length && !r.demandes.length)) return null;
+  return (
+    <section className="v2-situation v2-rapport" aria-label="Rapport des responsables">
+      <small>Rapport des responsables{r.rapport ? ` · lundi ${r.rapport.date.slice(8)}/${r.rapport.date.slice(5, 7)}` : ''}</small>
+      {!!r.rapport?.lignes.length && (
+        <ul className="v2-ca">
+          {r.rapport.lignes.map((l, i) => <li key={i}><strong className={l.grave ? 'v2-neg' : ''}>{POLES[l.pole].nom}</strong><small>{l.texte}</small></li>)}
+        </ul>
+      )}
+      {r.demandes.length > 0 && (
+        <>
+          <h3 className="v2-sub">À valider</h3>
+          <ul className="v2-ca">
+            {r.demandes.map((d) => (
+              <li key={d.id}>
+                <strong>{d.texte}</strong>
+                {d.cout > 0 && <small className="v2-muted">{euros(d.cout)}</small>}
+                <div className="v2-actions">
+                  <button className="v2-ghost" onClick={() => onChange(validerDemande(p, d.id).texte)}>{d.action === 'conflit' ? 'Oui' : 'Valider'}</button>
+                  <button className="v2-ghost" onClick={() => onChange(refuserDemande(p, d.id).texte)}>{d.action === 'conflit' ? 'Non, je ne tranche pas' : 'Refuser'}</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Fiche({ p, m, onChange }: Props & { m: Responsable }) {
+  return (
+    <>
+      <p>
+        <strong>{m.nom}</strong>{m.comite ? ' · membre du comité' : ''}<br />
+        <small className="v2-muted">
+          {m.statut}{m.mensuel ? ` · ${euros(m.mensuel)} par mois` : ''} · {m.heures} h par semaine · compétence {m.competence}/10 · {CARACTERES_RESP[m.caractere].nom.toLowerCase()} : {CARACTERES_RESP[m.caractere].texte.toLowerCase()}
+        </small>
+      </p>
+      <Jauge value={m.motivation} label="Motivation" />
+      <div className="v2-actions">
+        <button className="v2-ghost" onClick={() => onChange(feliciter(p, m.id).texte)}>Féliciter</button>
+        <button className="v2-ghost" onClick={() => onChange(remercier(p, m.id).texte)}>Le remercier</button>
+      </div>
+    </>
+  );
+}
+
+export function ResponsablesVue({ p, onChange }: Props) {
+  const r = assurerResponsables(p);
+  const ouverts = polesOuverts(p);
+  const fermes = (Object.keys(POLES) as Pole[]).filter((x) => !ouverts.includes(x));
+  return (
+    <>
+      <Card title="Déléguer">
+        <p className="v2-muted">
+          Pour chaque pôle : vous décidez tout, le responsable propose et vous validez le lundi, ou il gère seul dans son enveloppe de la saison.
+          Au-delà de l’enveloppe, il vous demande.
+        </p>
+      </Card>
+      {ouverts.map((pole) => {
+        const m = responsableDe(p, pole);
+        const e = r.poles[pole];
+        const cands = r.candidats.filter((c) => c.pole === pole);
+        return (
+          <Card key={pole} title={POLES[pole].titre}>
+            <p className="v2-muted">{POLES[pole].taches}</p>
+            {m ? <Fiche p={p} m={m} onChange={onChange} /> : <p><strong className="v2-neg">Poste vacant.</strong> {pole === 'buvette' ? 'Le stock de la buvette ne se refait plus tout seul.' : 'C’est à vous de tout faire.'}</p>}
+            <div className="v2-seg v2-deleg" role="radiogroup" aria-label={`Délégation : ${POLES[pole].nom}`}>
+              {(Object.keys(DELEGATIONS) as Delegation[]).map((d) => (
+                <button key={d} role="radio" aria-checked={e.delegation === d} className={e.delegation === d ? 'on' : ''} onClick={() => { reglerDelegation(p, pole, d); onChange(); }}>{DELEGATIONS[d]}</button>
+              ))}
+            </div>
+            <div className="v2-actions v2-budget">
+              <span>Enveloppe : <strong>{euros(e.budget)}</strong> · engagé {euros(e.depense)}</span>
+              <button className="v2-ghost" aria-label={`Réduire l’enveloppe ${POLES[pole].nom}`} onClick={() => { reglerBudget(p, pole, e.budget - Math.max(50, e.budget * 0.1)); onChange(); }}>−</button>
+              <button className="v2-ghost" aria-label={`Augmenter l’enveloppe ${POLES[pole].nom}`} onClick={() => { reglerBudget(p, pole, e.budget + Math.max(50, e.budget * 0.1)); onChange(); }}>+</button>
+            </div>
+            {cands.length > 0 ? (
+              <ul className="v2-ca">
+                {cands.map((c) => (
+                  <li key={c.id}>
+                    <strong>{c.nom} · compétence {c.competence}/10</strong>
+                    <small className="v2-muted">{c.pourquoi} {c.heures} h par semaine · {CARACTERES_RESP[c.caractere].nom.toLowerCase()}{c.mensuel ? ` · ${euros(c.mensuel)} par mois` : ' · bénévole'}</small>
+                    <button className="v2-ghost" onClick={() => onChange(nommer(p, c.id).texte)}>Nommer</button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <button className="v2-ghost" onClick={() => onChange(chercherResponsable(p, pole).texte)}>{m ? 'Chercher quelqu’un d’autre' : 'Chercher un responsable'}</button>
+            )}
+          </Card>
+        );
+      })}
+      {fermes.length > 0 && (
+        <Card title="Plus tard">
+          <p className="v2-muted">En montant, de nouveaux pôles s’ouvrent : {fermes.map((x) => POLES[x].nom.toLowerCase()).join(', ')}.</p>
+        </Card>
+      )}
+    </>
+  );
+}

@@ -1,6 +1,7 @@
 /**
  * Accueil : la semaine du club en un coup d'œil (agenda) et ce qui demande l'attention du président (alertes).
  */
+import { delegue } from './responsables.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { SOIRS } from './terrain.ts';
@@ -72,6 +73,7 @@ export function alertes(p: Partie): Alerte[] {
   }
   const mois = Number(p.date.slice(5, 7));
   if (p.supporters && (mois === 7 || mois === 8) && !p.supporters.campagne?.vendus) out.push({ texte: 'Les cartes de saison se vendent dès lundi : vérifiez le prix.', menu: 'club', onglet: 'supporters' });
+  if (p.responsables && !delegue(p, 'buvette')) out.push({ texte: 'Personne ne gère la buvette : le stock ne se refait pas tout seul.', menu: 'club', onglet: 'responsables' });
   const pr = p.pro;
   if (pr?.offres.length) out.push({ texte: `${pr.offres.length} offre${pr.offres.length > 1 ? 's' : ''} pour vos joueurs : réponse attendue.`, menu: 'club', onglet: 'pro' });
   const md = p.date.slice(5);

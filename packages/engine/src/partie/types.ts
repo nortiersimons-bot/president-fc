@@ -8,6 +8,7 @@ import type { CoachProfile, IsoDate, Player } from '../world/types.ts';
 import type { Vie } from './vie.ts';
 import type { Materiel } from './materiel.ts';
 import type { Pro } from './pro.ts';
+import type { Responsables } from './responsables.ts';
 import type { Terrain } from './terrain.ts';
 import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
@@ -108,6 +109,8 @@ export interface Partie {
   materiel?: Materiel;
   /** Football professionnel : contrats, offres, licence, presse (créé au besoin). */
   pro?: Pro;
+  /** Responsables des pôles du club et délégation (créés au besoin). */
+  responsables?: Responsables;
 }
 
 export interface Avance {

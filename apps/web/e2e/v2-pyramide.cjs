@@ -150,6 +150,15 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/suit une formation/).count() >= 1, 'bénévole formé');
     check(await noOverflow(), 'Club › Bénévoles sans défilement horizontal');
     await shot('club-benevoles', true);
+    await p.getByRole('tab', { name: 'Responsables' }).click();
+    check(await p.locator('.v2-deleg').count() === 4, 'responsables : quatre pôles en P4');
+    await p.getByRole('button', { name: 'Chercher un responsable' }).first().click();
+    await p.getByRole('button', { name: 'Nommer' }).first().click();
+    check(await p.getByText(/devient /).count() >= 1, 'responsable nommé');
+    await p.locator('.v2-deleg').first().getByRole('radio', { name: 'Il gère seul' }).click();
+    check(await p.locator('.v2-deleg').first().locator('[aria-checked="true"]').innerText() === 'Il gère seul', 'délégation réglée');
+    check(await noOverflow(), 'Club › Responsables sans défilement horizontal');
+    await shot('club-responsables', true);
     await p.getByRole('tab', { name: 'Matériel' }).click();
     check(await p.locator('.v2-materiel li').count() === 7, 'sept objets de matériel');
     await p.getByRole('button', { name: /^Acheter 10 ballons/ }).click();
