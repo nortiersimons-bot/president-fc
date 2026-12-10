@@ -12,6 +12,7 @@
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
 import { courbeMatch } from './courbes.ts';
+import { souvenir } from './village.ts';
 import { reputationClub } from './pro.ts';
 import { controleFilets } from './materiel.ts';
 import { Rng } from '../rng.ts';
@@ -438,10 +439,12 @@ export function demanderSubside(p: Partie): Resultat {
   const chance = 0.25 + v.commune.relation / 120;
   if (!rng.chance(chance)) {
     v.commune.relation = clamp(v.commune.relation - 3);
+    souvenir(p, 'echevin', 'Une demande de subside refusée', 0);
     return { ok: false, texte: 'L’échevin vous écoute, mais le budget communal est bouclé. Rien cette année.' };
   }
   const montant = Math.round((e.subside * (0.6 + v.commune.relation / 100)) / 50) * 50;
   mouvement(p, 'subsides', montant);
+  souvenir(p, 'echevin', `Un subside de ${montant} € accordé au club`, 0);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `La commune accorde un subside de ${montant} €.` });
   return { ok: true, texte: `La commune accorde ${montant} € au club.` };
 }

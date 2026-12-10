@@ -118,6 +118,8 @@ export interface Partie {
   /** Alertes prises en compte : clé → date jusqu'à laquelle elles sont masquées. */
   alertesReportees?: Record<string, string>;
   courbes?: import('./courbes.ts').Courbes;
+  village?: import('./village.ts').Village;
+  histoires?: import('./histoires.ts').Histoires;
   /** Écusson et maillot choisis à la création. */
   identite?: { motif: MotifEcusson; maillot: MotifMaillot };
   /** Guidage des premières semaines. */

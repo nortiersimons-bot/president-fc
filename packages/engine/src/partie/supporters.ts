@@ -6,6 +6,7 @@
  * de supporters organise le car des déplacements et l'ambiance ; les écharpes et bonnets se vendent au stand les
  * jours de match.
  */
+import { souvenir } from './village.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
@@ -210,6 +211,7 @@ export function rencontrerSupporters(p: Partie): Resultat {
   s.derniers.rencontre = p.date;
   const gain = s.humeur < 40 ? 10 : 5;
   s.humeur = clamp(s.humeur + gain);
+  souvenir(p, 'doyen', 'Une soirée avec les supporters', 3);
   return { ok: true, texte: s.humeur < 50 ? 'Soirée tendue, mais vous avez écouté : ça compte.' : 'Une bonne soirée : les fidèles se sentent écoutés.' };
 }
 

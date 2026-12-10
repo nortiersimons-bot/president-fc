@@ -2,6 +2,8 @@
  * Boucle de jeu de la nouvelle partie : création, bouton Continuer, matchs du club, fin de saison.
  */
 import { courbePlace, courbesJour } from './courbes.ts';
+import { villageJour } from './village.ts';
+import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
 import { FORMATIONS, isAvailable } from '../match/lineup.ts';
@@ -416,6 +418,8 @@ export function continuer(p: Partie): Avance {
     vieJour(p);
     responsablesJour(p);
     courbesJour(p);
+    villageJour(p);
+    histoiresJour(p);
     buvetteJour(p);
     supportersJour(p);
     benevolesJour(p);

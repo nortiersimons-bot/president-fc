@@ -10,6 +10,7 @@ import { MaterielVue } from './Materiel.tsx';
 import { ProVue } from './Pro.tsx';
 import { ResponsablesVue } from './Responsables.tsx';
 import { CourbeCaisse, CourbeMatchs } from './Courbe.tsx';
+import { VillageVue } from './Village.tsx';
 import { prendreOnglet } from './nav.ts';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
@@ -22,7 +23,7 @@ import { ProgressionVue } from './Progression.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village';
 
 /** Cinq familles ; un module qui n'existe pas encore au niveau du club n'est pas affiché (voir Progression). */
 const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
@@ -30,7 +31,7 @@ const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
   { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['progression', 'Progression']] },
   { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Entraîneurs'], ['sportif', 'Staff sportif'], ['benevoles', 'Bénévoles']] },
   { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel']] },
-  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters']] },
+  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village']] },
 ];
 const TOUS: Onglet[] = FAMILLES.flatMap((f) => f.onglets.map(([o]) => o));
 
@@ -66,6 +67,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'materiel' && <MaterielVue p={p} onChange={onChange} />}
       {onglet === 'pro' && <ProVue p={p} onChange={onChange} />}
       {onglet === 'responsables' && <ResponsablesVue p={p} onChange={onChange} />}
+      {onglet === 'village' && <VillageVue p={p} onChange={onChange} />}
       {onglet === 'sportif' && <ResponsablesVue p={p} onChange={onChange} famille="sportif" />}
       {onglet === 'partenaires' && (
         <>

@@ -4,6 +4,7 @@
  */
 import { Visage } from './Visage.tsx';
 import { CourbePlace } from './Courbe.tsx';
+import { HistoireAccueil, ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
@@ -341,6 +342,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             <OffresAccueil p={p} onChange={onChange} />
             <PresseAccueil p={p} onChange={onChange} />
             <ComiteAttente p={p} onChange={onChange} />
+            <HistoireAccueil p={p} onChange={onChange} />
             {sit && (
               <section className="v2-situation" aria-label="À trancher">
                 <small>À trancher</small>
@@ -388,6 +390,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
                 <ScoreLine p={p} m={last} />
               </Card>
             )}
+            <ParoleAccueil p={p} />
             <GazetteVue p={p} />
             <Card title="Nouvelles du club">
               <ul className="v2-news">
