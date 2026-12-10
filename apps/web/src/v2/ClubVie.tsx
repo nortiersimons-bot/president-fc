@@ -1,8 +1,8 @@
 /** Menu Club : caisse, buvette et entrées, joueurs, bénévoles, sponsors, commune, comité, événements. */
 import { useState } from 'react';
 import {
-  appelBenevoles, assurerVie, changerRole, demanderSubside, demarcherSponsor, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
-  organiserEvenement, reglerPrix, remercierBenevoles, repondreSponsor, ROLES, RECETTES, totalBilan,
+  appelBenevoles, assurerVie, changerRole, demanderSubside, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
+  organiserEvenement, reglerPrix, remercierBenevoles, ROLES, RECETTES, totalBilan,
   type Categorie, type Evenement, type Partie, type Resultat, type Role,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
@@ -11,6 +11,7 @@ import { StaffVue } from './Staff.tsx';
 import { ComiteVue } from './Comite.tsx';
 import { BuvetteVue } from './Buvette.tsx';
 import { SupportersVue } from './Supporters.tsx';
+import { SponsorsVue } from './Sponsors.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
@@ -59,21 +60,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       )}
       {onglet === 'partenaires' && (
         <>
-          <Card title={`Sponsors · ${euros(v.sponsors.reduce((a, s) => a + s.montant, 0))} par saison`}>
-            {v.offre && (
-              <div className="v2-offre">
-                <p><strong>{v.offre.nom}</strong> propose {euros(v.offre.montant)} pour la saison.</p>
-                <div className="v2-actions">
-                  <button className="v2-ghost" onClick={() => act(repondreSponsor(p, false))}>Refuser</button>
-                  <button className="v2-primary" onClick={() => act(repondreSponsor(p, true))}>Accepter</button>
-                </div>
-              </div>
-            )}
-            <ul className="v2-list">
-              {v.sponsors.map((s) => <li key={s.id}><span>{s.nom}</span><strong>{euros(s.montant)}</strong></li>)}
-            </ul>
-            <button className="v2-ghost" onClick={() => act(demarcherSponsor(p))}>Faire le tour des commerçants</button>
-          </Card>
+          <SponsorsVue p={p} onChange={onChange} />
           <Card title="Commune">
             <Jauge value={v.commune.relation} label="Relation avec l’échevin des sports" large />
             <div className="v2-actions">

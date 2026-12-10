@@ -350,3 +350,4 @@
 .v2-carte .v2-ghost { justify-self: start; }
 .v2-input { min-height: 44px; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; width: 100%; box-sizing: border-box; margin-bottom: .5rem; }
 .v2-neg { color: var(--danger, #b42318); }
+.v2-actions select { flex: 1 1 100%; min-width: 0; }

@@ -31,8 +31,23 @@ export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'form
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];
 
 export interface Benevole { id: string; nom: string; role: Role; motivation: number }
-export interface Sponsor { id: string; nom: string; montant: number; saison: number }
-export interface OffreSponsor { nom: string; montant: number; expire: string }
+/** Emplacements à vendre aux sponsors (panneaux autour du terrain, maillot, buvette, tableau, tribune). */
+export type Emplacement = 'panneau' | 'poitrine' | 'dos' | 'short' | 'buvette' | 'tableau' | 'tribune';
+export const EMPLACEMENTS: Record<Emplacement, { nom: string; valeur: number; niveauMax: number }> = {
+  panneau: { nom: 'Panneau autour du terrain', valeur: 0.6, niveauMax: 9 },
+  poitrine: { nom: 'Maillot (poitrine)', valeur: 5, niveauMax: 9 },
+  dos: { nom: 'Maillot (dos)', valeur: 2.5, niveauMax: 9 },
+  short: { nom: 'Short', valeur: 1.2, niveauMax: 9 },
+  buvette: { nom: 'Nom de la buvette', valeur: 1.5, niveauMax: 9 },
+  tableau: { nom: 'Tableau d’affichage', valeur: 2, niveauMax: 7 },
+  tribune: { nom: 'Nom de la tribune', valeur: 3.5, niveauMax: 6 },
+};
+
+export interface Sponsor { id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number }
+export interface OffreSponsor {
+  nom: string; montant: number; expire: string; emplacement?: Emplacement;
+  /** Montant au-delà duquel le sponsor ne suivra pas (caché). */ plafond?: number; tours?: number;
+}
 
 export interface Vie {
   caisse: number;
@@ -118,7 +133,7 @@ export function assurerVie(p: Partie): Vie {
   const l = niveau(p);
   const nb = l >= 6 ? rng.int(2, 4) : l >= 3 ? rng.int(6, 9) : rng.int(12, 18);
   for (let i = 0; i < nb; i++) {
-    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year });
+    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
   }
   return p.vie;
 }
@@ -279,8 +294,24 @@ export function reglerPrix(p: Partie, champ: 'prixBiere' | 'prixEntree' | 'cotis
 }
 
 /** Démarcher les commerçants du coin (une fois par semaine). */
-export function demarcherSponsor(p: Partie): Resultat {
+/** Nombre de panneaux possibles autour du terrain. */
+export function panneauxMax(p: Partie): number {
+  const l = niveau(p);
+  return l >= 8 ? 10 : l >= 6 ? 16 : l >= 4 ? 24 : 40;
+}
+
+/** Emplacements encore libres. */
+export function emplacementsLibres(p: Partie): Emplacement[] {
   const v = assurerVie(p);
+  const l = niveau(p);
+  const pris = (e: Emplacement) => v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === e).length;
+  return (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (e === 'panneau' ? pris(e) < panneauxMax(p) : pris(e) === 0));
+}
+
+/** Démarcher les commerçants du coin pour un emplacement (une fois par semaine). */
+export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'): Resultat {
+  const v = assurerVie(p);
+  if (!emplacementsLibres(p).includes(emplacement)) return { ok: false, texte: 'Cet emplacement est déjà vendu.' };
   if (!delai(v, 'sponsor', p.date, 7)) return { ok: false, texte: 'Vous avez déjà fait le tour des commerçants cette semaine.' };
   v.derniers.sponsor = p.date;
   const rng = rngOf(p, 'sponsor');
@@ -288,27 +319,55 @@ export function demarcherSponsor(p: Partie): Resultat {
   const l = niveau(p);
   const saturation = v.sponsors.length / (l >= 6 ? 8 : l >= 3 ? 16 : 30);
   const popularite = 0.5 + v.comite.confiance / 200;
-  if (!rng.chance(clamp(0.6 * popularite - saturation * 0.4, 0.08, 0.8))) {
+  const gros = EMPLACEMENTS[emplacement].valeur >= 2.5 ? 0.75 : 1;
+  if (!rng.chance(clamp(0.6 * popularite * gros - saturation * 0.3, 0.08, 0.8))) {
     v.nextId++;
     return { ok: false, texte: 'Personne n’a voulu s’engager cette fois-ci.' };
   }
   const village = p.pyramid.clubs[p.clubId]!.short.replace(/ B$/, '');
-  const montant = Math.round((e.sponsor * (0.6 + rng.next() * 0.9) * (1 + 0.04 * competence(p, 'negociation'))) / 50) * 50;
-  v.offre = { nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7) };
+  const visibilite = Math.min(1.3, Math.max(0.8, Math.sqrt((v.derniereAffluence || e.spect) / e.spect)));
+  const base = e.sponsor * EMPLACEMENTS[emplacement].valeur * visibilite * (1 + 0.04 * competence(p, 'negociation'));
+  const montant = Math.round((base * (0.6 + rng.next() * 0.5)) / 50) * 50 || 50;
+  const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));
+  v.offre = { nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 };
   v.nextId++;
-  return { ok: true, texte: `${v.offre.nom} propose ${montant} € pour un panneau autour du terrain cette saison.` };
+  return { ok: true, texte: `${v.offre.nom} propose ${montant} € par saison (${EMPLACEMENTS[emplacement].nom.toLowerCase()}).` };
 }
 
-export function repondreSponsor(p: Partie, accepter: boolean): Resultat {
+/** Demander plus : le sponsor accepte, propose un compromis ou s'en va. */
+export function negocierSponsor(p: Partie, demande: number): Resultat {
+  const v = assurerVie(p);
+  const o = v.offre;
+  if (!o) return { ok: false, texte: 'Aucune offre en attente.' };
+  const plafond = o.plafond ?? o.montant;
+  if (demande <= o.montant) return { ok: false, texte: 'C’est déjà ce qu’il propose.' };
+  if (demande <= plafond) {
+    o.montant = Math.round(demande);
+    o.plafond = o.montant;
+    return { ok: true, texte: `${o.nom} accepte ${o.montant} €. Reste à signer.` };
+  }
+  o.tours = (o.tours ?? 0) + 1;
+  if (o.tours >= 2 || demande > plafond * 1.35) {
+    v.offre = null;
+    return { ok: false, texte: `${o.nom} trouve que vous exagérez et retire son offre.` };
+  }
+  o.montant = Math.round((o.montant + plafond) / 2 / 10) * 10;
+  return { ok: true, texte: `${o.nom} ne peut pas aller jusque-là, mais monte à ${o.montant} €. Dernière proposition.` };
+}
+
+/** Signer (durée de 1 à 3 saisons : plus long, un peu moins cher par saison, mais garanti). */
+export function repondreSponsor(p: Partie, accepter: boolean, duree = 1): Resultat {
   const v = assurerVie(p);
   const o = v.offre;
   if (!o) return { ok: false, texte: 'Aucune offre en attente.' };
   v.offre = null;
   if (!accepter) return { ok: true, texte: `Vous déclinez l’offre de ${o.nom}.` };
-  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant: o.montant, saison: p.pyramid.year });
-  mouvement(p, 'sponsors', o.montant);
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `Nouveau sponsor : ${o.nom} (${o.montant} €).` });
-  return { ok: true, texte: `${o.nom} rejoint les sponsors du club.` };
+  const d = Math.max(1, Math.min(3, Math.round(duree)));
+  const montant = Math.round((o.montant * (d === 1 ? 1 : d === 2 ? 0.95 : 0.9)) / 10) * 10;
+  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant, saison: p.pyramid.year, emplacement: o.emplacement ?? 'panneau', jusqua: p.pyramid.year + d - 1 });
+  mouvement(p, 'sponsors', montant);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Nouveau sponsor : ${o.nom} (${montant} € par saison, ${d} saison${d > 1 ? 's' : ''}).` });
+  return { ok: true, texte: `${o.nom} rejoint les sponsors du club pour ${d} saison${d > 1 ? 's' : ''}.` };
 }
 
 /** Rencontrer l'échevin des sports pour demander un subside (une fois par saison). */
@@ -410,8 +469,17 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     v.primes = {};
     // Les sponsors renouvellent selon la confiance et les résultats.
     const rng = rngOf(p, 'renouvellement');
-    v.sponsors = v.sponsors.filter(() => rng.chance(0.45 + v.comite.confiance / 250));
+    // Contrats en cours : ils paient. Contrats finis : renouvelés ou non selon la confiance et la visibilité.
+    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || rng.chance(0.45 + v.comite.confiance / 250));
+    // Plus de panneaux que de place (après une descente) : les derniers arrivés partent.
+    const max = panneauxMax(p);
+    let n = 0;
+    v.sponsors = v.sponsors.filter((s) => (s.emplacement ?? 'panneau') !== 'panneau' || ++n <= max);
     for (const s of v.sponsors) {
+      if ((s.jusqua ?? p.pyramid.year - 1) < p.pyramid.year) {
+        s.montant = Math.max(50, Math.round((s.montant * (0.9 + rng.next() * 0.25)) / 10) * 10);
+        s.jusqua = p.pyramid.year;
+      }
       s.saison = p.pyramid.year;
       mouvement(p, 'sponsors', s.montant);
     }
