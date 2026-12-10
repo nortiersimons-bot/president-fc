@@ -26,6 +26,8 @@ export default defineConfig({
       includeAssets: ['icon.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Le jeu tient dans un seul fichier de plus de 2 Mo : on le met quand même en cache pour jouer hors ligne.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // Prototype Phaser et illustrations générées : chargés à la demande, pas au premier lancement.
         globIgnores: ['**/phaser*.js', '**/PhaserCampus*.js', '**/art/**'],
         runtimeCaching: [
