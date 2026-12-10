@@ -490,3 +490,6 @@
 .v2-live-stats div { display: grid; grid-template-columns: 1fr auto 1fr; gap: .5rem; text-align: center; }
 .v2-live-stats dt { color: var(--text-2); }
 .v2-live-stats dd { margin: 0; font-weight: 700; }
+.v2-note-mini { display: inline-block; margin: 0 .15rem; padding: 0 .3rem; border: 1px solid var(--line-strong); border-radius: 6px; font-weight: 700; color: var(--text); }
+.v2-objectif { display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.v2-objectif b { display: block; height: 100%; background: var(--info); }

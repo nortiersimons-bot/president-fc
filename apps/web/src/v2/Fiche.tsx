@@ -29,12 +29,21 @@ export function FicheJoueurSheet({ p, id, onClose }: { p: Partie; id: string; on
           <div><small>Passes déc.</small><strong>{s.passes}</strong></div>
         </div>
         <p className="v2-muted">{s.minutes} minutes · note moyenne {s.note ?? 'pas encore de match'} · {s.jaunes} carton{s.jaunes > 1 ? 's' : ''} jaune{s.jaunes > 1 ? 's' : ''}{s.rouges ? `, ${s.rouges} rouge${s.rouges > 1 ? 's' : ''}` : ''}</p>
+        {f.dernieresNotes.length > 0 && (
+          <p className="v2-muted">Dernières notes : {f.dernieresNotes.map((n, i) => <b key={i} className="v2-note-mini">{n.toFixed(1).replace('.', ',')}</b>)}</p>
+        )}
+        <h3>Objectif de la saison</h3>
+        <p>{f.objectif.texte}</p>
+        <i className="v2-objectif" aria-label={`${f.objectif.fait} sur ${f.objectif.cible}`}><b style={{ width: `${Math.min(100, (f.objectif.fait / f.objectif.cible) * 100)}%` }} /></i>
+        <p className="v2-muted">{f.objectif.fait} / {f.objectif.cible}{f.objectif.fait >= f.objectif.cible ? ' · objectif atteint' : ''}</p>
         <h3>État</h3>
         <ul className="v2-list">
           <li>Forme : {f.forme >= 2 ? 'en forme' : f.forme <= -2 ? 'méforme' : 'normale'} · moral {f.moral}/100 · fatigue {f.fatigue}/100</li>
           <li>Progression depuis le début de saison : {f.progression === null ? 'arrivé en cours de saison' : f.progression > 0 ? `+${f.progression}` : f.progression < 0 ? `${f.progression}` : 'stable'}</li>
           <li>{f.contrat}</li>
           <li>{f.souhait}</li>
+          <li>{f.vie}</li>
+          {f.auClub && <li>Au club : {f.auClub.matchs} match{f.auClub.matchs > 1 ? 's' : ''}, {f.auClub.buts} but{f.auClub.buts > 1 ? 's' : ''}, {f.auClub.saisons} saison{f.auClub.saisons > 1 ? 's' : ''}</li>}
         </ul>
         <button className="v2-ghost" onClick={onClose}>Fermer</button>
       </div>

@@ -19,6 +19,21 @@ export interface FicheJoueur {
   humeur: string;
   souhait: string;
   aLaClub: number;
+  /** Notes des cinq derniers matchs joués (du plus ancien au plus récent). */
+  dernieresNotes: number[];
+  /** Ce qu'il a fait avec le club, toutes saisons confondues. */
+  auClub: { matchs: number; buts: number; saisons: number } | null;
+  /** Vie hors du football. */
+  vie: string;
+  /** Objectif personnel de la saison et où il en est. */
+  objectif: { texte: string; fait: number; cible: number };
+}
+
+const METIERS = ['ouvrier en usine', 'enseignant', 'employé de banque', 'infirmier', 'électricien', 'policier', 'chauffeur-livreur', 'commercial', 'agriculteur', 'kinésithérapeute', 'menuisier', 'employé communal', 'mécanicien', 'comptable'];
+function hash(s: string): number {
+  let h = 0;
+  for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h);
 }
 
 const moy = (...x: number[]) => Math.round(x.reduce((a, b) => a + b, 0) / x.length);
@@ -59,7 +74,24 @@ export function ficheJoueur(p: Partie, id: string): FicheJoueur | null {
     ? (role === 'remplaçant' ? 'Veut plus de temps de jeu.' : 'N’est pas heureux au club.')
     : age >= 33 ? 'Pense à la fin de sa carrière.' : age <= 21 && role !== 'titulaire' ? 'Veut progresser et jouer.' : 'Se sent bien au club.';
   const depuis = (p.historique ?? []).length;
+  const dernieresNotes = p.matchs.flatMap((m) => m.result.players.filter((x) => x.playerId === id && x.minutes > 0).map((x) => Math.round(x.rating * 10) / 10)).slice(-5);
+  const anc = p.memoire?.joueurs[id];
+  const auClub = anc ? { matchs: anc.matchs, buts: anc.buts, saisons: anc.saisons.length } : null;
+  const h2 = hash(`${p.seed}:${id}`);
+  const vie = niveau(p) <= 2 ? 'Joueur professionnel : le football est son métier.'
+    : niveau(p) <= 4 ? (age <= 22 ? 'Joue sous contrat et suit des cours du soir.' : 'Joueur sous contrat ; prépare sa reconversion.')
+    : age <= 22 ? `Étudiant${h2 % 2 ? ' en haute école' : ' à l’université'} : les examens passent parfois avant les matchs.`
+    : `Travaille comme ${METIERS[h2 % METIERS.length]} : il s’entraîne le soir après sa journée.`;
+  const offensif = ['ST', 'W', 'AM'].includes(j.position);
+  const objectif = age <= 21 && role !== 'titulaire'
+    ? { texte: 'Gagner sa place de titulaire', fait: s.titulaire, cible: Math.max(5, Math.ceil(joues * 0.5)) }
+    : age >= 33 && (auClub?.matchs ?? 0) < 100
+      ? { texte: 'Atteindre les 100 matchs avec le club', fait: auClub?.matchs ?? 0, cible: 100 }
+      : offensif
+        ? { texte: `Marquer ${role === 'titulaire' ? 10 : 5} buts cette saison`, fait: s.buts, cible: role === 'titulaire' ? 10 : 5 }
+        : { texte: 'Jouer 20 matchs cette saison', fait: s.matchs, cible: 20 };
   return {
+    dernieresNotes, auClub, vie, objectif,
     id, nom: `${j.firstName} ${j.lastName}`, age, poste: j.position, caracteristiques, saison: s, role, contrat,
     forme: j.form, moral: Math.round(j.morale), fatigue: Math.round(j.fatigue),
     progression: avant === undefined ? null : Math.round(playerAbility(j, j.position)) - avant,
