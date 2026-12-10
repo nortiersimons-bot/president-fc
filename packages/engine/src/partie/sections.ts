@@ -199,7 +199,7 @@ export function sectionsFinSaison(p: Partie): void {
     else if (rang >= taille - 1 && s.division > 0) { s.division--; note += ', descente'; s.ambiance = clamp(s.ambiance - 8); }
     p.nouvelles.push({ date: p.date, type: 'club', texte: `${note}.` });
     // Des départs et des arrivées l'été ; les cotisations de la nouvelle saison.
-    s.joueurs = Math.max(0, s.joueurs - rng.int(0, 3) + (s.ambiance > 60 ? rng.int(0, 3) : 0));
+    s.joueurs = Math.max(0, Math.min(f.effectif + 6, s.joueurs - rng.int(0, 3) + (s.ambiance > 60 ? rng.int(0, 3) : 0)));
     mouvement(p, 'cotisations', s.joueurs * f.cotisation);
   }
 }

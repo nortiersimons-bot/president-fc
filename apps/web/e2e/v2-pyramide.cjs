@@ -69,7 +69,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('club');
     const bers = p.locator('.v2-clubs button', { hasText: 'Bersillies' });
     await ((await bers.count()) ? bers.first() : p.locator('.v2-clubs button').first()).click();
-    await p.locator('.v2-toggle').click();
+    await p.locator('.v2-toggle', { hasText: 'bac à sable' }).click();
     check(await noOverflow(), 'réglages sans défilement horizontal');
     await shot('reglages', true);
     await p.getByRole('button', { name: 'Reprendre le club' }).click();
@@ -323,7 +323,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('button', { name: 'Choisir le club' }).click();
     await p.locator('.v2-clubs button').nth(1).click();
     await p.getByRole('button', { name: /Résultat direct/ }).click();
-    await p.locator('.v2-toggle').click();
+    await p.locator('.v2-toggle', { hasText: 'bac à sable' }).click();
     await p.getByRole('button', { name: 'Reprendre le club' }).click();
     await p.waitForSelector('.v2-top');
     check(await p.getByText(/^Préparer la saison/).count() === 1, 'intersaison : liste de préparation de la saison');
