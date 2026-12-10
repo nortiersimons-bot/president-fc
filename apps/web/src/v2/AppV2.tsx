@@ -9,7 +9,7 @@ import { MemoireClub } from './Memoire.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  estDerby, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
+  avancerVite, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -56,6 +56,8 @@ export function AppV2() {
   const [feuille, setFeuille] = useState<MatchJoue | null>(null);
   const [busy, setBusy] = useState(false);
   const [vestiaire, setVestiaire] = useState(false);
+  const [vite, setVite] = useState(false);
+  const [resume, setResume] = useState<Resume | null>(null);
   const [live, setLive] = useState<MatchJoue | null>(null);
   const [miTemps, setMiTemps] = useState<((c: CauserieMiTemps) => MatchJoue) | null>(null);
   const [direct, setDirectState] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
@@ -224,6 +226,9 @@ export function AppV2() {
           {busy ? '…' : matchAujourdhui ? 'Jouer le match' : 'Continuer'}
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5l8 7-8 7z" fill="currentColor" /></svg>
         </button>
+        <button className="v2-vite" aria-label="Avancer plus vite" title="Avancer plus vite" onClick={() => setVite(true)} disabled={busy || !!live || !!p.comite?.fin}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5l7 7-7 7zM12 5l7 7-7 7z" fill="currentColor" /></svg>
+        </button>
       </header>
       {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
@@ -245,6 +250,38 @@ export function AppV2() {
           </button>
         ))}
       </nav>}
+      {vite && (
+        <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Avancer plus vite" onClick={() => setVite(false)}>
+          <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>Avancer plus vite</h2>
+            <p className="v2-muted">Les matchs se jouent en résultat direct, ce qui est délégué se fait seul. On s’arrête dès que quelque chose d’important demande votre avis.</p>
+            <div className="v2-choice">
+              {(['important', 'mois'] as Jusqua[]).map((j) => (
+                <button key={j} onClick={() => { setVite(false); const r = avancerVite(p, j); setResume(r); refresh(); void enregistrer(p); }}>
+                  <strong>{j === 'important' ? 'Jusqu’au prochain événement important' : 'Jusqu’à la fin du mois'}</strong>
+                  <small>{j === 'important' ? 'Jusqu’à quatre mois, arrêt à la première décision qui compte.' : 'Trente jours au plus.'}</small>
+                </button>
+              ))}
+            </div>
+            <button className="v2-ghost" onClick={() => setVite(false)}>Annuler</button>
+          </div>
+        </div>
+      )}
+      {resume && (
+        <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Résumé" onClick={() => setResume(null)}>
+          <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>{resume.jours} jour{resume.jours > 1 ? 's' : ''} plus tard</h2>
+            <p><strong>Arrêt :</strong> {resume.raison}</p>
+            {resume.matchs.length > 0 && (
+              <ul className="v2-news">
+                {resume.matchs.map((m, i) => <li key={i}><time>{dateCourte(m.date)}</time>{p.pyramid.clubs[m.homeId]?.short} {m.result.homeGoals}–{m.result.awayGoals} {p.pyramid.clubs[m.awayId]?.short}</li>)}
+              </ul>
+            )}
+            <p className="v2-muted">{resume.matchs.length} match{resume.matchs.length > 1 ? 's' : ''} · {resume.points} point{resume.points > 1 ? 's' : ''}{p.bacASable ? '' : ` · caisse ${resume.caisse >= 0 ? '+' : ''}${resume.caisse.toLocaleString('fr-BE')} €`}</p>
+            <button className="v2-primary" onClick={() => setResume(null)}>Fermer</button>
+          </div>
+        </div>
+      )}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m) => { setFeuille(m); setLive(null); setMiTemps(null); }} />}
       {!live && !feuille && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}

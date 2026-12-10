@@ -467,3 +467,4 @@
 .v2-nego-fil li.eux { background: var(--surface-3); align-self: flex-start; }
 .v2-nego-fil li.vous { background: color-mix(in srgb, var(--info) 22%, var(--surface)); align-self: flex-end; }
 .v2-nego-montant input { max-width: 10rem; }
+.v2-vite { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); margin-left: .3rem; }
