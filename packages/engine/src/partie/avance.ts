@@ -30,6 +30,7 @@ function enAttente(p: Partie): { cle: string; texte: string }[] {
   const sit = ficheSituation(p);
   if (sit) out.push({ cle: `vestiaire:${sit.titre}`, texte: 'Le vestiaire attend une décision.' });
   for (const d of demandesCommune(p)) out.push({ cle: `commune:${d}`, texte: d });
+  if (p.presidence?.tele) out.push({ cle: `tele:${p.presidence.tele.expire}`, texte: 'La télé régionale demande un reportage.' });
   if (p.marche?.offre) out.push({ cle: `offre-pro:${p.marche.offre.playerId}`, texte: `${p.marche.offre.club} veut un de vos joueurs.` });
   if (p.marche?.deadline?.date === p.date) out.push({ cle: `deadline:${p.date}`, texte: 'Dernier jour du mercato.' });
   if (p.vie?.offre) out.push({ cle: `offre:${p.vie.offre.nom}`, texte: `${p.vie.offre.nom} fait une offre de sponsoring.` });

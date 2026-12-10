@@ -21,6 +21,7 @@ import { ReserveVue } from './Reserve.tsx';
 import { CoupesVue } from './Coupes.tsx';
 import { ComiteAttente } from './Comite.tsx';
 import { CarriereVue, OffresAccueil } from './Carriere.tsx';
+import { PresidenceVue } from './Presidence.tsx';
 import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue, ScenarioCarte } from './Defis.tsx';
 import { PresseAccueil } from './Pro.tsx';
@@ -730,6 +731,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
         <BureauDessin p={p} />
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
       </Card>
+      <PresidenceVue p={p} onChange={onChange} />
       <CarriereVue p={p} onChange={onChange} />
       <SaisonsPassees p={p} />
       <DefisVue p={p} />

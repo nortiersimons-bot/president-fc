@@ -17,7 +17,8 @@ function hache(x: string): number {
 export function identiteDe(p: Partie, clubId: string): { motif: MotifEcusson; maillot: MotifMaillot } {
   if (clubId === p.clubId && p.identite) return p.identite;
   const h = hache(clubId);
-  return { motif: LISTE_ECUSSON[h % LISTE_ECUSSON.length]!, maillot: LISTE_MAILLOT[(h >> 4) % LISTE_MAILLOT.length]! };
+  const elu = clubId === p.clubId ? p.presidence?.maillotElu : undefined;
+  return { motif: LISTE_ECUSSON[h % LISTE_ECUSSON.length]!, maillot: elu ?? LISTE_MAILLOT[(h >> 4) % LISTE_MAILLOT.length]! };
 }
 
 function initialesDe(name: string): string {

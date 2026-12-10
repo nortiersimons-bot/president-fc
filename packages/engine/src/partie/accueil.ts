@@ -15,6 +15,7 @@ import { exigences } from './licence.ts';
 import { niveau } from './vie.ts';
 import { estDerby } from './rivalites.ts';
 import { demandesCommune } from './commune.ts';
+import { demandesPresidence } from './presidence.ts';
 
 export interface JourAgenda { date: string; evenements: string[]; meteo: string }
 
@@ -81,6 +82,7 @@ export function alertes(p: Partie): Alerte[] {
   if (p.supporters && (mois === 7 || mois === 8) && !p.supporters.campagne?.vendus) out.push({ texte: 'Les cartes de saison se vendent dès lundi : vérifiez le prix.', menu: 'club', onglet: 'supporters' });
   if (p.responsables && !delegue(p, 'buvette')) out.push({ texte: 'Personne ne gère la buvette : le stock ne se refait pas tout seul.', menu: 'club', onglet: 'responsables' });
   for (const d of demandesCommune(p)) out.push({ texte: d, menu: 'club', onglet: 'commune' });
+  for (const d of demandesPresidence(p)) out.push({ texte: d, menu: 'president' });
   const mk = p.marche;
   if (mk?.deadline && mk.deadline.date === p.date && !mk.deadline.fini) out.push({ texte: 'Dernier jour du mercato : la journée se joue heure par heure.', menu: 'effectif', onglet: 'recrutement', grave: true });
   if (mk?.offre) out.push({ texte: `${mk.offre.club} veut un de vos joueurs : réponse attendue.`, menu: 'effectif', onglet: 'recrutement' });
