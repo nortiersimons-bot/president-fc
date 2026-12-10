@@ -21,7 +21,7 @@ import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 import { METEO, meteoDu } from './coupes.ts';
 import { competence } from './carriere.ts';
 import { vendre } from './buvette.ts';
-import { facteurCaisse, postesDuMatch } from './benevoles.ts';
+import { coutRenforts, facteurCaisse, postesDuMatch, presenceBar } from './benevoles.ts';
 import { bonusReseau } from './courrier.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 
@@ -63,6 +63,8 @@ export interface OffreSponsor {
 }
 
 export interface Vie {
+  /** Jobistes engagés par poste pour chaque match à domicile (provinciales, D3-D2 amateurs). */
+  jobistes?: Partial<Record<Role, number>>;
   caisse: number;
   /** Bilan de la saison en cours, par catégorie (recettes positives, dépenses négatives). */
   bilan: Partial<Record<Categorie, number>>;
@@ -106,9 +108,9 @@ export const ECHELLE: Record<number, Echelle> = {
   6: { spect: 140, entree: 6, biere: 2.8, fixes: 15_500, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 100, benevoles: 10 },
   5: { spect: 260, entree: 8, biere: 3, fixes: 21_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
   4: { spect: 420, entree: 10, biere: 3, fixes: 74_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
-  3: { spect: 750, entree: 12, biere: 3.2, fixes: 105_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 24 },
-  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 250_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 600, benevoles: 40 },
-  1: { spect: 12_000, entree: 25, biere: 4, fixes: 4_200_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 3_000, benevoles: 80 },
+  3: { spect: 750, entree: 12, biere: 3.2, fixes: 105_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 12 },
+  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 250_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 600, benevoles: 10 },
+  1: { spect: 12_000, entree: 25, biere: 4, fixes: 4_200_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 3_000, benevoles: 8 },
 };
 
 const PRENOMS = ['Jean-Marc', 'Christiane', 'Didier', 'Martine', 'Patrick', 'Nadine', 'Eric', 'Josiane', 'Michel', 'Brigitte', 'Fabrice', 'Sylvie', 'José', 'Isabelle', 'Thierry', 'Sabrina', 'Kevin', 'Chantal', 'Marc', 'Véronique'];
@@ -187,9 +189,6 @@ export function peutPayer(p: Partie, montant: number): boolean {
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 
 /** Bénévoles présents pour un rôle (motivation suffisante). */
-function actifs(v: Vie, role: Role): number {
-  return v.benevoles.filter((b) => b.role === role && b.motivation >= 25).length;
-}
 
 /** Chaque jour : frais fixes et buvette des entraînements le lundi, moral des bénévoles. */
 /**
@@ -242,8 +241,9 @@ function consommation(prix: number, ref: number): number {
   return Math.pow(ref / Math.max(0.5, prix), 1.3);
 }
 
-export function presenceBuvette(v: Vie): number {
-  return Math.min(1, 0.35 + actifs(v, 'buvette') * 0.33);
+/** Part du bar tenue (voir benevoles.ts : bénévoles et renforts). */
+export function presenceBuvette(p: Partie): number {
+  return presenceBar(p);
 }
 
 /** Affluence attendue pour un match à domicile. */
@@ -293,12 +293,20 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     // Les abonnés ont déjà payé : seuls les autres paient l'entrée.
     mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8 * facteurCaisse(p));
     if (facteurCaisse(p) < 1) notes.push('Pas assez de monde à l’entrée : des spectateurs sont passés sans payer.');
-    if (!postesDuMatch(p).find((x) => x.role === 'délégué')!.presents) { mouvement(p, 'arbitrage', -25); notes.push('Pas de délégué du club : amende de 25 €.'); }
+    const postes = postesDuMatch(p);
+    if (!postes.find((x) => x.role === 'délégué')!.presents) { mouvement(p, 'arbitrage', -25); notes.push('Pas de délégué du club : amende de 25 €.'); }
     vendre(p, aff + 30, 'jour de match');
     mouvement(p, 'arbitrage', -e.arbitre);
-    if (actifs(v, 'buvette') < 2) notes.push('Il manquait du monde au bar : la buvette a tourné au ralenti.');
-    if (actifs(v, 'terrain') < 1) notes.push('Personne pour tracer le terrain : le comité râle.');
-    for (const b of v.benevoles) if (b.role === 'buvette' || b.role === 'terrain') b.motivation = clamp(b.motivation - (v.benevoles.length < e.benevoles ? 4 : 2));
+    const renforts = coutRenforts(p);
+    if (renforts > 0) mouvement(p, 'personnel', -renforts);
+    const bar = postes.find((x) => x.role === 'buvette')!;
+    if (bar.presents < bar.besoin) notes.push('Il manquait du monde au bar : la buvette a tourné au ralenti.');
+    if (postes.find((x) => x.role === 'terrain')!.presents < 1) notes.push('Personne pour tracer le terrain : le comité râle.');
+    // Fatigue des bénévoles : seulement quand leur poste est en sous-effectif (ils font le travail de deux).
+    for (const b of v.benevoles) {
+      const x = postes.find((y) => y.role === b.role);
+      if (x) b.motivation = clamp(b.motivation - (x.presents < x.besoin ? 1.5 : 0.4));
+    }
   }
   // Résultat et objectif.
   const [gf, ga] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];

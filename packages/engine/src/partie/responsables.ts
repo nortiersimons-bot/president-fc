@@ -13,7 +13,7 @@
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
-import { postesDuMatch } from './benevoles.ts';
+import { modeJourMatch, postesDuMatch } from './benevoles.ts';
 import { affluencePrevue, appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, emplacementsLibres, EVENEMENTS, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
 import { assurerBuvette, coutAchat, commander, grandNettoyage, PRODUITS, type Produit } from './buvette.ts';
 import { nonLues, publier, repondre, type Publication } from './courrier.ts';
@@ -258,6 +258,7 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
   const mois = Number(p.date.slice(5, 7));
   switch (m.pole) {
     case 'buvette': {
+      if (modeJourMatch(p) === 'prestataires') break; // le traiteur gère ses stocks
       const q = m.competence / 5;
       const c = coutReassort(p, q);
       if (c > 0) out.push({ action: 'reassort', texte: `Commander pour la semaine (${previsionBuvette(p, q).motif})`, cout: c });

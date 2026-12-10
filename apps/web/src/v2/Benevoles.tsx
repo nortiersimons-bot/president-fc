@@ -1,7 +1,7 @@
 /** Bénévoles : postes du jour de match, profils, formations, défraiement, mise à l'honneur, appels. */
 import { useState } from 'react';
 import {
-  anciennete, appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, remercierBenevoles, ROLES,
+  anciennete, modeJourMatch, reglerJobistes, tarifJobiste, appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, remercierBenevoles, ROLES,
   type Partie, type Resultat, type Role,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
@@ -15,11 +15,25 @@ export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string
   return (
     <>
       <Card title="Postes du prochain match à domicile">
+        <p className="v2-muted">{({
+          'bénévoles': `Ce sont les bénévoles qui font tourner le club. En renfort, vous pouvez engager des jobistes (${tarifJobiste(p)} € par match chacun).`,
+          'mixte': `À ce niveau, les bénévoles ne suffisent plus toujours : engagez des jobistes là où il manque du monde (${tarifJobiste(p)} € par match chacun).`,
+          'salariés': `Des employés du club et des jobistes engagés pour le match (${tarifJobiste(p)} € chacun) comblent ce que les bénévoles ne couvrent pas.`,
+          'prestataires': 'Le bar est tenu par un traiteur, qui reverse 25 % de son chiffre au club. Accueil et sécurité sont assurés par des stewards payés. Les bénévoles font l’appoint.',
+        } as const)[modeJourMatch(p)]}</p>
         <ul className="v2-ca">
           {postesDuMatch(p).map((x) => (
             <li key={x.role}>
               <strong className={x.presents < x.besoin ? 'v2-neg' : ''}>{x.nom} : {x.presents} / {x.besoin}</strong>
+              <small className="v2-muted">{x.benevoles} bénévole{x.benevoles > 1 ? 's' : ''}{x.renforts ? ` + ${x.renforts} ${x.renfortsAuto ? 'employés ou jobistes' : 'jobiste' + (x.renforts > 1 ? 's' : '')}` : ''}</small>
               {x.presents < x.besoin && <small className="v2-muted">{x.role === 'secrétariat' ? 'Des spectateurs entreront sans payer.' : x.role === 'délégué' ? 'Sans délégué, le club paie une amende.' : x.role === 'buvette' ? 'Le bar tournera au ralenti.' : 'Le terrain ne sera pas prêt.'}</small>}
+              {!x.renfortsAuto && (x.role === 'buvette' || x.role === 'secrétariat') && (
+                <label className="v2-jobistes">Jobistes par match{' '}
+                  <select value={v.jobistes?.[x.role] ?? 0} onChange={(e) => onChange(reglerJobistes(p, x.role, Number(e.target.value)).texte)}>
+                    {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+              )}
             </li>
           ))}
         </ul>

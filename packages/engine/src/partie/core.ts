@@ -32,6 +32,7 @@ import { defisJour } from './defis.ts';
 import { assurerMateriel, materielJour } from './materiel.ts';
 import { proApresMatch, proFinSaison, proJour } from './pro.ts';
 import { bilanSportif, bilanSuite, photoSaison } from './bilan.ts';
+import { playOffsMontee } from './playoffs.ts';
 import { assurerResponsables, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
@@ -472,6 +473,7 @@ export function finDeSaison(p: Partie): void {
   const bilan = bilanSportif(p, pos, 'maintien', objectifAtteint);
   proFinSaison(p);
   const avantIds = [...series.clubIds];
+  playOffsMontee(p);
   const moves = applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
   const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);
   if (mine?.kind === 'montée' || mine?.kind === 'descente') {

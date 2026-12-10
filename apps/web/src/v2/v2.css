@@ -438,3 +438,4 @@
 .v2-warn { color: var(--warn, #b26b00); font-weight: 600; margin: .2rem 0; }
 .v2-afaire li { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .v2-mini { flex: none; border: 1px solid var(--line-strong); background: none; color: var(--text-2); border-radius: 8px; padding: .2rem .5rem; font: inherit; font-size: .8rem; min-height: 32px; }
+.v2-jobistes { display: inline-flex; gap: .4rem; align-items: center; font-size: .9rem; }

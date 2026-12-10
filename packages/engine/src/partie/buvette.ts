@@ -13,6 +13,7 @@ import { weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, presenceBuvette, type Resultat } from './vie.ts';
 import { assurerStade, facteurBuvette } from './stade.ts';
+import { modeJourMatch } from './benevoles.ts';
 import { savoirBuvette } from './benevoles.ts';
 
 export type Produit = 'pils' | 'speciale' | 'soft' | 'cafe' | 'snack' | 'cuvee';
@@ -80,6 +81,9 @@ export function assurerBuvette(p: Partie): Buvette {
 }
 
 /** Dépense moyenne d'un visiteur à la buvette, aux prix actuels (sans les ruptures). */
+/** Part du chiffre du traiteur reversée au club (Pro League). */
+export const REDEVANCE_TRAITEUR = 0.25;
+
 export function depenseParVisiteur(p: Partie): number {
   const b = assurerBuvette(p);
   let t = 0;
@@ -88,7 +92,7 @@ export function depenseParVisiteur(p: Partie): number {
     const prix = prixDe(p, b, x);
     t += PRODUITS[x].conso * Math.pow(prixRef(p, x) / Math.max(0.3, prix), 1.3) * prix;
   }
-  return t * presenceBuvette(assurerVie(p)) * facteurBuvette(p);
+  return t * presenceBuvette(p) * facteurBuvette(p);
 }
 
 function prixDe(p: Partie, b: Buvette, x: Produit): number {
@@ -109,7 +113,16 @@ export function vendre(p: Partie, visiteurs: number, quoi: string): number {
   const b = assurerBuvette(p);
   const v = assurerVie(p);
   const rng = rngOf(p, quoi);
-  const facteur = presenceBuvette(v) * facteurBuvette(p) * (1 + savoirBuvette(p)) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
+  // Pro League : le traiteur tient les bars et paie au club une redevance sur son chiffre.
+  if (modeJourMatch(p) === 'prestataires') {
+    if (quoi !== 'jour de match') return 0;
+    const ca = visiteurs * depenseParVisiteur(p) * (0.9 + rng.next() * 0.2);
+    const redevance = ca * REDEVANCE_TRAITEUR;
+    mouvement(p, 'buvette', redevance);
+    b.derniere = { date: p.date, quoi, visiteurs, recette: Math.round(redevance), ruptures: [] };
+    return redevance;
+  }
+  const facteur = presenceBuvette(p) * facteurBuvette(p) * (1 + savoirBuvette(p)) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
   let recette = 0;
   const ruptures: Produit[] = [];
   for (const x of Object.keys(PRODUITS) as Produit[]) {

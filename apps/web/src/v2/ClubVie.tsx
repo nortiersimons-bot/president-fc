@@ -1,7 +1,7 @@
 /** Menu Club : caisse, buvette et entrées, joueurs, bénévoles, sponsors, commune, comité, événements. */
 import { useState } from 'react';
 import {
-  assurerVie, demanderSubside, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
+  assurerVie, demanderSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
   organiserEvenement, reglerPrix, RECETTES, totalBilan,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
@@ -169,7 +169,12 @@ function Buvette({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
   const set = (champ: 'prixBiere' | 'prixEntree' | 'cotisation' | 'defraiement') => (x: number) => { reglerPrix(p, champ, x); onChange(); };
   return (
     <>
-      <BuvetteVue p={p} onChange={onChange} />
+      {modeJourMatch(p) === 'prestataires' ? (
+        <Card title="Catering et hospitalités">
+          <p>Les bars du stade sont confiés à un traiteur. Il gère le personnel, les stocks et l’hygiène, et reverse {Math.round(REDEVANCE_TRAITEUR * 100)} % de son chiffre au club.</p>
+          {p.buvette?.derniere && <p className="v2-muted">Dernier match : {euros(p.buvette.derniere.recette)} de redevance pour {p.buvette.derniere.visiteurs} spectateurs.</p>}
+        </Card>
+      ) : <BuvetteVue p={p} onChange={onChange} />}
       <Card title="Entrées">
         <Pas label="Prix d’entrée" aide={`Habituel : ${e.entree} €. Plus cher, moins de monde.`} valeur={v.prixEntree} unite="€" pas={1} onSet={set('prixEntree')} />
         {v.derniereAffluence > 0 && <p className="v2-muted">Dernier match à domicile : {v.derniereAffluence} spectateurs.</p>}

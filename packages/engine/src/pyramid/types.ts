@@ -96,6 +96,8 @@ export interface Pyramid {
   penalites?: Record<string, number>;
   /** Clubs dont la licence est refusée : classés derniers, ils descendent. */
   licenceRefusee?: string[];
+  /** Montants décidés hors classement (play-offs de montée), par série. */
+  montantsForces?: Record<string, string[]>;
 }
 
 export interface SeasonMove {

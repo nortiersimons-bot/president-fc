@@ -16,10 +16,11 @@ const PERSONNEL: Record<number, string> = {
   3: 'Les responsables deviennent des salariés (D1 amateurs et au-dessus).',
 };
 const AUTRES: Record<number, string[]> = {
-  5: ['Licence nationale : installations exigées et comptes à l’équilibre pour monter.'],
-  3: ['Module « Pro » : contrats et salaires des joueurs.'],
-  2: ['Licence professionnelle (dossier avant le 16 février).', 'Agents, indemnités de transfert, droits TV, presse.'],
-  1: ['Coupes d’Europe pour les meilleurs de Pro League.'],
+  9: ['Jours de match tenus par les bénévoles (jobistes en renfort si besoin).'],
+  5: ['Licence nationale : installations exigées et comptes à l’équilibre pour monter.', 'Jours de match : bénévoles et jobistes.'],
+  3: ['Module « Pro » : contrats et salaires des joueurs.', 'Jours de match : employés du club et jobistes engagés pour le match.'],
+  2: ['Licence professionnelle (dossier avant le 16 février).', 'Agents, indemnités de transfert, droits TV, presse.', 'Play-offs de montée entre les 2e et 5e.'],
+  1: ['Bars confiés à un traiteur, accueil par des stewards ; les bénévoles font l’appoint.', 'Coupes d’Europe pour les meilleurs de Pro League.'],
 };
 
 export function progressionClub(p: Partie): Palier[] {

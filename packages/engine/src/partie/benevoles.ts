@@ -36,17 +36,71 @@ export function detail(p: Partie, b: Benevole): Required<Pick<Benevole, 'profil'
   return { profil: b.profil, savoir: b.savoir, heures: b.heures };
 }
 
-/** Postes à tenir un jour de match à domicile, et ceux qui les tiennent. */
-export function postesDuMatch(p: Partie): { role: Role; nom: string; besoin: number; presents: number }[] {
+/**
+ * Qui fait tourner le club un jour de match, selon le niveau (comme dans le réel) :
+ * - provinciales : des bénévoles ; le président peut engager des jobistes en renfort ;
+ * - D3 et D2 amateurs : bénévoles et jobistes ;
+ * - D1 amateurs et Challenger : des employés du club et des jobistes engagés pour le match comblent ce qui manque ;
+ * - Pro League : le bar est confié à un traiteur, l'accueil à des stewards payés ; les bénévoles ne font plus que
+ *   l'appoint (supporters, jeunes, événements).
+ */
+export type ModeJourMatch = 'bénévoles' | 'mixte' | 'salariés' | 'prestataires';
+export function modeJourMatch(p: Partie): ModeJourMatch {
+  const l = niveau(p);
+  return l >= 6 ? 'bénévoles' : l >= 4 ? 'mixte' : l >= 2 ? 'salariés' : 'prestataires';
+}
+/** Coût d'un jobiste ou steward pour un jour de match (environ 5 à 6 heures, charges comprises). */
+export function tarifJobiste(p: Partie): number {
+  const l = niveau(p);
+  return l >= 6 ? 60 : l >= 4 ? 70 : 85;
+}
+
+export interface PosteMatch { role: Role; nom: string; besoin: number; benevoles: number; renforts: number; presents: number; renfortsAuto: boolean }
+
+/** Postes à tenir un jour de match à domicile, et ceux qui les tiennent (bénévoles + renforts payés). */
+export function postesDuMatch(p: Partie): PosteMatch[] {
   const v = assurerVie(p);
+  const mode = modeJourMatch(p);
   const aff = v.derniereAffluence || ECHELLE[niveau(p)]!.spect;
-  const presents = (r: Role) => v.benevoles.filter((b) => b.role === r && b.motivation >= 25).length;
-  return [
-    { role: 'buvette', nom: 'Bar', besoin: 2 + Math.floor(aff / 150), presents: presents('buvette') },
-    { role: 'secrétariat', nom: 'Entrée et caisse', besoin: 1 + Math.floor(aff / 400), presents: presents('secrétariat') },
-    { role: 'terrain', nom: 'Terrain (traçage, filets, vestiaires)', besoin: 1, presents: presents('terrain') },
-    { role: 'délégué', nom: 'Délégué du club', besoin: 1, presents: presents('délégué') },
+  const benev = (r: Role) => v.benevoles.filter((b) => b.role === r && b.motivation >= 25).length;
+  const base: { role: Role; nom: string; besoin: number }[] = [
+    { role: 'buvette', nom: mode === 'prestataires' ? 'Bar (traiteur)' : 'Bar', besoin: 2 + Math.floor(aff / 150) },
+    { role: 'secrétariat', nom: mode === 'prestataires' ? 'Entrée et stewards' : 'Entrée et caisse', besoin: 1 + Math.floor(aff / 400) },
+    { role: 'terrain', nom: 'Terrain (traçage, filets, vestiaires)', besoin: 1 },
+    { role: 'délégué', nom: mode === 'salariés' || mode === 'prestataires' ? 'Délégué (team manager)' : 'Délégué du club', besoin: 1 },
   ];
+  return base.map((x) => {
+    const b = benev(x.role);
+    const auto = mode === 'salariés' || mode === 'prestataires';
+    // Terrain et délégué : des employés du club à partir de la D1 amateurs.
+    const renforts = auto ? Math.max(0, x.besoin - b) : Math.min(x.besoin, v.jobistes?.[x.role] ?? 0);
+    return { ...x, benevoles: b, renforts, presents: b + renforts, renfortsAuto: auto };
+  });
+}
+
+/** Part du bar tenue (0,35 à 1) : sans assez de monde, la file s'allonge et les gens renoncent. */
+export function presenceBar(p: Partie): number {
+  const x = postesDuMatch(p).find((y) => y.role === 'buvette')!;
+  return Math.min(1, 0.35 + 0.65 * (x.presents / Math.max(1, x.besoin)));
+}
+
+/** Coût des renforts payés d'un jour de match (jobistes, stewards ; le traiteur se paie sur ses ventes). */
+export function coutRenforts(p: Partie): number {
+  const mode = modeJourMatch(p);
+  return postesDuMatch(p).reduce((a, x) => {
+    if (mode === 'prestataires' && x.role === 'buvette') return a;
+    if ((mode === 'salariés' || mode === 'prestataires') && (x.role === 'terrain' || x.role === 'délégué')) return a; // employés
+    return a + x.renforts * tarifJobiste(p);
+  }, 0);
+}
+
+/** Engager des jobistes pour chaque match à domicile (provinciales et D3-D2 amateurs). */
+export function reglerJobistes(p: Partie, role: Role, n: number): Resultat {
+  const v = assurerVie(p);
+  if (modeJourMatch(p) === 'salariés' || modeJourMatch(p) === 'prestataires') return { ok: false, texte: 'À ce niveau, le club engage lui-même le personnel des jours de match.' };
+  v.jobistes ??= {};
+  v.jobistes[role] = Math.max(0, Math.min(6, Math.round(n)));
+  return { ok: true, texte: n > 0 ? `${n} jobiste${n > 1 ? 's' : ''} engagé${n > 1 ? 's' : ''} pour chaque match à domicile (${n * tarifJobiste(p)} € par match).` : 'Plus de jobistes à ce poste.' };
 }
 
 /** Part des entrées encaissées selon le monde à la caisse (sans personne, beaucoup entrent sans payer). */

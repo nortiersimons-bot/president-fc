@@ -89,7 +89,8 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   const up = new Map<string, string[]>();
   for (const s of Object.values(pyr.series)) {
     const n = upCount(s);
-    up.set(s.id, tables[s.id]!.map((r) => r.clubId).filter((id) => eligibleUp(id, s.level - 1)).slice(0, n));
+    const force = pyr.montantsForces?.[s.id]?.filter((id) => eligibleUp(id, s.level - 1));
+    up.set(s.id, force ?? tables[s.id]!.map((r) => r.clubId).filter((id) => eligibleUp(id, s.level - 1)).slice(0, n));
   }
   // Réservoir des provinces non relevées : un club remonte en D3 chaque saison (le plus fort).
   const reservoirUp = new Map<Province, string[]>();
@@ -192,6 +193,7 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   pyr.rounds = {};
   delete pyr.penalites;
   delete pyr.licenceRefusee;
+  delete pyr.montantsForces;
   return moves;
 }
 
