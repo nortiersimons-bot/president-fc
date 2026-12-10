@@ -1,6 +1,7 @@
 /**
  * Vie du vestiaire : capitaine, ambiance, absences avec motif, situations à trancher par le président.
  */
+import { effetStaff } from './responsables.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
@@ -157,7 +158,7 @@ export function vestiaireJour(p: Partie): void {
   if (weekday(p.date) !== 3 || v.situation) return;
   if (v.derniere && addDays(v.derniere, 9) > p.date) return;
   const rng = Rng.fromSeed(`situation:${p.seed}:${p.date}`);
-  if (!rng.chance(0.55)) return;
+  if (!rng.chance(0.55 * (1 - 0.4 * effetStaff(p, 'teamManager')))) return; // le team manager désamorce
   const joueurs = ids.map((id) => p.players[id]!).filter(Boolean);
   if (joueurs.length < 2) return;
   const types: TypeSituation[] = ['dispute', 'retards', 'mariage'];

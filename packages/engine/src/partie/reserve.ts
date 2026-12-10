@@ -3,6 +3,7 @@
  * Elle donne du temps de jeu aux remplaçants (moins de démissions, meilleure progression) et remet les revenants
  * dans le rythme. Il faut onze joueurs disponibles et un délégué, sinon c'est forfait (amende).
  */
+import { effetStaff } from './responsables.ts';
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { isAvailable } from '../match/lineup.ts';
@@ -89,7 +90,7 @@ export function reserveJour(p: Partie): string | null {
     const adv = dom ? a : h;
     const ids = joueursReserve(p);
     const v = assurerVie(p);
-    const delegue = v.benevoles.some((b) => b.role === 'délégué' && b.motivation >= 25);
+    const delegue = effetStaff(p, 'teamManager') > 0 || v.benevoles.some((b) => b.role === 'délégué' && b.motivation >= 25);
     if (ids.length < 11 || !delegue) {
       mouvement(p, 'arbitrage', -AMENDE_FORFAIT);
       enregistrer(r, dom ? p.clubId : adv, dom ? adv : p.clubId, dom ? 0 : 5, dom ? 5 : 0);

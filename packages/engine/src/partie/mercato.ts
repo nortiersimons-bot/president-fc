@@ -10,6 +10,7 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { effetStaff } from './responsables.ts';
 import { membre } from './encadrement.ts';
 import { faireMonter } from './jeunes.ts';
 import { weekday } from '../world/dates.ts';
@@ -151,7 +152,7 @@ export function prospecter(p: Partie, poste?: Position): Resultat {
     p.players[pid] = j;
     m.candidats.push({
       playerId: pid, origine, niveauOrigine: Math.min(9, niv), distanceKm: origine ? distance(p, p.clubId, origine) : rng.int(3, 30),
-      attente: attenteDe(p, playerAbility(j), Math.min(9, niv)), flou: rng.normal(0, 1.3), repere: p.date,
+      attente: attenteDe(p, playerAbility(j), Math.min(9, niv)), flou: rng.normal(0, 1.3 * (1 - 0.6 * effetStaff(p, 'recruteur'))), repere: p.date,
     });
   }
   return { ok: true, texte: `${n} joueurs repérés${ouvert ? '' : ' (hors période des transferts : seulement des joueurs sans club)'}.` };

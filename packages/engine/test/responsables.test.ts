@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assurerBuvette, assurerResponsables, assurerVie, chercherResponsable, createPyramid, nommer, nouvellePartie, polesOuverts,
+  assurerBuvette, assurerResponsables, effetStaff, familleDe, pretables, preter, responsablesNouvelleSaison, assurerVie, chercherResponsable, createPyramid, nommer, nouvellePartie, polesOuverts,
   prochainRendezVous, previsionBuvette, refuserDemande, reglerDelegation, responsableDe, responsablesJour, takeoverCandidates, validerDemande,
 } from '../src/index.ts';
 
@@ -25,7 +25,29 @@ const lundiAvantDomicile = (p: Parameters<typeof prochainRendezVous>[0]) => {
 describe('responsables', () => {
   it('les pôles s’ouvrent en montant', () => {
     expect(polesOuverts(partie(9)).length).toBe(4);
-    expect(polesOuverts(partie(1)).length).toBe(9);
+    expect(polesOuverts(partie(1)).filter((x) => familleDe(x) === 'club').length).toBe(9);
+    expect(polesOuverts(partie(1)).filter((x) => familleDe(x) === 'sportif').length).toBe(8);
+    expect(polesOuverts(partie(9)).some((x) => familleDe(x) === 'sportif')).toBe(false);
+  });
+
+  it('staff sportif : le recruteur affine l’estimation, le prêt sort un jeune du noyau et il revient', () => {
+    const p = partie(2);
+    const r = assurerResponsables(p);
+    r.membres = r.membres.filter((m) => m.pole !== 'recruteur' && m.pole !== 'prets');
+    expect(effetStaff(p, 'recruteur')).toBe(0);
+    chercherResponsable(p, 'recruteur');
+    const c = r.candidats.find((x) => x.pole === 'recruteur')!;
+    nommer(p, c.id);
+    expect(effetStaff(p, 'recruteur')).toBeGreaterThan(0);
+    p.date = `${p.pyramid.year}-07-15`;
+    const jeune = pretables(p)[0];
+    if (jeune) {
+      const res = preter(p, jeune);
+      expect(res.ok).toBe(true);
+      expect(p.squads[p.clubId]).not.toContain(jeune);
+      responsablesNouvelleSaison(p);
+      expect(p.squads[p.clubId]).toContain(jeune);
+    }
   });
 
   it('la buvette déléguée est réassortie le lundi, pas si le président garde la main', () => {

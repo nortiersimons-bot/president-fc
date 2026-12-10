@@ -21,13 +21,13 @@ import { ProgressionVue } from './Progression.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif';
 
 /** Cinq familles ; un module qui n'existe pas encore au niveau du club n'est pas affiché (voir Progression). */
 const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
   { id: 'finances', nom: 'Finances', onglets: [['caisse', 'Caisse'], ['buvette', 'Buvette'], ['partenaires', 'Partenaires'], ['pro', 'Pro']] },
   { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['progression', 'Progression']] },
-  { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Staff'], ['benevoles', 'Bénévoles']] },
+  { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Entraîneurs'], ['sportif', 'Staff sportif'], ['benevoles', 'Bénévoles']] },
   { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel']] },
   { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters']] },
 ];
@@ -37,7 +37,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
   const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', TOUS));
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
-  const visible = (o: Onglet) => o !== 'pro' || niveau(p) <= 3;
+  const visible = (o: Onglet) => (o !== 'pro' || niveau(p) <= 3) && (o !== 'sportif' || niveau(p) <= 7);
   const famille = FAMILLES.find((f) => f.onglets.some(([o]) => o === onglet))!;
   const sous = famille.onglets.filter(([o]) => visible(o));
   return (
@@ -65,6 +65,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'materiel' && <MaterielVue p={p} onChange={onChange} />}
       {onglet === 'pro' && <ProVue p={p} onChange={onChange} />}
       {onglet === 'responsables' && <ResponsablesVue p={p} onChange={onChange} />}
+      {onglet === 'sportif' && <ResponsablesVue p={p} onChange={onChange} famille="sportif" />}
       {onglet === 'partenaires' && (
         <>
           <SponsorsVue p={p} onChange={onChange} />

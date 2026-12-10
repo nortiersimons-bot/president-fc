@@ -33,7 +33,7 @@ import { assurerMateriel, materielJour } from './materiel.ts';
 import { proApresMatch, proFinSaison, proJour } from './pro.ts';
 import { bilanSportif, bilanSuite, photoSaison } from './bilan.ts';
 import { playOffsMontee } from './playoffs.ts';
-import { assurerResponsables, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
+import { assurerResponsables, effetStaff, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -169,7 +169,7 @@ function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new 
 function coachDuMatch(p: Partie, id: string) {
   const c = p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 };
   if (id !== p.clubId) return c;
-  const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0);
+  const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0) + effetStaff(p, 'analyste') * 1.2;
   return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus)) };
 }
 
@@ -365,9 +365,15 @@ function afterMatch(p: Partie, r: import('../match/types.ts').MatchResult): void
 }
 
 function dailyRecovery(p: Partie): void {
+  const medecin = effetStaff(p, 'medecin');
+  const prepa = effetStaff(p, 'prepa');
+  const rng = medecin > 0 ? Rng.fromSeed(`soins:${p.seed}:${p.date}`) : null;
+  const club = new Set(p.squads[p.clubId] ?? []);
   for (const pl of Object.values(p.players)) {
     if (pl.injuryDays > 0) pl.injuryDays--;
-    pl.fatigue = Math.max(0, pl.fatigue - 9);
+    // Le médecin du club : un jour gagné de temps en temps sur la guérison.
+    if (rng && pl.injuryDays > 0 && club.has(pl.id) && rng.chance(medecin * 0.4)) pl.injuryDays--;
+    pl.fatigue = Math.max(0, pl.fatigue - 9 - (club.has(pl.id) ? Math.round(prepa * 3) : 0));
   }
 }
 

@@ -28,10 +28,10 @@ export function progressionClub(p: Partie): Palier[] {
   const out: Palier[] = [];
   for (let l = 9; l >= 1; l--) {
     const ouvre: string[] = [];
-    for (const pole of POLES_ORDRE) if (POLES[pole].ouvert === l && l < 9) ouvre.push(`Pôle ${POLES[pole].nom.toLowerCase()} et son responsable.`);
+    for (const pole of POLES_ORDRE) if (POLES[pole].ouvert === l && l < 9) ouvre.push(POLES[pole].famille === 'sportif' ? `Staff sportif : ${POLES[pole].titre.toLowerCase()}.` : `Pôle ${POLES[pole].nom.toLowerCase()} et son responsable.`);
     if (PERSONNEL[l]) ouvre.push(PERSONNEL[l]!);
     ouvre.push(...(AUTRES[l] ?? []));
-    if (l === 9) ouvre.push(`Pôles ouverts dès le départ : ${POLES_ORDRE.filter((x) => POLES[x].ouvert === 9).map((x) => POLES[x].nom.toLowerCase()).join(', ')}.`);
+    if (l === 9) ouvre.push(`Pôles ouverts dès le départ : ${POLES_ORDRE.filter((x) => POLES[x].ouvert === 9 && !POLES[x].famille).map((x) => POLES[x].nom.toLowerCase()).join(', ')}.`);
     out.push({
       niveau: l, nom: LEVEL_LABELS[l]!, ouvre, atteint: l >= actuel, actuel: l === actuel,
       licence: l === actuel - 1 ? exigences(p, l).map((e) => `${e.ok ? '✓' : '○'} ${e.quoi}`) : [],

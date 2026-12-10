@@ -1,7 +1,7 @@
 /** Responsables du club : pôles, délégation, enveloppes, nominations, rapport du lundi. */
 import {
-  assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, feliciter, nommer, POLES, polesOuverts, refuserDemande,
-  reglerBudget, reglerDelegation, remercier, responsableDe, validerDemande, type Delegation, type Partie, type Pole, type Responsable,
+  assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, nommer, POLES, POLES_ORDRE, polesOuverts, refuserDemande,
+  reglerBudget, reglerDelegation, remercier, responsableDe, validerDemande, type Delegation, type FamillePole, type Partie, type Pole, type Responsable,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
@@ -59,13 +59,14 @@ function Fiche({ p, m, onChange }: Props & { m: Responsable }) {
   );
 }
 
-export function ResponsablesVue({ p, onChange }: Props) {
+export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { famille?: FamillePole }) {
   const r = assurerResponsables(p);
-  const ouverts = polesOuverts(p);
-  const fermes = (Object.keys(POLES) as Pole[]).filter((x) => !ouverts.includes(x));
+  const ouverts = polesOuverts(p).filter((x) => familleDe(x) === famille);
+  const fermes = POLES_ORDRE.filter((x) => familleDe(x) === famille && !ouverts.includes(x));
   return (
     <>
-      <Card title="Déléguer">
+      <Card title={famille === 'sportif' ? 'Le staff sportif' : 'Déléguer'}>
+        {famille === 'sportif' && <p className="v2-muted">Comme les responsables du club : chacun a sa compétence, son caractère et son enveloppe. Leur effet sur l’équipe joue tant qu’ils sont en poste.</p>}
         <p className="v2-muted">
           Pour chaque pôle : vous décidez tout, le responsable propose et vous validez le lundi, ou il gère seul dans son enveloppe de la saison.
           Au-delà de l’enveloppe, il vous demande.
@@ -78,7 +79,11 @@ export function ResponsablesVue({ p, onChange }: Props) {
         return (
           <Card key={pole} title={POLES[pole].titre}>
             <p className="v2-muted">{POLES[pole].taches}</p>
-            {m ? <Fiche p={p} m={m} onChange={onChange} /> : <p><strong className="v2-neg">Poste vacant.</strong> {pole === 'buvette' ? 'Le stock de la buvette ne se refait plus tout seul.' : 'C’est à vous de tout faire.'}</p>}
+            {POLES[pole].effet && <p className="v2-small">Effet : {POLES[pole].effet}</p>}
+            {pole === 'prets' && (r.pretes?.length ?? 0) > 0 && (
+              <p className="v2-small">En prêt : {r.pretes!.map((x) => { const j = p.players[x.playerId]; return `${j ? `${j.firstName} ${j.lastName}` : '?'} (${p.pyramid.clubs[x.club]?.short ?? '?'})`; }).join(', ')}.</p>
+            )}
+            {m ? <Fiche p={p} m={m} onChange={onChange} /> : <p><strong className="v2-neg">Poste vacant.</strong> {pole === 'buvette' ? 'Le stock de la buvette ne se refait plus tout seul.' : famille === 'sportif' ? 'Personne à ce poste : pas d’effet sur l’équipe.' : 'C’est à vous de tout faire.'}</p>}
             <div className="v2-seg v2-deleg" role="radiogroup" aria-label={`Délégation : ${POLES[pole].nom}`}>
               {(Object.keys(DELEGATIONS) as Delegation[]).map((d) => (
                 <button key={d} role="radio" aria-checked={e.delegation === d} className={e.delegation === d ? 'on' : ''} onClick={() => { reglerDelegation(p, pole, d); onChange(); }}>{DELEGATIONS[d]}</button>
@@ -107,7 +112,7 @@ export function ResponsablesVue({ p, onChange }: Props) {
       })}
       {fermes.length > 0 && (
         <Card title="Plus tard">
-          <p className="v2-muted">En montant, de nouveaux pôles s’ouvrent : {fermes.map((x) => POLES[x].nom.toLowerCase()).join(', ')}.</p>
+          <p className="v2-muted">En montant, de nouveaux {famille === 'sportif' ? 'postes' : 'pôles'} s’ouvrent : {fermes.map((x) => POLES[x].nom.toLowerCase()).join(', ')}.</p>
         </Card>
       )}
     </>
