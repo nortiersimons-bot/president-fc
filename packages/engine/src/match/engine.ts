@@ -132,6 +132,11 @@ export interface MatchInput {
   knockout?: { aggregateBefore?: { home: number; away: number }; noExtraTime?: boolean; awayGoals?: boolean };
   /** Phase 5 : enregistre aussi les tirs non convertis et la pression par tranche (sans changer le tirage). */
   detail?: boolean;
+  /**
+   * Consigne de mi-temps d'un côté : multiplicateurs du rythme de tirs de ce côté (`own`) et de l'adversaire (`opp`)
+   * à partir de la 45e minute. La première mi-temps est identique à celle du même match sans consigne.
+   */
+  secondHalf?: { side: Side; own: number; opp: number };
 }
 
 export function simulateMatch(input: MatchInput): MatchResult {
@@ -242,6 +247,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
       // Score de parité en fin de match : les deux équipes prennent moins de risques.
       if (minuteStart >= 65 && margin === 0) rate *= 0.74;
 
+      if (input.secondHalf && minuteStart >= 45) rate *= team.side === input.secondHalf.side ? input.secondHalf.own : input.secondHalf.opp;
       rates[team.side] = rate;
       const shots = rng.poisson(rate);
       for (let k = 0; k < shots; k++) {

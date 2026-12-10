@@ -3,7 +3,7 @@
  * Le match est déjà calculé par le moteur ; le direct le raconte minute par minute (on peut accélérer ou sauter).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FORMATIONS, type MatchJoue, type Partie } from '@president-fc/engine';
+import { FORMATIONS, MI_TEMPS, type CauserieMiTemps, type MatchJoue, type Partie } from '@president-fc/engine';
 import { contrast } from './ui.tsx';
 
 /** Places de base (en % du terrain, l'équipe attaque vers le haut) dans l'ordre des postes de la formation. */
@@ -33,7 +33,10 @@ export function tenues(h: [string, string], a: [string, string]): { home: [strin
 const L = 105, W = 68; // dimensions du terrain (m)
 const VITESSES = [1, 2, 4] as const;
 
-export function LiveMatch({ p, m, onFin }: { p: Partie; m: MatchJoue; onFin: () => void }) {
+export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJoue; onFin: (m: MatchJoue) => void; miTemps?: (c: CauserieMiTemps) => MatchJoue }) {
+  const [m, setM] = useState(m0);
+  const [consigne, setConsigne] = useState<CauserieMiTemps | null>(null);
+  const attente = !!miTemps && !consigne;
   const r = m.result;
   const home = p.pyramid.clubs[m.homeId]!;
   const away = p.pyramid.clubs[m.awayId]!;
@@ -44,22 +47,23 @@ export function LiveMatch({ p, m, onFin }: { p: Partie; m: MatchJoue; onFin: () 
   const t0 = useRef<number | null>(null);
   const last = useRef(0);
   const fin = 90 + (r.extraTime ? 30 : 0);
+  const butee = attente ? 45 : fin;
   const reduit = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
-    if (pause || minute >= fin) return;
+    if (pause || minute >= butee) return;
     let raf = 0;
     const step = (t: number) => {
       if (t0.current === null) t0.current = t;
       const dt = (t - (last.current || t)) / 1000;
       last.current = t;
       // 90 minutes en 45 secondes à vitesse 1.
-      setMinute((x) => Math.min(fin, x + dt * 2 * vitesse));
+      setMinute((x) => Math.min(butee, x + dt * 2 * vitesse));
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(raf); last.current = 0; };
-  }, [pause, vitesse, fin, minute >= fin]);
+  }, [pause, vitesse, butee, minute >= butee]);
 
   const passes = r.events.filter((e) => e.minute <= minute);
   const score = { h: passes.filter((e) => e.type === 'goal' && e.side === 'home').length, a: passes.filter((e) => e.type === 'goal' && e.side === 'away').length };
@@ -103,6 +107,8 @@ export function LiveMatch({ p, m, onFin }: { p: Partie; m: MatchJoue; onFin: () 
   const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : ''; };
   const fil = [...passes].filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'yellow' || e.type === 'injury' || e.type === 'sub').reverse().slice(0, 6);
   const termine = minute >= fin;
+  const auVestiaire = attente && minute >= 45;
+  const choisir = (c: CauserieMiTemps) => { setConsigne(c); if (miTemps) setM(miTemps(c)); };
 
   return (
     <div className="v2-modal v2-live-wrap" role="dialog" aria-modal="true" aria-label="Match en direct">
@@ -111,7 +117,7 @@ export function LiveMatch({ p, m, onFin }: { p: Partie; m: MatchJoue; onFin: () 
           <span className="t" style={{ background: kit.home[0], color: contrast(kit.home[0]) }}>{home.short}</span>
           <span className="s" aria-live="polite">{score.h} – {score.a}</span>
           <span className="t" style={{ background: kit.away[0], color: contrast(kit.away[0]) }}>{away.short}</span>
-          <span className="clock">{termine ? 'Fin' : `${Math.floor(minute)}'`}</span>
+          <span className="clock">{termine ? 'Fin' : auVestiaire ? 'Mi-temps' : `${Math.floor(minute)}'`}</span>
         </div>
         <svg viewBox={`-3 -3 ${L + 6} ${W + 6}`} className="v2-live-pitch" role="img" aria-label="Terrain">
           {Array.from({ length: 10 }, (_, i) => <rect key={i} x={(i * L) / 10} y={0} width={L / 10} height={W} fill={i % 2 ? 'var(--pitch)' : 'var(--pitch-stripe)'} />)}
@@ -159,8 +165,18 @@ export function LiveMatch({ p, m, onFin }: { p: Partie; m: MatchJoue; onFin: () 
           ))}
           {fil.length === 0 && <li className="v2-muted">Coup d’envoi.</li>}
         </ul>
+        {auVestiaire && (
+          <div className="v2-mitemps" role="group" aria-label="Mi-temps">
+            <strong>Mi-temps : que dites-vous au vestiaire ?</strong>
+            <div className="v2-choice">
+              {(Object.keys(MI_TEMPS) as CauserieMiTemps[]).map((c) => (
+                <button key={c} onClick={() => choisir(c)}><strong>{MI_TEMPS[c].nom}</strong><small>{MI_TEMPS[c].texte}</small></button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="v2-actions">
-          {!termine && (
+          {!termine && !auVestiaire && (
             <>
               <button className="v2-ghost" onClick={() => setPause((x) => !x)}>{pause ? 'Reprendre' : 'Pause'}</button>
               <div className="v2-seg" role="radiogroup" aria-label="Vitesse">
@@ -168,7 +184,7 @@ export function LiveMatch({ p, m, onFin }: { p: Partie; m: MatchJoue; onFin: () 
               </div>
             </>
           )}
-          <button className="v2-primary" onClick={() => (termine ? onFin() : setMinute(fin))}>{termine ? 'Voir la feuille de match' : 'Aller au résultat'}</button>
+          {!auVestiaire && <button className="v2-primary" onClick={() => (termine ? onFin(m) : setMinute(butee))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
         </div>
       </div>
     </div>

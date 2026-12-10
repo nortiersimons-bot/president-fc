@@ -35,6 +35,25 @@ export const CAUSERIES: Record<Causerie, { nom: string; texte: string }> = {
   motivante: { nom: 'Motiver', texte: 'Remonter les troupes. Fort quand le moral est bas.' },
   exigeante: { nom: 'Exiger', texte: 'Mettre la pression. Paie quand le groupe est en confiance, braque sinon.' },
 };
+export type CauserieMiTemps = 'calme' | 'attaquer' | 'fermer' | 'secouer';
+export const MI_TEMPS: Record<CauserieMiTemps, { nom: string; texte: string }> = {
+  calme: { nom: 'Continuer comme ça', texte: 'Pas de changement, on garde le plan.' },
+  attaquer: { nom: 'Tout pour l’attaque', texte: 'On pousse : plus d’occasions, mais on s’expose.' },
+  fermer: { nom: 'Fermer la boutique', texte: 'On recule : moins d’occasions des deux côtés.' },
+  secouer: { nom: 'Secouer le groupe', texte: 'Coup de gueule. Marche si l’ambiance est bonne, braque sinon.' },
+};
+/** Multiplicateurs de seconde mi-temps (côté du club, adversaire). */
+export function effetMiTemps(p: Partie, c: CauserieMiTemps): { own: number; opp: number } {
+  switch (c) {
+    case 'attaquer': return { own: 1.3, opp: 1.15 };
+    case 'fermer': return { own: 0.8, opp: 0.72 };
+    case 'secouer': return (p.vestiaire?.ambiance ?? 50) >= 55 ? { own: 1.18, opp: 0.95 } : { own: 0.92, opp: 1.05 };
+    default: return { own: 1, opp: 1 };
+  }
+}
+export function choisirMiTemps(p: Partie, c: CauserieMiTemps | null): void {
+  assurerTerrain(p).miTemps = c;
+}
 export type CauserieApres = 'feliciter' | 'neutre' | 'recadrer';
 
 export interface Terrain {
@@ -47,6 +66,8 @@ export interface Terrain {
   causerie: Causerie | null;
   /** Le dernier match attend une causerie d'après-match. */
   apresEnAttente: boolean;
+  /** Consigne de mi-temps pour le prochain match (choisie pendant le direct). */
+  miTemps?: CauserieMiTemps | null;
 }
 
 export function assurerTerrain(p: Partie): Terrain {

@@ -32,9 +32,16 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       if (!(await p.getByRole('dialog', { name: 'Match en direct' }).count())) return;
       directs++;
       if (directs === 1) { await p.waitForTimeout(2500); await shot('direct'); }
+      if (await p.getByRole('button', { name: 'Aller à la mi-temps' }).count()) {
+        await p.getByRole('button', { name: 'Aller à la mi-temps' }).click();
+        if (mitemps === 0) await shot('mi-temps');
+        await p.getByRole('group', { name: 'Mi-temps' }).getByRole('button').nth(1).click();
+        mitemps++;
+      }
       await p.getByRole('button', { name: 'Aller au résultat' }).click();
       await p.getByRole('button', { name: 'Voir la feuille de match' }).click();
     };
+    let mitemps = 0;
     const noOverflow = async () => {
       const r = await p.evaluate(() => {
         if (document.documentElement.scrollWidth <= window.innerWidth + 1) return null;
@@ -73,7 +80,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       if (await p.locator('.v2-sheet').count()) {
         sheets++;
         if (sheets === 2) await shot('feuille');
-        await p.getByRole('button', { name: 'Fermer' }).click();
+        await p.getByRole('button', { name: 'Fermer', exact: true }).click();
       }
     }
     check(sheets >= 3, `matchs joués avec feuille de match (${sheets})`);
@@ -85,7 +92,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       await p.locator('.v2-go').click();
       await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
       await passerDirect();
-      if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer' }).click();
+      if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();
     }
     if (await p.locator('.v2-situation').count()) {
       await shot('situation', true);
@@ -175,11 +182,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       await passerDirect();
       if (await p.locator('.v2-sheet').count()) {
         if (await p.locator('.v2-apres').count()) { apres = true; await p.getByRole('button', { name: 'Féliciter' }).click(); }
-        else await p.getByRole('button', { name: 'Fermer' }).click();
+        else await p.getByRole('button', { name: 'Fermer', exact: true }).click();
       }
     }
     check(vestiaire, 'causerie d’avant-match proposée le jour du match');
     check(apres, 'causerie d’après-match proposée sur la feuille');
+    check(mitemps >= 1, `consigne de mi-temps donnée en direct (${mitemps})`);
     const avant = await p.locator('.v2-top-id small').innerText();
     await p.reload();
     await p.waitForSelector('.v2-top');

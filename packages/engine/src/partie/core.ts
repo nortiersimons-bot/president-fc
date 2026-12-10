@@ -14,7 +14,7 @@ import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../p
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
-import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJour, SOIRS } from './terrain.ts';
+import { appliquerCauserie, bonusCohesion, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { reserveJour } from './reserve.ts';
@@ -182,7 +182,9 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
         competitionKind: 'league',
         detail: m[0] === p.clubId || m[1] === p.clubId,
         ...(compo ? (m[0] === p.clubId ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
+        ...(moi && p.terrain?.miTemps ? { secondHalf: { side: m[0] === p.clubId ? 'home' as const : 'away' as const, ...effetMiTemps(p, p.terrain.miTemps) } } : {}),
       });
+      if (moi && p.terrain) p.terrain.miTemps = null;
       m[2] = result.homeGoals;
       m[3] = result.awayGoals;
       afterMatch(p, result);
@@ -329,6 +331,16 @@ export function monEffectif(p: Partie): Player[] {
 export function changerMode(p: Partie, mode: ModeGestion): void {
   p.mode = mode;
   p.nouvelles.push({ date: p.date, type: 'club', texte: mode === 'total' ? 'Vous reprenez la main sur le terrain : composition et entraînement.' : "L'entraîneur reprend la main sur le terrain." });
+}
+
+/**
+ * Aperçu du match du jour sans rien changer à la partie (pour le direct avec consigne de mi-temps) :
+ * la première mi-temps est celle qui sera jouée.
+ */
+export function apercuMatch(p: Partie): MatchJoue | null {
+  const copie = (globalThis as unknown as { structuredClone: <T>(x: T) => T }).structuredClone(p);
+  if (copie.terrain) copie.terrain.miTemps = null;
+  return continuer(copie).match ?? null;
 }
 
 /** Contrôle minimal d'une partie chargée (sauvegarde ou fichier importé). */

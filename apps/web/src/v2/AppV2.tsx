@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
   type MatchJoue, type Partie, type PyramidSeries,
-  bureauDe, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, apercuMatch, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
@@ -40,6 +40,7 @@ export function AppV2() {
   const [busy, setBusy] = useState(false);
   const [vestiaire, setVestiaire] = useState(false);
   const [live, setLive] = useState<MatchJoue | null>(null);
+  const [miTemps, setMiTemps] = useState<((c: CauserieMiTemps) => MatchJoue) | null>(null);
   const [direct, setDirectState] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
   const setDirect = (v: boolean) => { setDirectState(v); try { localStorage.setItem('pfc2-direct', v ? 'oui' : 'non'); } catch { /* sans gravité */ } };
   const [msg, setMsg] = useState<string | null>(null);
@@ -88,6 +89,26 @@ export function AppV2() {
     if (!partie || busy) return;
     setBusy(true);
     await new Promise((r) => setTimeout(r, 20));
+    // Gestion totale en direct : on regarde la première mi-temps avant de jouer pour de vrai (consigne de mi-temps).
+    if (direct && partie.mode === 'total') {
+      const n = prochainMatch(partie);
+      if (n && n.date === partie.date) {
+        const apercu = apercuMatch(partie);
+        if (apercu) {
+          setMiTemps(() => (c: CauserieMiTemps) => {
+            choisirMiTemps(partie, c);
+            const reel = continuer(partie);
+            refresh();
+            void enregistrer(partie);
+            return reel.match ?? apercu;
+          });
+          setLive(apercu);
+          setBusy(false);
+          return;
+        }
+      }
+    }
+    setMiTemps(null);
     const av = continuer(partie);
     if (av.match) (direct ? setLive : setFeuille)(av.match);
     if (av.arret === 'nouvelle-saison') setMenu('accueil');
@@ -175,7 +196,7 @@ export function AppV2() {
         ))}
       </nav>
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} />}
-      {live && <LiveMatch p={p} m={live} onFin={() => { setFeuille(live); setLive(null); }} />}
+      {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m) => { setFeuille(m); setLive(null); setMiTemps(null); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
