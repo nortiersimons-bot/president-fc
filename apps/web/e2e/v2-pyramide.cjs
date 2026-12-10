@@ -140,6 +140,16 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('tab', { name: 'Réserve' }).click();
     check(await p.getByText('Équipe réserve').count() >= 1, 'onglet réserve affiché');
     check(await noOverflow(), 'Compétition › Réserve sans défilement horizontal');
+    // Coupes et amicaux.
+    await p.getByRole('tab', { name: 'Coupes' }).click();
+    check(await p.getByText('Matchs amicaux').count() >= 1, 'onglet coupes affiché');
+    const amical = p.getByRole('button', { name: 'Programmer l’amical' });
+    if (await amical.count()) {
+      await amical.click();
+      check(await p.getByText(/Amical prévu le samedi/).count() >= 1, 'amical programmé');
+    }
+    check(await noOverflow(), 'Compétition › Coupes sans défilement horizontal');
+    await shot('competition-coupes', true);
     // Recrutement : prospection, essai, proposition.
     await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
     await p.getByRole('tab', { name: 'Recrutement' }).click();

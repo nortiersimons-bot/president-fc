@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
+  assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   type MatchJoue, type Partie, type PyramidSeries,
   bureauDe, apercuMatch, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
@@ -14,6 +14,7 @@ import { BureauDessin, StadeDessin } from './Stade.tsx';
 import { Recrutement } from './Mercato.tsx';
 import { EcoleDesJeunes } from './Jeunes.tsx';
 import { ReserveVue } from './Reserve.tsx';
+import { CoupesVue } from './Coupes.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -91,7 +92,7 @@ export function AppV2() {
     await new Promise((r) => setTimeout(r, 20));
     // Gestion totale en direct : on regarde la première mi-temps avant de jouer pour de vrai (consigne de mi-temps).
     if (direct && partie.mode === 'total') {
-      const n = prochainMatch(partie);
+      const n = prochainRendezVous(partie);
       if (n && n.date === partie.date) {
         const apercu = apercuMatch(partie);
         if (apercu) {
@@ -160,7 +161,7 @@ export function AppV2() {
 
   const p = partie;
   const club = p.pyramid.clubs[p.clubId]!;
-  const next = prochainMatch(p);
+  const next = prochainRendezVous(p);
   const matchAujourdhui = next?.date === p.date;
 
   return (
@@ -221,7 +222,8 @@ function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
 
 function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
   const sit = ficheSituation(p);
-  const next = prochainMatch(p);
+  const next = prochainRendezVous(p);
+  const meteo = next ? meteoDu(p, next.date) : null;
   const series = p.pyramid.series[p.seriesId]!;
   const table = seriesTable(p.pyramid, p.seriesId);
   const idx = table.findIndex((r) => r.clubId === p.clubId);
@@ -232,7 +234,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
       {next ? (
         <section className="v2-next">
           <div className="v2-next-head">
-            <span>{series.name} · journée {next.round}</span>
+            <span>{next.label}</span>
             <span>{next.date === p.date ? 'Aujourd’hui' : `Dans ${joursEntre(p.date, next.date)} j · ${dateCourte(next.date)}`}</span>
           </div>
           <div className="v2-versus">
@@ -240,7 +242,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             <span className="v2-vs">contre</span>
             <ClubBadge p={p} id={next.awayId} />
           </div>
-          <p className="v2-next-foot">{next.homeId === p.clubId ? 'À domicile' : 'En déplacement'}</p>
+          <p className="v2-next-foot">{next.homeId === p.clubId ? 'À domicile' : 'En déplacement'}{meteo && joursEntre(p.date, next.date) <= 5 ? ` · ${METEO[meteo.type].nom}, ${meteo.temperature} °C` : ''}</p>
         </section>
       ) : (
         <section className="v2-next">
@@ -388,15 +390,15 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
 /* ---------- Compétition ---------- */
 
 function Competition({ p, onFeuille, onChange }: { p: Partie; onFeuille: (m: MatchJoue) => void; onChange: (t?: string) => void }) {
-  const [vue, setVue] = useState<'serie' | 'calendrier' | 'reserve' | 'pyramide'>('serie');
+  const [vue, setVue] = useState<'serie' | 'calendrier' | 'coupes' | 'reserve' | 'pyramide'>('serie');
   const [sid, setSid] = useState(p.seriesId);
   const s = p.pyramid.series[sid]!;
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
-        {(['serie', 'calendrier', 'reserve', 'pyramide'] as const).map((v) => (
+        {(['serie', 'calendrier', 'coupes', 'reserve', 'pyramide'] as const).map((v) => (
           <button key={v} role="tab" aria-selected={vue === v} className={vue === v ? 'on' : ''} onClick={() => setVue(v)}>
-            {v === 'serie' ? 'Classement' : v === 'calendrier' ? 'Calendrier' : v === 'reserve' ? 'Réserve' : 'Pyramide'}
+            {v === 'serie' ? 'Classement' : v === 'calendrier' ? 'Calendrier' : v === 'coupes' ? 'Coupes' : v === 'reserve' ? 'Réserve' : 'Pyramide'}
           </button>
         ))}
       </div>
@@ -407,6 +409,7 @@ function Competition({ p, onFeuille, onChange }: { p: Partie; onFeuille: (m: Mat
         </Card>
       )}
       {vue === 'calendrier' && <Calendrier p={p} onFeuille={onFeuille} />}
+      {vue === 'coupes' && <CoupesVue p={p} onChange={onChange} />}
       {vue === 'reserve' && <ReserveVue p={p} onChange={onChange} />}
       {vue === 'pyramide' && <Pyramide p={p} onPick={(id) => { setSid(id); setVue('serie'); }} />}
     </div>
@@ -446,7 +449,7 @@ function TableView({ p, s, rows, offset, compact }: { p: Partie; s: PyramidSerie
 
 function Calendrier({ p, onFeuille }: { p: Partie; onFeuille: (m: MatchJoue) => void }) {
   const rounds = p.pyramid.rounds[p.seriesId] ?? [];
-  const joues = new Map(p.matchs.map((m) => [m.round, m]));
+  const joues = new Map(p.matchs.filter((m) => m.seriesId === p.seriesId).map((m) => [m.round, m]));
   return (
     <Card title="Calendrier du club">
       <ul className="v2-cal">
@@ -598,7 +601,7 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
           <span className="s">{m.result.homeGoals} – {m.result.awayGoals}</span>
           <div><Crest colors={a.colors} name={a.short} size={48} /><strong>{a.short}</strong></div>
         </div>
-        <p className="v2-muted center">{p.pyramid.series[m.seriesId]?.name} · journée {m.round} · {dateCourte(m.date)}</p>
+        <p className="v2-muted center">{nomCompetition(p, m)} · {tourOuJournee(p, m)} · {dateCourte(m.date)}</p>
         <ul className="v2-events">
           {ev.map((e, i) => (
             <li key={i} className={e.side}>
@@ -627,4 +630,11 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
       </div>
     </div>
   );
+}
+
+function tourOuJournee(p: Partie, m: MatchJoue): string {
+  if (!m.seriesId.startsWith('coupe:')) return `journée ${m.round}`;
+  const c = p.coupes?.liste.find((x) => `coupe:${x.id}` === m.seriesId);
+  const k = p.matchs.filter((x) => x.seriesId === m.seriesId).indexOf(m);
+  return c?.parcours[k]?.tour ?? (c ? nomTour(c, m.round - 1) : `tour ${m.round}`);
 }

@@ -18,6 +18,7 @@ import { appliquerCauserie, bonusCohesion, compositionDuMatch, effetMiTemps, ent
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { reserveJour } from './reserve.ts';
+import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
@@ -75,6 +76,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerJeunes(p);
   assurerEncadrement(p);
   assurerVestiaire(p);
+  coupesNouvelleSaison(p);
   vieNouvelleSaison(p, true);
   jeunesNouvelleSaison(p, true);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
@@ -97,6 +99,13 @@ function prepareSeries(p: Partie): void {
   }
   for (const id of series.clubIds) {
     if (p.squads[id]) continue;
+    genererEffectif(p, id);
+  }
+}
+
+/** Effectif et entraîneur d'un club (série suivie en détail, ou adversaire de coupe d'un jour). */
+function genererEffectif(p: Partie, id: string): void {
+  {
     const c = p.pyramid.clubs[id]!;
     const rng = Rng.fromSeed(`effectif:${p.seed}:${p.pyramid.year}:${id}`);
     const ids: string[] = [];
@@ -157,49 +166,98 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
     if (round.date !== p.date) return;
     round.matches.forEach((m, i) => {
       if (m[2] >= 0) return;
-      const moi = m[0] === p.clubId || m[1] === p.clubId;
-      const absents = new Set(moi ? absentsTravail(p, p.date).filter((id) => p.players[id]!.injuryDays <= 0 && p.players[id]!.suspensionMatches <= 0) : []);
-      if (moi) for (const id of congesDuJour(p, p.date)) if ((p.squads[p.clubId] ?? []).includes(id)) absents.add(id);
-      if (absents.size) {
-        const noms = [...absents].map((id) => `${p.players[id]!.firstName} ${p.players[id]!.lastName} (${motifAbsence(p, id, p.date)})`);
-        p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents : ${noms.join(', ')}.` });
-      }
-      if (moi) for (const id of p.squads[p.clubId] ?? []) if (!qualifie(p, id)) absents.add(id);
-      const compo = moi ? compositionDuMatch(p, absents) : null;
-      if (compo?.remplaces.length) {
-        const noms = compo.remplaces.map((id) => p.players[id]).filter(Boolean).map((j) => `${j!.firstName} ${j!.lastName}`);
-        p.nouvelles.push({ date: p.date, type: 'club', texte: `Indisponibles, remplacés dans votre composition : ${noms.join(', ')}.` });
-      }
-      if (moi) {
-        const c = appliquerCauserie(p);
-        if (c) p.nouvelles.push({ date: p.date, type: 'club', texte: c });
+      const seed = `match:${p.seed}:${p.pyramid.year}:${p.seriesId}:${k}:${i}`;
+      if (m[0] === p.clubId || m[1] === p.clubId) {
+        mine = jouerMatchClub(p, m[0], m[1], { seed, kind: 'league', seriesId: p.seriesId, round: k + 1, label: `journée ${k + 1}` });
+        m[2] = mine.result.homeGoals;
+        m[3] = mine.result.awayGoals;
+        return;
       }
       const result = simulateMatch({
-        seed: `match:${p.seed}:${p.pyramid.year}:${p.seriesId}:${k}:${i}`,
-        home: clubForMatch(p, m[0], m[0] === p.clubId ? absents : undefined),
-        away: clubForMatch(p, m[1], m[1] === p.clubId ? absents : undefined),
-        players: p.players,
-        competitionKind: 'league',
-        detail: m[0] === p.clubId || m[1] === p.clubId,
-        ...(compo ? (m[0] === p.clubId ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
-        ...(moi && p.terrain?.miTemps ? { secondHalf: { side: m[0] === p.clubId ? 'home' as const : 'away' as const, ...effetMiTemps(p, p.terrain.miTemps) } } : {}),
+        seed, home: clubForMatch(p, m[0]), away: clubForMatch(p, m[1]), players: p.players, competitionKind: 'league', detail: false,
       });
-      if (moi && p.terrain) p.terrain.miTemps = null;
       m[2] = result.homeGoals;
       m[3] = result.awayGoals;
       afterMatch(p, result);
-      if (m[0] === p.clubId || m[1] === p.clubId) {
-        mine = { date: p.date, seriesId: p.seriesId, round: k + 1, homeId: m[0], awayId: m[1], result };
-        p.matchs.push(mine);
-        const opp = p.pyramid.clubs[m[0] === p.clubId ? m[1] : m[0]]!;
-        const [gf, ga] = m[0] === p.clubId ? [m[2], m[3]] : [m[3], m[2]];
-        const verdict = gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
-        p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${m[0] === p.clubId ? 'contre' : 'à'} ${opp.short} (journée ${k + 1}).` });
-        for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
-        if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
-      }
     });
   });
+  return mine;
+}
+
+function jouerMatchCoupe(p: Partie, c: Coupe, paire: Paire): MatchJoue {
+  // L'adversaire d'une autre série n'a pas d'effectif suivi : on le crée pour la journée.
+  const adv = paire.home === p.clubId ? paire.away : paire.home;
+  const temporaire = !p.squads[adv];
+  if (temporaire) genererEffectif(p, adv);
+  try {
+    return jouerMatchCoupeAvecEffectifs(p, c, paire);
+  } finally {
+    if (temporaire) {
+      for (const pid of p.squads[adv] ?? []) if (!p.matchs.at(-1)?.result.players.some((l) => l.playerId === pid)) delete p.players[pid];
+      delete p.squads[adv];
+      delete p.coaches[adv];
+    }
+  }
+}
+
+function jouerMatchCoupeAvecEffectifs(p: Partie, c: Coupe, paire: Paire): MatchJoue {
+  return jouerMatchClub(p, paire.home, paire.away, {
+    seed: `coupe:${p.seed}:${c.id}:${p.pyramid.year}:${c.tour}`, kind: 'cup', seriesId: `coupe:${c.id}`, round: c.tour + 1,
+    label: `${c.nom}, ${nomTour(c)}`, knockout: c.id === 'province' ? { noExtraTime: true } : {},
+  });
+}
+
+/** Prochain rendez-vous du club : championnat ou coupe, le plus proche. */
+export function prochainRendezVous(p: Partie): { date: string; homeId: string; awayId: string; label: string; coupe: boolean } | null {
+  const l = prochainMatch(p);
+  const c = prochainMatchCoupe(p);
+  const s = p.pyramid.series[p.seriesId]!;
+  if (c && (!l || c.date < l.date)) return { date: c.date, homeId: c.paire.home, awayId: c.paire.away, label: `${c.coupe.nom} · ${nomTour(c.coupe)}`, coupe: true };
+  return l ? { date: l.date, homeId: l.homeId, awayId: l.awayId, label: `${s.name} · journée ${l.round}`, coupe: false } : null;
+}
+
+/** Match du club (championnat ou coupe) : absences, composition, causeries, moteur complet, recettes. */
+export function jouerMatchClub(
+  p: Partie, homeId: string, awayId: string,
+  o: { seed: string; kind: 'league' | 'cup'; seriesId: string; round: number; label: string; knockout?: { noExtraTime?: boolean } },
+): MatchJoue {
+  const dom = homeId === p.clubId;
+  const absents = new Set(absentsTravail(p, p.date).filter((id) => p.players[id]!.injuryDays <= 0 && p.players[id]!.suspensionMatches <= 0));
+  for (const id of congesDuJour(p, p.date)) if ((p.squads[p.clubId] ?? []).includes(id)) absents.add(id);
+  if (absents.size) {
+    const noms = [...absents].map((id) => `${p.players[id]!.firstName} ${p.players[id]!.lastName} (${motifAbsence(p, id, p.date)})`);
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents : ${noms.join(', ')}.` });
+  }
+  for (const id of p.squads[p.clubId] ?? []) if (!qualifie(p, id)) absents.add(id);
+  const compo = compositionDuMatch(p, absents);
+  if (compo?.remplaces.length) {
+    const noms = compo.remplaces.map((id) => p.players[id]).filter(Boolean).map((j) => `${j!.firstName} ${j!.lastName}`);
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Indisponibles, remplacés dans votre composition : ${noms.join(', ')}.` });
+  }
+  const c = appliquerCauserie(p);
+  if (c) p.nouvelles.push({ date: p.date, type: 'club', texte: c });
+  const result = simulateMatch({
+    seed: o.seed,
+    home: clubForMatch(p, homeId, dom ? absents : undefined),
+    away: clubForMatch(p, awayId, dom ? undefined : absents),
+    players: p.players,
+    competitionKind: o.kind,
+    detail: true,
+    ...(o.knockout ? { knockout: o.knockout } : {}),
+    ...(compo ? (dom ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
+    ...(p.terrain?.miTemps ? { secondHalf: { side: dom ? 'home' as const : 'away' as const, ...effetMiTemps(p, p.terrain.miTemps) } } : {}),
+  });
+  if (p.terrain) p.terrain.miTemps = null;
+  afterMatch(p, result);
+  const mine: MatchJoue = { date: p.date, seriesId: o.seriesId, round: o.round, homeId, awayId, result };
+  p.matchs.push(mine);
+  const opp = p.pyramid.clubs[dom ? awayId : homeId]!;
+  const [gf, ga] = dom ? [result.homeGoals, result.awayGoals] : [result.awayGoals, result.homeGoals];
+  const tab = result.penalties ? (dom ? result.penalties.home > result.penalties.away : result.penalties.away > result.penalties.home) : null;
+  const verdict = tab !== null ? (tab ? 'Qualifié aux tirs au but' : 'Éliminé aux tirs au but') : gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
+  p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${dom ? 'contre' : 'à'} ${opp.short} (${o.label}).` });
+  for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
+  if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
   return mine;
 }
 
@@ -236,10 +294,16 @@ function dailyRecovery(p: Partie): void {
  */
 export function continuer(p: Partie): Avance {
   bind();
+  if (!p.coupes) coupesNouvelleSaison(p);
   const next = prochainMatch(p);
   // Aujourd'hui est un jour de match du club : on le joue.
   if (next && next.date === p.date) {
     const mine = jouerJournee(p);
+    return { jours: 0, arret: 'jour-de-match', ...(mine ? { match: mine } : {}) };
+  }
+  const coupe = prochainMatchCoupe(p);
+  if (coupe && coupe.date === p.date) {
+    const mine = jouerCoupesDuJour(p, (c, paire) => jouerMatchCoupe(p, c, paire));
     return { jours: 0, arret: 'jour-de-match', ...(mine ? { match: mine } : {}) };
   }
   let jours = 0;
@@ -270,8 +334,13 @@ export function continuer(p: Partie): Avance {
     }
     // Les autres journées de la série du club (sans lui) et toutes les séries légères.
     jouerJournee(p, true);
+    jouerAmicaux(p);
     const n = prochainMatch(p);
     if (n && n.date === p.date) return { jours, arret: 'jour-de-match' };
+    const c = prochainMatchCoupe(p);
+    if (c && c.date === p.date) return { jours, arret: 'jour-de-match' };
+    // Tours de coupe sans le club.
+    jouerCoupesDuJour(p, (cp, paire) => jouerMatchCoupe(p, cp, paire));
   }
   return { jours, arret: 'semaine' };
 }
@@ -320,6 +389,7 @@ export function finDeSaison(p: Partie): void {
   scheduleSeason(p.pyramid, p.seed);
   mercatoFinSaison(p);
   prepareSeries(p);
+  coupesNouvelleSaison(p);
   vieNouvelleSaison(p, false);
   jeunesNouvelleSaison(p, false);
 }

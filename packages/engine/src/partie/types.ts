@@ -13,6 +13,7 @@ import type { Jeunes } from './jeunes.ts';
 import type { Reserve } from './reserve.ts';
 import type { Encadrement } from './encadrement.ts';
 import type { Vestiaire } from './vestiaire.ts';
+import type { Coupes } from './coupes.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -81,6 +82,8 @@ export interface Partie {
   encadrement?: Encadrement;
   /** Vestiaire : capitaine, ambiance, situations (créé au besoin). */
   vestiaire?: Vestiaire;
+  /** Coupes et amicaux de la saison (créés au besoin). */
+  coupes?: Coupes;
 }
 
 export interface Avance {

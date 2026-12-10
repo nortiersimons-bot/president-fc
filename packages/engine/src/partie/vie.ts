@@ -16,6 +16,7 @@ import { addDays, weekday } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
+import { METEO, meteoDu } from './coupes.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
@@ -189,7 +190,7 @@ export function affluencePrevue(p: Partie, awayId: string): number {
   const e = ECHELLE[niveau(p)]!;
   const table = seriesTable(p.pyramid, p.seriesId);
   const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
-  const posAdv = table.findIndex((r) => r.clubId === awayId) + 1;
+  const posAdv = table.findIndex((r) => r.clubId === awayId) + 1 || Math.ceil(table.length / 2);
   const n = table.length;
   const forme = table[pos - 1]?.form ?? [];
   const elan = forme.reduce((s, f) => s + (f === 'V' ? 0.05 : f === 'D' ? -0.04 : 0), 0);
@@ -198,7 +199,8 @@ export function affluencePrevue(p: Partie, awayId: string): number {
   const adv = p.pyramid.clubs[awayId]!;
   const derby = club.lat && adv.lat && Math.hypot(club.lat - adv.lat, (club.lon! - adv.lon!) * 0.64) < 0.08 ? 1.35 : 1;
   const prix = Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6);
-  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * Math.min(1.6, prix) * facteurAffluence(p)));
+  const coupe = !table.some((r) => r.clubId === awayId) ? 1.25 : 1;
+  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * coupe * Math.min(1.6, prix) * facteurAffluence(p) * METEO[meteoDu(p, p.date).type].public));
 }
 
 /** Après un match du club : recettes à domicile, défraiements, arbitrage, comité. */
