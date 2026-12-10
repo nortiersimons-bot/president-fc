@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   estDerby, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
-  bureauDe, apercuMatch, verifierComposition, bilanEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
@@ -29,7 +29,7 @@ import { ConseilAccueil } from './Conseil.tsx';
 import { GuideAccueil } from './Guide.tsx';
 import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
-import { BilanSaisonEcran, PreparationSaison, SaisonsPassees } from './Bilan.tsx';
+import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
 import { demanderOnglet, prendreOnglet } from './nav.ts';
 import { Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
@@ -247,7 +247,8 @@ export function AppV2() {
       </nav>}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m) => { setFeuille(m); setLive(null); setMiTemps(null); }} />}
-      {!live && !feuille && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
+      {!live && !feuille && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
+      {!live && !feuille && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );

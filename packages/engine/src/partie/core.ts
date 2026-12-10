@@ -5,6 +5,7 @@ import { courbePlace, courbesJour } from './courbes.ts';
 import { villageJour } from './village.ts';
 import { rivaliteApresMatch, rivalitesNouvelleSaison } from './rivalites.ts';
 import { memoireApresMatch, memoireFinSaison, retourAncien } from './memoire.ts';
+import { preparerSoiree, tenirPromesse } from './soiree.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
@@ -505,6 +506,8 @@ export function finDeSaison(p: Partie): void {
     points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien',
   });
   const now = seriesOf(p.pyramid, p.clubId)!;
+  tenirPromesse(p, pos, table.length);
+  preparerSoiree(p);
   memoireFinSaison(p, { position: pos, serie: series.name, level: series.level, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', coupes: coupesGagnees });
   carriereFinSaison(p, { position: pos, serie: series.name, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', objectifAtteint, coupes: coupesGagnees });
   p.nouvelles.push({

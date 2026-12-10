@@ -3,9 +3,10 @@
  * coûté et rapporté, comment vont les gens du club, et ce qui attend le président.
  */
 import { useState } from 'react';
-import { bilanVu, preparationSaison, type BilanSaison, type Categorie, type Partie } from '@president-fc/engine';
+import { bilanVu, DISCOURS, preparationSaison, soireeEnAttente, vivreSoiree, type BilanSaison, type Discours, type Categorie, type Partie } from '@president-fc/engine';
 import { demanderOnglet } from './nav.ts';
 import { Card } from './ui.tsx';
+import { Visage } from './Visage.tsx';
 import { euros, LIBELLES } from './ClubVie.tsx';
 
 const saisonDe = (a: number) => `${a}-${String((a + 1) % 100).padStart(2, '0')}`;
@@ -120,5 +121,50 @@ export function PreparationSaison({ p, go }: { p: Partie; go: (m: 'effectif' | '
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** La soirée de fin de saison, avant le bilan. */
+export function SoireeEcran({ p, onFin }: { p: Partie; onFin: (t: string) => void }) {
+  const s = soireeEnAttente(p)!;
+  const [discours, setDiscours] = useState<Discours>('merci');
+  const [benevole, setBenevole] = useState<string | null>(s.benevoles[0]?.id ?? null);
+  const [fin, setFin] = useState<string | null>(null);
+  return (
+    <div className="v2-modal v2-bilan" role="dialog" aria-modal="true" aria-label="Soirée de fin de saison">
+      <div className="v2-sheet">
+        <h1>La soirée du club</h1>
+        {fin ? (
+          <>
+            <p>{fin}</p>
+            <button className="v2-primary" onClick={() => onFin(fin)}>Voir le bilan de la saison</button>
+          </>
+        ) : (
+          <>
+            <h2 className="v2-sub">Joueur de l’année, élu par les supporters</h2>
+            <ul className="v2-ca">
+              {s.nommes.map((n) => (
+                <li key={n.id}><Visage p={p} id={n.id} nom={n.nom} genre="player" taille={40} /><strong>{n.nom}{n.id === s.elu ? ' · élu' : ''}</strong><small className="v2-muted">{n.raison} · {n.voix} % des voix</small></li>
+              ))}
+            </ul>
+            <h2 className="v2-sub">Votre discours</h2>
+            <div className="v2-choice">
+              {(Object.keys(DISCOURS) as Discours[]).map((d) => (
+                <button key={d} className={discours === d ? 'on' : ''} aria-pressed={discours === d} onClick={() => setDiscours(d)}><strong>{DISCOURS[d].titre}</strong><small>{DISCOURS[d].texte}</small></button>
+              ))}
+            </div>
+            {s.benevoles.length > 0 && (
+              <>
+                <h2 className="v2-sub">Bénévole à l’honneur</h2>
+                <div className="v2-seg" role="radiogroup" aria-label="Bénévole à l’honneur">
+                  {s.benevoles.map((b) => <button key={b.id} role="radio" aria-checked={benevole === b.id} className={benevole === b.id ? 'on' : ''} onClick={() => setBenevole(b.id)}>{b.nom}</button>)}
+                </div>
+              </>
+            )}
+            <button className="v2-primary" onClick={() => setFin(vivreSoiree(p, discours, benevole))}>Monter sur l’estrade</button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

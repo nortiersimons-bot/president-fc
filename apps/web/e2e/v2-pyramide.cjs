@@ -332,7 +332,13 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     for (let i = 0; i < 260 && !bilan; i++) {
       if (await p.locator('.v2-go').isDisabled()) break;
       await p.locator('.v2-go').click();
-      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled') || !!document.querySelector('[aria-label="Bilan de la saison"]'));
+      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled') || !!document.querySelector('[aria-label="Bilan de la saison"]') || !!document.querySelector('[aria-label="Soirée de fin de saison"]'));
+      if (await p.getByRole('dialog', { name: 'Soirée de fin de saison' }).count()) {
+        check(await p.getByText(/% des voix/).count() >= 1, 'soirée : joueur de l’année');
+        await shot('soiree-saison', true);
+        await p.getByRole('button', { name: 'Monter sur l’estrade' }).click();
+        await p.getByRole('button', { name: 'Voir le bilan de la saison' }).click();
+      }
       if (await p.getByRole('dialog', { name: 'Composition à vérifier' }).count()) await p.getByRole('button', { name: 'Jouer quand même' }).click();
       bilan = (await p.getByRole('dialog', { name: 'Bilan de la saison' }).count()) > 0;
       if (!bilan && await p.getByRole('button', { name: 'Fermer', exact: true }).count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();

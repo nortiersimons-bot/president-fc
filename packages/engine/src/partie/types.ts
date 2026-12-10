@@ -122,6 +122,9 @@ export interface Partie {
   /** Rivalité née de l'histoire (en plus de la proximité), par club. */
   rivalites?: Record<string, number>;
   memoire?: import('./memoire.ts').Memoire;
+  soiree?: import('./soiree.ts').Soiree;
+  /** Saison où le président a promis de viser plus haut. */
+  promesseSoiree?: number;
   histoires?: import('./histoires.ts').Histoires;
   /** Écusson et maillot choisis à la création. */
   identite?: { motif: MotifEcusson; maillot: MotifMaillot };
