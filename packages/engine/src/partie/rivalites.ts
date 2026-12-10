@@ -61,7 +61,8 @@ export function rivaliteApresMatch(p: Partie, m: MatchJoue): string[] {
   if (pour > contre) { s.humeur = clamp(s.humeur + 6); souvenir(p, 'doyen', `Le derby gagné contre ${nom}`, 4); notes.push(`Derby gagné contre ${nom} : le village est en fête.`); }
   else if (pour < contre) { s.humeur = clamp(s.humeur - 6); souvenir(p, 'doyen', `Le derby perdu contre ${nom}`, -3); notes.push(`Derby perdu contre ${nom} : ça va chambrer au café.`); }
   const rng = Rng.fromSeed(`derby:${p.seed}:${m.date}`);
-  if (dom && rivalite(p, adv) >= 70 && rng.chance(0.12)) {
+  const securite = p.jourMatch?.date === m.date ? p.jourMatch.securite : 1;
+  if (dom && rivalite(p, adv) >= 60 && rng.chance(0.12 * securite)) {
     const amende = Math.round((120 * Math.sqrt(Math.max(1, ECHELLE[niveau(p)]!.spect / 45))) / 10) * 10;
     mouvement(p, 'arbitrage', -amende);
     notes.push(`Échauffourée en tribune pendant le derby : ${amende} € d’amende pour le club.`);

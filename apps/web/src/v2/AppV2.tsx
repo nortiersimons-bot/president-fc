@@ -4,7 +4,7 @@
  */
 import { Visage } from './Visage.tsx';
 import { CourbePlace } from './Courbe.tsx';
-import { HistoireAccueil, ParoleAccueil } from './Village.tsx';
+import { HistoireAccueil, JourMatchAccueil, ParoleAccueil } from './Village.tsx';
 import { MemoireClub } from './Memoire.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -344,6 +344,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             <OffresAccueil p={p} onChange={onChange} />
             <PresseAccueil p={p} onChange={onChange} />
             <ComiteAttente p={p} onChange={onChange} />
+            <JourMatchAccueil p={p} onChange={onChange} />
             <HistoireAccueil p={p} onChange={onChange} />
             {sit && (
               <section className="v2-situation" aria-label="À trancher">

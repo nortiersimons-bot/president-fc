@@ -139,6 +139,7 @@ export * from './partie/rivalites.ts';
 export * from './partie/memoire.ts';
 export * from './partie/soiree.ts';
 export * from './partie/negociation.ts';
+export * from './partie/jourdematch.ts';
 export * from './partie/comite.ts';
 export * from './partie/carriere.ts';
 export * from './partie/buvette.ts';

@@ -6,6 +6,7 @@ import { villageJour } from './village.ts';
 import { rivaliteApresMatch, rivalitesNouvelleSaison } from './rivalites.ts';
 import { memoireApresMatch, memoireFinSaison, retourAncien } from './memoire.ts';
 import { preparerSoiree, tenirPromesse } from './soiree.ts';
+import { apresMatchDomicile, avantCoupEnvoi, preparerJourMatch } from './jourdematch.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
@@ -327,6 +328,7 @@ export function jouerMatchClub(
   }
   const c = appliquerCauserie(p);
   if (c) p.nouvelles.push({ date: p.date, type: 'club', texte: c });
+  if (dom) avantCoupEnvoi(p);
   const result = simulateMatch({
     seed: o.seed,
     home: clubForMatch(p, homeId, dom ? absents : undefined),
@@ -350,6 +352,7 @@ export function jouerMatchClub(
   for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of rivaliteApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of memoireApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
+  if (dom) apresMatchDomicile(p, gf < ga);
   proApresMatch(p, gf, ga);
   if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
   return mine;
@@ -450,9 +453,9 @@ export function continuer(p: Partie): Avance {
     jouerJournee(p, true);
     jouerAmicaux(p);
     const n = prochainMatch(p);
-    if (n && n.date === p.date) return { jours, arret: 'jour-de-match' };
+    if (n && n.date === p.date) { preparerJourMatch(p, n.homeId, n.awayId); return { jours, arret: 'jour-de-match' }; }
     const c = prochainMatchCoupe(p);
-    if (c && c.date === p.date) return { jours, arret: 'jour-de-match' };
+    if (c && c.date === p.date) { preparerJourMatch(p, c.paire.home, c.paire.away); return { jours, arret: 'jour-de-match' }; }
     // Tours de coupe sans le club.
     jouerCoupesDuJour(p, (cp, paire) => jouerMatchCoupe(p, cp, paire));
     defisJour(p);

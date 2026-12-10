@@ -295,10 +295,11 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   }
   if (dom) {
     const rng = rngOf(p, 'match');
-    const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3));
+    const jm = p.jourMatch?.date === p.date ? p.jourMatch : null;
+    const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1));
     v.derniereAffluence = aff;
     // Les abonnés ont déjà payé : seuls les autres paient l'entrée.
-    mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8 * facteurCaisse(p));
+    mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8 * facteurCaisse(p) * (jm?.payants ?? 1));
     if (facteurCaisse(p) < 1) notes.push('Pas assez de monde à l’entrée : des spectateurs sont passés sans payer.');
     const postes = postesDuMatch(p);
     if (!postes.find((x) => x.role === 'délégué')!.presents) { mouvement(p, 'arbitrage', -25); notes.push('Pas de délégué du club : amende de 25 €.'); }

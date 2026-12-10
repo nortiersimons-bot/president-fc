@@ -1,6 +1,6 @@
 /** Les gens du village et les histoires qui durent. */
 import {
-  assurerVillage, choisirHistoire, histoireDuJour, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, type Partie,
+  assurerVillage, choisirHistoire, decisionsJourMatch, deciderJourMatch, histoireDuJour, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { Jauge } from './ClubVie.tsx';
@@ -72,6 +72,26 @@ export function VillageVue({ p, onChange }: Props) {
           <ul className="v2-news">{v.paroles.slice(-8).reverse().map((x, i) => <li key={i}><time>{dateCourte(x.date)}</time>{v.habitants[x.role].nom} : {x.texte}</li>)}</ul>
         </Card>
       )}
+    </>
+  );
+}
+
+/** Sur l'accueil, le jour d'un match à domicile (et après) : les petites décisions du président au stade. */
+export function JourMatchAccueil({ p, onChange }: Props) {
+  const ds = decisionsJourMatch(p);
+  if (!ds.length) return null;
+  return (
+    <>
+      {ds.map((d) => (
+        <section key={d.cle} className="v2-situation" aria-label={d.apres ? 'Après le match' : 'Avant le match'}>
+          <small>{d.apres ? 'Après le match' : 'Avant le coup d’envoi'}</small>
+          <h2>{d.titre}</h2>
+          <p>{d.texte}</p>
+          <div className="v2-actions">
+            {d.choix.map((c, i) => <button key={i} className="v2-ghost" onClick={() => onChange(deciderJourMatch(p, d.cle, i))}>{c}</button>)}
+          </div>
+        </section>
+      ))}
     </>
   );
 }
