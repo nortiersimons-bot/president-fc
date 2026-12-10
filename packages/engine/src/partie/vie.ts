@@ -172,6 +172,11 @@ export function assurerVie(p: Partie): Vie {
   return p.vie;
 }
 
+/** Nom d'un objectif pour le joueur : en première division, viser « la montée » veut dire viser le titre. */
+export function nomObjectif(p: Partie, o: Vie['comite']['objectif']): string {
+  return o === 'montée' && niveau(p) === 1 ? 'titre de champion' : o;
+}
+
 function objectifDe(p: Partie): Vie['comite']['objectif'] {
   const s = p.pyramid.series[p.seriesId]!;
   const rang = [...s.clubIds].sort((a, b) => p.pyramid.clubs[b]!.strength - p.pyramid.clubs[a]!.strength).indexOf(p.clubId) + 1;
@@ -381,6 +386,18 @@ export function panneauxMax(p: Partie): number {
   return l >= 8 ? 10 : l >= 6 ? 16 : l >= 4 ? 24 : 40;
 }
 
+/**
+ * Valeur d'un emplacement pour le sponsor. Les panneaux se partagent la visibilité : plus il y en a, moins chacun
+ * vaut (en pro, panneaux LED tournants : la bande entière vaut à peu près un sponsor maillot).
+ */
+export function valeurEmplacement(p: Partie, e: Emplacement): number {
+  const l = niveau(p);
+  // En pro, l'échelle de base compte déjà les gros contrats : les emplacements démarchés valent moins en proportion.
+  if (e !== 'panneau') return EMPLACEMENTS[e].valeur * (l <= 2 ? 0.6 : 1);
+  if (l >= 6) return EMPLACEMENTS.panneau.valeur;
+  return EMPLACEMENTS.panneau.valeur * (10 / panneauxMax(p)) * (l <= 2 ? 0.5 : 1);
+}
+
 /** Emplacements encore libres. */
 export function emplacementsLibres(p: Partie): Emplacement[] {
   const v = assurerVie(p);
@@ -410,7 +427,9 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   }
   const village = p.pyramid.clubs[p.clubId]!.short.replace(/ B$/, '');
   const visibilite = (p.stade?.equipements?.camera ? 1.05 : 1) * Math.min(1.3, Math.max(0.8, Math.sqrt((v.derniereAffluence || e.spect) / e.spect)));
-  const base = e.sponsor * facteurSponsorPro(p) * EMPLACEMENTS[emplacement].valeur * visibilite * (1 + 0.04 * competence(p, 'negociation'));
+  // En nationale, le bassin de commerçants s'épuise : chaque nouveau partenaire paie un peu moins que le précédent.
+  const bassin = l >= 3 && l <= 5 ? 1 / (1 + 0.06 * v.sponsors.length) : 1;
+  const base = e.sponsor * facteurSponsorPro(p) * valeurEmplacement(p, emplacement) * bassin * visibilite * (1 + 0.04 * competence(p, 'negociation'));
   const montant = Math.round((base * (0.6 + rng.next() * 0.5)) / 50) * 50 || 50;
   const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));
   v.offre = { nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 };
@@ -606,7 +625,7 @@ export function vieFinSaison(p: Partie, position: number, taille: number): boole
   const a = p.comite?.ambition ?? 'proposé';
   const delta = a === 'ambitieux' ? (ok ? 25 : -30) : a === 'prudent' ? (ok ? 10 : -25) : ok ? 20 : -20;
   v.comite.confiance = clamp(v.comite.confiance + (delta < 0 ? delta * (1 - 0.06 * competence(p, 'communication')) : delta));
-  p.nouvelles.push({ date: p.date, type: 'club', texte: ok ? `Objectif du comité atteint (${v.comite.objectif}).` : `Objectif du comité manqué (${v.comite.objectif}).` });
+  p.nouvelles.push({ date: p.date, type: 'club', texte: ok ? `Objectif du comité atteint (${nomObjectif(p, v.comite.objectif)}).` : `Objectif du comité manqué (${nomObjectif(p, v.comite.objectif)}).` });
   return ok;
 }
 

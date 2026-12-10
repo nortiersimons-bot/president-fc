@@ -7,7 +7,7 @@
  */
 import { playerAbility } from '../world/positions.ts';
 import type { Partie } from './types.ts';
-import { assurerVie, type Categorie, RECETTES, totalBilan } from './vie.ts';
+import { assurerVie, nomObjectif, type Categorie, RECETTES, totalBilan } from './vie.ts';
 import { FICHES } from './stade.ts';
 import { OBJETS } from './materiel.ts';
 import { postesDuMatch } from './benevoles.ts';
@@ -124,7 +124,7 @@ export function bilanSportif(p: Partie, pos: number, issue: BilanSaison['sportif
   return {
     annee: p.pyramid.year,
     sportif: {
-      serie: s.name, niveau: s.level, position: pos, taille, points: pts, issue, objectif: v.comite.objectif, objectifAtteint,
+      serie: s.name, niveau: s.level, position: pos, taille, points: pts, issue, objectif: nomObjectif(p, v.comite.objectif), objectifAtteint,
       victoires: vi, nuls: nu, defaites: de, pour: bp, contre: bc, coupes,
       ...(buteur ? { buteur: { nom: nomJ(p, buteur[0]), buts: buteur[1] } } : {}),
       ...(joueur ? { joueurAnnee: { nom: nomJ(p, joueur.id), note: Math.round(joueur.note * 10) / 10, matchs: joueur.n } } : {}),
@@ -160,7 +160,7 @@ export function bilanSuite(p: Partie, b: BilanSaison): void {
   b.humain.sponsors = [assurerPhoto(p).sponsors, v.sponsors.length];
   b.suite = {
     serie: s.name,
-    objectif: p.comite?.negociation ? `${p.comite.negociation.propose} (à négocier avec le comité)` : v.comite.objectif,
+    objectif: p.comite?.negociation ? `${nomObjectif(p, p.comite.negociation.propose)} (à négocier avec le comité)` : nomObjectif(p, v.comite.objectif),
     departs: (p.mercato?.departs ?? []).map((d) => nomJ(p, d.playerId)).slice(0, 8),
     contratsFinis: p.pro ? Object.entries(p.pro.contrats).filter(([, c]) => c.fin.slice(0, 4) === String(p.pyramid.year + 1)).map(([id]) => nomJ(p, id)).slice(0, 8) : [],
     priorites,
@@ -191,7 +191,7 @@ export function preparationSaison(p: Partie): PointPreparation[] | null {
   const sponsorsAvant = p.bilansSaison?.at(-1)?.humain.sponsors?.[0] ?? 0;
   const manque = postesManquants(p);
   return [
-    { texte: p.comite?.negociation ? 'Fixer l’objectif de la saison avec le comité' : `Objectif de la saison fixé : ${v.comite.objectif}`, fait: !p.comite?.negociation, menu: 'accueil' },
+    { texte: p.comite?.negociation ? 'Fixer l’objectif de la saison avec le comité' : `Objectif de la saison fixé : ${nomObjectif(p, v.comite.objectif)}`, fait: !p.comite?.negociation, menu: 'accueil' },
     { texte: effectif.length >= 20 ? `Effectif complet (${effectif.length} joueurs)` : `Compléter l’effectif (${effectif.length} joueurs, 20 conseillés)`, fait: effectif.length >= 20, menu: 'effectif', onglet: 'recrutement' },
     { texte: gardiens >= 2 ? 'Deux gardiens au moins' : `Trouver un gardien (${gardiens} seulement)`, fait: gardiens >= 2, menu: 'effectif', onglet: 'recrutement' },
     { texte: entraineur ? 'Entraîneur en place' : 'Engager un entraîneur', fait: entraineur, menu: 'club', onglet: 'staff' },

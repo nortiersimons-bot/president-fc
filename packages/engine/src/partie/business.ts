@@ -39,7 +39,7 @@ export interface Actionnaire {
 }
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
-const REFS = { 1: { siege: 2_500, loge: 30_000, sieges: 900, loges: 14 }, 2: { siege: 900, loge: 8_000, sieges: 180, loges: 3 } } as const;
+const REFS = { 1: { siege: 2_500, loge: 30_000, sieges: 650, loges: 10 }, 2: { siege: 750, loge: 7_000, sieges: 110, loges: 2 } } as const;
 const NOMS_ACTIONNAIRES = ['un groupe d’investisseurs américain', 'un entrepreneur de la région', 'une holding familiale flamande', 'un fonds multiclub européen'];
 
 function ref(p: Partie) {

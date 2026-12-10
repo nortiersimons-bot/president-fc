@@ -1,7 +1,7 @@
 /** Comité : objectif de la saison, réunion du mois et votes, membres du conseil, assemblée générale. */
 import { Visage } from './Visage.tsx';
 import {
-  assurerComite, assurerVie, CARACTERES, negocierObjectif, objectifSelon, prendrePosition, voter, pointage, DELAI_REUNION,
+  assurerComite, assurerVie, CARACTERES, negocierObjectif, nomObjectif, objectifSelon, prendrePosition, voter, pointage, DELAI_REUNION,
   type AmbitionComite, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
@@ -31,7 +31,7 @@ function Objectif({ p, onChange, sansCarte }: Props & { sansCarte?: boolean }) {
         <Jauge value={v.comite.confiance} label="Confiance du comité" large />
         {n ? (
           <>
-            <p>Le comité propose : <strong>{n.propose}</strong>. À vous de dire ce que vous visez.</p>
+            <p>Le comité propose : <strong>{nomObjectif(p, n.propose)}</strong>. À vous de dire ce que vous visez.</p>
             <div className="v2-choix">
               {(['prudent', 'proposé', 'ambitieux'] as AmbitionComite[]).map((a) => {
                 const obj = objectifSelon(n.propose, a);
@@ -41,7 +41,7 @@ function Objectif({ p, onChange, sansCarte }: Props & { sansCarte?: boolean }) {
                     : 'L’objectif du comité, sans plus.';
                 return (
                   <button key={a} className="v2-ghost" onClick={() => onChange(negocierObjectif(p, a).texte)}>
-                    <strong>{obj[0]!.toUpperCase() + obj.slice(1)}</strong>
+                    <strong>{nomObjectif(p, obj)[0]!.toUpperCase() + nomObjectif(p, obj).slice(1)}</strong>
                     <small>{detail}</small>
                   </button>
                 );
@@ -49,7 +49,7 @@ function Objectif({ p, onChange, sansCarte }: Props & { sansCarte?: boolean }) {
             </div>
           </>
         ) : (
-          <p>Objectif : <strong>{v.comite.objectif}</strong>{c.ambition === 'ambitieux' ? ' (vous avez promis plus)' : c.ambition === 'prudent' ? ' (objectif revu à la baisse)' : ''}.</p>
+          <p>Objectif : <strong>{nomObjectif(p, v.comite.objectif)}</strong>{c.ambition === 'ambitieux' ? ' (vous avez promis plus)' : c.ambition === 'prudent' ? ' (objectif revu à la baisse)' : ''}.</p>
         )}
     </>
   );
