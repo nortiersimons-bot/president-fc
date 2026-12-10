@@ -12,6 +12,7 @@ import { assurerCarriere } from './carriere.ts';
 import { adversairesAmicaux, programmerAmical } from './coupes.ts';
 import { arrive } from './benevoles.ts';
 import { souvenir } from './village.ts';
+import { situations } from './situations.ts';
 
 export interface Lettre { id: number; modele: string; date: string; de: string; objet: string; texte: string; choix: string[]; reponse?: number; resultat?: string }
 
@@ -266,6 +267,7 @@ const MODELES: Record<string, Modele> = {
     },
   },
 };
+Object.assign(MODELES, situations(programmer));
 
 /** Mardi et vendredi : il peut arriver du courrier. Les lettres sans réponse expirent après trois semaines, avec leurs conséquences. */
 export function courrierJour(p: Partie): void {
