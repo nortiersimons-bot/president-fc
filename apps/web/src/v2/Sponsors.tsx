@@ -1,11 +1,12 @@
 /** Sponsors : emplacements à vendre, offre en cours, négociation, contrats. */
+import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  assurerVie, demarcherSponsor, emplacementsLibres, EMPLACEMENTS, negocierSponsor, panneauxMax, repondreSponsor,
+  assurerVie, demarcherSponsor, emplacementsLibres, EMPLACEMENTS, ouvrirNegoSponsor, panneauxMax, repondreSponsor,
   type Emplacement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
-import { euros, Pas } from './ClubVie.tsx';
+import { euros } from './ClubVie.tsx';
 
 export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const v = assurerVie(p);
@@ -13,7 +14,6 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
   const libres = emplacementsLibres(p);
   const [cible, setCible] = useState<Emplacement>(libres[0] ?? 'panneau');
   const o = v.offre;
-  const [demande, setDemande] = useState(0);
   const total = v.sponsors.reduce((a, s) => a + s.montant, 0);
   const panneaux = v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === 'panneau').length;
   return (
@@ -21,10 +21,8 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
       {o && (
         <div className="v2-offre">
           <p><strong>{o.nom}</strong> propose <strong>{euros(o.montant)}</strong> par saison pour : {EMPLACEMENTS[o.emplacement ?? 'panneau'].nom.toLowerCase()}.</p>
-          <Pas label="Votre demande" aide="Demander plus, c’est risquer qu’il s’en aille." valeur={demande > o.montant ? demande : Math.round((o.montant * 1.2) / 10) * 10} unite="€" pas={10}
-            onSet={(x) => setDemande(Math.max(o.montant, x))} />
+          {ouvrirNegoSponsor(p) && <NegoCarte p={p} cle={ouvrirNegoSponsor(p)!.cle} onChange={onChange} aide="Demandez plus si vous pensez qu’il peut suivre. « Accepter » fixe le montant, puis signez pour une à trois saisons." />}
           <div className="v2-actions">
-            <button className="v2-ghost" onClick={() => { const d = demande > o.montant ? demande : Math.round((o.montant * 1.2) / 10) * 10; setDemande(0); act(negocierSponsor(p, d)); }}>Demander plus</button>
             <button className="v2-ghost" onClick={() => act(repondreSponsor(p, false))}>Refuser</button>
           </div>
           <div className="v2-actions">

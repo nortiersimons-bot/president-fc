@@ -1,7 +1,8 @@
 /** Menu Club : caisse, buvette et entrées, joueurs, bénévoles, sponsors, commune, comité, événements. */
+import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  assurerVie, demanderSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
+  assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
   organiserEvenement, reglerPrix, RECETTES, totalBilan,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
@@ -76,10 +77,13 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
             <Jauge value={v.commune.relation} label="Relation avec l’échevin des sports" large />
             <div className="v2-actions">
               <button className="v2-ghost" onClick={() => act(inviterEchevin(p))}>Inviter l’échevin au match</button>
-              <button className="v2-ghost" disabled={v.commune.subsideDemande === p.pyramid.year} onClick={() => act(demanderSubside(p))}>
-                {v.commune.subsideDemande === p.pyramid.year ? 'Subside déjà demandé' : 'Demander un subside'}
-              </button>
+              {!negociation(p, `commune:${p.pyramid.year}`) && (
+                <button className="v2-ghost" disabled={v.commune.subsideDemande === p.pyramid.year} onClick={() => act(ouvrirNegoSubside(p))}>
+                  {v.commune.subsideDemande === p.pyramid.year ? 'Subside déjà discuté cette saison' : 'Demander un subside'}
+                </button>
+              )}
             </div>
+            <NegoCarte p={p} cle={`commune:${p.pyramid.year}`} onChange={onChange} aide="Demandez plus que ce qu’il propose : la commune a souvent un peu de marge, surtout si la relation est bonne." />
           </Card>
           <Card title="Événements">
             <div className="v2-events-grid">

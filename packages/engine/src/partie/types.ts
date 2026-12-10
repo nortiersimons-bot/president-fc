@@ -123,6 +123,7 @@ export interface Partie {
   rivalites?: Record<string, number>;
   memoire?: import('./memoire.ts').Memoire;
   soiree?: import('./soiree.ts').Soiree;
+  negociations?: Record<string, import('./negociation.ts').Discussion>;
   /** Saison où le président a promis de viser plus haut. */
   promesseSoiree?: number;
   histoires?: import('./histoires.ts').Histoires;

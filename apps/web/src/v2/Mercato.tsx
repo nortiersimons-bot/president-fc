@@ -1,7 +1,8 @@
 /** Recrutement : prospection, essais, propositions, départs annoncés, joueurs à libérer. */
+import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  ageDe, assurerMercato, assurerVie, chancesAccord, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
+  negociation, ouvrirNegoJoueur, ageDe, assurerMercato, assurerVie, chancesAccord, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   type Partie, type Position, type Resultat, type RoleJoueur,
 } from '@president-fc/engine';
@@ -84,9 +85,10 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                     <select className="v2-ghost" value={role} aria-label={`Rôle proposé à ${j.firstName} ${j.lastName}`} onChange={(e) => setRoles({ ...roles, [c.playerId]: e.target.value as RoleJoueur })}>
                       {ROLES_JOUEUR.map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
-                    <button className="v2-ghost" onClick={() => act(proposer(p, c.playerId, role))}>Proposer ({chance} %)</button>
+                    {!negociation(p, `joueur:${c.playerId}`) && <button className="v2-ghost" onClick={() => act(ouvrirNegoJoueur(p, c.playerId, role))}>Proposer ({chance} %)</button>}
                   </div>
                 )}
+                {!c.refus && <NegoCarte p={p} cle={`joueur:${c.playerId}`} onChange={onChange} aide="Il discute d’une prime à la signature. Trop bas, il se vexe ; trop d’allers-retours, il s’en va." />}
               </li>
             );
           })}

@@ -220,7 +220,7 @@ export function indemnite(p: Partie, playerId: string): number {
 }
 
 /** Proposer au joueur de rejoindre le club avec un rôle. */
-export function proposer(p: Partie, playerId: string, role: RoleJoueur): Resultat {
+export function proposer(p: Partie, playerId: string, role: RoleJoueur, force = false): Resultat {
   const m = assurerMercato(p);
   const c = m.candidats.find((x) => x.playerId === playerId);
   if (!c) return { ok: false, texte: 'Ce joueur n’est plus sur la liste.' };
@@ -233,7 +233,7 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur): Resulta
   if (!peutPayer(p, ind + agent)) return { ok: false, texte: `Il faut ${Math.round(ind + agent).toLocaleString('fr-BE')} € en caisse (indemnité${agent ? ', agent' : ''} et frais).` };
   const chance = chancesAccord(p, playerId, role);
   const rng = Rng.fromSeed(`offre:${p.seed}:${playerId}:${role}`);
-  if (!rng.chance(chance / 100)) {
+  if (!force && !rng.chance(chance / 100)) {
     c.refus = true;
     return { ok: false, texte: `${j.firstName} ${j.lastName} décline : ${c.niveauOrigine > niveau(p) ? 'il préfère rester à son niveau' : assurerVie(p).defraiement < c.attente ? 'la prime par point est trop faible' : 'le projet ne le convainc pas'}.` };
   }
