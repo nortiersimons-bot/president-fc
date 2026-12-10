@@ -10,6 +10,9 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { membre } from './encadrement.ts';
+import { faireMonter } from './jeunes.ts';
+import { weekday } from '../world/dates.ts';
 import { Rng } from '../rng.ts';
 import { competence } from './carriere.ts';
 import { addDays } from '../world/dates.ts';
@@ -54,6 +57,8 @@ export interface Mercato {
   nonQualifies: Record<string, string>;
   dernierePropection?: string;
   annonces?: number;
+  /** Recrue proposée par l'entraîneur (il l'a déjà vue jouer). */
+  conseil?: { playerId: string; texte: string; jusqua: string };
 }
 
 const POSTES_RECHERCHE: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
@@ -238,6 +243,53 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur): Resulta
   return { ok: true, texte: `${nom} signe ! Rôle promis : ${role}.${contrat ? ` Salaire : ${contrat.salaire.toLocaleString('fr-BE')} € par mois.` : ''}${m.nonQualifies[playerId] ? ' Il ne pourra jouer en équipe première qu’à partir de juillet.' : ''}` };
 }
 
+/** Le poste où le noyau est le plus mince (ou le plus faible). */
+export function posteLePlusFaible(p: Partie, rng: Rng): Position {
+  const besoin: Record<string, number> = { GK: 2, CB: 4, FB: 3, DM: 2, CM: 3, AM: 1, W: 3, ST: 3 };
+  const eff = (p.squads[p.clubId] ?? []).map((id) => p.players[id]).filter((j): j is Player => !!j);
+  let pire: Position = rng.pick(POSTES_RECHERCHE);
+  let score = Infinity;
+  for (const pos of POSTES_RECHERCHE) {
+    const l = eff.filter((j) => j.position === pos);
+    const s = l.length / besoin[pos]! + (l.length ? l.reduce((a, j) => a + playerAbility(j), 0) / l.length / 50 : 0);
+    if (s < score) { score = s; pire = pos; }
+  }
+  return pire;
+}
+
+/** L'entraîneur propose une recrue pendant la période des transferts (le lundi, si le noyau en a besoin). */
+function conseilEntraineur(p: Partie): void {
+  const m = assurerMercato(p);
+  if (m.conseil && m.conseil.jusqua < p.date) { delete p.players[m.conseil.playerId]; delete m.conseil; }
+  if (m.conseil || !fenetreOuverte(p) || weekday(p.date) !== 1) return;
+  const coach = membre(p, 'entraineur');
+  if (!coach) return;
+  const effectif = p.squads[p.clubId]?.length ?? 0;
+  const rng = Rng.fromSeed(`conseil:${p.seed}:${p.date}`);
+  if (effectif >= 24 || !rng.chance(effectif < 20 ? 0.6 : 0.25)) return;
+  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const pos = posteLePlusFaible(p, rng);
+  const pid = `j-${p.nextPlayer++}`;
+  const j = generatePlayer(rng, pid, pos, force + (coach.competence - force) * 0.05 + rng.normal(0, 0.5), p.date, null, [20, 31]);
+  p.players[pid] = j;
+  m.candidats.push({ playerId: pid, origine: null, niveauOrigine: niveau(p), distanceKm: rng.int(3, 25), attente: attenteDe(p, playerAbility(j), niveau(p)), flou: 0, essai: Math.round(playerAbility(j) * 10) / 10, repere: p.date });
+  m.conseil = { playerId: pid, texte: `${coach.nom} a repéré ${j.firstName} ${j.lastName} (${pos}, sans club) : « Il nous manque quelqu’un à ce poste. Je l’ai vu jouer, il peut nous aider. »`, jusqua: addDays(p.date, 10) };
+}
+
+export function suivreConseil(p: Partie, accepter: boolean): Resultat {
+  const m = assurerMercato(p);
+  const c = m.conseil;
+  if (!c) return { ok: false, texte: 'Pas de proposition de l’entraîneur.' };
+  delete m.conseil;
+  const coach = membre(p, 'entraineur');
+  if (!accepter) {
+    m.candidats = m.candidats.filter((x) => x.playerId !== c.playerId);
+    delete p.players[c.playerId];
+    return { ok: true, texte: `${coach?.nom ?? 'L’entraîneur'} prend note.` };
+  }
+  return proposer(p, c.playerId, 'rotation');
+}
+
 /** Le joueur peut-il jouer en équipe première ? */
 export function qualifie(p: Partie, playerId: string): boolean {
   const d = p.mercato?.nonQualifies[playerId];
@@ -282,6 +334,7 @@ export function tempsDeJeu(p: Partie, playerId: string): number {
 
 /** Chaque jour : annonces de démission en avril. */
 export function mercatoJour(p: Partie): void {
+  conseilEntraineur(p);
   const m = assurerMercato(p);
   if (p.date.slice(5) !== '04-01' || m.annonces === p.pyramid.year || estPro(p)) return;
   m.annonces = p.pyramid.year;
@@ -342,17 +395,26 @@ export function mercatoFinSaison(p: Partie): string[] {
   m.departs = [];
   for (const [id, d] of Object.entries(m.nonQualifies)) if (d <= `${p.pyramid.year}-07-01`) delete m.nonQualifies[id];
   if (partis.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Départs de l’été : ${partis.join(', ')}.` });
-  // Un effectif trop court se complète avec des joueurs du coin (le comité s'en charge).
-  const manque = EFFECTIF_MIN + 2 - (p.squads[p.clubId]?.length ?? 0);
+  // Un effectif trop court se complète : d'abord les jeunes du club, puis des joueurs que l'entraîneur connaît.
+  const cible = EFFECTIF_MIN + 4;
+  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const jeunes = p.jeunes ? [...p.jeunes.pepites].sort((a, b) => b.note - a.note) : [];
+  for (const pe of jeunes) {
+    if ((p.squads[p.clubId]?.length ?? 0) >= cible || pe.note < force - 1.2) break;
+    faireMonter(p, pe.id);
+  }
+  const manque = cible - (p.squads[p.clubId]?.length ?? 0);
   if (manque > 0) {
     const rng = Rng.fromSeed(`complement:${p.seed}:${p.pyramid.year}`);
-    const force = p.pyramid.clubs[p.clubId]!.strength;
+    const coach = membre(p, 'entraineur');
+    const niveauRecrues = force - 0.6 + (coach ? Math.max(-0.2, Math.min(0.4, (coach.competence - force) * 0.08)) : -0.2);
     for (let i = 0; i < manque; i++) {
       const pid = `j-${p.nextPlayer++}`;
-      p.players[pid] = generatePlayer(rng, pid, rng.pick(POSTES_RECHERCHE), force - 0.8, p.date, p.clubId, [17, 30]);
+      p.players[pid] = generatePlayer(rng, pid, posteLePlusFaible(p, rng), niveauRecrues + rng.normal(0, 0.4), p.date, p.clubId, [19, 31]);
       p.squads[p.clubId]!.push(pid);
+      if (estPro(p)) signerContrat(p, pid, 1);
     }
-    p.nouvelles.push({ date: p.date, type: 'club', texte: `Le comité complète le noyau avec ${manque} joueur${manque > 1 ? 's' : ''} du coin.` });
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `${coach ? `L’entraîneur ${coach.nom}` : 'Le comité'} complète le noyau avec ${manque} joueur${manque > 1 ? 's' : ''} de la région.` });
   }
   return partis;
 }

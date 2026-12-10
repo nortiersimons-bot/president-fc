@@ -76,11 +76,13 @@ export function benevolesJour(p: Partie): void {
     const f = PROFILS[d.profil];
     // Les gros horaires usent ; être défrayé aide.
     const repos = ['06', '07'].includes(p.date.slice(5, 7)) ? 3 : 0; // la trêve d'été recharge les batteries
-    b.motivation = clamp(b.motivation - (d.heures / 20) * f.usure + (b.defraye ? 1.2 : 0) + repos);
+    // La fidélité : chaque saison au club amortit l'usure (jusqu'à moitié).
+    const fidelite = 1 - Math.min(0.5, anciennete(p, b) * 0.1);
+    b.motivation = clamp(b.motivation - (d.heures / 20) * f.usure * fidelite + (b.defraye ? 1.2 : 0) + repos);
     if (d.profil === 'parent' && enfants === 0) b.motivation = clamp(b.motivation - 2);
     if (d.profil === 'étudiant' && (p.date.slice(5, 7) === '01' || p.date.slice(5, 7) === '06')) b.motivation = clamp(b.motivation - 1);
     if (b.defraye) defraiement += DEFRAIEMENT_JOUR * Math.min(2, Math.ceil(d.heures / 6));
-    if (b.motivation < 10 && d.profil !== 'pilier' && rng.chance(0.2)) partis.push(b.id);
+    if (b.motivation < 10 && d.profil !== 'pilier' && anciennete(p, b) < 8 && rng.chance(0.2)) partis.push(b.id);
   }
   if (defraiement) mouvement(p, 'bénévoles', -defraiement);
   for (const id of partis) {
@@ -88,6 +90,62 @@ export function benevolesJour(p: Partie): void {
     p.nouvelles.push({ date: p.date, type: 'club', texte: `${b.nom} arrête le bénévolat au club : « Je n’en peux plus. »` });
   }
   v.benevoles = v.benevoles.filter((b) => !partis.includes(b.id));
+  renouvellement(p, rng, enfants);
+}
+
+/** Saisons passées au club (les bénévoles du départ sont là depuis longtemps). */
+export function anciennete(p: Partie, b: Benevole): number {
+  if (!b.depuis) {
+    const r = Rng.fromSeed(`anciennete:${p.seed}:${b.id}`);
+    b.depuis = `${p.pyramid.year - r.int(0, 12)}-08-01`;
+  }
+  return Math.max(0, (Date.parse(p.date) - Date.parse(b.depuis)) / (365.25 * 864e5));
+}
+
+const PRENOMS_B = ['Sébastien', 'Aurélie', 'Gaëtan', 'Mélanie', 'Jordan', 'Céline', 'Kevin', 'Sarah', 'Geoffrey', 'Audrey', 'Maxime', 'Julie', 'René', 'Ginette', 'Fernand', 'Monique'];
+const NOMS_B = ['Lefebvre', 'Wauthier', 'Deprez', 'Hanquet', 'Moreau', 'Leclercq', 'Delcourt', 'Mahy', 'Piret', 'Lorent', 'Joris', 'Baudoux'];
+
+function arrive(p: Partie, rng: Rng, origine: string, profil: Profil, role: Role): Benevole {
+  const v = assurerVie(p);
+  const b: Benevole = { id: `b${v.nextId++}`, nom: `${rng.pick(PRENOMS_B)} ${rng.pick(NOMS_B)}`, role, motivation: rng.int(65, 90), depuis: p.date, origine, profil };
+  v.benevoles.push(b);
+  return b;
+}
+
+/**
+ * Renouvellement naturel : à la rentrée, des parents des jeunes donnent un coup de main ; d'anciens joueurs restent
+ * au club ; en cours de saison, un supporter ou un voisin propose parfois ses services, surtout quand le club va bien.
+ */
+function renouvellement(p: Partie, rng: Rng, enfants: number): void {
+  const v = assurerVie(p);
+  const besoin = ECHELLE[niveau(p)]!.benevoles;
+  const md = p.date.slice(5);
+  const nouveaux: string[] = [];
+  // Rentrée de septembre : les parents (1er lundi de septembre).
+  if (md >= '09-01' && md <= '09-07') {
+    const n = v.benevoles.length >= besoin * 1.5 ? 0 : Math.min(4, Math.floor(enfants / 45) + (rng.chance(0.5) ? 1 : 0));
+    for (let i = 0; i < n; i++) {
+      const role: Role = enfants > 30 && !v.benevoles.some((x) => x.role === 'formateur' && x.motivation >= 25) ? 'formateur' : rng.pick(['buvette', 'buvette', 'terrain', 'secrétariat']);
+      nouveaux.push(arrive(p, rng, 'parent d’un jeune', 'parent', role).nom);
+    }
+    if (nouveaux.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Rentrée de l’école des jeunes : ${nouveaux.join(', ')} ${nouveaux.length > 1 ? 'rejoignent' : 'rejoint'} les bénévoles.` });
+  }
+  // Anciens joueurs (début juillet) : ceux qui raccrochent restent parfois au club.
+  if (md >= '07-01' && md <= '07-07') {
+    const anciens = Object.values(p.players).filter((j) => j.clubId === null && !j.left && Date.parse(p.date) - Date.parse(j.birthDate) > 33 * 365.25 * 864e5).length;
+    if (anciens && rng.chance(0.5)) {
+      const b = arrive(p, rng, 'ancien joueur', rng.chance(0.3) ? 'pilier' : 'râleur', rng.pick(['terrain', 'délégué', 'buvette']));
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `${b.nom}, ancien joueur du club, reste comme bénévole (${b.role}).` });
+    }
+  }
+  // En cours de saison : un supporter ou un voisin, plus souvent quand il manque du monde et que l'ambiance est bonne.
+  const humeur = p.supporters?.humeur ?? 50;
+  const manque = v.benevoles.length < besoin;
+  if (manque && rng.chance(0.04 * (0.5 + humeur / 100) * (v.bonusAppel && addDays(v.bonusAppel, 7) >= p.date ? 2 : 1))) {
+    const origine = rng.chance(0.5) ? 'supporter' : 'voisin du terrain';
+    const b = arrive(p, rng, origine, rng.pick(['retraité', 'étudiant', 'parent', 'retraité']), rng.pick(['buvette', 'terrain', 'secrétariat']));
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `${b.nom} (${origine}) propose spontanément ses services (${b.role}).` });
+  }
 }
 
 /** Défrayer (ou non) un bénévole : plus motivé, mais ça coûte chaque semaine. */

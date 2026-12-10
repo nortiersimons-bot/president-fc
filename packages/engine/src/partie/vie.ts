@@ -41,6 +41,8 @@ export interface Benevole {
   /** Heures données par semaine. */ heures?: number;
   defraye?: boolean;
   /** Date de la dernière formation. */ formation?: string;
+  /** Arrivé au club (ancienneté). */ depuis?: string;
+  /** D'où il vient : parent d'un jeune, ancien joueur, supporter, voisin. */ origine?: string;
 }
 /** Emplacements à vendre aux sponsors (panneaux autour du terrain, maillot, buvette, tableau, tribune). */
 export type Emplacement = 'panneau' | 'poitrine' | 'dos' | 'short' | 'buvette' | 'tableau' | 'tribune';
@@ -82,6 +84,8 @@ export interface Vie {
   comite: { confiance: number; objectif: 'montée' | 'haut de tableau' | 'maintien' };
   /** Affluence du dernier match à domicile. */
   derniereAffluence: number;
+  /** Apports des actionnaires par saison. */
+  apports?: Record<number, number>;
   nextId: number;
   /** Saison où un bénévole a été mis à l'honneur. */
   honneur?: number;
@@ -103,7 +107,7 @@ export const ECHELLE: Record<number, Echelle> = {
   5: { spect: 260, entree: 8, biere: 3, fixes: 21_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
   4: { spect: 420, entree: 10, biere: 3, fixes: 74_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
   3: { spect: 750, entree: 12, biere: 3.2, fixes: 105_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 24 },
-  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 300_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 600, benevoles: 40 },
+  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 250_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 600, benevoles: 40 },
   1: { spect: 12_000, entree: 25, biere: 4, fixes: 4_200_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 3_000, benevoles: 80 },
 };
 
@@ -188,9 +192,29 @@ function actifs(v: Vie, role: Role): number {
 }
 
 /** Chaque jour : frais fixes et buvette des entraînements le lundi, moral des bénévoles. */
+/**
+ * En nationale 1 et en pro, les actionnaires (ou les mécènes du comité) comblent les trous de trésorerie, comme dans
+ * la réalité ; mais pas sans limite (deux fois la réserve de départ par saison), et le comité le fait payer.
+ */
+function apportActionnaire(p: Partie): void {
+  const v = assurerVie(p);
+  if (p.bacASable || niveau(p) > 3 || p.date.slice(8) !== '01' || v.caisse >= 0) return;
+  const e = ECHELLE[niveau(p)]!;
+  v.apports ??= {};
+  const deja = v.apports[p.pyramid.year] ?? 0;
+  const plafond = e.caisse * 2;
+  if (deja >= plafond) return;
+  const montant = Math.min(plafond - deja, Math.round((-v.caisse + e.caisse * 0.25) / 1000) * 1000);
+  v.apports[p.pyramid.year] = deja + montant;
+  mouvement(p, 'comité', montant);
+  v.comite.confiance = clamp(v.comite.confiance - 8);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Les actionnaires remettent ${montant.toLocaleString('fr-BE')} € pour payer les factures. Ils attendent des économies.` });
+}
+
 export function vieJour(p: Partie): void {
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
+  apportActionnaire(p);
   if (weekday(p.date) !== 1) return;
   const enSaison = !!(p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));
   mouvement(p, 'frais fixes', (-e.fixes / 52) * (1 - 0.03 * competence(p, 'gestion')));
@@ -199,7 +223,7 @@ export function vieJour(p: Partie): void {
     const joueurs = p.squads[p.clubId]?.length ?? 22;
     vendre(p, Math.round(joueurs * 1.6), 'après l’entraînement');
   }
-  for (const b of v.benevoles) b.motivation = clamp(b.motivation - 0.6 * (1 - 0.08 * competence(p, 'communication')));
+  for (const b of v.benevoles) b.motivation = clamp(b.motivation - 0.15 * (1 - 0.08 * competence(p, 'communication')));
   // Confiance du comité : glisse vers un niveau lié à la caisse (sauf bac à sable).
   if (!p.bacASable) {
     if (v.caisse < 0) v.comite.confiance = clamp(v.comite.confiance - 2);
@@ -493,8 +517,16 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     v.primes = {};
     // Les sponsors renouvellent selon la confiance et les résultats.
     const rng = rngOf(p, 'renouvellement');
+    const avant = v.sponsors.length;
     // Contrats en cours : ils paient. Contrats finis : renouvelés ou non selon la confiance et la visibilité.
-    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || !!s.fidele || rng.chance(0.45 + v.comite.confiance / 250 + Math.min(0.15, (s.visibilite ?? 0) * 0.03)));
+    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || !!s.fidele || Rng.fromSeed(`renouvellement:${p.seed}:${s.id}:${p.pyramid.year}`).chance(0.62 + ((p.supporters?.humeur ?? 50) - 50) / 300 + Math.min(0.15, (s.visibilite ?? 0) * 0.03) + 0.02 * competence(p, 'negociation')));
+    // Des commerçants du coin reprennent une partie des panneaux libérés.
+    const perdus = Math.max(0, avant - v.sponsors.length);
+    for (let i = 0; i < perdus; i++) {
+      if (!rng.chance(0.35)) continue;
+      const e0 = ECHELLE[niveau(p)]!;
+      v.sponsors.push({ id: `s${v.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e0.sponsor * facteurSponsorPro(p) * (0.5 + rng.next() * 0.6)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
+    }
     // Plus de panneaux que de place (après une descente) : les derniers arrivés partent.
     const max = panneauxMax(p);
     let n = 0;

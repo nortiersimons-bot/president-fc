@@ -29,3 +29,22 @@ describe('bénévoles', () => {
     expect(v.bilan['bénévoles']).toBeLessThan(0);
   });
 });
+
+import { anciennete, assurerJeunes as aj2, benevolesJour as bj2 } from '../src/index.ts';
+describe('renouvellement des bénévoles', () => {
+  it('à la rentrée, des parents des jeunes rejoignent le club ; l’ancienneté est connue', () => {
+    const pyr = createPyramid('renouv');
+    const c = takeoverCandidates(pyr, 'HT-P1')[0]!;
+    const p = nouvellePartie({ seed: 'renouv', presidentNom: 'T', titre: 'Président', clubId: c.id, mode: 'president', bacASable: false, pyramid: pyr });
+    const v = p.vie!;
+    v.benevoles = v.benevoles.slice(0, 3);
+    for (const e of aj2(p).equipes) e.enfants = 20;
+    p.date = `${p.pyramid.year}-09-07`;
+    while (new Date(`${p.date}T12:00:00Z`).getUTCDay() !== 1) p.date = new Date(Date.parse(p.date) - 864e5).toISOString().slice(0, 10);
+    const avant = v.benevoles.length;
+    bj2(p);
+    expect(v.benevoles.length).toBeGreaterThan(avant);
+    expect(v.benevoles.at(-1)!.origine).toBe('parent d’un jeune');
+    expect(anciennete(p, v.benevoles[0]!)).toBeGreaterThanOrEqual(0);
+  });
+});

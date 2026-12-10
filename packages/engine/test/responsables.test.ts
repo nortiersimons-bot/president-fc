@@ -66,8 +66,10 @@ describe('responsables', () => {
     const m = responsableDe(p, 'communication')!;
     m.motivation = 0;
     lundi(p);
-    for (let i = 0; i < 40 && responsableDe(p, 'communication'); i++) { responsablesJour(p); m.motivation = 0; p.date = new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10); }
-    expect(responsableDe(p, 'communication')).toBeUndefined();
+    for (let i = 0; i < 40 && responsableDe(p, 'communication')?.id === m.id; i++) { responsablesJour(p); m.motivation = 0; p.date = new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10); }
+    expect(m.depart).toBeDefined();
+    // Le comité a nommé un successeur (passage de témoin).
+    expect(responsableDe(p, 'communication')?.id).not.toBe(m.id);
   });
 
   it('salariés en pro, bénévoles en provinciale', () => {

@@ -50,6 +50,7 @@ function Fiche({ p, m, onChange }: Props & { m: Responsable }) {
         </small>
       </p>
       <Jauge value={m.motivation} label="Motivation" />
+      {m.depart && <p className="v2-neg">Part le {m.depart.split('-').reverse().join('/')} si rien ne change. Félicitez-le pour le retenir, ou nommez un successeur ci-dessous.</p>}
       <div className="v2-actions">
         <button className="v2-ghost" onClick={() => onChange(feliciter(p, m.id).texte)}>Féliciter</button>
         <button className="v2-ghost" onClick={() => onChange(remercier(p, m.id).texte)}>Le remercier</button>

@@ -1,7 +1,7 @@
 /** Bénévoles : postes du jour de match, profils, formations, défraiement, mise à l'honneur, appels. */
 import { useState } from 'react';
 import {
-  appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, remercierBenevoles, ROLES,
+  anciennete, appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, remercierBenevoles, ROLES,
   type Partie, type Resultat, type Role,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
@@ -34,7 +34,7 @@ export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string
                 <button className="v2-link v2-benom" aria-expanded={ouvert === b.id} onClick={() => setOuvert(ouvert === b.id ? null : b.id)}>
                   {b.nom}{b.defraye ? ' · défrayé' : ''}
                 </button>
-                <small className="v2-muted">{PROFILS[d.profil].nom} · {d.heures} h par semaine · savoir-faire {d.savoir}/5</small>
+                <small className="v2-muted">{PROFILS[d.profil].nom} · {d.heures} h par semaine · savoir-faire {d.savoir}/5 · {Math.floor(anciennete(p, b)) >= 1 ? `${Math.floor(anciennete(p, b))} saison${Math.floor(anciennete(p, b)) > 1 ? 's' : ''} au club` : 'nouveau'}{b.origine ? ` · ${b.origine}` : ''}</small>
                 <select aria-label={`Rôle de ${b.nom}`} value={b.role} onChange={(e) => { changerRole(p, b.id, e.target.value as Role); onChange(); }}>
                   {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>

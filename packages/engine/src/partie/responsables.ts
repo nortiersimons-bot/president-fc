@@ -60,6 +60,7 @@ export interface Responsable {
   depuis: string;
   /** Membre du comité qui tient aussi ce rôle. */ comite?: string;
   felicite?: string;
+  /** Départ annoncé, effectif à cette date (on peut encore le retenir). */ depart?: string;
 }
 
 export interface CandidatResponsable extends Responsable { pourquoi: string }
@@ -100,7 +101,7 @@ export function statutDuNiveau(level: number): Statut {
 }
 
 /** Coût mensuel d'un responsable de compétence moyenne (5) selon le niveau. */
-const MENSUEL: Record<number, number> = { 5: 90, 4: 130, 3: 700, 2: 2_600, 1: 4_800 };
+const MENSUEL: Record<number, number> = { 5: 90, 4: 130, 3: 700, 2: 1_800, 1: 4_800 };
 
 function echelle(p: Partie): number {
   return Math.sqrt(Math.max(1, ECHELLE[niveau(p)]!.spect / 45));
@@ -360,6 +361,11 @@ export function faireMoiMeme(p: Partie, action: string, arg?: string): Resultat 
 /** Chaque jour : le lundi, les responsables agissent, demandent, se trompent ; le rapport est rédigé. */
 export function responsablesJour(p: Partie): void {
   const r = assurerResponsables(p);
+  for (const d of r.demandes.filter((x) => addDays(x.date, 7) <= p.date)) {
+    // Une demande restée sans réponse : on se sent un peu ignoré.
+    const m = responsableDe(p, d.pole);
+    if (m) m.motivation = clamp(m.motivation - 1);
+  }
   r.demandes = r.demandes.filter((d) => addDays(d.date, 7) > p.date);
   if (p.date.slice(5) === '07-01') for (const pole of POLES_ORDRE) r.poles[pole].depense = 0;
   if (weekday(p.date) !== 1) return;
@@ -374,13 +380,16 @@ export function responsablesJour(p: Partie): void {
     if (!ouverts.includes(m.pole)) continue;
     const etat = r.poles[m.pole];
     // Motivation : la fatigue des bénévoles, l'usure quand on ne leur laisse rien faire.
-    m.motivation = clamp(m.motivation - (m.statut === 'bénévole' ? 0.8 : 0.3) - (etat.delegation === 'moi' ? 1 : 0));
-    if (m.motivation < 15 && rng.chance(0.25)) {
-      r.membres = r.membres.filter((x) => x.id !== m.id);
-      r.demandes = r.demandes.filter((d) => d.pole !== m.pole);
-      noter(r, m.pole, `${m.nom} démissionne : « Je ne me sens plus utile ici. » Le pôle est sans responsable.`, true);
-      p.nouvelles.push({ date: p.date, type: 'club', texte: `${m.nom} quitte son poste (${POLES[m.pole].titre.toLowerCase()}).` });
+    m.motivation = clamp(m.motivation - (m.statut === 'bénévole' ? 0.3 : 0.15) - (etat.delegation === 'moi' ? 0.5 : 0));
+    if (m.depart && p.date >= m.depart) {
+      partir(p, r, m);
       continue;
+    }
+    if (!m.depart && m.motivation < 15 && rng.chance(0.25)) {
+      // Il annonce son départ : quatre semaines pour le retenir ; le comité cherche déjà un successeur.
+      m.depart = addDays(p.date, 28);
+      noter(r, m.pole, `${m.nom} annonce qu’il arrête dans un mois : « Je ne me sens plus utile. » Félicitez-le pour le retenir, ou choisissez son successeur.`, true);
+      genererCandidats(p, r, m.pole);
     }
     if (etat.delegation === 'moi') continue;
     const qualite = m.competence / 10;
@@ -396,6 +405,7 @@ export function responsablesJour(p: Partie): void {
       }
       const res = executer(p, t.action, t.arg, qualite);
       if (res.ok) {
+        m.motivation = clamp(m.motivation + 0.6);
         etat.depense += cout;
         if (m.caractere === 'debrouillard' && t.cout > cout) mouvement(p, t.action === 'reassort' ? 'achats buvette' : 'matériel', t.cout - cout);
         noter(r, m.pole, res.texte);
@@ -428,18 +438,38 @@ export function responsablesJour(p: Partie): void {
 
 /* ---------- Nominations ---------- */
 
-export function chercherResponsable(p: Partie, pole: Pole): Resultat {
-  const r = assurerResponsables(p);
-  if (!polesOuverts(p).includes(pole)) return { ok: false, texte: 'Ce pôle n’existe pas encore à ce niveau.' };
-  if (r.derniereRecherche && addDays(r.derniereRecherche, 7) > p.date) return { ok: false, texte: 'Vous avez déjà cherché cette semaine.' };
-  r.derniereRecherche = p.date;
+/** Départ effectif : passage de témoin au successeur choisi, sinon le comité nomme le meilleur candidat. */
+function partir(p: Partie, r: Responsables, m: Responsable): void {
+  r.membres = r.membres.filter((x) => x.id !== m.id);
+  r.demandes = r.demandes.filter((d) => d.pole !== m.pole);
+  const cands = r.candidats.filter((c) => c.pole === m.pole).sort((a, b) => b.competence - a.competence);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${m.nom} quitte son poste (${POLES[m.pole].titre.toLowerCase()}).` });
+  if (cands[0]) {
+    const { pourquoi: _, ...s } = cands[0];
+    s.depuis = p.date;
+    s.competence = Math.min(10, s.competence + 1);
+    r.membres.push(s);
+    r.candidats = r.candidats.filter((c) => c.pole !== m.pole);
+    noter(r, m.pole, `${m.nom} passe le relais à ${s.nom}, choisi par le comité, et lui montre les ficelles.`);
+  } else noter(r, m.pole, `${m.nom} est parti : le pôle est sans responsable.`, true);
+}
+
+function genererCandidats(p: Partie, r: Responsables, pole: Pole): void {
   const rng = Rng.fromSeed(`cand-resp:${p.seed}:${p.date}:${pole}`);
-  r.candidats = [];
+  r.candidats = r.candidats.filter((c) => c.pole !== pole);
   const pourquoi = ['Il a tenu ce rôle dans un club voisin.', 'Parent d’un jeune du club, il a du temps.', 'Jeune retraité, il cherche à se rendre utile.', 'Commerçant du village, il connaît tout le monde.', 'Il sort d’une formation en gestion de club.'];
   for (let i = 0; i < 3; i++) {
     const c = nouveau(p, r, rng, pole, 3.5 + i * 1.5);
     r.candidats.push({ ...c, pourquoi: rng.pick(pourquoi) });
   }
+}
+
+export function chercherResponsable(p: Partie, pole: Pole): Resultat {
+  const r = assurerResponsables(p);
+  if (!polesOuverts(p).includes(pole)) return { ok: false, texte: 'Ce pôle n’existe pas encore à ce niveau.' };
+  if (r.derniereRecherche && addDays(r.derniereRecherche, 7) > p.date) return { ok: false, texte: 'Vous avez déjà cherché cette semaine.' };
+  r.derniereRecherche = p.date;
+  genererCandidats(p, r, pole);
   return { ok: true, texte: `Trois noms pour le poste de ${POLES[pole].titre.toLowerCase()}.` };
 }
 
@@ -474,6 +504,12 @@ export function feliciter(p: Partie, id: string): Resultat {
   if (m.felicite && addDays(m.felicite, 30) > p.date) return { ok: false, texte: 'Vous l’avez déjà félicité ce mois-ci.' };
   m.felicite = p.date;
   m.motivation = clamp(m.motivation + 15);
+  if (m.depart && m.motivation >= 25) {
+    delete m.depart;
+    const r = assurerResponsables(p);
+    r.candidats = r.candidats.filter((c) => c.pole !== m.pole);
+    return { ok: true, texte: `${m.nom} est touché : il reste finalement.` };
+  }
   return { ok: true, texte: `${m.nom} apprécie le geste.` };
 }
 
@@ -486,10 +522,9 @@ export function responsablesNouvelleSaison(p: Partie): void {
   const statut = statutDuNiveau(niveau(p));
   for (const m of r.membres) {
     m.motivation = clamp(m.motivation + 10);
-    if (m.statut !== statut) {
-      m.statut = statut;
-      m.mensuel = statut === 'bénévole' ? 0 : Math.round(((MENSUEL[niveau(p)] ?? 0) * (0.75 + m.competence * 0.05)) / 10) * 10;
-    }
+    // Le statut et la rémunération suivent la division.
+    m.statut = statut;
+    m.mensuel = statut === 'bénévole' ? 0 : Math.round(((MENSUEL[niveau(p)] ?? 0) * (0.75 + m.competence * 0.05)) / 10) * 10;
   }
   for (const pole of POLES_ORDRE) { r.poles[pole].budget = Math.max(r.poles[pole].budget, budgetConseille(p, pole)); r.poles[pole].depense = 0; }
   if (partis.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Le club redescend : ${partis.map((m) => m.nom).join(', ')} n’ont plus de rôle.` });
