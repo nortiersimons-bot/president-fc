@@ -502,6 +502,7 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   mouvement(p, 'événements', recette - d.cout);
   for (const b of v.benevoles) b.motivation = clamp(b.motivation - 6);
   v.commune.relation = clamp(v.commune.relation + 2);
+  if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur + 3);
   const net = recette - d.cout;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${d.nom} : ${net >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(net)} €.` });
   return { ok: true, texte: `${d.nom} réussi : ${recette} € de recettes pour ${d.cout} € de frais.` };

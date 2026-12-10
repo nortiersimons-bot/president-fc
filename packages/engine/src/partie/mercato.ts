@@ -83,7 +83,7 @@ export function fenetreOuverte(p: Partie): boolean {
   return m >= 6 && m <= 8;
 }
 
-function distance(p: Partie, a: string, b: string): number {
+export function distance(p: Partie, a: string, b: string): number {
   const x = p.pyramid.clubs[a]!, y = p.pyramid.clubs[b]!;
   if (x.lat == null || y.lat == null || x.lon == null || y.lon == null) {
     // Sans coordonnées : même province = club du coin.

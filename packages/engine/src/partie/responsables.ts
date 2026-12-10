@@ -14,13 +14,14 @@ import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { postesDuMatch } from './benevoles.ts';
-import { appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, emplacementsLibres, EVENEMENTS, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
+import { affluencePrevue, appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, emplacementsLibres, EVENEMENTS, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
 import { assurerBuvette, coutAchat, commander, grandNettoyage, PRODUITS, type Produit } from './buvette.ts';
 import { nonLues, publier, repondre, type Publication } from './courrier.ts';
 import { assurerJeunes, changerFormateur, formateursLibres, organiserStage, portesOuvertes } from './jeunes.ts';
 import { acheterMateriel, assurerMateriel, OBJETS, type Objet } from './materiel.ts';
 import { assurerSupporters, rencontrerSupporters } from './supporters.ts';
 import { deposerDossier, dossierDepose } from './pro.ts';
+import { prochainRendezVous } from './core.ts';
 
 export type Pole = 'benevoles' | 'buvette' | 'communication' | 'secretariat' | 'jeunes' | 'sponsors' | 'materiel' | 'evenements' | 'supporters';
 export const POLES_ORDRE: Pole[] = ['benevoles', 'buvette', 'communication', 'secretariat', 'jeunes', 'sponsors', 'materiel', 'evenements', 'supporters'];
@@ -28,7 +29,7 @@ export const POLES_ORDRE: Pole[] = ['benevoles', 'buvette', 'communication', 'se
 /** `ouvert` : niveau à partir duquel le pôle existe (9 = P4 … 1 = Pro League). */
 export const POLES: Record<Pole, { nom: string; titre: string; ouvert: number; taches: string; budget: number }> = {
   benevoles: { nom: 'Bénévoles', titre: 'Responsable des bénévoles', ouvert: 9, taches: 'Comble les postes du jour de match, recrute, organise le souper des bénévoles.', budget: 300 },
-  buvette: { nom: 'Buvette', titre: 'Responsable de la buvette', ouvert: 9, taches: 'Refait le stock chaque lundi, surveille l’hygiène.', budget: 0 },
+  buvette: { nom: 'Buvette', titre: 'Responsable de la buvette', ouvert: 9, taches: 'Commande chaque lundi selon le public attendu, surveille l’hygiène.', budget: 0 },
   communication: { nom: 'Communication', titre: 'Responsable de la communication', ouvert: 9, taches: 'Publie sur les réseaux du club, annonce les matchs.', budget: 0 },
   secretariat: { nom: 'Secrétariat', titre: 'Secrétaire', ouvert: 9, taches: 'Répond au courrier, tient les papiers de la fédération et le dossier de licence.', budget: 200 },
   jeunes: { nom: 'École des jeunes', titre: 'Responsable des jeunes', ouvert: 7, taches: 'Place les formateurs, organise portes ouvertes et stages.', budget: 600 },
@@ -169,12 +170,44 @@ export function reglerBudget(p: Partie, pole: Pole, montant: number): void {
 
 interface Tache { action: string; arg?: string; texte: string; cout: number }
 
-function coutReassort(p: Partie): number {
+/**
+ * Ce que le responsable de la buvette prévoit pour la semaine : le match à domicile (affluence attendue selon
+ * l'adversaire, le classement, la météo), les passages après l'entraînement et la soirée du vendredi.
+ * Un responsable peu compétent se trompe davantage dans son estimation.
+ */
+export function previsionBuvette(p: Partie, qualite = 1): { visiteurs: number; motif: string; besoin: Record<Produit, number> } {
   const b = assurerBuvette(p);
-  let c = 0;
+  const e = ECHELLE[niveau(p)]!;
+  let visiteurs = 0;
+  const motifs: string[] = [];
+  const rdv = prochainRendezVous(p);
+  if (rdv && rdv.homeId === p.clubId && rdv.date <= addDays(p.date, 7)) {
+    const aff = affluencePrevue(p, rdv.awayId) + 30;
+    visiteurs += aff;
+    motifs.push(`${aff} personnes attendues contre ${p.pyramid.clubs[rdv.awayId]?.name ?? 'l’adversaire'}`);
+  }
+  const enSaison = (p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));
+  if (enSaison && niveau(p) >= 3) { visiteurs += Math.round((p.squads[p.clubId]?.length ?? 22) * 1.6); motifs.push('les entraînements'); }
+  if (b.vendredi) { visiteurs += Math.round(22 * Math.sqrt(e.spect / 45)); motifs.push('le vendredi'); }
+  const rng = Rng.fromSeed(`prevision:${p.seed}:${p.date}`);
+  // Marge de sécurité de 15 % ; l'erreur d'estimation grandit quand la compétence baisse.
+  const marge = 1.15 + (1 - qualite) * (rng.next() * 0.7 - 0.3);
+  const besoin = { pils: 0, speciale: 0, soft: 0, cafe: 0, snack: 0, cuvee: 0 } as Record<Produit, number>;
   for (const x of Object.keys(PRODUITS) as Produit[]) {
     if ((x === 'snack' && !b.friteuse) || (x === 'cuvee' && !b.cuvee)) continue;
-    const manque = b.cible[x] - b.stock[x];
+    let conso = PRODUITS[x].conso * (x === 'pils' && b.brasseur?.id === 'artisan' ? 1.05 : 1);
+    if (x === 'speciale' && b.cuvee) conso *= 0.7;
+    besoin[x] = Math.ceil((visiteurs * conso * marge) / PRODUITS[x].lot) * PRODUITS[x].lot;
+  }
+  return { visiteurs, motif: motifs.join(', ') || 'rien de prévu', besoin };
+}
+
+function coutReassort(p: Partie, qualite = 1): number {
+  const b = assurerBuvette(p);
+  const { besoin } = previsionBuvette(p, qualite);
+  let c = 0;
+  for (const x of Object.keys(PRODUITS) as Produit[]) {
+    const manque = besoin[x] - b.stock[x];
     if (manque > 0) c += Math.ceil(manque / PRODUITS[x].lot) * PRODUITS[x].lot * coutAchat(p, x);
   }
   return Math.round(c);
@@ -185,12 +218,13 @@ function executer(p: Partie, action: string, arg: string | undefined, qualite = 
   switch (action) {
     case 'reassort': {
       const b = assurerBuvette(p);
+      const prev = previsionBuvette(p, qualite);
       const lignes: string[] = [];
       for (const x of Object.keys(PRODUITS) as Produit[]) {
-        const manque = Math.round((b.cible[x] - b.stock[x]) * (0.75 + qualite * 0.25));
+        const manque = prev.besoin[x] - b.stock[x];
         if (manque > 0) { const r = commander(p, x, manque); if (r.ok) lignes.push(PRODUITS[x].nom.toLowerCase()); }
       }
-      return { ok: lignes.length > 0, texte: lignes.length ? `Stock refait (${lignes.join(', ')}).` : 'Rien à commander.' };
+      return { ok: lignes.length > 0, texte: lignes.length ? `Commande pour ${prev.visiteurs} passages (${prev.motif}) : ${lignes.join(', ')}.` : `Stock suffisant pour la semaine (${prev.motif}).` };
     }
     case 'nettoyage': return grandNettoyage(p);
     case 'appel': return appelBenevoles(p, (arg ?? 'buvette') as Role);
@@ -224,8 +258,9 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
   const mois = Number(p.date.slice(5, 7));
   switch (m.pole) {
     case 'buvette': {
-      const c = coutReassort(p);
-      if (c > 0) out.push({ action: 'reassort', texte: 'Refaire le stock de la buvette', cout: c });
+      const q = m.competence / 5;
+      const c = coutReassort(p, q);
+      if (c > 0) out.push({ action: 'reassort', texte: `Commander pour la semaine (${previsionBuvette(p, q).motif})`, cout: c });
       const b = assurerBuvette(p);
       if (b.hygiene < 50 && m.competence >= 4) out.push({ action: 'nettoyage', texte: 'Grand nettoyage de la buvette', cout: 60 });
       break;

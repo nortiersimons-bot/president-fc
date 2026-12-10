@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assurerBuvette, assurerResponsables, assurerVie, chercherResponsable, createPyramid, nommer, nouvellePartie, polesOuverts,
-  refuserDemande, reglerDelegation, responsableDe, responsablesJour, takeoverCandidates, validerDemande,
+  prochainRendezVous, previsionBuvette, refuserDemande, reglerDelegation, responsableDe, responsablesJour, takeoverCandidates, validerDemande,
 } from '../src/index.ts';
 
 function partie(level: number) {
@@ -11,6 +11,16 @@ function partie(level: number) {
   return nouvellePartie({ seed: 'resp', presidentNom: 'T', titre: 'Président', clubId: c.id, mode: 'president', bacASable: false, pyramid: pyr });
 }
 const lundi = (p: { date: string }) => { const d = new Date(`${p.date}T12:00:00Z`); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); p.date = d.toISOString().slice(0, 10); };
+/** Avance au lundi d'une semaine avec match à domicile. */
+const lundiAvantDomicile = (p: Parameters<typeof prochainRendezVous>[0]) => {
+  lundi(p);
+  for (let i = 0; i < 60; i++) {
+    const r = prochainRendezVous(p);
+    if (r && r.homeId === p.clubId && r.date <= new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10)) return;
+    p.date = new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10);
+  }
+  throw new Error('pas de match à domicile');
+};
 
 describe('responsables', () => {
   it('les pôles s’ouvrent en montant', () => {
@@ -23,7 +33,7 @@ describe('responsables', () => {
     expect(responsableDe(p, 'buvette')).toBeDefined();
     const b = assurerBuvette(p);
     assurerVie(p).caisse = 50_000;
-    lundi(p);
+    lundiAvantDomicile(p);
     b.stock.pils = 0;
     reglerDelegation(p, 'buvette', 'moi');
     responsablesJour(p);
@@ -34,11 +44,33 @@ describe('responsables', () => {
     expect(assurerResponsables(p).rapport?.lignes.some((l) => l.pole === 'buvette')).toBe(true);
   });
 
+  it('le responsable commande selon le public attendu, pas pour remplir', () => {
+    const p = partie(9);
+    assurerVie(p).caisse = 50_000;
+    lundiAvantDomicile(p);
+    const prev = previsionBuvette(p);
+    expect(prev.visiteurs).toBeGreaterThan(30);
+    const b = assurerBuvette(p);
+    b.stock.pils = 0;
+    reglerDelegation(p, 'buvette', 'seul');
+    responsablesJour(p);
+    // Commande proche du besoin (marge comprise), loin d'un remplissage aveugle.
+    expect(b.stock.pils).toBeGreaterThanOrEqual(prev.visiteurs * 0.8);
+    expect(b.stock.pils).toBeLessThanOrEqual(prev.besoin.pils + 400);
+    // Stock déjà suffisant : rien n'est commandé.
+    const avant = b.stock.pils = prev.besoin.pils * 3;
+    p.date = new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10);
+    lundiAvantDomicile(p);
+    reglerDelegation(p, 'buvette', 'seul');
+    responsablesJour(p);
+    expect(b.stock.pils).toBe(avant);
+  });
+
   it('« il propose » : une demande à valider ou refuser', () => {
     const p = partie(9);
     const r = assurerResponsables(p);
     assurerVie(p).caisse = 50_000;
-    lundi(p);
+    lundiAvantDomicile(p);
     assurerBuvette(p).stock.pils = 0;
     reglerDelegation(p, 'buvette', 'propose');
     responsablesJour(p);
@@ -47,8 +79,8 @@ describe('responsables', () => {
     expect(validerDemande(p, d.id).ok).toBe(true);
     expect(assurerBuvette(p).stock.pils).toBeGreaterThan(0);
     assurerBuvette(p).stock.pils = 0;
-    p.date = '2099-01-05';
-    lundi(p);
+    p.date = new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10);
+    lundiAvantDomicile(p);
     responsablesJour(p);
     const d2 = r.demandes.find((x) => x.pole === 'buvette')!;
     const m = responsableDe(p, 'buvette')!;

@@ -9,6 +9,7 @@
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
+import { distance } from './mercato.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export type Article = 'echarpe' | 'bonnet' | 'maillot' | 'mug';
@@ -106,6 +107,8 @@ export function commanderArticle(p: Partie, a: Article): Resultat {
 export function supportersJour(p: Partie): void {
   const s = assurerSupporters(p);
   const mois = Number(p.date.slice(5, 7));
+  // Les supporters pardonnent et s'emballent moins vite qu'on ne croit : l'humeur revient doucement vers la normale.
+  if (weekday(p.date) === 1) s.humeur = clamp(s.humeur + (55 - s.humeur) * 0.04);
   if (weekday(p.date) !== 1 || (mois !== 7 && mois !== 8)) return;
   if (!s.campagne || s.campagne.annee !== p.pyramid.year) { s.campagne = { annee: p.pyramid.year, vendus: 0 }; s.abonnes = 0; }
   const cible = Math.round(s.noyau * tauxAbonnement(p));
@@ -124,7 +127,19 @@ export function supportersMatch(p: Partie, m: MatchJoue, affluence: number | nul
   const s = assurerSupporters(p);
   const dom = m.homeId === p.clubId;
   const [gf, ga] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];
-  s.humeur = clamp(s.humeur + (gf > ga ? 2 : gf < ga ? -2.5 : 0));
+  // Le résultat compte selon ce qu'on attendait : battre plus fort que soi enflamme, perdre contre plus faible fâche.
+  const adv = dom ? m.awayId : m.homeId;
+  const ecart = (p.pyramid.clubs[adv]?.strength ?? 0) - (p.pyramid.clubs[p.clubId]?.strength ?? 0);
+  const derby = distance(p, p.clubId, adv) <= 12;
+  let d = gf > ga ? 2 + Math.max(0, ecart) * 2 : gf < ga ? -2 + Math.max(0, ecart) * 1.2 : ecart > 0.3 ? 1 : -0.5;
+  if (gf >= 4) d += 1;
+  if (derby) d *= 2;
+  // Les séries : trois victoires d'affilée, la tribune chante.
+  const club = p.matchs.filter((x) => x.homeId === p.clubId || x.awayId === p.clubId).slice(-3);
+  const gagne = (x: MatchJoue) => (x.homeId === p.clubId ? x.result.homeGoals > x.result.awayGoals : x.result.awayGoals > x.result.homeGoals);
+  if (club.length === 3 && club.every(gagne)) d += 2;
+  s.humeur = clamp(s.humeur + d);
+  if (derby && gf > ga) p.nouvelles.push({ date: p.date, type: 'club', texte: `Derby gagné contre ${p.pyramid.clubs[adv]!.short} : la buvette déborde, les supporters exultent.` });
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
   // Les prix trop élevés agacent.
