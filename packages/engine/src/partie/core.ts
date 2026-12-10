@@ -7,6 +7,7 @@ import { rivaliteApresMatch, rivalitesNouvelleSaison } from './rivalites.ts';
 import { memoireApresMatch, memoireFinSaison, retourAncien } from './memoire.ts';
 import { preparerSoiree, tenirPromesse } from './soiree.ts';
 import { apresMatchDomicile, avantCoupEnvoi, preparerJourMatch } from './jourdematch.ts';
+import { mondeFinSaison, mondeJour } from './monde.ts';
 import { apresMatchEurope, europeNouvelleSaison, libelleEurope, prochainMatchEurope, qualificationEurope, type MatchEurope } from './europe.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
@@ -477,6 +478,7 @@ export function continuer(p: Partie): Avance {
     responsablesJour(p);
     courbesJour(p);
     villageJour(p);
+    mondeJour(p);
     histoiresJour(p);
     buvetteJour(p);
     supportersJour(p);
@@ -554,6 +556,7 @@ export function finDeSaison(p: Partie): void {
   const bilan = bilanSportif(p, pos, 'maintien', objectifAtteint);
   proFinSaison(p);
   const avantIds = [...series.clubIds];
+  mondeFinSaison(p);
   playOffsMontee(p);
   const moves = applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
   const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);

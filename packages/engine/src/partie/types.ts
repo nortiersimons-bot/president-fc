@@ -93,6 +93,8 @@ export interface Partie {
   vestiaire?: Vestiaire;
   /** Coupes et amicaux de la saison (créés au besoin). */
   coupes?: Coupes;
+  /** Les autres clubs : faits de la saison et palmarès des séries. */
+  monde?: import('./monde.ts').Monde;
   /** Parcours européen de la saison. */
   europe?: import('./europe.ts').Europe;
   /** Place européenne gagnée pour la saison suivante. */

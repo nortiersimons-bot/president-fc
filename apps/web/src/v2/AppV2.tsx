@@ -578,6 +578,20 @@ function Competition({ p, onFeuille, onChange }: { p: Partie; onFeuille: (m: Mat
         </Card>
       )}
       {vue === 'serie' && sid === p.seriesId && <Card title="La saison en courbe"><CourbePlace p={p} /></Card>}
+      {vue === 'serie' && sid === p.seriesId && (p.monde?.faits.length ?? 0) > 0 && (
+        <Card title="Autour de nous">
+          <ul className="v2-news">
+            {p.monde!.faits.slice(-6).reverse().map((f, i) => <li key={i}><time>{dateCourte(f.date)}</time>{f.texte}</li>)}
+          </ul>
+        </Card>
+      )}
+      {vue === 'serie' && (p.monde?.palmares[sid]?.length ?? 0) > 0 && (
+        <Card title="Palmarès de la série">
+          <ul className="v2-news">
+            {p.monde!.palmares[sid]!.map((t) => <li key={t.annee}><time>{t.annee}-{String((t.annee + 1) % 100).padStart(2, '0')}</time>{t.champion === p.clubId ? <strong>{t.nom}</strong> : t.nom}</li>)}
+          </ul>
+        </Card>
+      )}
       {vue === 'calendrier' && <Calendrier p={p} onFeuille={onFeuille} />}
       {vue === 'coupes' && <CoupesVue p={p} onChange={onChange} />}
       {vue === 'reserve' && <ReserveVue p={p} onChange={onChange} />}
