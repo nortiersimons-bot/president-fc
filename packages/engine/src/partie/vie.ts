@@ -1,0 +1,407 @@
+/**
+ * Vie du club amateur : caisse, buvette, entrées, cotisations, défraiements, bénévoles, sponsors locaux,
+ * commune, comité et événements. Joueurs qui travaillent : certains manquent le match.
+ *
+ * Ordres de grandeur (réglages du jeu, calés sur le réel) :
+ * - enquête Adeps 2026 (clubs sportifs francophones) : budget médian 24 129 €, moyen 50 833 €, cotisation moyenne
+ *   161 €, recettes 43 % cotisations, 21 % buvette, 9 % événements, 9 % subsides, 8 % sponsors ; 14 bénévoles en moyenne ;
+ *   69 % des clubs louent leurs installations à la commune ;
+ * - football amateur : la buvette dépasse souvent la moitié du budget (président de l'ACFF, 2020) ;
+ * - volontariat : 42,31 € par jour au plus (2025), plafond annuel majoré pour le sport.
+ */
+import { Rng } from '../rng.ts';
+import { addDays, weekday } from '../world/dates.ts';
+import { seriesTable } from '../pyramid/season.ts';
+import type { MatchJoue, Partie } from './types.ts';
+
+export type Categorie =
+  | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
+  | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles';
+
+export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements'];
+
+export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué';
+export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué'];
+
+export interface Benevole { id: string; nom: string; role: Role; motivation: number }
+export interface Sponsor { id: string; nom: string; montant: number; saison: number }
+export interface OffreSponsor { nom: string; montant: number; expire: string }
+
+export interface Vie {
+  caisse: number;
+  /** Bilan de la saison en cours, par catégorie (recettes positives, dépenses négatives). */
+  bilan: Partial<Record<Categorie, number>>;
+  /** Bilans des saisons passées. */
+  bilans: { annee: number; total: number; detail: Partial<Record<Categorie, number>> }[];
+  prixBiere: number;
+  prixEntree: number;
+  cotisation: number;
+  defraiement: number;
+  benevoles: Benevole[];
+  sponsors: Sponsor[];
+  offre: OffreSponsor | null;
+  /** Dernière date d'une démarche (sponsors, commune, appel aux bénévoles, événement). */
+  derniers: Partial<Record<'sponsor' | 'commune' | 'appel' | 'evenement' | 'merci', string>>;
+  commune: { relation: number; subsideDemande: number | null };
+  comite: { confiance: number; objectif: 'montée' | 'haut de tableau' | 'maintien' };
+  /** Affluence du dernier match à domicile. */
+  derniereAffluence: number;
+  nextId: number;
+}
+
+interface Echelle {
+  spect: number; entree: number; biere: number; fixes: number; arbitre: number; sponsor: number;
+  subside: number; caisse: number; cotisation: number; defraiementMax: number; benevoles: number;
+}
+
+/** Réglages par niveau (1 = Pro League … 9 = P4). Les niveaux pros sont simplifiés pour l'instant. */
+export const ECHELLE: Record<number, Echelle> = {
+  9: { spect: 45, entree: 3, biere: 2.5, fixes: 7_000, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 40, benevoles: 6 },
+  8: { spect: 60, entree: 4, biere: 2.5, fixes: 9_000, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 40, benevoles: 7 },
+  7: { spect: 85, entree: 5, biere: 2.7, fixes: 12_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 40, benevoles: 8 },
+  6: { spect: 140, entree: 6, biere: 2.8, fixes: 21_000, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 40, benevoles: 10 },
+  5: { spect: 260, entree: 8, biere: 3, fixes: 55_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 150, benevoles: 14 },
+  4: { spect: 420, entree: 10, biere: 3, fixes: 130_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 250, benevoles: 18 },
+  3: { spect: 750, entree: 12, biere: 3.2, fixes: 215_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 400, benevoles: 24 },
+  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 1_700_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 3_000, benevoles: 40 },
+  1: { spect: 12_000, entree: 25, biere: 4, fixes: 14_000_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 25_000, benevoles: 80 },
+};
+
+const PRENOMS = ['Jean-Marc', 'Christiane', 'Didier', 'Martine', 'Patrick', 'Nadine', 'Eric', 'Josiane', 'Michel', 'Brigitte', 'Fabrice', 'Sylvie', 'José', 'Isabelle', 'Thierry', 'Sabrina', 'Kevin', 'Chantal', 'Marc', 'Véronique'];
+const NOMS = ['Lambert', 'Dubois', 'Leroy', 'Delhaye', 'Hanot', 'Collard', 'Wauters', 'Pirson', 'Gilson', 'Renard', 'Lecomte', 'Delvaux', 'Bastin', 'Maes', 'Fontaine', 'Hubert'];
+const COMMERCES = ['Boulangerie', 'Garage', 'Friterie', 'Boucherie', 'Agence d’assurances', 'Café', 'Toiture', 'Électricité', 'Pharmacie', 'Pneus', 'Agence immobilière', 'Pizzeria', 'Carrosserie', 'Jardinerie'];
+
+export function niveau(p: Partie): number {
+  return p.pyramid.series[p.seriesId]!.level;
+}
+
+function rngOf(p: Partie, tag: string): Rng {
+  return Rng.fromSeed(`vie:${p.seed}:${tag}:${p.date}:${p.vie?.nextId ?? 0}`);
+}
+
+function nomBenevole(rng: Rng): string {
+  return `${rng.pick(PRENOMS)} ${rng.pick(NOMS)}`;
+}
+
+/** Crée la vie du club (nouvelle partie ou ancienne sauvegarde). */
+export function assurerVie(p: Partie): Vie {
+  if (p.vie) return p.vie;
+  const e = ECHELLE[niveau(p)]!;
+  const rng = Rng.fromSeed(`vie:${p.seed}:depart`);
+  const benevoles: Benevole[] = [];
+  for (let i = 0; i < e.benevoles; i++) {
+    benevoles.push({ id: `b${i}`, nom: nomBenevole(rng), role: ROLES[i % ROLES.length]!, motivation: rng.int(55, 85) });
+  }
+  p.vie = {
+    caisse: e.caisse, bilan: {}, bilans: [], prixBiere: e.biere, prixEntree: e.entree, cotisation: e.cotisation,
+    defraiement: Math.round(e.defraiementMax * (niveau(p) >= 6 ? 0.25 : 0.4)), benevoles, sponsors: [], offre: null, derniers: {},
+    commune: { relation: 55, subsideDemande: null }, comite: { confiance: 60, objectif: objectifDe(p) },
+    derniereAffluence: 0, nextId: e.benevoles,
+  };
+  // Sponsors déjà fidèles au club à la reprise.
+  const l = niveau(p);
+  const nb = l >= 6 ? rng.int(2, 4) : l >= 3 ? rng.int(6, 9) : rng.int(12, 18);
+  for (let i = 0; i < nb; i++) {
+    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year });
+  }
+  return p.vie;
+}
+
+function objectifDe(p: Partie): Vie['comite']['objectif'] {
+  const s = p.pyramid.series[p.seriesId]!;
+  const rang = [...s.clubIds].sort((a, b) => p.pyramid.clubs[b]!.strength - p.pyramid.clubs[a]!.strength).indexOf(p.clubId) + 1;
+  if (rang <= 2) return 'montée';
+  if (rang <= Math.ceil(s.clubIds.length / 2)) return 'haut de tableau';
+  return 'maintien';
+}
+
+export function mouvement(p: Partie, cat: Categorie, montant: number): void {
+  const v = assurerVie(p);
+  const m = Math.round(montant);
+  v.bilan[cat] = (v.bilan[cat] ?? 0) + m;
+  // Bac à sable : l'argent ne manque jamais (la caisse ne descend pas).
+  if (p.bacASable && m < 0) return;
+  v.caisse += m;
+}
+
+/** La caisse permet-elle cette dépense ? (toujours vrai en bac à sable). */
+export function peutPayer(p: Partie, montant: number): boolean {
+  return p.bacASable || assurerVie(p).caisse >= montant;
+}
+
+const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+
+/** Bénévoles présents pour un rôle (motivation suffisante). */
+function actifs(v: Vie, role: Role): number {
+  return v.benevoles.filter((b) => b.role === role && b.motivation >= 25).length;
+}
+
+/** Chaque jour : frais fixes et buvette des entraînements le lundi, moral des bénévoles. */
+export function vieJour(p: Partie): void {
+  const v = assurerVie(p);
+  const e = ECHELLE[niveau(p)]!;
+  if (weekday(p.date) !== 1) return;
+  const enSaison = !!(p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));
+  mouvement(p, 'frais fixes', -e.fixes / 52);
+  if (enSaison && niveau(p) >= 3) {
+    // Après les entraînements, les joueurs passent à la buvette.
+    const joueurs = p.squads[p.clubId]?.length ?? 22;
+    mouvement(p, 'buvette', joueurs * 2 * 1.6 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v));
+  }
+  for (const b of v.benevoles) b.motivation = clamp(b.motivation - 0.6);
+  // Confiance du comité : glisse vers un niveau lié à la caisse (sauf bac à sable).
+  if (!p.bacASable) {
+    if (v.caisse < 0) v.comite.confiance = clamp(v.comite.confiance - 2);
+    else if (v.caisse > e.caisse * 1.5) v.comite.confiance = clamp(v.comite.confiance + 0.3);
+  }
+  // Offre de sponsor expirée.
+  if (v.offre && v.offre.expire < p.date) v.offre = null;
+}
+
+function margeBiere(prix: number): number {
+  return Math.max(0, prix - 0.95);
+}
+
+/** Consommation relative selon le prix (référence du niveau). */
+function consommation(prix: number, ref: number): number {
+  return Math.pow(ref / Math.max(0.5, prix), 1.3);
+}
+
+function presenceBuvette(v: Vie): number {
+  return Math.min(1, 0.35 + actifs(v, 'buvette') * 0.33);
+}
+
+/** Affluence attendue pour un match à domicile. */
+export function affluencePrevue(p: Partie, awayId: string): number {
+  const v = assurerVie(p);
+  const e = ECHELLE[niveau(p)]!;
+  const table = seriesTable(p.pyramid, p.seriesId);
+  const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
+  const posAdv = table.findIndex((r) => r.clubId === awayId) + 1;
+  const n = table.length;
+  const forme = table[pos - 1]?.form ?? [];
+  const elan = forme.reduce((s, f) => s + (f === 'V' ? 0.05 : f === 'D' ? -0.04 : 0), 0);
+  const classement = 1 + (0.5 - pos / n) * 0.3 + (0.5 - posAdv / n) * 0.15;
+  const club = p.pyramid.clubs[p.clubId]!;
+  const adv = p.pyramid.clubs[awayId]!;
+  const derby = club.lat && adv.lat && Math.hypot(club.lat - adv.lat, (club.lon! - adv.lon!) * 0.64) < 0.08 ? 1.35 : 1;
+  const prix = Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6);
+  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * Math.min(1.6, prix)));
+}
+
+/** Après un match du club : recettes à domicile, défraiements, arbitrage, comité. */
+export function vieMatch(p: Partie, m: MatchJoue): string[] {
+  const v = assurerVie(p);
+  const e = ECHELLE[niveau(p)]!;
+  const notes: string[] = [];
+  const dom = m.homeId === p.clubId;
+  const titulaires = m.result.players.filter((l) => l.side === (dom ? 'home' : 'away') && l.minutes > 0).length;
+  if (v.defraiement > 0) mouvement(p, 'défraiements', -titulaires * v.defraiement);
+  if (dom) {
+    const rng = rngOf(p, 'match');
+    const aff = Math.round(affluencePrevue(p, m.awayId) * (0.85 + rng.next() * 0.3));
+    v.derniereAffluence = aff;
+    mouvement(p, 'entrées', aff * v.prixEntree * 0.8);
+    const buveurs = aff + 30;
+    mouvement(p, 'buvette', buveurs * 1.9 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v));
+    mouvement(p, 'arbitrage', -e.arbitre);
+    if (actifs(v, 'buvette') < 2) notes.push('Il manquait du monde au bar : la buvette a tourné au ralenti.');
+    if (actifs(v, 'terrain') < 1) notes.push('Personne pour tracer le terrain : le comité râle.');
+    for (const b of v.benevoles) if (b.role === 'buvette' || b.role === 'terrain') b.motivation = clamp(b.motivation - (v.benevoles.length < e.benevoles ? 4 : 2));
+  }
+  // Résultat et objectif.
+  const [gf, ga] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];
+  const poids = v.comite.objectif === 'montée' ? 1.3 : v.comite.objectif === 'maintien' ? 0.7 : 1;
+  v.comite.confiance = clamp(v.comite.confiance + (gf > ga ? 2 : gf < ga ? -2.5 * poids : -0.5 * poids));
+  return notes;
+}
+
+/** Joueurs absents pour le travail ou la famille (football amateur). Plus le défraiement est bas, plus on manque. */
+export function absentsTravail(p: Partie, date: string): string[] {
+  const l = niveau(p);
+  if (l <= 2) return [];
+  const v = assurerVie(p);
+  const e = ECHELLE[l]!;
+  const rng = Rng.fromSeed(`travail:${p.seed}:${date}`);
+  const base = l >= 6 ? 0.07 : 0.04;
+  const taux = base * (1.3 - 0.8 * Math.min(1, v.defraiement / Math.max(1, e.defraiementMax)));
+  return (p.squads[p.clubId] ?? []).filter(() => rng.chance(taux));
+}
+
+/* ---------- Décisions du président ---------- */
+
+export interface Resultat { ok: boolean; texte: string }
+
+function delai(v: Vie, cle: keyof Vie['derniers'], date: string, jours: number): boolean {
+  const d = v.derniers[cle];
+  return !d || addDays(d, jours) <= date;
+}
+
+export function reglerPrix(p: Partie, champ: 'prixBiere' | 'prixEntree' | 'cotisation' | 'defraiement', valeur: number): void {
+  const v = assurerVie(p);
+  const e = ECHELLE[niveau(p)]!;
+  const bornes: Record<typeof champ, [number, number]> = {
+    prixBiere: [1, 8], prixEntree: [0, e.entree * 3], cotisation: [0, 600], defraiement: [0, e.defraiementMax],
+  };
+  const [a, b] = bornes[champ];
+  v[champ] = Math.round(clamp(valeur, a, b) * 10) / 10;
+}
+
+/** Démarcher les commerçants du coin (une fois par semaine). */
+export function demarcherSponsor(p: Partie): Resultat {
+  const v = assurerVie(p);
+  if (!delai(v, 'sponsor', p.date, 7)) return { ok: false, texte: 'Vous avez déjà fait le tour des commerçants cette semaine.' };
+  v.derniers.sponsor = p.date;
+  const rng = rngOf(p, 'sponsor');
+  const e = ECHELLE[niveau(p)]!;
+  const l = niveau(p);
+  const saturation = v.sponsors.length / (l >= 6 ? 8 : l >= 3 ? 16 : 30);
+  const popularite = 0.5 + v.comite.confiance / 200;
+  if (!rng.chance(clamp(0.6 * popularite - saturation * 0.4, 0.08, 0.8))) {
+    v.nextId++;
+    return { ok: false, texte: 'Personne n’a voulu s’engager cette fois-ci.' };
+  }
+  const village = p.pyramid.clubs[p.clubId]!.short.replace(/ B$/, '');
+  const montant = Math.round((e.sponsor * (0.6 + rng.next() * 0.9)) / 50) * 50;
+  v.offre = { nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7) };
+  v.nextId++;
+  return { ok: true, texte: `${v.offre.nom} propose ${montant} € pour un panneau autour du terrain cette saison.` };
+}
+
+export function repondreSponsor(p: Partie, accepter: boolean): Resultat {
+  const v = assurerVie(p);
+  const o = v.offre;
+  if (!o) return { ok: false, texte: 'Aucune offre en attente.' };
+  v.offre = null;
+  if (!accepter) return { ok: true, texte: `Vous déclinez l’offre de ${o.nom}.` };
+  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant: o.montant, saison: p.pyramid.year });
+  mouvement(p, 'sponsors', o.montant);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Nouveau sponsor : ${o.nom} (${o.montant} €).` });
+  return { ok: true, texte: `${o.nom} rejoint les sponsors du club.` };
+}
+
+/** Rencontrer l'échevin des sports pour demander un subside (une fois par saison). */
+export function demanderSubside(p: Partie): Resultat {
+  const v = assurerVie(p);
+  if (v.commune.subsideDemande === p.pyramid.year) return { ok: false, texte: 'La commune a déjà examiné votre demande cette saison.' };
+  v.commune.subsideDemande = p.pyramid.year;
+  v.derniers.commune = p.date;
+  const rng = rngOf(p, 'commune');
+  const e = ECHELLE[niveau(p)]!;
+  const chance = 0.25 + v.commune.relation / 120;
+  if (!rng.chance(chance)) {
+    v.commune.relation = clamp(v.commune.relation - 3);
+    return { ok: false, texte: 'L’échevin vous écoute, mais le budget communal est bouclé. Rien cette année.' };
+  }
+  const montant = Math.round((e.subside * (0.6 + v.commune.relation / 100)) / 50) * 50;
+  mouvement(p, 'subsides', montant);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `La commune accorde un subside de ${montant} €.` });
+  return { ok: true, texte: `La commune accorde ${montant} € au club.` };
+}
+
+/** Inviter l'échevin au match : la relation s'améliore. */
+export function inviterEchevin(p: Partie): Resultat {
+  const v = assurerVie(p);
+  if (!delai(v, 'commune', p.date, 28)) return { ok: false, texte: 'Vous avez vu l’échevin il y a moins d’un mois.' };
+  v.derniers.commune = p.date;
+  mouvement(p, 'événements', -60);
+  v.commune.relation = clamp(v.commune.relation + 8);
+  return { ok: true, texte: 'L’échevin a apprécié l’accueil au bar et le match.' };
+}
+
+/** Lancer un appel aux bénévoles (toutes les deux semaines). */
+export function appelBenevoles(p: Partie, role: Role): Resultat {
+  const v = assurerVie(p);
+  if (!delai(v, 'appel', p.date, 14)) return { ok: false, texte: 'Votre dernier appel date de moins de deux semaines.' };
+  v.derniers.appel = p.date;
+  const rng = rngOf(p, 'appel');
+  if (!rng.chance(0.55)) {
+    v.nextId++;
+    return { ok: false, texte: 'Pas de volontaire pour l’instant. Réessayez plus tard.' };
+  }
+  const b: Benevole = { id: `b${v.nextId++}`, nom: nomBenevole(rng), role, motivation: rng.int(60, 90) };
+  v.benevoles.push(b);
+  return { ok: true, texte: `${b.nom} rejoint les bénévoles (${role}).` };
+}
+
+/** Souper des bénévoles : coûte, remotive tout le monde (une fois par mois). */
+export function remercierBenevoles(p: Partie): Resultat {
+  const v = assurerVie(p);
+  if (!delai(v, 'merci', p.date, 30)) return { ok: false, texte: 'Le dernier souper des bénévoles date de moins d’un mois.' };
+  const cout = v.benevoles.length * 25;
+  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € en caisse.` };
+  v.derniers.merci = p.date;
+  mouvement(p, 'bénévoles', -cout);
+  for (const b of v.benevoles) b.motivation = clamp(b.motivation + 25);
+  return { ok: true, texte: `Souper offert aux ${v.benevoles.length} bénévoles (${cout} €). Tout le monde repart motivé.` };
+}
+
+export function changerRole(p: Partie, id: string, role: Role): void {
+  const b = assurerVie(p).benevoles.find((x) => x.id === id);
+  if (b) b.role = role;
+}
+
+export type Evenement = 'souper' | 'tournoi' | 'tombola';
+export const EVENEMENTS: Record<Evenement, { nom: string; cout: number; benevoles: number; texte: string }> = {
+  souper: { nom: 'Souper du club', cout: 900, benevoles: 6, texte: 'Repas à la salle, 150 couverts à remplir.' },
+  tournoi: { nom: 'Tournoi de jeunes', cout: 500, benevoles: 8, texte: 'Une journée de matchs, la buvette tourne.' },
+  tombola: { nom: 'Tombola', cout: 200, benevoles: 3, texte: 'Lots offerts par les commerçants, billets vendus au match.' },
+};
+
+/** Organiser un événement (une fois par mois). Il faut assez de bénévoles motivés. */
+export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
+  const v = assurerVie(p);
+  const d = EVENEMENTS[ev];
+  if (!delai(v, 'evenement', p.date, 45)) return { ok: false, texte: 'Le dernier événement date de moins de six semaines.' };
+  const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
+  if (dispo < d.benevoles) return { ok: false, texte: `Il faut ${d.benevoles} bénévoles motivés, vous en avez ${dispo}.` };
+  if (!peutPayer(p, d.cout)) return { ok: false, texte: `Il faut ${d.cout} € en caisse.` };
+  v.derniers.evenement = p.date;
+  const rng = rngOf(p, 'evenement');
+  const e = ECHELLE[Math.max(6, niveau(p))]!;
+  const echelle = e.spect / 45;
+  const recette = Math.round(d.cout * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
+  mouvement(p, 'événements', recette - d.cout);
+  for (const b of v.benevoles) b.motivation = clamp(b.motivation - 6);
+  v.commune.relation = clamp(v.commune.relation + 2);
+  const net = recette - d.cout;
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${d.nom} : ${net >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(net)} €.` });
+  return { ok: true, texte: `${d.nom} réussi : ${recette} € de recettes pour ${d.cout} € de frais.` };
+}
+
+/** Début de saison : cotisations, sponsors qui expirent, objectif du comité, bilan de la saison passée. */
+export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
+  const v = assurerVie(p);
+  if (!premiere) {
+    const total = Object.values(v.bilan).reduce((a, b) => a + (b ?? 0), 0);
+    v.bilans.push({ annee: p.pyramid.year - 1, total, detail: v.bilan });
+    v.bilan = {};
+    // Les sponsors renouvellent selon la confiance et les résultats.
+    const rng = rngOf(p, 'renouvellement');
+    v.sponsors = v.sponsors.filter(() => rng.chance(0.45 + v.comite.confiance / 250));
+    for (const s of v.sponsors) {
+      s.saison = p.pyramid.year;
+      mouvement(p, 'sponsors', s.montant);
+    }
+    v.comite.confiance = clamp(v.comite.confiance * 0.6 + 25);
+    // Si le club change de niveau, les prix de référence suivent.
+    const e = ECHELLE[niveau(p)]!;
+    v.defraiement = Math.min(v.defraiement, e.defraiementMax);
+  }
+  if (premiere) for (const s of v.sponsors) mouvement(p, 'sponsors', s.montant);
+  v.comite.objectif = objectifDe(p);
+  const joueurs = p.squads[p.clubId]?.length ?? 22;
+  if (v.cotisation > 0) mouvement(p, 'cotisations', joueurs * v.cotisation);
+}
+
+/** Effet de la saison sur le comité : objectif atteint ou manqué. */
+export function vieFinSaison(p: Partie, position: number, taille: number): void {
+  const v = assurerVie(p);
+  const ok = v.comite.objectif === 'montée' ? position <= 1 : v.comite.objectif === 'haut de tableau' ? position <= Math.ceil(taille / 2) : position <= taille - 2;
+  v.comite.confiance = clamp(v.comite.confiance + (ok ? 20 : -20));
+  p.nouvelles.push({ date: p.date, type: 'club', texte: ok ? `Objectif du comité atteint (${v.comite.objectif}).` : `Objectif du comité manqué (${v.comite.objectif}).` });
+}
+
+export function totalBilan(v: Vie): number {
+  return Object.values(v.bilan).reduce((a, b) => a + (b ?? 0), 0);
+}

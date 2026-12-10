@@ -14,6 +14,7 @@ import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../p
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
+import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
 
@@ -62,6 +63,8 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
     nextPlayer: 1,
   };
   prepareSeries(p);
+  assurerVie(p);
+  vieNouvelleSaison(p, true);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
@@ -107,11 +110,11 @@ export function squadStrength(p: Partie, clubId: string): number {
   return ab.length ? Math.round((ab.reduce((a, b) => a + b, 0) / ab.length) * 100) / 100 : p.pyramid.clubs[clubId]!.strength;
 }
 
-function clubForMatch(p: Partie, id: string): Club {
+function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new Set()): Club {
   const c = p.pyramid.clubs[id]!;
   return {
     id, name: c.name, shortName: c.short, city: c.short, region: c.wing === 'VV' ? 'flandre' : 'wallonie', colors: c.colors, founded: null,
-    reputation: 20, stadiumCapacity: 500, divisionId: p.seriesId, playerIds: p.squads[id] ?? [],
+    reputation: 20, stadiumCapacity: 500, divisionId: p.seriesId, playerIds: (p.squads[id] ?? []).filter((x) => !absents.has(x)),
     coach: p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 },
     staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null, COM: null },
   } as Club;
@@ -135,10 +138,16 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
     if (round.date !== p.date) return;
     round.matches.forEach((m, i) => {
       if (m[2] >= 0) return;
+      const moi = m[0] === p.clubId || m[1] === p.clubId;
+      const absents = new Set(moi ? absentsTravail(p, p.date).filter((id) => p.players[id]!.injuryDays <= 0 && p.players[id]!.suspensionMatches <= 0) : []);
+      if (absents.size) {
+        const noms = [...absents].map((id) => `${p.players[id]!.firstName} ${p.players[id]!.lastName}`);
+        p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents (travail ou famille) : ${noms.join(', ')}.` });
+      }
       const result = simulateMatch({
         seed: `match:${p.seed}:${p.pyramid.year}:${p.seriesId}:${k}:${i}`,
-        home: clubForMatch(p, m[0]),
-        away: clubForMatch(p, m[1]),
+        home: clubForMatch(p, m[0], m[0] === p.clubId ? absents : undefined),
+        away: clubForMatch(p, m[1], m[1] === p.clubId ? absents : undefined),
         players: p.players,
         competitionKind: 'league',
         detail: m[0] === p.clubId || m[1] === p.clubId,
@@ -153,6 +162,7 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
         const [gf, ga] = m[0] === p.clubId ? [m[2], m[3]] : [m[3], m[2]];
         const verdict = gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
         p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${m[0] === p.clubId ? 'contre' : 'à'} ${opp.short} (journée ${k + 1}).` });
+        for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
       }
     });
   });
@@ -211,6 +221,7 @@ export function continuer(p: Partie): Avance {
     p.date = addDays(p.date, 1);
     jours++;
     dailyRecovery(p);
+    vieJour(p);
     // Les autres journées de la série du club (sans lui) et toutes les séries légères.
     jouerJournee(p, true);
     const n = prochainMatch(p);
@@ -237,6 +248,7 @@ export function finDeSaison(p: Partie): void {
   const table = seriesTable(p.pyramid, p.seriesId);
   const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
   const series = p.pyramid.series[p.seriesId]!;
+  vieFinSaison(p, pos, table.length);
   p.pyramid.clubs[p.clubId]!.strength = squadStrength(p, p.clubId);
   for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
   const moves = applySeasonMoves(p.pyramid, p.seed);
@@ -260,6 +272,7 @@ export function finDeSaison(p: Partie): void {
   }
   scheduleSeason(p.pyramid, p.seed);
   prepareSeries(p);
+  vieNouvelleSaison(p, false);
 }
 
 export function monEffectif(p: Partie): Player[] {

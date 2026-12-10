@@ -4,12 +4,13 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  changerMode, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
+  assurerVie, changerMode, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
   type MatchJoue, type Partie, type PyramidSeries,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
+import { ClubVie, euros } from './ClubVie.tsx';
 import './v2.css';
 
 type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
@@ -33,6 +34,12 @@ export function AppV2() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
+
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(null), 4000);
+    return () => clearTimeout(t);
+  }, [msg]);
 
   useEffect(() => {
     (async () => {
@@ -142,7 +149,7 @@ export function AppV2() {
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} />}
         {menu === 'effectif' && <Effectif p={p} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} />}
-        {menu === 'club' && <ClubScreen p={p} />}
+        {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'president' && (
           <President p={p} slot={slot} onChange={() => { refresh(); void enregistrer(p); }}
             onQuit={async () => { setSlots(await listSlots()); setPartie(null); setEcran('accueil-jeu'); }} />
@@ -211,6 +218,9 @@ function Accueil({ p, onFeuille, go }: { p: Partie; onFeuille: (m: MatchJoue) =>
           <ScoreLine p={p} m={last} />
         </Card>
       )}
+      <Card title="Le club" action={<button className="v2-link" onClick={() => go('club')}>Gérer</button>}>
+        <Resume p={p} />
+      </Card>
       <Card title="Classement" action={<button className="v2-link" onClick={() => go('competition')}>Tout voir</button>}>
         <TableView p={p} s={series} rows={table.slice(debut, debut + 5)} offset={debut} compact />
       </Card>
@@ -221,6 +231,17 @@ function Accueil({ p, onFeuille, go }: { p: Partie; onFeuille: (m: MatchJoue) =>
           ))}
         </ul>
       </Card>
+    </div>
+  );
+}
+
+function Resume({ p }: { p: Partie }) {
+  const v = assurerVie(p);
+  return (
+    <div className="v2-kpis">
+      <div><small>Caisse</small><strong className={!p.bacASable && v.caisse < 0 ? 'neg' : ''}>{p.bacASable ? '∞' : euros(v.caisse)}</strong></div>
+      <div><small>Comité</small><strong>{Math.round(v.comite.confiance)} %</strong></div>
+      <div><small>Public</small><strong>{v.derniereAffluence || '—'}</strong></div>
     </div>
   );
 }
@@ -393,7 +414,7 @@ function Pyramide({ p, onPick }: { p: Partie; onPick: (id: string) => void }) {
 
 /* ---------- Club ---------- */
 
-function ClubScreen({ p }: { p: Partie }) {
+function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const c = p.pyramid.clubs[p.clubId]!;
   const s = p.pyramid.series[p.seriesId]!;
   return (
@@ -419,9 +440,7 @@ function ClubScreen({ p }: { p: Partie }) {
           </ul>
         )}
       </Card>
-      <Card title="Bientôt au club">
-        <p className="v2-muted">Buvette, bénévoles, sponsors locaux, commune et comité arrivent dans la prochaine version.</p>
-      </Card>
+      <ClubVie p={p} onChange={onChange} />
     </div>
   );
 }

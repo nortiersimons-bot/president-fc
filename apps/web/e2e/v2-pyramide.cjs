@@ -67,6 +67,23 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       check(await noOverflow(), `${m} sans défilement horizontal`);
       await shot(m.toLowerCase(), true);
     }
+    // Vie du club : onglets, un réglage, une démarche.
+    await p.locator('.v2-nav button', { hasText: 'Club' }).click();
+    check(await p.locator('.v2-caisse').count() === 1, 'caisse du club affichée');
+    check((await p.locator('.v2-caisse strong').innerText()) === 'Illimitée', 'bac à sable : caisse illimitée');
+    check(await p.locator('.v2-bilan li').count() >= 4, 'bilan de la saison par catégorie');
+    await p.getByRole('tab', { name: 'Buvette' }).click();
+    const prix = await p.locator('.v2-stepper output').first().innerText();
+    await p.getByRole('button', { name: 'Augmenter Prix de la bière' }).click();
+    check((await p.locator('.v2-stepper output').first().innerText()) !== prix, 'prix de la bière réglable');
+    await shot('club-buvette', true);
+    await p.getByRole('tab', { name: 'Bénévoles' }).click();
+    check(await p.locator('.v2-ben li').count() >= 5, 'liste des bénévoles');
+    await p.getByRole('tab', { name: 'Partenaires' }).click();
+    await p.getByRole('button', { name: 'Faire le tour des commerçants' }).click();
+    check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
+    check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
+    await shot('club-partenaires', true);
     const avant = await p.locator('.v2-top-id small').innerText();
     await p.reload();
     await p.waitForSelector('.v2-top');

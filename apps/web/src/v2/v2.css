@@ -87,7 +87,7 @@
 .v2-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .v2-nav button { flex: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .45rem 0 .5rem; min-height: 60px; color: var(--text-3) !important; font-size: var(--fs-xs); font-weight: 600; }
 .v2-nav button.on { color: var(--text) !important; box-shadow: inset 0 3px 0 var(--club); }
-.v2-toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn); padding: .6rem 1rem; border-radius: 10px; z-index: 20; }
+.v2-toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); width: min(92vw, 480px); box-shadow: var(--shadow); background: var(--surface-3); color: var(--text); border: 1px solid var(--club-line); padding: .6rem 1rem; border-radius: 10px; z-index: 20; }
 
 .v2-grid { display: grid; gap: .9rem; }
 .v2-stack { display: grid; gap: .9rem; }
@@ -197,3 +197,40 @@
   .v2-grid > .v2-next { grid-row: span 2; display: flex; flex-direction: column; justify-content: center; }
   .v2-main { padding: 1.4rem; }
 }
+
+/* Vie du club */
+.v2-caisse { background: var(--surface); border: 1px solid var(--club-line); border-radius: 18px; padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: .2rem; }
+.v2-caisse strong { font-family: 'Barlow Condensed', var(--font); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.v2-caisse small { color: var(--text-2); }
+.v2-caisse.neg strong, .v2 .neg { color: var(--danger-text); }
+.v2-bilan { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.v2-bilan li { display: grid; grid-template-columns: 8.5em 1fr 6.5em; gap: .6rem; align-items: center; font-size: var(--fs-sm); }
+.v2-bilan strong { text-align: right; font-variant-numeric: tabular-nums; }
+.v2 .bar { display: block; height: 8px; background: var(--sunken); border-radius: 99px; overflow: hidden; }
+.v2 .bar i { display: block; height: 100%; border-radius: 99px; }
+.v2 .bar .ok { background: var(--ok); } .v2 .bar .warn { background: var(--warn); } .v2 .bar .bad { background: var(--danger); }
+.v2-jauge { display: inline-block; width: 70px; }
+.v2-jauge.large { display: flex; flex-direction: column; gap: .3rem; width: 100%; margin: .4rem 0; }
+.v2-jauge.large .bar { height: 12px; }
+.v2-jauge small { color: var(--text-2); font-size: var(--fs-sm); }
+.v2-ben { list-style: none; margin: 0; padding: 0; }
+.v2-ben li { display: grid; grid-template-columns: 1fr auto 70px; gap: .6rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.v2 select { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px; padding: .35rem; font: inherit; min-height: 36px; }
+.v2-list { list-style: none; margin: 0 0 .6rem; padding: 0; }
+.v2-list li { display: flex; justify-content: space-between; gap: .6rem; padding: .4rem 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.v2-offre { background: var(--club-soft); border: 1px solid var(--club-line); border-radius: 12px; padding: .7rem .9rem; margin-bottom: .8rem; }
+.v2-offre p { margin: 0; }
+.v2-events-grid { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.v2-choice-btn { text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: .8rem; display: flex; flex-direction: column; gap: .25rem; }
+.v2-choice-btn small { color: var(--text-2); font-size: var(--fs-sm); }
+.v2-stepper { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+.v2-stepper:first-of-type { border-top: 0; }
+.v2-stepper > span { display: flex; flex-direction: column; gap: .15rem; }
+.v2-stepper small { color: var(--text-2); font-size: var(--fs-sm); }
+.v2-stepper > div { display: flex; align-items: center; gap: .3rem; flex: none; }
+.v2-stepper button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); font-size: 1.3rem; }
+.v2-stepper output { min-width: 4.6em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.v2-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.v2-kpis div { background: var(--surface-2); border-radius: 12px; padding: .6rem; display: flex; flex-direction: column; gap: .1rem; }
+.v2-kpis small { color: var(--text-2); font-size: var(--fs-xs); }
+.v2-kpis strong { font-family: 'Barlow Condensed', var(--font); font-size: 1.4rem; font-variant-numeric: tabular-nums; }

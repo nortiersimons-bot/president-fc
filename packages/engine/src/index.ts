@@ -123,3 +123,4 @@ export * from './pyramid/season.ts';
 export * from './pyramid/moves.ts';
 export * from './partie/types.ts';
 export * from './partie/core.ts';
+export * from './partie/vie.ts';
