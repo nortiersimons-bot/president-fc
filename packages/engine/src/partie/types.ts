@@ -18,6 +18,7 @@ import type { Comite } from './comite.ts';
 import type { Carriere } from './carriere.ts';
 import type { Buvette } from './buvette.ts';
 import type { Supporters } from './supporters.ts';
+import type { Courrier } from './courrier.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -96,6 +97,8 @@ export interface Partie {
   buvette?: Buvette;
   /** Supporters, abonnements, boutique (créés au besoin). */
   supporters?: Supporters;
+  /** Courrier, réseaux sociaux (créés au besoin). */
+  courrier?: Courrier;
 }
 
 export interface Avance {

@@ -17,6 +17,7 @@ import { ReserveVue } from './Reserve.tsx';
 import { CoupesVue } from './Coupes.tsx';
 import { ComiteAttente } from './Comite.tsx';
 import { CarriereVue, OffresAccueil } from './Carriere.tsx';
+import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -271,6 +272,8 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           </div>
         </section>
       )}
+      <CourrierAccueil p={p} onChange={onChange} />
+      <GazetteVue p={p} />
       {last && (
         <Card title="Dernier match" action={<button className="v2-link" onClick={() => onFeuille(last)}>Feuille de match</button>}>
           <ScoreLine p={p} m={last} />
@@ -552,6 +555,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
       </Card>
       <CarriereVue p={p} onChange={onChange} />
+      <ReseauVue p={p} onChange={onChange} />
       <Card title="Votre rôle">
         <div className="v2-choice">
           <button className={p.mode === 'president' ? 'on' : ''} onClick={() => { if (p.mode !== 'president') { changerMode(p, 'president'); onChange(); } }}>

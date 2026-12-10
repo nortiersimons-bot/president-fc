@@ -86,6 +86,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(sheets >= 3, `matchs joués avec feuille de match (${sheets})`);
     check(directs >= 3, `matchs suivis en direct (${directs})`);
     check(await noOverflow(), 'accueil sans défilement horizontal');
+    check(await p.locator('.v2-gazette').count() <= 1, 'gazette du lundi (au plus une)');
     await shot('accueil');
     // Vestiaire : une situation à trancher a pu apparaître ; sinon on avance jusqu'à la suivante.
     for (let k = 0; k < 8 && !(await p.locator('.v2-situation[aria-label="À trancher"]').count()); k++) {
@@ -201,6 +202,8 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/^Compétences ·/).count() === 1, 'carrière : compétences affichées');
     await p.getByRole('button', { name: 'Améliorer' }).first().click();
     check(await p.getByText(/passe au niveau 1/).count() >= 1, 'compétence améliorée');
+    await p.getByRole('button', { name: /Le résultat du week-end/ }).click();
+    check(await p.getByText(/abonnés\)/).count() >= 1, 'réseaux : publication');
     check(await noOverflow(), 'Président › Carrière sans défilement horizontal');
     await shot('carriere', true);
     await p.getByRole('button', { name: /Gestion totale/ }).click();

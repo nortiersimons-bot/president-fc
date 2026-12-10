@@ -20,6 +20,7 @@ import { METEO, meteoDu } from './coupes.ts';
 import { competence } from './carriere.ts';
 import { vendre } from './buvette.ts';
 import { facteurCaisse, postesDuMatch } from './benevoles.ts';
+import { bonusReseau } from './courrier.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 
 export type Categorie =
@@ -51,7 +52,7 @@ export const EMPLACEMENTS: Record<Emplacement, { nom: string; valeur: number; ni
   tribune: { nom: 'Nom de la tribune', valeur: 3.5, niveauMax: 6 },
 };
 
-export interface Sponsor { id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number }
+export interface Sponsor { id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number; /** Renouvelle sans discuter. */ fidele?: boolean; /** Mentions sur les réseaux du club. */ visibilite?: number }
 export interface OffreSponsor {
   nom: string; montant: number; expire: string; emplacement?: Emplacement;
   /** Montant au-delà duquel le sponsor ne suivra pas (caché). */ plafond?: number; tours?: number;
@@ -82,6 +83,8 @@ export interface Vie {
   nextId: number;
   /** Saison où un bénévole a été mis à l'honneur. */
   honneur?: number;
+  /** Date d'une publication « appel aux bénévoles ». */
+  bonusAppel?: string;
 }
 
 interface Echelle {
@@ -228,7 +231,7 @@ export function affluencePrevue(p: Partie, awayId: string): number {
   const derby = club.lat && adv.lat && Math.hypot(club.lat - adv.lat, (club.lon! - adv.lon!) * 0.64) < 0.08 ? 1.35 : 1;
   const prix = Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6);
   const coupe = !table.some((r) => r.clubId === awayId) ? 1.25 : 1;
-  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * coupe * Math.min(1.6, prix) * facteurAffluence(p) * facteurSupporters(p) * METEO[meteoDu(p, p.date).type].public));
+  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * coupe * Math.min(1.6, prix) * facteurAffluence(p) * facteurSupporters(p) * bonusReseau(p) * METEO[meteoDu(p, p.date).type].public));
 }
 
 /** Après un match du club : recettes à domicile, défraiements, arbitrage, comité. */
@@ -418,7 +421,7 @@ export function appelBenevoles(p: Partie, role: Role): Resultat {
   v.derniers.appel = p.date;
   const rng = rngOf(p, 'appel');
   const enfants = (p.jeunes?.equipes ?? []).reduce((a, e) => a + e.enfants, 0);
-  if (!rng.chance(Math.min(0.8, 0.5 + enfants / 400))) {
+  if (!rng.chance(Math.min(0.9, 0.5 + enfants / 400 + (v.bonusAppel && addDays(v.bonusAppel, 7) >= p.date ? 0.2 : 0)))) {
     v.nextId++;
     return { ok: false, texte: 'Pas de volontaire pour l’instant. Réessayez plus tard.' };
   }
@@ -483,7 +486,7 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     // Les sponsors renouvellent selon la confiance et les résultats.
     const rng = rngOf(p, 'renouvellement');
     // Contrats en cours : ils paient. Contrats finis : renouvelés ou non selon la confiance et la visibilité.
-    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || rng.chance(0.45 + v.comite.confiance / 250));
+    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || !!s.fidele || rng.chance(0.45 + v.comite.confiance / 250 + Math.min(0.15, (s.visibilite ?? 0) * 0.03)));
     // Plus de panneaux que de place (après une descente) : les derniers arrivés partent.
     const max = panneauxMax(p);
     let n = 0;
@@ -492,6 +495,8 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
       if ((s.jusqua ?? p.pyramid.year - 1) < p.pyramid.year) {
         s.montant = Math.max(50, Math.round((s.montant * (0.9 + rng.next() * 0.25)) / 10) * 10);
         s.jusqua = p.pyramid.year;
+        s.fidele = false;
+        s.visibilite = 0;
       }
       s.saison = p.pyramid.year;
       mouvement(p, 'sponsors', s.montant);
