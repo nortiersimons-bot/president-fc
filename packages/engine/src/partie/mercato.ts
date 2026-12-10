@@ -11,6 +11,7 @@
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
 import { Rng } from '../rng.ts';
+import { competence } from './carriere.ts';
 import { addDays } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
@@ -129,7 +130,7 @@ export function prospecter(p: Partie, poste?: Position): Resultat {
   const voisins = clubsVoisins(p);
   const ouvert = fenetreOuverte(p);
   const force = p.pyramid.clubs[p.clubId]!.strength;
-  const n = rng.int(3, 5);
+  const n = rng.int(3, 5) + Math.floor(competence(p, 'reseau') / 2);
   for (let i = 0; i < n; i++) {
     const libre = !ouvert || rng.chance(niveau(p) >= 8 ? 0.45 : 0.3) || voisins.length === 0;
     const origine = libre ? null : voisins[Math.min(voisins.length - 1, Math.floor(Math.pow(rng.next(), 1.6) * voisins.length))]!;
@@ -174,6 +175,7 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
   const l = niveau(p);
   let s = 55;
   if (c.essai != null) s += 6; // venu à l'essai : déjà intéressé
+  s += 2 * competence(p, 'negociation');
   s += (c.niveauOrigine - l) * 14; // jouer plus haut attire
   s += ((v.defraiement - c.attente) / Math.max(10, c.attente)) * 25;
   s += role === 'titulaire' ? 14 : role === 'rotation' ? 3 : -15;

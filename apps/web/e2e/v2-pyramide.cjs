@@ -180,6 +180,11 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     // Gestion totale : composition, entraînement, causeries.
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
     check(await p.locator('svg.v2-bureau').count() === 1, 'bureau du président illustré');
+    check(await p.getByText(/^Compétences ·/).count() === 1, 'carrière : compétences affichées');
+    await p.getByRole('button', { name: 'Améliorer' }).first().click();
+    check(await p.getByText(/passe au niveau 1/).count() >= 1, 'compétence améliorée');
+    check(await noOverflow(), 'Président › Carrière sans défilement horizontal');
+    await shot('carriere', true);
     await p.getByRole('button', { name: /Gestion totale/ }).click();
     await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
     check(await p.locator('.v2-slot-j').count() === 11, 'composition : onze postes sur le terrain');

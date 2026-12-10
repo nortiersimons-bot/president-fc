@@ -17,6 +17,7 @@ import { seriesTable } from '../pyramid/season.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 import { METEO, meteoDu } from './coupes.ts';
+import { competence } from './carriere.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
@@ -155,13 +156,13 @@ export function vieJour(p: Partie): void {
   const e = ECHELLE[niveau(p)]!;
   if (weekday(p.date) !== 1) return;
   const enSaison = !!(p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));
-  mouvement(p, 'frais fixes', -e.fixes / 52);
+  mouvement(p, 'frais fixes', (-e.fixes / 52) * (1 - 0.03 * competence(p, 'gestion')));
   if (enSaison && niveau(p) >= 3) {
     // Après les entraînements, les joueurs passent à la buvette.
     const joueurs = p.squads[p.clubId]?.length ?? 22;
     mouvement(p, 'buvette', joueurs * 2 * 1.6 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v) * facteurBuvette(p));
   }
-  for (const b of v.benevoles) b.motivation = clamp(b.motivation - 0.6);
+  for (const b of v.benevoles) b.motivation = clamp(b.motivation - 0.6 * (1 - 0.08 * competence(p, 'communication')));
   // Confiance du comité : glisse vers un niveau lié à la caisse (sauf bac à sable).
   if (!p.bacASable) {
     if (v.caisse < 0) v.comite.confiance = clamp(v.comite.confiance - 2);
@@ -289,7 +290,7 @@ export function demarcherSponsor(p: Partie): Resultat {
     return { ok: false, texte: 'Personne n’a voulu s’engager cette fois-ci.' };
   }
   const village = p.pyramid.clubs[p.clubId]!.short.replace(/ B$/, '');
-  const montant = Math.round((e.sponsor * (0.6 + rng.next() * 0.9)) / 50) * 50;
+  const montant = Math.round((e.sponsor * (0.6 + rng.next() * 0.9) * (1 + 0.04 * competence(p, 'negociation'))) / 50) * 50;
   v.offre = { nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7) };
   v.nextId++;
   return { ok: true, texte: `${v.offre.nom} propose ${montant} € pour un panneau autour du terrain cette saison.` };
@@ -332,7 +333,7 @@ export function inviterEchevin(p: Partie): Resultat {
   if (!delai(v, 'commune', p.date, 28)) return { ok: false, texte: 'Vous avez vu l’échevin il y a moins d’un mois.' };
   v.derniers.commune = p.date;
   mouvement(p, 'événements', -60);
-  v.commune.relation = clamp(v.commune.relation + 8);
+  v.commune.relation = clamp(v.commune.relation + 8 + competence(p, 'reseau'));
   return { ok: true, texte: 'L’échevin a apprécié l’accueil au bar et le match.' };
 }
 
@@ -423,14 +424,15 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
 }
 
 /** Effet de la saison sur le comité : objectif atteint ou manqué. */
-export function vieFinSaison(p: Partie, position: number, taille: number): void {
+export function vieFinSaison(p: Partie, position: number, taille: number): boolean {
   const v = assurerVie(p);
   const ok = v.comite.objectif === 'montée' ? position <= 1 : v.comite.objectif === 'haut de tableau' ? position <= Math.ceil(taille / 2) : position <= taille - 2;
   // Selon l'ambition négociée avec le comité en début de saison.
   const a = p.comite?.ambition ?? 'proposé';
   const delta = a === 'ambitieux' ? (ok ? 25 : -30) : a === 'prudent' ? (ok ? 10 : -25) : ok ? 20 : -20;
-  v.comite.confiance = clamp(v.comite.confiance + delta);
+  v.comite.confiance = clamp(v.comite.confiance + (delta < 0 ? delta * (1 - 0.06 * competence(p, 'communication')) : delta));
   p.nouvelles.push({ date: p.date, type: 'club', texte: ok ? `Objectif du comité atteint (${v.comite.objectif}).` : `Objectif du comité manqué (${v.comite.objectif}).` });
+  return ok;
 }
 
 export function totalBilan(v: Vie): number {

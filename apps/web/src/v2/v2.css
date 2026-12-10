@@ -339,3 +339,7 @@
 .v2-ca { list-style: none; margin: 0; padding: 0; }
 .v2-ca li { display: grid; gap: .2rem; padding: .55rem 0; border-top: 1px solid var(--line); }
 .v2-ca li:first-child { border-top: 0; }
+.v2-niveaux { display: flex; gap: .25rem; margin: .2rem 0; }
+.v2-niveaux i { width: 1.4rem; height: .45rem; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line-strong); }
+.v2-niveaux i.on { background: var(--brand); border-color: var(--brand); }
+.v2-ca .v2-ghost { justify-self: start; }

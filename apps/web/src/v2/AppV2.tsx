@@ -16,6 +16,7 @@ import { EcoleDesJeunes } from './Jeunes.tsx';
 import { ReserveVue } from './Reserve.tsx';
 import { CoupesVue } from './Coupes.tsx';
 import { ComiteAttente } from './Comite.tsx';
+import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -185,7 +186,7 @@ export function AppV2() {
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'president' && (
-          <President p={p} slot={slot} direct={direct} setDirect={setDirect} onChange={() => { refresh(); void enregistrer(p); }}
+          <President p={p} slot={slot} direct={direct} setDirect={setDirect} onChange={(t?: string) => { if (t) setMsg(t); refresh(); void enregistrer(p); }}
             onQuit={async () => { setSlots(await listSlots()); setPartie(null); setEcran('accueil-jeu'); }} />
         )}
       </main>
@@ -255,9 +256,10 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
         <section className="v2-situation" aria-label="Fin de mandat">
           <small>Fin de mandat</small>
           <h2>Le comité vous a remplacé</h2>
-          <p>{p.comite.fin.texte} La partie reste consultable ; lancez une nouvelle partie depuis le menu Président.</p>
+          <p>{p.comite.fin.texte} {p.carriere?.offres.length ? 'D’autres clubs vous proposent leur présidence.' : 'La partie reste consultable.'}</p>
         </section>
       )}
+      <OffresAccueil p={p} onChange={onChange} />
       <ComiteAttente p={p} onChange={onChange} />
       {sit && (
         <section className="v2-situation" aria-label="À trancher">
@@ -541,7 +543,7 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
 
 /* ---------- Président ---------- */
 
-function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie; slot: SlotId; direct: boolean; setDirect: (v: boolean) => void; onChange: () => void; onQuit: () => void }) {
+function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie; slot: SlotId; direct: boolean; setDirect: (v: boolean) => void; onChange: (t?: string) => void; onQuit: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="v2-stack">
@@ -549,6 +551,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
         <BureauDessin p={p} />
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
       </Card>
+      <CarriereVue p={p} onChange={onChange} />
       <Card title="Votre rôle">
         <div className="v2-choice">
           <button className={p.mode === 'president' ? 'on' : ''} onClick={() => { if (p.mode !== 'president') { changerMode(p, 'president'); onChange(); } }}>

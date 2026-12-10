@@ -15,6 +15,7 @@ import type { Encadrement } from './encadrement.ts';
 import type { Vestiaire } from './vestiaire.ts';
 import type { Coupes } from './coupes.ts';
 import type { Comite } from './comite.ts';
+import type { Carriere } from './carriere.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -87,6 +88,8 @@ export interface Partie {
   coupes?: Coupes;
   /** Comité (conseil d'administration) : membres, réunions, assemblée (créé au besoin). */
   comite?: Comite;
+  /** Carrière du président : réputation, compétences, palmarès, offres (créée au besoin). */
+  carriere?: Carriere;
 }
 
 export interface Avance {

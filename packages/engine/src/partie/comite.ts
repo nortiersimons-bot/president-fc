@@ -14,6 +14,7 @@ import { assurerVie, ECHELLE, mouvement, niveau, organiserEvenement, peutPayer, 
 import { assurerVestiaire } from './vestiaire.ts';
 import { assurerEncadrement, membre, renvoyer } from './encadrement.ts';
 import { assurerJeunes, CATEGORIES, ouvrirCategorie } from './jeunes.ts';
+import { assurerCarriere, competence, genererOffres } from './carriere.ts';
 
 export type Fonction = 'vice-président' | 'secrétaire' | 'trésorier' | 'responsable des jeunes' | 'responsable buvette' | 'administrateur';
 export type Caractere = 'prudent' | 'ambitieux' | 'traditionnel' | 'jeunes';
@@ -332,6 +333,11 @@ export function voter(p: Partie, absent = false): string[] {
       if (adopte) {
         c.fin = { date: p.date, texte: `Le comité a voté la défiance (${pour} voix contre ${contre}). Un administrateur assure l’intérim de la présidence.` };
         p.nouvelles.push({ date: p.date, type: 'club', texte: c.fin.texte });
+        const k = assurerCarriere(p);
+        k.reputation = clamp(k.reputation - 12);
+        const mandat = k.mandats.at(-1);
+        if (mandat && !mandat.fin) { mandat.fin = p.date; mandat.raison = 'défiance du comité'; }
+        genererOffres(p, 'depart');
         lignes.push(c.fin.texte);
         c.reunion = null;
         return lignes;
@@ -340,7 +346,7 @@ export function voter(p: Partie, absent = false): string[] {
       lignes.push(`Motion de défiance rejetée (${pour} pour, ${contre} contre). Vous restez président, mais sous surveillance.`);
       continue;
     }
-    if (pres !== 'absent') v.comite.confiance = clamp(v.comite.confiance + ((pres === 'pour') === adopte ? 1.5 : -3));
+    if (pres !== 'absent') v.comite.confiance = clamp(v.comite.confiance + ((pres === 'pour') === adopte ? 1.5 : -3 * (1 - 0.08 * competence(p, 'communication'))));
     const effet = adopte ? SUJETS[pt.sujet].appliquer(p) : '';
     lignes.push(`${pt.titre} : ${adopte ? 'adopté' : 'rejeté'} (${pour} pour, ${contre} contre).${effet ? ` ${effet}` : ''}`);
   }

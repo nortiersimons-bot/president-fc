@@ -21,6 +21,7 @@ import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
 import { assurerComite, comiteJour, comiteNouvelleSaison } from './comite.ts';
+import { assurerCarriere, carriereFinSaison, carriereJour } from './carriere.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -82,6 +83,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerComite(p);
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, true);
+  assurerCarriere(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
@@ -332,6 +334,7 @@ export function continuer(p: Partie): Avance {
     vestiaireJour(p);
     situationOubliee(p);
     const reunion = comiteJour(p);
+    carriereJour(p);
     if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
       if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
     } else {
@@ -369,7 +372,8 @@ export function finDeSaison(p: Partie): void {
   const table = seriesTable(p.pyramid, p.seriesId);
   const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
   const series = p.pyramid.series[p.seriesId]!;
-  vieFinSaison(p, pos, table.length);
+  const objectifAtteint = vieFinSaison(p, pos, table.length);
+  const coupesGagnees = (p.coupes?.liste ?? []).filter((c) => c.vainqueur === p.clubId).map((c) => c.nom);
   progressionFinSaison(p);
   p.pyramid.clubs[p.clubId]!.strength = squadStrength(p, p.clubId);
   for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
@@ -380,6 +384,7 @@ export function finDeSaison(p: Partie): void {
     points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien',
   });
   const now = seriesOf(p.pyramid, p.clubId)!;
+  carriereFinSaison(p, { position: pos, serie: series.name, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', objectifAtteint, coupes: coupesGagnees });
   p.nouvelles.push({
     date: p.date, type: 'saison',
     texte: mine?.kind === 'montée' ? `Montée ! Le club jouera en ${now.name} la saison prochaine.` : mine?.kind === 'descente' ? `Descente : le club jouera en ${now.name} la saison prochaine.` : `${pos}e place en ${series.name}. Le club reste dans sa division.`,
@@ -399,6 +404,45 @@ export function finDeSaison(p: Partie): void {
   vieNouvelleSaison(p, false);
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
+}
+
+/** Accepter l'offre d'un autre club : le président change de club (les finances et les personnes du club restent là-bas). */
+export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: string } {
+  const k = assurerCarriere(p);
+  const o = k.offres.find((x) => x.clubId === clubId);
+  if (!o) return { ok: false, texte: 'Cette offre n’est plus valable.' };
+  const series = seriesOf(p.pyramid, clubId);
+  if (!series) return { ok: false, texte: 'Club introuvable.' };
+  const ancien = p.pyramid.clubs[p.clubId]!;
+  const mandat = k.mandats.at(-1);
+  if (mandat && !mandat.fin) { mandat.fin = p.date; mandat.raison = 'départ pour un autre club'; }
+  k.offres = [];
+  // Tout ce qui appartient au club quitté reste au club quitté.
+  delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
+  delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite;
+  p.clubId = clubId;
+  p.seriesId = series.id;
+  p.matchs = [];
+  prepareSeries(p);
+  // L'ancien club redevient « léger » s'il n'est pas dans la nouvelle série.
+  if (!series.clubIds.includes(ancien.id) && p.squads[ancien.id]) {
+    ancien.strength = squadStrength(p, ancien.id);
+    for (const pid of p.squads[ancien.id]!) delete p.players[pid];
+    delete p.squads[ancien.id];
+    delete p.coaches[ancien.id];
+  }
+  assurerVie(p); assurerStade(p); assurerJeunes(p); assurerEncadrement(p); assurerVestiaire(p);
+  coupesNouvelleSaison(p);
+  // Arrivée en cours de saison : les coupes ont commencé sans le club.
+  if (p.date > `${p.pyramid.year}-07-20`) p.coupes!.liste = [];
+  vieNouvelleSaison(p, true);
+  assurerComite(p);
+  comiteNouvelleSaison(p);
+  jeunesNouvelleSaison(p, true);
+  const club = p.pyramid.clubs[clubId]!;
+  k.mandats.push({ clubId, nom: club.name, debut: p.date });
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} quitte ${ancien.name} et prend la présidence de ${club.name}, en ${series.name}.` });
+  return { ok: true, texte: `Bienvenue à ${club.name} (${series.name}).` };
 }
 
 export function monEffectif(p: Partie): Player[] {
