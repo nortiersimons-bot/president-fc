@@ -16,6 +16,7 @@ import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
+import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
@@ -153,6 +154,7 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
         const noms = [...absents].map((id) => `${p.players[id]!.firstName} ${p.players[id]!.lastName}`);
         p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents (travail ou famille) : ${noms.join(', ')}.` });
       }
+      if (moi) for (const id of p.squads[p.clubId] ?? []) if (!qualifie(p, id)) absents.add(id);
       const compo = moi ? compositionDuMatch(p, absents) : null;
       if (compo?.remplaces.length) {
         const noms = compo.remplaces.map((id) => p.players[id]).filter(Boolean).map((j) => `${j!.firstName} ${j!.lastName}`);
@@ -243,6 +245,7 @@ export function continuer(p: Partie): Avance {
     dailyRecovery(p);
     vieJour(p);
     stadeJour(p);
+    mercatoJour(p);
     if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
       if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
     } else {
@@ -297,6 +300,7 @@ export function finDeSaison(p: Partie): void {
     pl.fatigue = 0;
   }
   scheduleSeason(p.pyramid, p.seed);
+  mercatoFinSaison(p);
   prepareSeries(p);
   vieNouvelleSaison(p, false);
 }

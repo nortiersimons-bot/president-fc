@@ -114,7 +114,7 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 const LIBELLES: Record<Categorie, string> = {
   buvette: 'Buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', locations: 'Location du terrain', travaux: 'Travaux et entretien',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts',
 };
 
 function Caisse({ p }: { p: Partie }) {

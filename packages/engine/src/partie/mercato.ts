@@ -1,0 +1,350 @@
+/**
+ * Transferts du football amateur : prospection dans la région, essais, propositions, départs annoncés.
+ *
+ * Règles reprises du règlement fédéral (joueurs amateurs, réglages du jeu) :
+ * - démission du 1er au 30 avril, effective au 1er juillet ; le joueur reste qualifié jusqu'au 30 juin ;
+ * - transferts du 1er juin au 31 août ; de septembre à décembre, un joueur transféré n'est pas qualifié en équipe
+ *   première ; un joueur sans club peut s'affilier toute l'année ;
+ * - le club ne peut pas désaffilier un joueur en juillet et en août ;
+ * - indemnités de formation par saison de formation : 92 € (U6-U11), 190,20 € (U12-U17), 374,20 € (U18-U21) ;
+ * - frais administratifs de 12,50 € à charge du club qui accueille.
+ * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
+ */
+import { Rng } from '../rng.ts';
+import { addDays } from '../world/dates.ts';
+import { generatePlayer } from '../world/generate.ts';
+import { playerAbility } from '../world/positions.ts';
+import type { Player, Position } from '../world/types.ts';
+import type { Partie } from './types.ts';
+import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
+
+export type RoleJoueur = 'titulaire' | 'rotation' | 'remplaçant';
+export const ROLES_JOUEUR: RoleJoueur[] = ['titulaire', 'rotation', 'remplaçant'];
+
+export interface Candidat {
+  playerId: string;
+  /** Club d'origine (null : joueur sans club). */
+  origine: string | null;
+  niveauOrigine: number;
+  distanceKm: number;
+  /** Prime par point attendue. */
+  attente: number;
+  /** Écart d'estimation du niveau tant qu'il n'a pas fait d'essai. */
+  flou: number;
+  /** Note de l'essai (niveau observé). */
+  essai?: number;
+  /** Réponse déjà donnée. */
+  refus?: boolean;
+  repere: string;
+}
+
+export type RaisonDepart = 'temps de jeu' | 'ambition' | 'déménagement' | 'fin de carrière' | 'prime';
+
+export interface Depart { playerId: string; raison: RaisonDepart; convaincu?: boolean; tente?: boolean }
+
+export interface Mercato {
+  candidats: Candidat[];
+  /** Départs annoncés (effectifs au 1er juillet). */
+  departs: Depart[];
+  /** Rôle promis à chaque joueur recruté. */
+  promesses: Record<string, RoleJoueur>;
+  /** Joueurs non qualifiés en équipe première jusqu'à cette date. */
+  nonQualifies: Record<string, string>;
+  dernierePropection?: string;
+  annonces?: number;
+}
+
+const POSTES_RECHERCHE: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
+export const EFFECTIF_MIN = 16;
+export const EFFECTIF_MAX = 30;
+
+export function assurerMercato(p: Partie): Mercato {
+  p.mercato ??= { candidats: [], departs: [], promesses: {}, nonQualifies: {} };
+  return p.mercato;
+}
+
+const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+
+export function ageDe(j: Player, date: string): number {
+  return Number(date.slice(0, 4)) - Number(j.birthDate.slice(0, 4)) - (date.slice(5) < j.birthDate.slice(5) ? 1 : 0);
+}
+
+/** Période des transferts : juin à août (et dès la dernière journée jouée). */
+export function fenetreOuverte(p: Partie): boolean {
+  const m = Number(p.date.slice(5, 7));
+  return m >= 6 && m <= 8;
+}
+
+function distance(p: Partie, a: string, b: string): number {
+  const x = p.pyramid.clubs[a]!, y = p.pyramid.clubs[b]!;
+  if (x.lat == null || y.lat == null || x.lon == null || y.lon == null) {
+    // Sans coordonnées : même province = club du coin.
+    let h = 0;
+    for (const ch of a < b ? a + b : b + a) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return (x.province && x.province === y.province ? 4 : 25) + (h % 30);
+  }
+  return Math.round(Math.hypot((x.lat - y.lat) * 111, (x.lon! - y.lon!) * 71));
+}
+
+/** Clubs de la région (même aile, niveau proche), du plus proche au plus loin. */
+function clubsVoisins(p: Partie): string[] {
+  const moi = p.pyramid.clubs[p.clubId]!;
+  const l = niveau(p);
+  const ids: string[] = [];
+  for (const s of Object.values(p.pyramid.series)) {
+    if (Math.abs(s.level - l) > 2 || s.wing === 'PRO' && l > 3) continue;
+    for (const id of s.clubIds) {
+      const c = p.pyramid.clubs[id]!;
+      if (id === p.clubId || c.reserveOf || c.u23) continue;
+      if (c.wing !== moi.wing) continue;
+      if (moi.province && c.province && c.province !== moi.province && l >= 6) continue;
+      ids.push(id);
+    }
+  }
+  return ids.sort((a, b) => distance(p, p.clubId, a) - distance(p, p.clubId, b)).slice(0, 60);
+}
+
+function niveauDe(p: Partie, clubId: string): number {
+  for (const s of Object.values(p.pyramid.series)) if (s.clubIds.includes(clubId)) return s.level;
+  return niveau(p);
+}
+
+/** Prime par point qu'attend un joueur de ce niveau. */
+function attenteDe(p: Partie, ability: number, niveauOrigine: number): number {
+  const e = ECHELLE[niveauOrigine] ?? ECHELLE[niveau(p)]!;
+  const ref = Math.min(e.defraiementMax, Math.max(5, e.defraiementMax * (niveauOrigine >= 8 ? 0.1 : niveauOrigine >= 6 ? 0.25 : 0.45)));
+  const force = p.pyramid.clubs[p.clubId]!.strength;
+  return Math.round((ref * (1 + (ability - force) * 0.25)) / 5) * 5;
+}
+
+/** Faire le tour des terrains de la région : de nouveaux noms (une fois par semaine). */
+export function prospecter(p: Partie, poste?: Position): Resultat {
+  const m = assurerMercato(p);
+  if (m.dernierePropection && addDays(m.dernierePropection, 7) > p.date) return { ok: false, texte: 'Vous avez déjà fait le tour des terrains cette semaine.' };
+  m.dernierePropection = p.date;
+  const rng = Rng.fromSeed(`prospection:${p.seed}:${p.date}`);
+  // Les anciens noms sans suite disparaissent.
+  for (const c of m.candidats.filter((c) => c.refus || addDays(c.repere, 60) < p.date)) delete p.players[c.playerId];
+  m.candidats = m.candidats.filter((c) => !c.refus && addDays(c.repere, 60) >= p.date);
+  const voisins = clubsVoisins(p);
+  const ouvert = fenetreOuverte(p);
+  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const n = rng.int(3, 5);
+  for (let i = 0; i < n; i++) {
+    const libre = !ouvert || rng.chance(niveau(p) >= 8 ? 0.45 : 0.3) || voisins.length === 0;
+    const origine = libre ? null : voisins[Math.min(voisins.length - 1, Math.floor(Math.pow(rng.next(), 1.6) * voisins.length))]!;
+    const niv = origine ? niveauDe(p, origine) : niveau(p) + rng.int(0, 2);
+    const base = origine ? p.pyramid.clubs[origine]!.strength : force - 0.6;
+    const pos = poste ?? rng.pick(POSTES_RECHERCHE);
+    const pid = `j-${p.nextPlayer++}`;
+    const j = generatePlayer(rng, pid, pos, base + rng.normal(0, 0.8), p.date, origine, libre ? [19, 34] : undefined);
+    p.players[pid] = j;
+    m.candidats.push({
+      playerId: pid, origine, niveauOrigine: Math.min(9, niv), distanceKm: origine ? distance(p, p.clubId, origine) : rng.int(3, 30),
+      attente: attenteDe(p, playerAbility(j), Math.min(9, niv)), flou: rng.normal(0, 1.3), repere: p.date,
+    });
+  }
+  return { ok: true, texte: `${n} joueurs repérés${ouvert ? '' : ' (hors période des transferts : seulement des joueurs sans club)'}.` };
+}
+
+/** Niveau affiché d'un candidat (exact après l'essai). */
+export function niveauEstime(p: Partie, c: Candidat): number {
+  const j = p.players[c.playerId]!;
+  return c.essai ?? playerAbility(j) + c.flou;
+}
+
+/** Inviter à un entraînement à l'essai. */
+export function inviterEssai(p: Partie, playerId: string): Resultat {
+  const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
+  if (!c) return { ok: false, texte: 'Ce joueur n’est plus sur la liste.' };
+  if (c.essai != null) return { ok: false, texte: 'Il a déjà fait son essai.' };
+  const rng = Rng.fromSeed(`essai:${p.seed}:${playerId}`);
+  const j = p.players[playerId]!;
+  if (c.origine && rng.chance(0.25)) return { ok: false, texte: `${j.firstName} ${j.lastName} ne veut pas venir à l’essai tant qu’il est sous les couleurs de son club.` };
+  c.essai = Math.round((playerAbility(j) + rng.normal(0, 0.35)) * 10) / 10;
+  return { ok: true, texte: `${j.firstName} ${j.lastName} est venu à l’entraînement : niveau observé ${c.essai.toFixed(1)}.` };
+}
+
+/** Chances qu'un joueur accepte (0 à 100), pour l'affichage. */
+export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): number {
+  const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
+  if (!c) return 0;
+  const j = p.players[playerId]!;
+  const v = assurerVie(p);
+  const l = niveau(p);
+  let s = 55;
+  if (c.essai != null) s += 6; // venu à l'essai : déjà intéressé
+  s += (c.niveauOrigine - l) * 14; // jouer plus haut attire
+  s += ((v.defraiement - c.attente) / Math.max(10, c.attente)) * 25;
+  s += role === 'titulaire' ? 14 : role === 'rotation' ? 3 : -15;
+  s -= Math.max(0, c.distanceKm - 10) * 0.5;
+  s += c.origine ? -8 : 12;
+  s += (v.comite.confiance - 50) * 0.1;
+  if (ageDe(j, p.date) >= 32) s += 6;
+  return Math.round(clamp(s, 3, 95));
+}
+
+/** Indemnité due à l'ancien club (formation des jeunes ou arrangement entre clubs). */
+export function indemnite(p: Partie, playerId: string): number {
+  const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
+  if (!c?.origine) return 0;
+  const j = p.players[playerId]!;
+  const age = ageDe(j, p.date);
+  if (age <= 21) {
+    let total = 0;
+    for (let a = 6; a < age; a++) total += a <= 11 ? 92 : a <= 17 ? 190.2 : 374.2;
+    return Math.round(total);
+  }
+  // Un bon joueur ne part pas pour rien : l'ancien club demande un geste.
+  const ecart = playerAbility(j) - p.pyramid.clubs[c.origine]!.strength;
+  return ecart > 0.8 ? Math.round((300 + ecart * 400) / 50) * 50 : 0;
+}
+
+/** Proposer au joueur de rejoindre le club avec un rôle. */
+export function proposer(p: Partie, playerId: string, role: RoleJoueur): Resultat {
+  const m = assurerMercato(p);
+  const c = m.candidats.find((x) => x.playerId === playerId);
+  if (!c) return { ok: false, texte: 'Ce joueur n’est plus sur la liste.' };
+  if (c.refus) return { ok: false, texte: 'Il a déjà dit non.' };
+  const j = p.players[playerId]!;
+  const effectif = p.squads[p.clubId] ?? [];
+  if (effectif.length >= EFFECTIF_MAX) return { ok: false, texte: `L’effectif est complet (${EFFECTIF_MAX} joueurs). Libérez quelqu’un d’abord.` };
+  const ind = indemnite(p, playerId) + 12.5;
+  if (!peutPayer(p, ind)) return { ok: false, texte: `Il faut ${Math.round(ind)} € en caisse (indemnité et frais).` };
+  const chance = chancesAccord(p, playerId, role);
+  const rng = Rng.fromSeed(`offre:${p.seed}:${playerId}:${role}`);
+  if (!rng.chance(chance / 100)) {
+    c.refus = true;
+    return { ok: false, texte: `${j.firstName} ${j.lastName} décline : ${c.niveauOrigine > niveau(p) ? 'il préfère rester à son niveau' : assurerVie(p).defraiement < c.attente ? 'la prime par point est trop faible' : 'le projet ne le convainc pas'}.` };
+  }
+  mouvement(p, 'transferts', -ind);
+  j.clubId = p.clubId;
+  j.morale = clamp(j.morale + 10);
+  effectif.push(playerId);
+  p.squads[p.clubId] = effectif;
+  m.candidats = m.candidats.filter((x) => x.playerId !== playerId);
+  m.promesses[playerId] = role;
+  const mois = Number(p.date.slice(5, 7));
+  if (c.origine && mois >= 9 && mois <= 12) m.nonQualifies[playerId] = `${Number(p.date.slice(0, 4)) + 1}-07-01`;
+  const nom = `${j.firstName} ${j.lastName}`;
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom} signe au club${c.origine ? ` (il vient de ${p.pyramid.clubs[c.origine]!.name})` : ''}.` });
+  return { ok: true, texte: `${nom} signe ! Rôle promis : ${role}.${m.nonQualifies[playerId] ? ' Il ne pourra jouer en équipe première qu’à partir de juillet.' : ''}` };
+}
+
+/** Le joueur peut-il jouer en équipe première ? */
+export function qualifie(p: Partie, playerId: string): boolean {
+  const d = p.mercato?.nonQualifies[playerId];
+  return !d || p.date >= d;
+}
+
+/** Libérer un joueur (désaffiliation : impossible en juillet et en août). */
+export function liberer(p: Partie, playerId: string): Resultat {
+  const m = assurerMercato(p);
+  const mois = Number(p.date.slice(5, 7));
+  if (mois === 7 || mois === 8) return { ok: false, texte: 'Le club ne peut pas libérer un joueur en juillet et en août.' };
+  const effectif = p.squads[p.clubId] ?? [];
+  if (effectif.length <= EFFECTIF_MIN) return { ok: false, texte: `Il faut garder au moins ${EFFECTIF_MIN} joueurs.` };
+  const j = p.players[playerId];
+  if (!j || !effectif.includes(playerId)) return { ok: false, texte: 'Ce joueur n’est pas au club.' };
+  p.squads[p.clubId] = effectif.filter((id) => id !== playerId);
+  if (p.terrain) p.terrain.titulaires = p.terrain.titulaires.map((t) => (t === playerId ? '' : t));
+  delete m.promesses[playerId];
+  m.departs = m.departs.filter((d) => d.playerId !== playerId);
+  j.clubId = null;
+  for (const id of effectif) { const x = p.players[id]; if (x && id !== playerId) x.morale = clamp(x.morale - 1); }
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${j.firstName} ${j.lastName} quitte le club.` });
+  return { ok: true, texte: `${j.firstName} ${j.lastName} est libéré.` };
+}
+
+/** Minutes jouées cette saison par joueur du club. */
+export function minutesSaison(p: Partie): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const mj of p.matchs) {
+    const cote = mj.homeId === p.clubId ? 'home' : 'away';
+    for (const l of mj.result.players) if (l.side === cote) out[l.playerId] = (out[l.playerId] ?? 0) + l.minutes;
+  }
+  return out;
+}
+
+/** Part du temps de jeu (0 à 1). */
+export function tempsDeJeu(p: Partie, playerId: string): number {
+  const total = p.matchs.length * 90;
+  return total ? (minutesSaison(p)[playerId] ?? 0) / total : 0.5;
+}
+
+/** Chaque jour : annonces de démission en avril. */
+export function mercatoJour(p: Partie): void {
+  const m = assurerMercato(p);
+  if (p.date.slice(5) !== '04-01' || m.annonces === p.pyramid.year) return;
+  m.annonces = p.pyramid.year;
+  const rng = Rng.fromSeed(`demissions:${p.seed}:${p.date}`);
+  const v = assurerVie(p);
+  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const l = niveau(p);
+  for (const id of p.squads[p.clubId] ?? []) {
+    const j = p.players[id];
+    if (!j || m.departs.some((d) => d.playerId === id)) continue;
+    const age = ageDe(j, p.date);
+    const tj = tempsDeJeu(p, id);
+    const promis = m.promesses[id];
+    let raison: RaisonDepart | null = null;
+    if (age >= 34 && rng.chance(0.35 + (age - 34) * 0.15)) raison = 'fin de carrière';
+    else if (tj < 0.25 && rng.chance(promis === 'titulaire' ? 0.8 : 0.35)) raison = 'temps de jeu';
+    else if (playerAbility(j) > force + 1.5 && l > 1 && rng.chance(0.35)) raison = 'ambition';
+    else if (v.defraiement < (ECHELLE[l]!.defraiementMax * 0.1) && playerAbility(j) > force && rng.chance(0.15)) raison = 'prime';
+    else if (rng.chance(0.03)) raison = 'déménagement';
+    if (raison) m.departs.push({ playerId: id, raison });
+  }
+  if (m.departs.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Période des démissions : ${m.departs.length} joueur${m.departs.length > 1 ? 's annoncent' : ' annonce'} vouloir partir en fin de saison.` });
+}
+
+/** Tenter de convaincre un joueur de rester (une fois). */
+export function convaincre(p: Partie, playerId: string): Resultat {
+  const m = assurerMercato(p);
+  const d = m.departs.find((x) => x.playerId === playerId);
+  if (!d) return { ok: false, texte: 'Ce joueur ne veut pas partir.' };
+  if (d.tente) return { ok: false, texte: 'Vous lui avez déjà parlé.' };
+  d.tente = true;
+  const j = p.players[playerId]!;
+  const chance = { 'temps de jeu': 0.5, ambition: 0.25, 'déménagement': 0.05, 'fin de carrière': 0.3, prime: 0.45 }[d.raison];
+  const rng = Rng.fromSeed(`convaincre:${p.seed}:${playerId}:${p.date}`);
+  if (rng.chance(chance + (assurerVie(p).comite.confiance - 50) / 300)) {
+    d.convaincu = true;
+    if (d.raison === 'temps de jeu') m.promesses[playerId] = 'titulaire';
+    j.morale = clamp(j.morale + 8);
+    return { ok: true, texte: `${j.firstName} ${j.lastName} accepte de rester${d.raison === 'temps de jeu' ? ' si on lui donne sa chance' : ''}.` };
+  }
+  return { ok: false, texte: `${j.firstName} ${j.lastName} maintient sa décision.` };
+}
+
+/** Fin de saison : les démissions prennent effet, les promesses sont remises à zéro. */
+export function mercatoFinSaison(p: Partie): string[] {
+  const m = assurerMercato(p);
+  const partis: string[] = [];
+  for (const d of m.departs) {
+    if (d.convaincu) continue;
+    const j = p.players[d.playerId];
+    if (!j) continue;
+    p.squads[p.clubId] = (p.squads[p.clubId] ?? []).filter((id) => id !== d.playerId);
+    if (p.terrain) p.terrain.titulaires = p.terrain.titulaires.map((t) => (t === d.playerId ? '' : t));
+    j.clubId = null;
+    partis.push(`${j.firstName} ${j.lastName}`);
+    delete m.promesses[d.playerId];
+  }
+  m.departs = [];
+  for (const [id, d] of Object.entries(m.nonQualifies)) if (d <= `${p.pyramid.year}-07-01`) delete m.nonQualifies[id];
+  if (partis.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Départs de l’été : ${partis.join(', ')}.` });
+  // Un effectif trop court se complète avec des joueurs du coin (le comité s'en charge).
+  const manque = EFFECTIF_MIN + 2 - (p.squads[p.clubId]?.length ?? 0);
+  if (manque > 0) {
+    const rng = Rng.fromSeed(`complement:${p.seed}:${p.pyramid.year}`);
+    const force = p.pyramid.clubs[p.clubId]!.strength;
+    for (let i = 0; i < manque; i++) {
+      const pid = `j-${p.nextPlayer++}`;
+      p.players[pid] = generatePlayer(rng, pid, rng.pick(POSTES_RECHERCHE), force - 0.8, p.date, p.clubId, [17, 30]);
+      p.squads[p.clubId]!.push(pid);
+    }
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Le comité complète le noyau avec ${manque} joueur${manque > 1 ? 's' : ''} du coin.` });
+  }
+  return partis;
+}

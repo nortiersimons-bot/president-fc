@@ -8,6 +8,7 @@ import type { CoachProfile, IsoDate, Player } from '../world/types.ts';
 import type { Vie } from './vie.ts';
 import type { Terrain } from './terrain.ts';
 import type { Stade } from './stade.ts';
+import type { Mercato } from './mercato.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -66,6 +67,8 @@ export interface Partie {
   terrain?: Terrain;
   /** Stade et installations (créé au besoin). */
   stade?: Stade;
+  /** Transferts : candidats, départs annoncés, promesses (créé au besoin). */
+  mercato?: Mercato;
 }
 
 export interface Avance {

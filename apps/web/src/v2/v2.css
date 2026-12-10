@@ -307,3 +307,13 @@
 .v2-devis .club dd, .v2-devis .club dt { font-weight: 700; color: var(--text); }
 .v2-seg:has(> :nth-child(5)) { overflow-x: auto; scrollbar-width: none; }
 .v2-seg:has(> :nth-child(5)) button { flex: 1 0 auto; padding: .6rem .7rem; }
+
+/* Recrutement */
+.v2-cands { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.v2-cands li { border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; background: var(--surface-2); min-width: 0; }
+.v2-cands li.off { opacity: .6; }
+.v2-cands .hd { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.v2-cands .hd small { color: var(--text-2); }
+.v2-cands .pos { font-weight: 700; font-size: var(--fs-sm); background: var(--sunken); border-radius: 6px; padding: .1rem .35rem; }
+.v2-cands .v2-actions { margin-top: .5rem; }
+.v2-cand-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-2); }

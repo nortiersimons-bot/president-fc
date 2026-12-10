@@ -11,6 +11,7 @@ import {
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
 import { BureauDessin, StadeDessin } from './Stade.tsx';
+import { Recrutement } from './Mercato.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -155,7 +156,7 @@ export function AppV2() {
       {msg && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       <main className="v2-main">
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} />}
-        {menu === 'effectif' && <Effectif p={p} onChange={() => { refresh(); void enregistrer(p); }} />}
+        {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'president' && (
@@ -286,21 +287,26 @@ function ScoreLine({ p, m }: { p: Partie; m: MatchJoue }) {
 
 const ORDRE = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
-function Effectif({ p, onChange }: { p: Partie; onChange: () => void }) {
-  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs'>('compo');
-  if (p.mode !== 'total') return <Joueurs p={p} />;
-  const t = assurerTerrain(p);
-  if (t.titulaires.filter(Boolean).length === 0) compositionAuto(p);
+function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const total = p.mode === 'total';
+  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs' | 'recrutement'>(total ? 'compo' : 'joueurs');
+  const v = !total && (vue === 'compo' || vue === 'entrainement') ? 'joueurs' : vue;
+  if (total) {
+    const t = assurerTerrain(p);
+    if (t.titulaires.filter(Boolean).length === 0) compositionAuto(p);
+  }
+  const onglets = (total ? [['compo', 'Composition'], ['entrainement', 'Entraînement'], ['joueurs', 'Joueurs'], ['recrutement', 'Recrutement']] : [['joueurs', 'Joueurs'], ['recrutement', 'Recrutement']]) as [typeof vue, string][];
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
-        {([['compo', 'Composition'], ['entrainement', 'Entraînement'], ['joueurs', 'Joueurs']] as const).map(([id, l]) => (
-          <button key={id} role="tab" aria-selected={vue === id} className={vue === id ? 'on' : ''} onClick={() => setVue(id)}>{l}</button>
+        {onglets.map(([id, l]) => (
+          <button key={id} role="tab" aria-selected={v === id} className={v === id ? 'on' : ''} onClick={() => setVue(id)}>{l}</button>
         ))}
       </div>
-      {vue === 'compo' && <Composition p={p} onChange={onChange} />}
-      {vue === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
-      {vue === 'joueurs' && <Joueurs p={p} />}
+      {v === 'compo' && <Composition p={p} onChange={onChange} />}
+      {v === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
+      {v === 'joueurs' && <Joueurs p={p} />}
+      {v === 'recrutement' && <Recrutement p={p} onChange={onChange} />}
     </div>
   );
 }

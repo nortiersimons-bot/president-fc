@@ -110,6 +110,17 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
     check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
     await shot('club-partenaires', true);
+    // Recrutement : prospection, essai, proposition.
+    await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
+    await p.getByRole('tab', { name: 'Recrutement' }).click();
+    await p.getByRole('button', { name: 'Faire le tour des terrains' }).click();
+    check(await p.locator('.v2-cands li').count() >= 3, 'joueurs repérés');
+    const essai = p.getByRole('button', { name: 'Inviter à l’essai' }).first();
+    if (await essai.count()) await essai.click();
+    await p.getByRole('button', { name: /^Proposer/ }).first().click();
+    check(await p.locator('.v2-toast').count() === 1, 'proposition : réponse du joueur');
+    check(await noOverflow(), 'Effectif › Recrutement sans défilement horizontal');
+    await shot('recrutement', true);
     // Gestion totale : composition, entraînement, causeries.
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
     check(await p.locator('svg.v2-bureau').count() === 1, 'bureau du président illustré');
