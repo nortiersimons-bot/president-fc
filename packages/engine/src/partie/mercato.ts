@@ -11,6 +11,7 @@
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
 import { effetStaff } from './responsables.ts';
+import { ajouterFrontalier, signatureFrontalier } from './marche.ts';
 import { transfertEntre } from './rivalites.ts';
 import { membre } from './encadrement.ts';
 import { faireMonter } from './jeunes.ts';
@@ -40,6 +41,8 @@ export interface Candidat {
   flou: number;
   /** Note de l'essai (niveau observé). */
   essai?: number;
+  /** Vu jouer sur place. */
+  observe?: boolean;
   /** Réponse déjà donnée. */
   refus?: boolean;
   /** Un autre club s'intéresse à lui (il peut signer ailleurs la semaine suivante). */
@@ -161,6 +164,7 @@ export function prospecter(p: Partie, poste?: Position): Resultat {
       attente: attenteDe(p, playerAbility(j), Math.min(9, niv)), flou: rng.normal(0, 1.3 * (1 - 0.6 * effetStaff(p, 'recruteur'))), repere: p.date,
     });
   }
+  ajouterFrontalier(p, rng, poste ?? rng.pick(POSTES_RECHERCHE), force - 0.3);
   return { ok: true, texte: `${n} joueurs repérés${ouvert ? '' : ' (hors période des transferts : seulement des joueurs sans club)'}.` };
 }
 
@@ -249,8 +253,10 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur, force = 
   if (c.origine && mois >= 9 && mois <= 12) m.nonQualifies[playerId] = `${Number(p.date.slice(0, 4)) + 1}-07-01`;
   const nom = `${j.firstName} ${j.lastName}`;
   transfertEntre(p, c.origine);
+  const juillet = !!m.nonQualifies[playerId];
+  const frontalier = signatureFrontalier(p, playerId);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom} signe au club${c.origine ? ` (il vient de ${p.pyramid.clubs[c.origine]!.name})` : ''}.` });
-  return { ok: true, texte: `${nom} signe ! Rôle promis : ${role}.${contrat ? ` Salaire : ${contrat.salaire.toLocaleString('fr-BE')} € par mois.` : ''}${m.nonQualifies[playerId] ? ' Il ne pourra jouer en équipe première qu’à partir de juillet.' : ''}` };
+  return { ok: true, texte: `${nom} signe ! Rôle promis : ${role}.${contrat ? ` Salaire : ${contrat.salaire.toLocaleString('fr-BE')} € par mois.` : ''}${juillet ? ' Il ne pourra jouer en équipe première qu’à partir de juillet.' : ''}${frontalier}` };
 }
 
 /** Le poste où le noyau est le plus mince (ou le plus faible). */

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import {
   negociation, ouvrirNegoJoueur, ageDe, assurerMercato, assurerVie, chancesAccord, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
+  assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
+  observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
   type Partie, type Position, type Resultat, type RoleJoueur,
 } from '@president-fc/engine';
 import { Card, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
@@ -21,8 +23,38 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
   const effectif = monEffectif(p);
   const moy = effectif.reduce((a, j) => a + playerAbility(j), 0) / Math.max(1, effectif.length);
   const ouvert = fenetreOuverte(p);
+  const mk = assurerMarche(p);
+  const dl = deadlineDuJour(p);
+  const [aPreter, setAPreter] = useState('');
+  const offre = mk.offre;
+  const cibleOffre = offre ? p.players[offre.playerId] : undefined;
+  const pros = partenairesPossibles(p);
   return (
     <>
+      {dl && (
+        <Card title="Dernier jour du mercato">
+          <p className="v2-muted">Tout doit être encodé avant minuit. Les joueurs qui se présentent aujourd’hui repartent à minuit s’ils n’ont pas signé.</p>
+          <ul className="v2-deadline">
+            {dl.heures.slice(0, dl.heure).map((h, i) => <li key={i} className={h.candidat ? 'fort' : ''}><b>{h.h}</b> {h.texte}</li>)}
+          </ul>
+          {!dl.fini ? (
+            <div className="v2-actions">
+              <button className="v2-primary" onClick={() => act(heureSuivante(p))}>Heure suivante ({dl.heures[dl.heure]?.h ?? 'minuit'})</button>
+              <button className="v2-ghost" onClick={() => act(finirDeadline(p))}>Aller jusqu’à minuit</button>
+            </div>
+          ) : <p className="v2-muted">Minuit est passé : la période des transferts est close.</p>}
+        </Card>
+      )}
+      {offre && cibleOffre && (
+        <Card title={`Offre pour ${cibleOffre.firstName} ${cibleOffre.lastName}`}>
+          <p>{offre.club} veut le faire signer : {euros(offre.montant)}, ou {euros(Math.round(offre.montant * 0.6 / 500) * 500)} avec {offre.pct} % sur sa prochaine vente. Réponse avant le {offre.jusqua.split('-').reverse().join('/')}.</p>
+          <div className="v2-actions">
+            <button className="v2-primary" onClick={() => act(repondreOffreAmateur(p, 'montant'))}>Accepter {euros(offre.montant)}</button>
+            <button className="v2-ghost" onClick={() => act(repondreOffreAmateur(p, 'clause'))}>Moins, avec {offre.pct} % à la revente</button>
+            <button className="v2-ghost" onClick={() => act(repondreOffreAmateur(p, 'refuser'))}>Refuser</button>
+          </div>
+        </Card>
+      )}
       <Card title="Période des transferts">
         <p className={ouvert ? '' : 'v2-muted'}>
           {ouvert
@@ -71,17 +103,19 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                   <small>{ageDe(j, p.date)} ans</small>
                 </div>
                 <p className="v2-muted">
-                  {c.origine ? `${p.pyramid.clubs[c.origine]!.name} · ${LEVEL_LABELS[c.niveauOrigine]}` : 'Sans club'} · {c.distanceKm} km · attend {euros(c.attente)} par point
+                  {c.origine ? `${p.pyramid.clubs[c.origine]!.name} · ${LEVEL_LABELS[c.niveauOrigine]}` : mk.etrangers[c.playerId] ? `Frontalier (${mk.etrangers[c.playerId]})` : 'Sans club'} · {c.distanceKm} km · attend {euros(c.attente)} par point
                 </p>
                 <div className="v2-cand-row">
                   <Stars value={3 + (niveauEstime(p, c) - moy) * 0.9} />
-                  <small>{c.essai != null ? 'vu à l’essai' : 'estimation'}</small>
+                  <small>{c.observe ? 'vu jouer sur place' : c.essai != null ? 'vu à l’essai' : 'estimation'}</small>
                   {ind > 0 && <small>indemnité {euros(ind)}</small>}
                 </div>
                 {c.convoite && !c.refus && <p className="v2-warn">Aussi suivi par {p.pyramid.clubs[c.convoite]?.name ?? 'un autre club'} : décidez vite.</p>}
                 {c.refus ? <p className="v2-muted">A décliné votre proposition.</p> : (
                   <div className="v2-actions">
+                    {!c.observe && <button className="v2-ghost" onClick={() => act(observer(p, c.playerId))}>Aller le voir jouer</button>}
                     {c.essai == null && <button className="v2-ghost" onClick={() => act(inviterEssai(p, c.playerId))}>Inviter à l’essai</button>}
+                    {c.origine && ouvert && <button className="v2-ghost" onClick={() => act(emprunter(p, c.playerId))}>Demander un prêt ({chancesPret(p, c.playerId)} %)</button>}
                     <select className="v2-ghost" value={role} aria-label={`Rôle proposé à ${j.firstName} ${j.lastName}`} onChange={(e) => setRoles({ ...roles, [c.playerId]: e.target.value as RoleJoueur })}>
                       {ROLES_JOUEUR.map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
@@ -94,6 +128,40 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
           })}
         </ul>
       </Card>
+      <Card title="Prêts">
+        {mk.empruntes.length > 0 && <p>Prêtés chez nous jusqu’au 30 juin : {mk.empruntes.map((x) => { const j = p.players[x.playerId]; return `${j ? `${j.firstName} ${j.lastName}` : '?'} (${p.pyramid.clubs[x.club]?.short ?? '?'})`; }).join(', ')}.</p>}
+        <p className="v2-muted">Prêter pour la saison un joueur qui ne joue pas : il reviendra le 1er juillet, plus aguerri. Seulement de juin à août.</p>
+        <div className="v2-actions">
+          <select className="v2-ghost" value={aPreter} onChange={(e) => setAPreter(e.target.value)} aria-label="Joueur à prêter">
+            <option value="">Choisir un joueur</option>
+            {effectif.filter((j) => !estEmprunte(p, j.id)).map((j) => <option key={j.id} value={j.id}>{j.firstName} {j.lastName} ({POSTES_COURTS[j.position]}, {Math.round(tempsDeJeu(p, j.id) * 100)} % du temps de jeu)</option>)}
+          </select>
+          <button className="v2-ghost" disabled={!aPreter || !ouvert} onClick={() => { act(preter(p, aPreter)); setAPreter(''); }}>Prêter</button>
+        </div>
+      </Card>
+      {pros.length > 0 && (
+        <Card title="Club pro partenaire">
+          {mk.partenaire ? (
+            <>
+              <p>Convention avec <strong>{p.pyramid.clubs[mk.partenaire.clubId]?.name}</strong> : {euros(contributionPartenaire(p))} par saison, un ou deux jeunes prêtés chaque été, et une priorité sur nos meilleurs espoirs (avec un pourcentage sur leur future vente).</p>
+              <div className="v2-actions"><button className="v2-ghost" onClick={() => act(romprePartenariat(p))}>Mettre fin à la convention</button></div>
+            </>
+          ) : <p className="v2-muted">Une convention avec un club pro : une contribution chaque saison, des jeunes prêtés, mais il se sert en premier dans notre école.</p>}
+          <ul className="v2-cands">
+            {pros.filter((id) => id !== mk.partenaire?.clubId).map((id) => (
+              <li key={id}>
+                <div className="hd"><strong>{p.pyramid.clubs[id]?.name}</strong><small>{chancesPartenariat(p, id)} % d’accord</small></div>
+                <div className="v2-actions"><button className="v2-ghost" onClick={() => act(signerPartenariat(p, id))}>Proposer une convention</button></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {mk.clauses.length > 0 && (
+        <Card title="Clauses de revente">
+          <ul className="v2-list">{mk.clauses.map((c, i) => <li key={i}>{c.nom} ({c.club}) : {c.pct} % sur sa prochaine vente, jusqu’en {c.jusqua}.</li>)}</ul>
+        </Card>
+      )}
       <Card title="Libérer un joueur">
         <p className="v2-muted">Impossible en juillet et en août. Le vestiaire n’aime pas voir partir un équipier.</p>
         <div className="v2-actions">

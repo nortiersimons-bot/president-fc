@@ -29,6 +29,7 @@ import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
+import { marcheFinSaison, marcheJour } from './marche.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
@@ -504,6 +505,7 @@ export function continuer(p: Partie): Avance {
     proJour(p);
     stadeJour(p);
     mercatoJour(p);
+    const deadline = marcheJour(p);
     jeunesJour(p);
     reserveJour(p);
     encadrementJour(p);
@@ -529,6 +531,7 @@ export function continuer(p: Partie): Avance {
     jouerCoupesDuJour(p, (cp, paire) => jouerMatchCoupe(p, cp, paire));
     defisJour(p);
     if (reunion || p.comite?.fin) return { jours, arret: p.comite?.fin ? 'fin' : 'reunion' };
+    if (deadline) return { jours, arret: 'semaine' };
   }
   return { jours, arret: 'semaine' };
 }
@@ -618,6 +621,7 @@ export function finDeSaison(p: Partie): void {
     });
   }
   mercatoFinSaison(p);
+  marcheFinSaison(p);
   prepareSeries(p);
   coupesNouvelleSaison(p);
   europeNouvelleSaison(p);
