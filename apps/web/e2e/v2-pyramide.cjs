@@ -87,6 +87,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(directs >= 3, `matchs suivis en direct (${directs})`);
     check(await noOverflow(), 'accueil sans défilement horizontal');
     check(await p.locator('.v2-gazette').count() <= 1, 'gazette du lundi (au plus une)');
+    check(await p.locator('.v2-semaine li').count() === 7, 'accueil : les sept jours de la semaine');
     await shot('accueil');
     // Vestiaire : une situation à trancher a pu apparaître ; sinon on avance jusqu'à la suivante.
     for (let k = 0; k < 8 && !(await p.locator('.v2-situation[aria-label="À trancher"]').count()); k++) {

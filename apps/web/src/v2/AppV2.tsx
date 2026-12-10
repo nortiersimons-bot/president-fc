@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   type MatchJoue, type Partie, type PyramidSeries,
-  bureauDe, apercuMatch, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, apercuMatch, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
@@ -19,6 +19,7 @@ import { ComiteAttente } from './Comite.tsx';
 import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue } from './Defis.tsx';
+import { demanderOnglet, prendreOnglet } from './nav.ts';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -273,6 +274,8 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           </div>
         </section>
       )}
+      <AFaire p={p} go={go} />
+      <Semaine p={p} />
       <DefiSemaine p={p} />
       <CourrierAccueil p={p} onChange={onChange} />
       <GazetteVue p={p} />
@@ -341,7 +344,7 @@ const ORDRE = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
 function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const total = p.mode === 'total';
-  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs' | 'recrutement' | 'jeunes'>(total ? 'compo' : 'joueurs');
+  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs' | 'recrutement' | 'jeunes'>(() => prendreOnglet(total ? 'compo' : 'joueurs', ['recrutement', 'jeunes', 'joueurs']));
   const v = !total && (vue === 'compo' || vue === 'entrainement') ? 'joueurs' : vue;
   if (total) {
     const t = assurerTerrain(p);
@@ -656,4 +659,37 @@ function tourOuJournee(p: Partie, m: MatchJoue): string {
   const c = p.coupes?.liste.find((x) => `coupe:${x.id}` === m.seriesId);
   const k = p.matchs.filter((x) => x.seriesId === m.seriesId).indexOf(m);
   return c?.parcours[k]?.tour ?? (c ? nomTour(c, m.round - 1) : `tour ${m.round}`);
+}
+
+function AFaire({ p, go }: { p: Partie; go: (m: Menu) => void }) {
+  const a = alertes(p);
+  if (!a.length) return null;
+  return (
+    <Card title={`À faire · ${a.length}`}>
+      <ul className="v2-afaire">
+        {a.slice(0, 6).map((x, i) => (
+          <li key={i} className={x.grave ? 'grave' : ''}>
+            <button className="v2-link" onClick={() => { demanderOnglet(x.onglet); go(x.menu); }}>{x.texte}</button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Semaine({ p }: { p: Partie }) {
+  const jours = agendaSemaine(p);
+  return (
+    <Card title="Cette semaine">
+      <ol className="v2-semaine">
+        {jours.map((j) => (
+          <li key={j.date} className={j.evenements.some((e) => /^Match|Coupe|Amical/.test(e)) ? 'match' : ''}>
+            <time>{nomJour(j.date)} {j.date.slice(8, 10)}</time>
+            <span>{j.evenements.length ? j.evenements.join(' · ') : '—'}</span>
+            <small>{j.meteo}</small>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
 }

@@ -1,0 +1,76 @@
+/**
+ * Accueil : la semaine du club en un coup d'œil (agenda) et ce qui demande l'attention du président (alertes).
+ */
+import { addDays, weekday } from '../world/dates.ts';
+import type { Partie } from './types.ts';
+import { SOIRS } from './terrain.ts';
+import { meteoDu, METEO, prochainMatchCoupe } from './coupes.ts';
+import { postesDuMatch } from './benevoles.ts';
+import { EFFECTIF_MIN } from './mercato.ts';
+import { membre } from './encadrement.ts';
+import { exigences } from './licence.ts';
+import { niveau } from './vie.ts';
+
+export interface JourAgenda { date: string; evenements: string[]; meteo: string }
+
+const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+export function nomJour(date: string): string {
+  return JOURS[weekday(date)]!;
+}
+
+/** Les sept prochains jours. */
+export function agendaSemaine(p: Partie): JourAgenda[] {
+  const out: JourAgenda[] = [];
+  const rounds = p.pyramid.rounds[p.seriesId] ?? [];
+  const coupe = prochainMatchCoupe(p);
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(p.date, i);
+    const j = weekday(d);
+    const ev: string[] = [];
+    const r = rounds.find((x) => x.date === d);
+    const m = r?.matches.find((x) => x[0] === p.clubId || x[1] === p.clubId);
+    if (m) ev.push(`Match ${m[0] === p.clubId ? 'à domicile' : 'en déplacement'} contre ${p.pyramid.clubs[m[0] === p.clubId ? m[1] : m[0]]!.short}`);
+    if (coupe && coupe.date === d) ev.push(`${coupe.coupe.nom} contre ${p.pyramid.clubs[coupe.paire.home === p.clubId ? coupe.paire.away : coupe.paire.home]!.short}`);
+    if (p.reserve?.active && rounds.some((x) => x.date === addDays(d, 1))) ev.push('Match de la réserve');
+    const amical = p.coupes?.amicaux.find((a) => a.date === d && a.pour === undefined);
+    if (amical) ev.push(`Amical contre ${p.pyramid.clubs[amical.adversaire]!.short}`);
+    const enSaison = rounds.some((x) => x.date >= d && x.date <= addDays(d, 21));
+    if (enSaison && SOIRS.some((s) => s.jour === j)) ev.push('Entraînement');
+    const mois = Number(d.slice(5, 7));
+    if (j === 1 && Number(d.slice(8, 10)) <= 7 && (mois >= 9 || mois <= 5)) ev.push('Réunion du comité');
+    if (d === `${p.pyramid.year + 1}-06-12`) ev.push('Assemblée générale');
+    if (j === 5 && p.buvette?.vendredi) ev.push('Soirée du vendredi');
+    if (j === 1 && (mois === 7 || mois === 8)) ev.push('Vente des cartes de saison');
+    const me = meteoDu(p, d);
+    out.push({ date: d, evenements: ev, meteo: `${METEO[me.type].nom}, ${me.temperature} °C` });
+  }
+  return out;
+}
+
+export type MenuJeu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
+export interface Alerte { texte: string; menu: MenuJeu; onglet?: string; grave?: boolean }
+
+/** Ce qui demande l'attention, du plus urgent au moins urgent. */
+export function alertes(p: Partie): Alerte[] {
+  const out: Alerte[] = [];
+  const v = p.vie;
+  if (v && !p.bacASable && v.caisse < 0) out.push({ texte: `La caisse est dans le rouge (${Math.round(v.caisse).toLocaleString('fr-BE')} €).`, menu: 'club', onglet: 'caisse', grave: true });
+  if (p.encadrement && !membre(p, 'entraineur')) out.push({ texte: 'Le club n’a plus d’entraîneur.', menu: 'club', onglet: 'staff', grave: true });
+  const effectif = p.squads[p.clubId]?.length ?? 0;
+  if (effectif < EFFECTIF_MIN) out.push({ texte: `Effectif trop court : ${effectif} joueurs.`, menu: 'effectif', onglet: 'recrutement', grave: true });
+  if (v) for (const x of postesDuMatch(p)) if (x.presents < x.besoin) out.push({ texte: `Jour de match : il manque du monde au poste « ${x.nom.toLowerCase()} ».`, menu: 'club', onglet: 'benevoles' });
+  const b = p.buvette;
+  if (b?.derniere?.ruptures.length) out.push({ texte: 'La buvette a manqué de stock au dernier service.', menu: 'club', onglet: 'buvette' });
+  if (b && b.friteuse && b.hygiene < 45) out.push({ texte: 'Hygiène de la cuisine à surveiller avant un contrôle.', menu: 'club', onglet: 'buvette' });
+  if (b && !b.brasseur) out.push({ texte: 'Plus de contrat avec un brasseur : la pils coûte cher.', menu: 'club', onglet: 'buvette' });
+  if (v?.offre) out.push({ texte: `${v.offre.nom} attend votre réponse pour un sponsoring.`, menu: 'club', onglet: 'partenaires' });
+  if (p.carriere?.points) out.push({ texte: `${p.carriere.points} point${p.carriere.points > 1 ? 's' : ''} de compétence à dépenser.`, menu: 'president' });
+  const l = niveau(p);
+  if (l <= 6 && Number(p.date.slice(5, 7)) >= 3 && Number(p.date.slice(5, 7)) <= 6) {
+    const manque = exigences(p, l - 1).filter((e) => !e.ok);
+    if (manque.length) out.push({ texte: `Licence pour monter : ${manque.length} exigence${manque.length > 1 ? 's' : ''} non remplie${manque.length > 1 ? 's' : ''}.`, menu: 'club', onglet: 'stade' });
+  }
+  const mois = Number(p.date.slice(5, 7));
+  if (p.supporters && (mois === 7 || mois === 8) && !p.supporters.campagne?.vendus) out.push({ texte: 'Les cartes de saison se vendent dès lundi : vérifiez le prix.', menu: 'club', onglet: 'supporters' });
+  return out;
+}

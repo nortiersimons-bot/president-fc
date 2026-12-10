@@ -6,6 +6,7 @@ import {
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
+import { prendreOnglet } from './nav.ts';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
 import { ComiteVue } from './Comite.tsx';
@@ -19,7 +20,7 @@ export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} â‚
 type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'partenaires';
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
-  const [onglet, setOnglet] = useState<Onglet>('caisse');
+  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', ['caisse', 'comite', 'buvette', 'supporters', 'stade', 'staff', 'benevoles', 'partenaires']));
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
   return (
