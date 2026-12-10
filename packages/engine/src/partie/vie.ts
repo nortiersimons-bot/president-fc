@@ -47,7 +47,7 @@ export const EMPLACEMENTS: Record<Emplacement, { nom: string; valeur: number; ni
   dos: { nom: 'Maillot (dos)', valeur: 2.5, niveauMax: 9 },
   short: { nom: 'Short', valeur: 1.2, niveauMax: 9 },
   buvette: { nom: 'Nom de la buvette', valeur: 1.5, niveauMax: 9 },
-  tableau: { nom: 'Tableau d’affichage', valeur: 2, niveauMax: 7 },
+  tableau: { nom: 'Tableau d’affichage', valeur: 2, niveauMax: 9 },
   tribune: { nom: 'Nom de la tribune', valeur: 3.5, niveauMax: 6 },
 };
 
@@ -317,7 +317,7 @@ export function emplacementsLibres(p: Partie): Emplacement[] {
   const v = assurerVie(p);
   const l = niveau(p);
   const pris = (e: Emplacement) => v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === e).length;
-  return (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (e === 'panneau' ? pris(e) < panneauxMax(p) : pris(e) === 0));
+  return (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (e !== 'tableau' || !!p.stade?.equipements?.tableau) && (e === 'panneau' ? pris(e) < panneauxMax(p) : pris(e) === 0));
 }
 
 /** Démarcher les commerçants du coin pour un emplacement (une fois par semaine). */
@@ -337,7 +337,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
     return { ok: false, texte: 'Personne n’a voulu s’engager cette fois-ci.' };
   }
   const village = p.pyramid.clubs[p.clubId]!.short.replace(/ B$/, '');
-  const visibilite = Math.min(1.3, Math.max(0.8, Math.sqrt((v.derniereAffluence || e.spect) / e.spect)));
+  const visibilite = (p.stade?.equipements?.camera ? 1.05 : 1) * Math.min(1.3, Math.max(0.8, Math.sqrt((v.derniereAffluence || e.spect) / e.spect)));
   const base = e.sponsor * EMPLACEMENTS[emplacement].valeur * visibilite * (1 + 0.04 * competence(p, 'negociation'));
   const montant = Math.round((base * (0.6 + rng.next() * 0.5)) / 50) * 50 || 50;
   const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));

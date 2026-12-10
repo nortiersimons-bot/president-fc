@@ -3,8 +3,8 @@
  * et son palmarès. Onglet « Stade » du menu Club : chantiers, devis, remise en état.
  */
 import {
-  abandonnerProjet, assurerStade, assurerVie, bureauDe, devis, FICHES, INSTALLATIONS, lancerProjet, remettreEnEtat,
-  type Installation, type Partie, type Resultat,
+  abandonnerProjet, acheterEquipement, assurerStade, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, FICHES, INSTALLATIONS, LEVEL_LABELS,
+  lancerProjet, niveau, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, contrast, dateCourte } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
@@ -212,8 +212,18 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
   const s = assurerStade(p);
   const act = (r: Resultat) => onChange(r.texte);
   const pr = s.projet;
+  const l = niveau(p);
+  const ex = l <= 6 ? exigences(p, l - 1) : [];
   return (
     <>
+      {ex.length > 0 && (
+        <Card title={`Pour monter en ${LEVEL_LABELS[l - 1] ?? 'division supérieure'}`}>
+          <ul className="v2-exig">
+            {ex.map((e, i) => <li key={i} className={e.ok ? 'ok' : 'ko'}><span aria-hidden="true">{e.ok ? '✓' : '✗'}</span> {e.quoi}</li>)}
+          </ul>
+          <p className="v2-muted">{ex.every((e) => e.ok) ? 'Licence en ordre : en cas de montée, rien ne bloque.' : 'Sans tout cela, un champion reste dans sa division et le suivant monte à sa place.'}</p>
+        </Card>
+      )}
       <Card title="Le stade">
         <StadeDessin p={p} />
         {pr && (
@@ -250,6 +260,17 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
           </Card>
         );
       })}
+      <Card title="Équipements">
+        <ul className="v2-ca">
+          {(Object.keys(EQUIPEMENTS) as Equipement[]).map((e) => (
+            <li key={e}>
+              <strong>{EQUIPEMENTS[e].nom}{s.equipements?.[e] ? ' · installé' : ` · ${euros(EQUIPEMENTS[e].cout)}`}</strong>
+              <small className="v2-muted">{EQUIPEMENTS[e].effet}</small>
+              {!s.equipements?.[e] && <button className="v2-ghost" onClick={() => act(acheterEquipement(p, e))}>Installer</button>}
+            </li>
+          ))}
+        </ul>
+      </Card>
     </>
   );
 }

@@ -16,6 +16,7 @@ import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
+import { bonusEquipements } from './licence.ts';
 
 export type Installation = 'terrain' | 'eclairage' | 'vestiaires' | 'tribune' | 'buvette';
 export const INSTALLATIONS: Installation[] = ['terrain', 'eclairage', 'vestiaires', 'tribune', 'buvette'];
@@ -92,6 +93,8 @@ export interface Stade {
   entretiens: Partial<Record<Installation, string>>;
   /** Saison du dernier dossier refusé. */
   refus?: number;
+  /** Petits équipements achetés (date). */
+  equipements?: Partial<Record<import('./licence.ts').Equipement, string>>;
 }
 
 /** Niveau d'installation habituel d'un club de cette division (les effets se mesurent par rapport à lui). */
@@ -128,7 +131,7 @@ function ecart(p: Partie, i: Installation): number {
 /** Multiplicateur d'affluence (tribune, éclairage, état). */
 export function facteurAffluence(p: Partie): number {
   const s = assurerStade(p);
-  return (1 + 0.08 * ecart(p, 'tribune') + 0.05 * ecart(p, 'eclairage')) * facteurEtat(s.installations.tribune) / 0.94;
+  return (1 + 0.08 * ecart(p, 'tribune') + 0.05 * ecart(p, 'eclairage')) * facteurEtat(s.installations.tribune) / 0.94 * bonusEquipements(p);
 }
 
 /** Multiplicateur des ventes au bar. */

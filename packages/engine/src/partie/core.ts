@@ -9,7 +9,7 @@ import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position, World } from '../world/types.ts';
 import { createPyramid, seriesOf } from '../pyramid/build.ts';
-import { applySeasonMoves } from '../pyramid/moves.ts';
+import { applySeasonMoves, upCount } from '../pyramid/moves.ts';
 import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
@@ -25,6 +25,7 @@ import { assurerCarriere, carriereFinSaison, carriereJour } from './carriere.ts'
 import { assurerBuvette, buvetteJour, buvetteNouvelleSaison } from './buvette.ts';
 import { assurerSupporters, supportersJour, supportersNouvelleSaison } from './supporters.ts';
 import { benevolesJour } from './benevoles.ts';
+import { licenceJour, licenceOk } from './licence.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -334,6 +335,7 @@ export function continuer(p: Partie): Avance {
     buvetteJour(p);
     supportersJour(p);
     benevolesJour(p);
+    licenceJour(p);
     stadeJour(p);
     mercatoJour(p);
     jeunesJour(p);
@@ -385,7 +387,13 @@ export function finDeSaison(p: Partie): void {
   progressionFinSaison(p);
   p.pyramid.clubs[p.clubId]!.strength = squadStrength(p, p.clubId);
   for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
-  const moves = applySeasonMoves(p.pyramid, p.seed, new Set(), p.clubId);
+  // Licence : un club qui devrait monter sans les installations exigées reste où il est.
+  const refuses = new Set<string>();
+  if (pos >= 1 && pos <= upCount(series) && !licenceOk(p)) {
+    refuses.add(p.clubId);
+    p.nouvelles.push({ date: p.date, type: 'saison', texte: 'Licence refusée : le club ne peut pas monter, il manque des installations ou les comptes sont dans le rouge.' });
+  }
+  const moves = applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
   const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);
   p.historique.push({
     annee: p.pyramid.year - 1, seriesId: series.id, seriesName: series.name, level: series.level, position: pos,

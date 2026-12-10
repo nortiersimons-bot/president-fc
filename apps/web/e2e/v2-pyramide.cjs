@@ -130,6 +130,8 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-devis').count() >= 3, 'devis des installations');
     await p.getByRole('button', { name: 'Monter le dossier' }).first().click();
     check(await p.locator('.v2-toast').count() === 1, 'dossier de travaux : réponse affichée');
+    await p.getByRole('button', { name: 'Installer' }).first().click();
+    check(await p.getByText(/installé \(/).count() >= 1, 'équipement du stade installé');
     check(await noOverflow(), 'Club › Stade sans défilement horizontal');
     await shot('club-stade', true);
     await p.getByRole('tab', { name: 'Staff' }).click();
