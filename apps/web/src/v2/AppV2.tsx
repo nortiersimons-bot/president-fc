@@ -15,6 +15,7 @@ import { Recrutement } from './Mercato.tsx';
 import { EcoleDesJeunes } from './Jeunes.tsx';
 import { ReserveVue } from './Reserve.tsx';
 import { CoupesVue } from './Coupes.tsx';
+import { ComiteAttente } from './Comite.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -112,7 +113,7 @@ export function AppV2() {
     setMiTemps(null);
     const av = continuer(partie);
     if (av.match) (direct ? setLive : setFeuille)(av.match);
-    if (av.arret === 'nouvelle-saison') setMenu('accueil');
+    if (av.arret === 'nouvelle-saison' || av.arret === 'reunion' || av.arret === 'fin') setMenu('accueil');
     refresh();
     await enregistrer(partie);
     setBusy(false);
@@ -172,7 +173,7 @@ export function AppV2() {
           <strong>{club.short}</strong>
           <small>{dateLongue(p.date)}</small>
         </div>
-        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={() => (matchAujourdhui && p.mode === 'total' ? setVestiaire(true) : void onContinuer())} disabled={busy}>
+        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={() => (matchAujourdhui && p.mode === 'total' ? setVestiaire(true) : void onContinuer())} disabled={busy || !!p.comite?.fin}>
           {busy ? '…' : matchAujourdhui ? 'Jouer le match' : 'Continuer'}
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5l8 7-8 7z" fill="currentColor" /></svg>
         </button>
@@ -250,6 +251,14 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           <p className="v2-next-foot">Le calendrier de la saison prochaine sera connu à la reprise. Continuez pour avancer.</p>
         </section>
       )}
+      {p.comite?.fin && (
+        <section className="v2-situation" aria-label="Fin de mandat">
+          <small>Fin de mandat</small>
+          <h2>Le comité vous a remplacé</h2>
+          <p>{p.comite.fin.texte} La partie reste consultable ; lancez une nouvelle partie depuis le menu Président.</p>
+        </section>
+      )}
+      <ComiteAttente p={p} onChange={onChange} />
       {sit && (
         <section className="v2-situation" aria-label="À trancher">
           <small>À trancher</small>

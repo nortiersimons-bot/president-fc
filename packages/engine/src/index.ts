@@ -132,3 +132,4 @@ export * from './partie/reserve.ts';
 export * from './partie/encadrement.ts';
 export * from './partie/vestiaire.ts';
 export * from './partie/coupes.ts';
+export * from './partie/comite.ts';

@@ -20,9 +20,9 @@ import { METEO, meteoDu } from './coupes.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel';
 
-export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations'];
+export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité'];
 
 export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'formateur';
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];
@@ -426,7 +426,10 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
 export function vieFinSaison(p: Partie, position: number, taille: number): void {
   const v = assurerVie(p);
   const ok = v.comite.objectif === 'montée' ? position <= 1 : v.comite.objectif === 'haut de tableau' ? position <= Math.ceil(taille / 2) : position <= taille - 2;
-  v.comite.confiance = clamp(v.comite.confiance + (ok ? 20 : -20));
+  // Selon l'ambition négociée avec le comité en début de saison.
+  const a = p.comite?.ambition ?? 'proposé';
+  const delta = a === 'ambitieux' ? (ok ? 25 : -30) : a === 'prudent' ? (ok ? 10 : -25) : ok ? 20 : -20;
+  v.comite.confiance = clamp(v.comite.confiance + delta);
   p.nouvelles.push({ date: p.date, type: 'club', texte: ok ? `Objectif du comité atteint (${v.comite.objectif}).` : `Objectif du comité manqué (${v.comite.objectif}).` });
 }
 

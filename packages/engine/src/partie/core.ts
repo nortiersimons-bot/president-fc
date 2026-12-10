@@ -20,6 +20,7 @@ import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
+import { assurerComite, comiteJour, comiteNouvelleSaison } from './comite.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
@@ -78,6 +79,8 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerVestiaire(p);
   coupesNouvelleSaison(p);
   vieNouvelleSaison(p, true);
+  assurerComite(p);
+  comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, true);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
@@ -294,6 +297,7 @@ function dailyRecovery(p: Partie): void {
  */
 export function continuer(p: Partie): Avance {
   bind();
+  if (p.comite?.fin) return { jours: 0, arret: 'fin' };
   if (!p.coupes) coupesNouvelleSaison(p);
   const next = prochainMatch(p);
   // Aujourd'hui est un jour de match du club : on le joue.
@@ -327,6 +331,7 @@ export function continuer(p: Partie): Avance {
     encadrementJour(p);
     vestiaireJour(p);
     situationOubliee(p);
+    const reunion = comiteJour(p);
     if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
       if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
     } else {
@@ -341,6 +346,7 @@ export function continuer(p: Partie): Avance {
     if (c && c.date === p.date) return { jours, arret: 'jour-de-match' };
     // Tours de coupe sans le club.
     jouerCoupesDuJour(p, (cp, paire) => jouerMatchCoupe(p, cp, paire));
+    if (reunion || p.comite?.fin) return { jours, arret: p.comite?.fin ? 'fin' : 'reunion' };
   }
   return { jours, arret: 'semaine' };
 }
@@ -391,6 +397,7 @@ export function finDeSaison(p: Partie): void {
   prepareSeries(p);
   coupesNouvelleSaison(p);
   vieNouvelleSaison(p, false);
+  comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
 }
 

@@ -88,15 +88,15 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await noOverflow(), 'accueil sans défilement horizontal');
     await shot('accueil');
     // Vestiaire : une situation à trancher a pu apparaître ; sinon on avance jusqu'à la suivante.
-    for (let k = 0; k < 8 && !(await p.locator('.v2-situation').count()); k++) {
+    for (let k = 0; k < 8 && !(await p.locator('.v2-situation[aria-label="À trancher"]').count()); k++) {
       await p.locator('.v2-go').click();
       await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
       await passerDirect();
       if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();
     }
-    if (await p.locator('.v2-situation').count()) {
+    if (await p.locator('.v2-situation[aria-label="À trancher"]').count()) {
       await shot('situation', true);
-      await p.locator('.v2-situation button').first().click();
+      await p.locator('.v2-situation[aria-label="À trancher"] button').first().click();
       check(await p.locator('.v2-toast').count() === 1, 'situation du vestiaire tranchée');
     } else check(true, 'pas de situation du vestiaire sur cette période');
     for (const m of ['Effectif', 'Compétition', 'Club', 'Président']) {
@@ -135,6 +135,16 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
     check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
     await shot('club-partenaires', true);
+    // Comité : objectif de la saison, conseil d'administration.
+    await p.getByRole('tab', { name: 'Comité' }).click();
+    check(await p.getByText('Conseil d’administration', { exact: false }).count() >= 1, 'conseil d’administration affiché');
+    const choix = p.locator('.v2-choix button');
+    if (await choix.count()) {
+      await choix.last().click();
+      check(await p.getByText(/^Objectif :/).count() >= 1, 'objectif de la saison fixé');
+    }
+    check(await noOverflow(), 'Club › Comité sans défilement horizontal');
+    await shot('club-comite', true);
     // Réserve : onglet de la compétition.
     await p.locator('.v2-nav button', { hasText: 'Compétition' }).click();
     await p.getByRole('tab', { name: 'Réserve' }).click();

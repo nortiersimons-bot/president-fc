@@ -8,10 +8,11 @@ import {
 import { Card } from './ui.tsx';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
+import { ComiteVue } from './Comite.tsx';
 
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'buvette' | 'stade' | 'staff' | 'benevoles' | 'partenaires';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'stade' | 'staff' | 'benevoles' | 'partenaires';
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
   const [onglet, setOnglet] = useState<Onglet>('caisse');
@@ -21,11 +22,12 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
-        {([['caisse', 'Caisse'], ['buvette', 'Buvette'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['partenaires', 'Partenaires']] as const).map(([id, l]) => (
+        {([['caisse', 'Caisse'], ['comite', 'Comité'], ['buvette', 'Buvette'], ['stade', 'Stade'], ['staff', 'Staff'], ['benevoles', 'Bénévoles'], ['partenaires', 'Partenaires']] as const).map(([id, l]) => (
           <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
         ))}
       </div>
       {onglet === 'caisse' && <Caisse p={p} />}
+      {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}
       {onglet === 'stade' && <StadeVue p={p} onChange={onChange} />}
       {onglet === 'staff' && <StaffVue p={p} onChange={onChange} />}
@@ -54,10 +56,6 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       )}
       {onglet === 'partenaires' && (
         <>
-          <Card title="Comité">
-            <p>Objectif de la saison : <strong>{v.comite.objectif}</strong></p>
-            <Jauge value={v.comite.confiance} label="Confiance du comité" large />
-          </Card>
           <Card title={`Sponsors · ${euros(v.sponsors.reduce((a, s) => a + s.montant, 0))} par saison`}>
             {v.offre && (
               <div className="v2-offre">
@@ -116,7 +114,7 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 const LIBELLES: Record<Categorie, string> = {
   buvette: 'Buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel',
 };
 
 function Caisse({ p }: { p: Partie }) {

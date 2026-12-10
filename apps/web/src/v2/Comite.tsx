@@ -1,0 +1,130 @@
+/** Comité : objectif de la saison, réunion du mois et votes, membres du conseil, assemblée générale. */
+import {
+  assurerComite, assurerVie, CARACTERES, negocierObjectif, objectifSelon, prendrePosition, voter,
+  type AmbitionComite, type Partie,
+} from '@president-fc/engine';
+import { Card, dateCourte } from './ui.tsx';
+import { euros, Jauge } from './ClubVie.tsx';
+
+type Props = { p: Partie; onChange: (t?: string) => void };
+
+/** Ce que le comité attend du président (sur l'accueil) : objectif à fixer, réunion à tenir. */
+export function ComiteAttente({ p, onChange }: Props) {
+  const c = assurerComite(p);
+  if (!c.negociation && !c.reunion) return null;
+  return (
+    <section className="v2-situation v2-comite" aria-label="Le comité attend">
+      <small>Le comité attend</small>
+      {c.negociation && <Objectif p={p} onChange={onChange} sansCarte />}
+      {c.reunion && <ReunionVue p={p} onChange={onChange} sansCarte />}
+    </section>
+  );
+}
+
+function Objectif({ p, onChange, sansCarte }: Props & { sansCarte?: boolean }) {
+  const c = assurerComite(p);
+  const v = assurerVie(p);
+  const n = c.negociation;
+  const corps = (
+    <>
+        <Jauge value={v.comite.confiance} label="Confiance du comité" large />
+        {n ? (
+          <>
+            <p>Le comité propose : <strong>{n.propose}</strong>. À vous de dire ce que vous visez.</p>
+            <div className="v2-choix">
+              {(['prudent', 'proposé', 'ambitieux'] as AmbitionComite[]).map((a) => {
+                const obj = objectifSelon(n.propose, a);
+                if (!obj) return null;
+                const detail = a === 'ambitieux' ? `Le comité apporte ${euros(n.enveloppe)}, mais un échec coûtera cher.`
+                  : a === 'prudent' ? `Moins de pression, mais le comité est déçu et demande ${euros(n.economie)} d’économies.`
+                    : 'L’objectif du comité, sans plus.';
+                return (
+                  <button key={a} className="v2-ghost" onClick={() => onChange(negocierObjectif(p, a).texte)}>
+                    <strong>{obj[0]!.toUpperCase() + obj.slice(1)}</strong>
+                    <small>{detail}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <p>Objectif : <strong>{v.comite.objectif}</strong>{c.ambition === 'ambitieux' ? ' (vous avez promis plus)' : c.ambition === 'prudent' ? ' (objectif revu à la baisse)' : ''}.</p>
+        )}
+    </>
+  );
+  return sansCarte ? <><h2>Objectif de la saison</h2>{corps}</> : <Card title="Objectif de la saison">{corps}</Card>;
+}
+
+function ReunionVue({ p, onChange, sansCarte }: Props & { sansCarte?: boolean }) {
+  const c = assurerComite(p);
+  const r = c.reunion;
+  if (!r) return null;
+  const nom = (id: string) => c.administrateurs.find((m) => m.id === id)?.nom ?? 'Un membre';
+  const titre = r.assemblee ? 'Assemblée générale' : `Réunion du ${dateCourte(r.date)}`;
+  const corps = (
+        <>
+          <p className="v2-muted">Chaque administrateur vote selon son caractère. Ceux qui vous apprécient suivent plus volontiers votre avis. En cas d’égalité, votre voix l’emporte.</p>
+          <ol className="v2-odj">
+            {r.points.map((pt, i) => (
+              <li key={i}>
+                <strong>{pt.titre}</strong>
+                <p>{pt.texte}{pt.cout > 0 ? ` Coût : ${euros(pt.cout)}.` : ''}</p>
+                <small className="v2-muted">Mis à l’ordre du jour par {nom(pt.porteur)}.</small>
+                {pt.sujet === 'defiance' ? (
+                  <p><em>Vous défendez votre bilan et votez contre.</em></p>
+                ) : (
+                  <div className="v2-seg" role="group" aria-label={`Votre avis : ${pt.titre}`}>
+                    <button className={pt.position === 'pour' ? 'on' : ''} onClick={() => { prendrePosition(p, i, 'pour'); onChange(); }}>Pour</button>
+                    <button className={pt.position === 'contre' ? 'on' : ''} onClick={() => { prendrePosition(p, i, 'contre'); onChange(); }}>Contre</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+          <button className="v2-primary" onClick={() => onChange(voter(p).join(' '))}>Passer au vote</button>
+        </>
+  );
+  return sansCarte ? <><h2>{titre}</h2>{corps}</> : <Card title={titre}>{corps}</Card>;
+}
+
+export function ComiteVue({ p, onChange }: Props) {
+  const c = assurerComite(p);
+  return (
+    <>
+      {c.fin && <Card title="Fin de mandat"><p>{c.fin.texte}</p></Card>}
+      <Objectif p={p} onChange={onChange} />
+      <ReunionVue p={p} onChange={onChange} />
+      <Card title={`Conseil d’administration · ${c.administrateurs.length + 1}`}>
+        <ul className="v2-ca">
+          <li><strong>{p.president.nom}</strong><small className="v2-muted">{p.president.titre.toLowerCase()}</small></li>
+          {c.administrateurs.map((m) => (
+            <li key={m.id}>
+              <strong>{m.nom}</strong>
+              <small className="v2-muted">{m.fonction} · {CARACTERES[m.caractere].toLowerCase()}</small>
+              <Jauge value={m.satisfaction} label="Satisfaction" />
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {c.assemblee && (
+        <Card title={`Assemblée générale du ${dateCourte(c.assemblee.date)}`}>
+          <ul className="v2-news">{c.assemblee.lignes.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        </Card>
+      )}
+      {c.decisions.length > 0 && (
+        <Card title="Décisions du comité">
+          <ul className="v2-ca">
+            {c.decisions.slice(-8).reverse().map((d, i) => (
+              <li key={i}>
+                <span>{d.titre}</span>
+                <small className="v2-muted">
+                  {dateCourte(d.date)} · <strong>{d.adopte ? 'adopté' : 'rejeté'}</strong> par {d.pour} voix contre {d.contre}{d.president === 'absent' ? ', voté sans vous' : ''}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </>
+  );
+}

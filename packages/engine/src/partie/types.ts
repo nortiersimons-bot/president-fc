@@ -14,6 +14,7 @@ import type { Reserve } from './reserve.ts';
 import type { Encadrement } from './encadrement.ts';
 import type { Vestiaire } from './vestiaire.ts';
 import type { Coupes } from './coupes.ts';
+import type { Comite } from './comite.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -84,12 +85,14 @@ export interface Partie {
   vestiaire?: Vestiaire;
   /** Coupes et amicaux de la saison (créés au besoin). */
   coupes?: Coupes;
+  /** Comité (conseil d'administration) : membres, réunions, assemblée (créé au besoin). */
+  comite?: Comite;
 }
 
 export interface Avance {
   /** Jours écoulés. */
   jours: number;
   /** Ce qui arrête l'avance. */
-  arret: 'jour-de-match' | 'semaine' | 'nouvelle-saison';
+  arret: 'jour-de-match' | 'semaine' | 'nouvelle-saison' | 'reunion' | 'fin';
   match?: MatchJoue;
 }
