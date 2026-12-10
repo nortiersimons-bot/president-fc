@@ -7,6 +7,7 @@ import type { Pyramid } from '../pyramid/types.ts';
 import type { CoachProfile, IsoDate, Player } from '../world/types.ts';
 import type { Vie } from './vie.ts';
 import type { Terrain } from './terrain.ts';
+import type { Stade } from './stade.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -63,6 +64,8 @@ export interface Partie {
   vie?: Vie;
   /** Gestion totale : composition, entraînement, causeries (créée au besoin). */
   terrain?: Terrain;
+  /** Stade et installations (créé au besoin). */
+  stade?: Stade;
 }
 
 export interface Avance {

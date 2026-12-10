@@ -15,12 +15,13 @@ import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
 import type { MatchJoue, Partie } from './types.ts';
+import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux';
 
-export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements'];
+export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations'];
 
 export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué';
 export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué'];
@@ -157,7 +158,7 @@ export function vieJour(p: Partie): void {
   if (enSaison && niveau(p) >= 3) {
     // Après les entraînements, les joueurs passent à la buvette.
     const joueurs = p.squads[p.clubId]?.length ?? 22;
-    mouvement(p, 'buvette', joueurs * 2 * 1.6 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v));
+    mouvement(p, 'buvette', joueurs * 2 * 1.6 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v) * facteurBuvette(p));
   }
   for (const b of v.benevoles) b.motivation = clamp(b.motivation - 0.6);
   // Confiance du comité : glisse vers un niveau lié à la caisse (sauf bac à sable).
@@ -197,7 +198,7 @@ export function affluencePrevue(p: Partie, awayId: string): number {
   const adv = p.pyramid.clubs[awayId]!;
   const derby = club.lat && adv.lat && Math.hypot(club.lat - adv.lat, (club.lon! - adv.lon!) * 0.64) < 0.08 ? 1.35 : 1;
   const prix = Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6);
-  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * Math.min(1.6, prix)));
+  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * Math.min(1.6, prix) * facteurAffluence(p)));
 }
 
 /** Après un match du club : recettes à domicile, défraiements, arbitrage, comité. */
@@ -227,7 +228,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     v.derniereAffluence = aff;
     mouvement(p, 'entrées', aff * v.prixEntree * 0.8);
     const buveurs = aff + 30;
-    mouvement(p, 'buvette', buveurs * 1.9 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v));
+    mouvement(p, 'buvette', buveurs * 1.9 * margeBiere(v.prixBiere) * consommation(v.prixBiere, e.biere) * presenceBuvette(v) * facteurBuvette(p));
     mouvement(p, 'arbitrage', -e.arbitre);
     if (actifs(v, 'buvette') < 2) notes.push('Il manquait du monde au bar : la buvette a tourné au ralenti.');
     if (actifs(v, 'terrain') < 1) notes.push('Personne pour tracer le terrain : le comité râle.');
@@ -416,7 +417,7 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
   if (premiere) for (const s of v.sponsors) mouvement(p, 'sponsors', s.montant);
   v.comite.objectif = objectifDe(p);
   const joueurs = p.squads[p.clubId]?.length ?? 22;
-  if (v.cotisation > 0) mouvement(p, 'cotisations', joueurs * v.cotisation);
+  if (v.cotisation > 0) mouvement(p, 'cotisations', joueurs * v.cotisation * facteurMembres(p));
 }
 
 /** Effet de la saison sur le comité : objectif atteint ou manqué. */

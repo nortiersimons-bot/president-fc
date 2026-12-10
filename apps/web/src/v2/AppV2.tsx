@@ -6,9 +6,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainMatch, seriesTable, upCount,
   type MatchJoue, type Partie, type PyramidSeries,
+  bureauDe,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
+import { BureauDessin, StadeDessin } from './Stade.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -227,6 +229,7 @@ function Accueil({ p, onFeuille, go }: { p: Partie; onFeuille: (m: MatchJoue) =>
         </Card>
       )}
       <Card title="Le club" action={<button className="v2-link" onClick={() => go('club')}>Gérer</button>}>
+        <StadeDessin p={p} compact />
         <Resume p={p} />
       </Card>
       <Card title="Classement" action={<button className="v2-link" onClick={() => go('competition')}>Tout voir</button>}>
@@ -479,7 +482,8 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
   return (
     <div className="v2-stack">
       <Card title={`${p.president.titre} ${p.president.nom}`}>
-        <p className="v2-muted">{p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
+        <BureauDessin p={p} />
+        <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
       </Card>
       <Card title="Votre rôle">
         <div className="v2-choice">

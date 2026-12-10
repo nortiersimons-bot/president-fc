@@ -5,7 +5,7 @@ import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { bindWorld } from '../world/context.ts';
-import { addDays } from '../world/dates.ts';
+import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position, World } from '../world/types.ts';
 import { createPyramid, seriesOf } from '../pyramid/build.ts';
@@ -14,7 +14,8 @@ import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../p
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
-import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJour } from './terrain.ts';
+import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJour, SOIRS } from './terrain.ts';
+import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
@@ -65,6 +66,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   };
   prepareSeries(p);
   assurerVie(p);
+  assurerStade(p);
   vieNouvelleSaison(p, true);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
@@ -240,7 +242,12 @@ export function continuer(p: Partie): Avance {
     jours++;
     dailyRecovery(p);
     vieJour(p);
-    entrainementDuJour(p, new Set(absentsTravail(p, p.date)));
+    stadeJour(p);
+    if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
+      if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
+    } else {
+      entrainementDuJour(p, new Set(absentsTravail(p, p.date)));
+    }
     // Les autres journées de la série du club (sans lui) et toutes les séries légères.
     jouerJournee(p, true);
     const n = prochainMatch(p);

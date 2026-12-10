@@ -95,6 +95,14 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('button', { name: 'Augmenter Prix de la bière' }).click();
     check((await p.locator('.v2-stepper output').first().innerText()) !== prix, 'prix de la bière réglable');
     await shot('club-buvette', true);
+    // Stade illustré : installations, devis, dossier de travaux.
+    await p.getByRole('tab', { name: 'Stade' }).click();
+    check(await p.locator('svg.v2-stade').count() === 1, 'stade illustré');
+    check(await p.locator('.v2-devis').count() >= 3, 'devis des installations');
+    await p.getByRole('button', { name: 'Monter le dossier' }).first().click();
+    check(await p.locator('.v2-toast').count() === 1, 'dossier de travaux : réponse affichée');
+    check(await noOverflow(), 'Club › Stade sans défilement horizontal');
+    await shot('club-stade', true);
     await p.getByRole('tab', { name: 'Bénévoles' }).click();
     check(await p.locator('.v2-ben li').count() >= 5, 'liste des bénévoles');
     await p.getByRole('tab', { name: 'Partenaires' }).click();
@@ -104,6 +112,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('club-partenaires', true);
     // Gestion totale : composition, entraînement, causeries.
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+    check(await p.locator('svg.v2-bureau').count() === 1, 'bureau du président illustré');
     await p.getByRole('button', { name: /Gestion totale/ }).click();
     await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
     check(await p.locator('.v2-slot-j').count() === 11, 'composition : onze postes sur le terrain');

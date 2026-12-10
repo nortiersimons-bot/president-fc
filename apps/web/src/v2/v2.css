@@ -294,3 +294,16 @@
 .v2-live .v2-actions { margin-top: .2rem; }
 .v2-live .v2-seg button { min-width: 44px; }
 @media (max-width: 520px) { .v2-live .v2-actions .v2-primary { flex-basis: 100%; } }
+
+/* Stade et bureau illustrés (lot 6) */
+.v2-stade, .v2-bureau { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--sunken); }
+.v2-stade { max-height: 46dvh; }
+.v2-stade.compact { max-height: 170px; margin-bottom: .6rem; }
+.v2-bureau { max-height: 220px; margin-bottom: .4rem; }
+.v2-devis { display: grid; gap: .25rem; margin: .6rem 0 0; font-size: var(--fs-sm); }
+.v2-devis div { display: flex; justify-content: space-between; gap: .8rem; border-bottom: 1px dashed var(--line); padding: .2rem 0; min-width: 0; }
+.v2-devis dt { color: var(--text-2); }
+.v2-devis dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.v2-devis .club dd, .v2-devis .club dt { font-weight: 700; color: var(--text); }
+.v2-seg:has(> :nth-child(5)) { overflow-x: auto; scrollbar-width: none; }
+.v2-seg:has(> :nth-child(5)) button { flex: 1 0 auto; padding: .6rem .7rem; }
