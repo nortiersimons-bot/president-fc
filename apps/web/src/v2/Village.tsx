@@ -1,6 +1,6 @@
 /** Les gens du village et les histoires qui durent. */
 import {
-  assurerVillage, choisirHistoire, histoireDuJour, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, type Partie,
+  assurerVillage, choisirHistoire, histoireDuJour, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { Jauge } from './ClubVie.tsx';
@@ -59,6 +59,14 @@ export function VillageVue({ p, onChange }: Props) {
           </Card>
         );
       })}
+      <Card title="Nos rivaux">
+        {nosRivaux(p).length === 0 ? <p className="v2-muted">Pas de rival proche pour l’instant.</p> : (
+          <ul className="v2-news">
+            {nosRivaux(p).map((r) => <li key={r.id}><strong>{p.pyramid.clubs[r.id]?.short}</strong>{r.derby ? ' · derby' : ''}{r.histoire >= 10 ? ' · vieille histoire (matchs chauds, transferts)' : ''}<Jauge value={r.niveau} label="Rivalité" /></li>)}
+          </ul>
+        )}
+        <p className="v2-muted">Un derby remplit le stade et pèse sur l’humeur du village. Les matchs chauds et les transferts entre voisins nourrissent la rivalité.</p>
+      </Card>
       {v.paroles.length > 0 && (
         <Card title="Ce qui se dit">
           <ul className="v2-news">{v.paroles.slice(-8).reverse().map((x, i) => <li key={i}><time>{dateCourte(x.date)}</time>{v.habitants[x.role].nom} : {x.texte}</li>)}</ul>

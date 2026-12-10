@@ -3,6 +3,7 @@
  */
 import { courbePlace, courbesJour } from './courbes.ts';
 import { villageJour } from './village.ts';
+import { rivaliteApresMatch, rivalitesNouvelleSaison } from './rivalites.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
 import { simulateMatch } from '../match/engine.ts';
@@ -345,6 +346,7 @@ export function jouerMatchClub(
   const verdict = tab !== null ? (tab ? 'Qualifié aux tirs au but' : 'Éliminé aux tirs au but') : gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
   p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${dom ? 'contre' : 'à'} ${opp.short} (${o.label}).` });
   for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
+  for (const texte of rivaliteApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   proApresMatch(p, gf, ga);
   if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
   return mine;
@@ -534,6 +536,7 @@ export function finDeSaison(p: Partie): void {
   prepareSeries(p);
   coupesNouvelleSaison(p);
   vieNouvelleSaison(p, false);
+  rivalitesNouvelleSaison(p);
   buvetteNouvelleSaison(p);
   responsablesNouvelleSaison(p);
   supportersNouvelleSaison(p, mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien');

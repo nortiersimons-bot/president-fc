@@ -13,6 +13,7 @@
  */
 import { courbeMatch } from './courbes.ts';
 import { souvenir } from './village.ts';
+import { facteurDerby } from './rivalites.ts';
 import { reputationClub } from './pro.ts';
 import { controleFilets } from './materiel.ts';
 import { Rng } from '../rng.ts';
@@ -261,7 +262,7 @@ export function affluencePrevue(p: Partie, awayId: string): number {
   const classement = 1 + (0.5 - pos / n) * 0.3 + (0.5 - posAdv / n) * 0.15;
   const club = p.pyramid.clubs[p.clubId]!;
   const adv = p.pyramid.clubs[awayId]!;
-  const derby = club.lat && adv.lat && Math.hypot(club.lat - adv.lat, (club.lon! - adv.lon!) * 0.64) < 0.08 ? 1.35 : 1;
+  const derby = facteurDerby(p, awayId);
   const prix = Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6);
   const coupe = !table.some((r) => r.clubId === awayId) ? 1.25 : 1;
   return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * coupe * Math.min(1.6, prix) * facteurAffluence(p) * facteurSupporters(p) * bonusReseau(p) * METEO[meteoDu(p, p.date).type].public));

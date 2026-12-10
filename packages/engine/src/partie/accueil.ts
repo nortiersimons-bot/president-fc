@@ -11,6 +11,7 @@ import { EFFECTIF_MIN } from './mercato.ts';
 import { membre } from './encadrement.ts';
 import { exigences } from './licence.ts';
 import { niveau } from './vie.ts';
+import { estDerby } from './rivalites.ts';
 
 export interface JourAgenda { date: string; evenements: string[]; meteo: string }
 
@@ -30,7 +31,7 @@ export function agendaSemaine(p: Partie): JourAgenda[] {
     const ev: string[] = [];
     const r = rounds.find((x) => x.date === d);
     const m = r?.matches.find((x) => x[0] === p.clubId || x[1] === p.clubId);
-    if (m) ev.push(`Match ${m[0] === p.clubId ? 'à domicile' : 'en déplacement'} contre ${p.pyramid.clubs[m[0] === p.clubId ? m[1] : m[0]]!.short}`);
+    if (m) { const adv = m[0] === p.clubId ? m[1] : m[0]; ev.push(`${estDerby(p, adv) ? 'Derby' : 'Match'} ${m[0] === p.clubId ? 'à domicile' : 'en déplacement'} contre ${p.pyramid.clubs[adv]!.short}`); }
     if (coupe && coupe.date === d) ev.push(`${coupe.coupe.nom} contre ${p.pyramid.clubs[coupe.paire.home === p.clubId ? coupe.paire.away : coupe.paire.home]!.short}`);
     if (p.reserve?.active && rounds.some((x) => x.date === addDays(d, 1))) ev.push('Match de la réserve');
     const amical = p.coupes?.amicaux.find((a) => a.date === d && a.pour === undefined);

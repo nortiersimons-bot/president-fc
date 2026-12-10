@@ -8,7 +8,7 @@ import { HistoireAccueil, ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
+  estDerby, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, apercuMatch, verifierComposition, bilanEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -309,7 +309,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
   const prochain = next ? (
     <section className="v2-next">
       <div className="v2-next-head">
-        <span>{next.label}</span>
+        <span>{next.label}{estDerby(p, next.homeId === p.clubId ? next.awayId : next.homeId) && <b className="v2-derby"> · Derby</b>}</span>
         <span>{next.date === p.date ? 'Aujourd’hui' : `Dans ${joursEntre(p.date, next.date)} j · ${dateCourte(next.date)}`}</span>
       </div>
       <div className="v2-versus">
@@ -835,7 +835,7 @@ function Semaine({ p }: { p: Partie }) {
     <Card title="Cette semaine">
       <ol className="v2-semaine">
         {jours.map((j) => (
-          <li key={j.date} className={j.evenements.some((e) => /^Match|Coupe|Amical/.test(e)) ? 'match' : ''}>
+          <li key={j.date} className={j.evenements.some((e) => /^Match|^Derby|Coupe|Amical/.test(e)) ? 'match' : ''}>
             <time>{nomJour(j.date)} {j.date.slice(8, 10)}</time>
             <span>{j.evenements.length ? j.evenements.join(' · ') : '—'}</span>
             <small>{j.meteo}</small>
