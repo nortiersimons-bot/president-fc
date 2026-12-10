@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORMATIONS, MI_TEMPS, type CauserieMiTemps, type MatchJoue, type Partie } from '@president-fc/engine';
 import { contrast } from './ui.tsx';
 import { animationsReduites } from './reglages.ts';
+import { commentaires, tempsForts } from './commentaire.ts';
+import { clameur, occasion, reglerSon, sifflet, sonActif } from './son.ts';
 
 /** Places de base (en % du terrain, l'équipe attaque vers le haut) dans l'ordre des postes de la formation. */
 const BASE: Record<string, [number, number][]> = {
@@ -48,8 +50,50 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
   const t0 = useRef<number | null>(null);
   const last = useRef(0);
   const fin = 90 + (r.extraTime ? 30 : 0);
-  const butee = attente ? 45 : fin;
+  const forts = useMemo(() => tempsForts(r.events), [r]);
+  const [revoir, setRevoir] = useState<number | null>(null);
+  const cible = revoir !== null ? forts[revoir] : undefined;
+  const butee = cible ? Math.min(fin, cible.minute + 1.5) : attente ? 45 : fin;
   const reduit = animationsReduites();
+  const [son, setSon] = useState(sonActif());
+  const nomCourt = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : ''; };
+  const lignes = useMemo(() => commentaires(r.events, r.pressure, nomCourt, { home: home.short, away: away.short }, fin), [r]);
+  const nous: 'home' | 'away' = m.homeId === p.clubId ? 'home' : 'away';
+
+  // Sons : sifflets et réactions du public quand le chrono passe sur un fait (pas pendant les temps forts rejoués).
+  const vu = useRef(0);
+  const finSifflee = useRef(false);
+  useEffect(() => {
+    const avant = vu.current;
+    vu.current = minute;
+    if (minute <= avant || minute - avant > 5) {
+      if (revoir === null && minute >= fin && avant < fin && avant > 0 && !finSifflee.current) { finSifflee.current = true; sifflet(3); }
+      return;
+    }
+    if (revoir === null) {
+      if (avant === 0 && minute > 0) sifflet(1);
+      if (avant < 45 && minute >= 45) sifflet(2);
+      if (avant < fin && minute >= fin && !finSifflee.current) { finSifflee.current = true; sifflet(3); }
+    }
+    for (const e of r.events) {
+      if (e.minute <= avant || e.minute > minute) continue;
+      if (e.type === 'goal') clameur(e.side === nous);
+      else if (e.type === 'shot' && e.xg >= 0.3) occasion();
+      else if (e.type === 'red') sifflet(1);
+    }
+  }, [minute]);
+
+  // Temps forts : on rejoue chaque moment, puis on passe au suivant.
+  useEffect(() => {
+    if (revoir === null || !cible || minute < butee) return;
+    const t = setTimeout(() => {
+      const suivant = revoir + 1;
+      if (suivant < forts.length) { setRevoir(suivant); setMinute(Math.max(0, forts[suivant]!.minute - 2.5)); }
+      else { setRevoir(null); setMinute(fin); }
+    }, 1400);
+    return () => clearTimeout(t);
+  }, [revoir, minute >= butee]);
+  const lancerRevoir = () => { if (!forts.length) return; setPause(false); setVitesse(1); setRevoir(0); setMinute(Math.max(0, forts[0]!.minute - 2.5)); };
 
   useEffect(() => {
     if (pause || minute >= butee) return;
@@ -105,13 +149,12 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
   }, [r]);
   void FORMATIONS;
 
-  const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : ''; };
-  const fil = [...passes].filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'yellow' || e.type === 'injury' || e.type === 'sub' || (e.type === 'shot' && e.xg >= 0.2)).reverse().slice(0, 6);
+  const fil = revoir !== null && cible ? lignes.filter((l) => l.minute === cible.minute && l.type === cible.type) : lignes.filter((l) => l.minute <= minute).reverse().slice(0, 6);
   const tirs = (side: 'home' | 'away') => passes.filter((e) => (e.type === 'goal' || e.type === 'shot') && e.side === side);
   const cadres = (side: 'home' | 'away') => tirs(side).filter((e) => e.type === 'goal' || (e.type === 'shot' && e.onTarget)).length;
   const tranches = r.pressure?.slice(0, Math.max(1, Math.floor(minute / 5) + 1)) ?? [];
   const posDom = tranches.length ? Math.round((tranches.reduce((a, b) => a + b, 0) / tranches.length) * 100) : 50;
-  const termine = minute >= fin;
+  const termine = minute >= fin && revoir === null;
   const auVestiaire = attente && minute >= 45;
   const choisir = (c: CauserieMiTemps) => { setConsigne(c); if (miTemps) setM(miTemps(c)); };
 
@@ -161,19 +204,14 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
           <div><dd>{tirs('home').length} ({cadres('home')})</dd><dt>Tirs (cadrés)</dt><dd>{tirs('away').length} ({cadres('away')})</dd></div>
           <div><dd>{posDom} %</dd><dt>Domination</dt><dd>{100 - posDom} %</dd></div>
         </dl>
-        <ul className="v2-live-fil">
-          {fil.map((e, i) => (
-            <li key={i} className={e.side}>
-              <span className="mn">{e.minute}'</span>
-              {e.type === 'goal' && <strong>⚽ But de {nom(e.playerId)}</strong>}
-              {e.type === 'yellow' && <span>🟨 {nom(e.playerId)}</span>}
-              {e.type === 'red' && <span>🟥 {nom(e.playerId)} exclu</span>}
-              {e.type === 'injury' && <span>✚ {nom(e.playerId)} se blesse</span>}
-              {e.type === 'sub' && <span>⇄ {nom(e.onId)} remplace {nom(e.offId)}</span>}
-              {e.type === 'shot' && <span>{e.onTarget ? `🧤 Arrêt sur une frappe de ${nom(e.playerId)}` : `↗ ${nom(e.playerId)} manque le cadre`}</span>}
+        {revoir !== null && <p className="v2-live-tf" aria-live="polite">Temps fort {revoir + 1} sur {forts.length}</p>}
+        <ul className="v2-live-fil" aria-live="polite">
+          {fil.map((l, i) => (
+            <li key={`${l.minute}-${i}`} className={`${l.side}${l.fort ? ' fort' : ''}${l.type === 'ambiance' ? ' amb' : ''}`}>
+              <span className="mn">{l.minute}'</span>
+              {l.fort ? <strong>{l.texte}</strong> : <span>{l.texte}</span>}
             </li>
           ))}
-          {fil.length === 0 && <li className="v2-muted">Coup d’envoi.</li>}
         </ul>
         {auVestiaire && (
           <div className="v2-mitemps" role="group" aria-label="Mi-temps">
@@ -194,7 +232,10 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
               </div>
             </>
           )}
-          {!auVestiaire && <button className="v2-primary" onClick={() => (termine ? onFin(m) : setMinute(butee))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
+          <button className="v2-ghost" aria-pressed={son} onClick={() => { reglerSon(!son); setSon(!son); }} aria-label={son ? 'Couper le son' : 'Activer le son'}>{son ? '🔊' : '🔇'}</button>
+          {termine && forts.length > 0 && <button className="v2-ghost" onClick={lancerRevoir}>Revoir les temps forts</button>}
+          {revoir !== null && <button className="v2-ghost" onClick={() => { setRevoir(null); setMinute(fin); }}>Passer</button>}
+          {!auVestiaire && revoir === null && <button className="v2-primary" onClick={() => (termine ? onFin(m) : setMinute(butee))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
         </div>
       </div>
     </div>
