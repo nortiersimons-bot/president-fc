@@ -17,6 +17,7 @@ import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, bonusCohesion, compositionDuMatch, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
 import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
+import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
@@ -68,7 +69,9 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   prepareSeries(p);
   assurerVie(p);
   assurerStade(p);
+  assurerJeunes(p);
   vieNouvelleSaison(p, true);
+  jeunesNouvelleSaison(p, true);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
@@ -246,6 +249,7 @@ export function continuer(p: Partie): Avance {
     vieJour(p);
     stadeJour(p);
     mercatoJour(p);
+    jeunesJour(p);
     if (SOIRS.some((s) => s.jour === weekday(p.date)) && terrainImpraticable(p)) {
       if (p.mode === 'total') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Entraînement annulé : terrain impraticable.' });
     } else {
@@ -278,6 +282,7 @@ export function finDeSaison(p: Partie): void {
   const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
   const series = p.pyramid.series[p.seriesId]!;
   vieFinSaison(p, pos, table.length);
+  progressionFinSaison(p);
   p.pyramid.clubs[p.clubId]!.strength = squadStrength(p, p.clubId);
   for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
   const moves = applySeasonMoves(p.pyramid, p.seed);
@@ -303,6 +308,7 @@ export function finDeSaison(p: Partie): void {
   mercatoFinSaison(p);
   prepareSeries(p);
   vieNouvelleSaison(p, false);
+  jeunesNouvelleSaison(p, false);
 }
 
 export function monEffectif(p: Partie): Player[] {

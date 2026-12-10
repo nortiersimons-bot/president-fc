@@ -121,6 +121,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-toast').count() === 1, 'proposition : réponse du joueur');
     check(await noOverflow(), 'Effectif › Recrutement sans défilement horizontal');
     await shot('recrutement', true);
+    await p.getByRole('tab', { name: 'Jeunes' }).click();
+    check(await p.getByText(/École des jeunes · \d+ enfants/).count() === 1, 'école des jeunes affichée');
+    await p.getByRole('button', { name: 'Journée portes ouvertes' }).click();
+    check(await p.locator('.v2-toast').count() === 1, 'journée portes ouvertes : réponse');
+    check(await noOverflow(), 'Effectif › Jeunes sans défilement horizontal');
+    await shot('jeunes', true);
     // Gestion totale : composition, entraînement, causeries.
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
     check(await p.locator('svg.v2-bureau').count() === 1, 'bureau du président illustré');

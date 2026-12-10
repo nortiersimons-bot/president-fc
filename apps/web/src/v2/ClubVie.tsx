@@ -114,7 +114,7 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 const LIBELLES: Record<Categorie, string> = {
   buvette: 'Buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts',
 };
 
 function Caisse({ p }: { p: Partie }) {
@@ -153,7 +153,7 @@ function Caisse({ p }: { p: Partie }) {
   );
 }
 
-function Pas({ label, aide, valeur, unite, pas, onSet }: { label: string; aide: string; valeur: number; unite: string; pas: number; onSet: (x: number) => void }) {
+export function Pas({ label, aide, valeur, unite, pas, onSet }: { label: string; aide: string; valeur: number; unite: string; pas: number; onSet: (x: number) => void }) {
   return (
     <div className="v2-stepper">
       <span><strong>{label}</strong><small>{aide}</small></span>

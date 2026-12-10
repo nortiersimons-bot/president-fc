@@ -9,6 +9,7 @@ import type { Vie } from './vie.ts';
 import type { Terrain } from './terrain.ts';
 import type { Stade } from './stade.ts';
 import type { Mercato } from './mercato.ts';
+import type { Jeunes } from './jeunes.ts';
 
 export const PARTIE_VERSION = 1;
 
@@ -69,6 +70,8 @@ export interface Partie {
   stade?: Stade;
   /** Transferts : candidats, départs annoncés, promesses (créé au besoin). */
   mercato?: Mercato;
+  /** École des jeunes (créée au besoin). */
+  jeunes?: Jeunes;
 }
 
 export interface Avance {

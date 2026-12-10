@@ -12,6 +12,7 @@ import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
 import { BureauDessin, StadeDessin } from './Stade.tsx';
 import { Recrutement } from './Mercato.tsx';
+import { EcoleDesJeunes } from './Jeunes.tsx';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
@@ -289,13 +290,13 @@ const ORDRE = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
 function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const total = p.mode === 'total';
-  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs' | 'recrutement'>(total ? 'compo' : 'joueurs');
+  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs' | 'recrutement' | 'jeunes'>(total ? 'compo' : 'joueurs');
   const v = !total && (vue === 'compo' || vue === 'entrainement') ? 'joueurs' : vue;
   if (total) {
     const t = assurerTerrain(p);
     if (t.titulaires.filter(Boolean).length === 0) compositionAuto(p);
   }
-  const onglets = (total ? [['compo', 'Composition'], ['entrainement', 'Entraînement'], ['joueurs', 'Joueurs'], ['recrutement', 'Recrutement']] : [['joueurs', 'Joueurs'], ['recrutement', 'Recrutement']]) as [typeof vue, string][];
+  const onglets = (total ? [['compo', 'Composition'], ['entrainement', 'Entraînement'], ['joueurs', 'Joueurs'], ['recrutement', 'Recrutement'], ['jeunes', 'Jeunes']] : [['joueurs', 'Joueurs'], ['recrutement', 'Recrutement'], ['jeunes', 'Jeunes']]) as [typeof vue, string][];
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
@@ -307,6 +308,7 @@ function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }
       {v === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
       {v === 'joueurs' && <Joueurs p={p} />}
       {v === 'recrutement' && <Recrutement p={p} onChange={onChange} />}
+      {v === 'jeunes' && <EcoleDesJeunes p={p} onChange={onChange} />}
     </div>
   );
 }

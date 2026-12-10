@@ -19,12 +19,12 @@ import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes';
 
 export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations'];
 
-export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué';
-export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué'];
+export type Role = 'buvette' | 'terrain' | 'secrétariat' | 'délégué' | 'formateur';
+export const ROLES: Role[] = ['buvette', 'terrain', 'secrétariat', 'délégué', 'formateur'];
 
 export interface Benevole { id: string; nom: string; role: Role; motivation: number }
 export interface Sponsor { id: string; nom: string; montant: number; saison: number }
@@ -62,10 +62,10 @@ interface Echelle {
 
 /** Réglages par niveau (1 = Pro League … 9 = P4). Les niveaux pros sont simplifiés pour l'instant. */
 export const ECHELLE: Record<number, Echelle> = {
-  9: { spect: 45, entree: 3, biere: 2.5, fixes: 7_000, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 100, benevoles: 6 },
-  8: { spect: 60, entree: 4, biere: 2.5, fixes: 9_000, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 100, benevoles: 7 },
-  7: { spect: 85, entree: 5, biere: 2.7, fixes: 12_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 100, benevoles: 8 },
-  6: { spect: 140, entree: 6, biere: 2.8, fixes: 21_000, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 100, benevoles: 10 },
+  9: { spect: 45, entree: 3, biere: 2.5, fixes: 9_000, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 100, benevoles: 6 },
+  8: { spect: 60, entree: 4, biere: 2.5, fixes: 11_000, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 100, benevoles: 7 },
+  7: { spect: 85, entree: 5, biere: 2.7, fixes: 14_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 100, benevoles: 8 },
+  6: { spect: 140, entree: 6, biere: 2.8, fixes: 23_000, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 100, benevoles: 10 },
   5: { spect: 260, entree: 8, biere: 3, fixes: 55_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
   4: { spect: 420, entree: 10, biere: 3, fixes: 130_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
   3: { spect: 750, entree: 12, biere: 3.2, fixes: 215_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 24 },
@@ -102,7 +102,7 @@ export function assurerVie(p: Partie): Vie {
   const rng = Rng.fromSeed(`vie:${p.seed}:depart`);
   const benevoles: Benevole[] = [];
   for (let i = 0; i < e.benevoles; i++) {
-    benevoles.push({ id: `b${i}`, nom: nomBenevole(rng), role: ROLES[i % ROLES.length]!, motivation: rng.int(55, 85) });
+    benevoles.push({ id: `b${i}`, nom: nomBenevole(rng), role: ROLES[i % 4]!, motivation: rng.int(55, 85) });
   }
   p.vie = {
     caisse: e.caisse, bilan: {}, bilans: [], prixBiere: e.biere, prixEntree: e.entree, cotisation: e.cotisation,
