@@ -17,7 +17,7 @@ export const DISCOURS: Record<Discours, { titre: string; texte: string }> = {
 };
 
 export interface Nomme { id: string; nom: string; raison: string; voix: number }
-export interface Soiree { annee: number; nommes: Nomme[]; elu: string | null; benevoles: { id: string; nom: string }[]; faite: boolean; resume?: string }
+export interface Soiree { annee: number; nommes: Nomme[]; elu: string | null; benevoles: { id: string; nom: string }[]; faite: boolean; resume?: string; /** Le président a refermé l'écran de la soirée. */ vue?: boolean }
 
 /** Préparée en fin de saison, avec les chiffres de la saison qui s'achève. */
 export function preparerSoiree(p: Partie): void {
@@ -50,7 +50,13 @@ export function preparerSoiree(p: Partie): void {
 }
 
 export function soireeEnAttente(p: Partie): Soiree | null {
-  return p.soiree && !p.soiree.faite ? p.soiree : null;
+  // La soirée reste à l'écran après le discours, le temps de lire ce qu'il a produit.
+  return p.soiree && (!p.soiree.faite || (p.soiree.resume !== undefined && !p.soiree.vue)) ? p.soiree : null;
+}
+
+/** Refermer la soirée (après avoir lu son résumé). */
+export function fermerSoiree(p: Partie): void {
+  if (p.soiree) p.soiree.vue = true;
 }
 
 export function vivreSoiree(p: Partie, discours: Discours, benevoleId: string | null): string {

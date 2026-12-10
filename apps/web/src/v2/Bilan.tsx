@@ -129,7 +129,7 @@ export function SoireeEcran({ p, onFin }: { p: Partie; onFin: (t: string) => voi
   const s = soireeEnAttente(p)!;
   const [discours, setDiscours] = useState<Discours>('merci');
   const [benevole, setBenevole] = useState<string | null>(s.benevoles[0]?.id ?? null);
-  const [fin, setFin] = useState<string | null>(null);
+  const [fin, setFin] = useState<string | null>(s.faite ? s.resume ?? '' : null);
   return (
     <div className="v2-modal v2-bilan" role="dialog" aria-modal="true" aria-label="Soirée de fin de saison">
       <div className="v2-sheet">

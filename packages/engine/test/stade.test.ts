@@ -28,9 +28,10 @@ describe('stade et installations', () => {
     const niveau = p.stade!.installations.tribune.niveau;
     const r = lancerProjet(p, 'tribune');
     expect(r.ok).toBe(true);
-    expect(lancerProjet(p, 'buvette').ok).toBe(false);
+    // Plusieurs chantiers peuvent avancer en même temps, mais pas deux sur la même installation.
+    expect(lancerProjet(p, 'tribune').ok).toBe(false);
     let n = 0;
-    while (p.stade!.projet && n++ < 400) continuer(p);
+    while ((p.stade!.projets ?? []).some((x) => x.installation === 'tribune') && n++ < 400) continuer(p);
     // Le dossier peut être refusé ; s'il passe, la tribune monte d'un niveau.
     if (p.stade!.installations.tribune.niveau > niveau) expect(facteurAffluence(p)).toBeGreaterThan(avant);
     else expect(p.stade!.refus).toBeDefined();

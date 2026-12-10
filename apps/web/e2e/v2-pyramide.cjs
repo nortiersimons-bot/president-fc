@@ -141,7 +141,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/installé \(/).count() >= 1, 'équipement du stade installé');
     check(await noOverflow(), 'Club › Stade sans défilement horizontal');
     await shot('club-stade', true);
-    await p.getByRole('radio', { name: 'Personnel' }).click(); await p.getByRole('tab', { name: 'Staff' }).click();
+    await p.getByRole('radio', { name: 'Personnel' }).click(); await p.getByRole('tab', { name: 'Entraîneurs' }).click();
     check(await p.getByText('Entraîneur principal').count() >= 1, 'staff affiché');
     await p.getByRole('button', { name: /Chercher/ }).nth(1).click();
     check(await p.getByRole('button', { name: 'Engager' }).count() === 3, 'trois candidats pour le staff');

@@ -29,11 +29,12 @@ describe('courrier, gazette, réseaux', () => {
     expect(g!.une.titre.length).toBeGreaterThan(5);
   }, 120_000);
 
-  it('publier : abonnés en plus, pas deux fois de suite', () => {
+  it('publier : abonnés en plus ; plusieurs sujets le même jour, mais pas deux fois le même', () => {
     const p = partie();
     const a = assurerCourrier(p).reseau.abonnes;
     expect(publier(p, 'coulisses').ok).toBe(true);
     expect(assurerCourrier(p).reseau.abonnes).toBeGreaterThan(a);
-    expect(publier(p, 'resultat').ok).toBe(false);
+    expect(publier(p, 'coulisses').ok).toBe(false);
+    expect(publier(p, 'resultat').ok).toBe(true);
   });
 });

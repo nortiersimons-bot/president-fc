@@ -1,14 +1,26 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
+
+// Version publiée : écrite dans version.json (jamais mis en cache) pour comparer avec la version installée.
+const VERSION = /'([\d.]+)'/.exec(readFileSync(new URL('../../packages/engine/src/version.ts', import.meta.url), 'utf8'))?.[1] ?? '0.0.0';
+const BUILD = new Date().toISOString();
 
 // Le jeu est publié sur GitHub Pages sous /president-fc/.
 const base = process.env.PFC_BASE ?? '/president-fc/';
 
 export default defineConfig({
   base,
+  define: { __PFC_BUILD__: JSON.stringify(BUILD) },
   plugins: [
     react(),
+    {
+      name: 'pfc-version',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION, build: BUILD }) });
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
@@ -18,6 +30,8 @@ export default defineConfig({
         globIgnores: ['**/phaser*.js', '**/PhaserCampus*.js', '**/art/**'],
         runtimeCaching: [
           // Le manifeste des illustrations : le réseau d'abord, pour voir arriver les nouvelles images.
+          // La version publiée : toujours lue sur le réseau.
+          { urlPattern: /\/version\.json/, handler: 'NetworkOnly' },
           { urlPattern: /\/art\/manifest\.json$/, handler: 'NetworkFirst', options: { cacheName: 'pfc-art-manifest', networkTimeoutSeconds: 4 } },
           // Les images : une fois vues, gardées pour jouer hors ligne.
           { urlPattern: /\/art\/.+\.(?:webp|png|jpg|jpeg|avif)$/, handler: 'CacheFirst', options: { cacheName: 'pfc-art', expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 } } },
