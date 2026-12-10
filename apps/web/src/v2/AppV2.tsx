@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   type MatchJoue, type Partie, type PyramidSeries,
-  bureauDe, apercuMatch, verifierComposition, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, apercuMatch, verifierComposition, bilanEnAttente, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
@@ -22,6 +22,7 @@ import { DefiSemaine, DefisVue } from './Defis.tsx';
 import { PresseAccueil } from './Pro.tsx';
 import { RapportLundi } from './Responsables.tsx';
 import { ConseilAccueil } from './Conseil.tsx';
+import { BilanSaisonEcran, PreparationSaison, SaisonsPassees } from './Bilan.tsx';
 import { demanderOnglet, prendreOnglet } from './nav.ts';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
@@ -166,7 +167,7 @@ export function AppV2() {
       <div className="v2">
         <NewGameV2
           onCancel={slots.length ? () => setEcran('accueil-jeu') : undefined}
-          onStart={(p) => void placer(p)}
+          onStart={(p) => { try { setDirectState(localStorage.getItem('pfc2-direct') !== 'non'); } catch { /* sans gravité */ } void placer(p); }}
         />
       </div>
     );
@@ -237,6 +238,7 @@ export function AppV2() {
       </nav>}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m) => { setFeuille(m); setLive(null); setMiTemps(null); }} />}
+      {!live && !feuille && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
@@ -329,6 +331,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
       <RapportLundi p={p} onChange={onChange} />
       <ConseilAccueil p={p} onChange={onChange} />
       <ComiteAttente p={p} onChange={onChange} />
+      <PreparationSaison p={p} go={go} />
       {sit && (
         <section className="v2-situation" aria-label="À trancher">
           <small>À trancher</small>
@@ -627,6 +630,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}</p>
       </Card>
       <CarriereVue p={p} onChange={onChange} />
+      <SaisonsPassees p={p} />
       <DefisVue p={p} />
       <ReseauVue p={p} onChange={onChange} />
       <Card title="Votre rôle">

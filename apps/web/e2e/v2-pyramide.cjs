@@ -299,6 +299,41 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       await p.getByRole('button', { name: 'Défendre le groupe' }).click();
       check(await p.locator('.v2-situation[aria-label="Conférence de presse"]').count() === 0, 'pro : réponse à la presse');
     }
+    // Saison complète en P4 (résultat direct, bac à sable) jusqu'au bilan de fin de saison.
+    await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+    await p.getByRole('button', { name: 'Changer de partie' }).click();
+    await p.getByRole('button', { name: 'Nouvelle partie' }).click();
+    await p.fill('.v2-field input', 'Test saison');
+    await p.getByRole('button', { name: 'Choisir le niveau' }).click();
+    await p.locator('.v2-chips button', { hasText: 'Hainaut A' }).first().click();
+    await p.getByRole('button', { name: 'Choisir le club' }).click();
+    await p.locator('.v2-clubs button').nth(1).click();
+    await p.getByRole('button', { name: /Résultat direct/ }).click();
+    await p.locator('.v2-toggle').click();
+    await p.getByRole('button', { name: 'Reprendre le club' }).click();
+    await p.waitForSelector('.v2-top');
+    check(await p.getByText(/^Préparer la saison/).count() === 1, 'intersaison : liste de préparation de la saison');
+    await shot('preparation-saison', true);
+    let bilan = false;
+    for (let i = 0; i < 260 && !bilan; i++) {
+      if (await p.locator('.v2-go').isDisabled()) break;
+      await p.locator('.v2-go').click();
+      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled') || !!document.querySelector('[aria-label="Bilan de la saison"]'));
+      if (await p.getByRole('dialog', { name: 'Composition à vérifier' }).count()) await p.getByRole('button', { name: 'Jouer quand même' }).click();
+      bilan = (await p.getByRole('dialog', { name: 'Bilan de la saison' }).count()) > 0;
+      if (!bilan && await p.getByRole('button', { name: 'Fermer', exact: true }).count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();
+    }
+    check(bilan, 'bilan de fin de saison affiché');
+    if (bilan) {
+      check(await p.getByText(/sur \d+ en /).count() >= 1, 'bilan : classement final');
+      check(await p.getByText(/Résultat de la saison/).count() === 1, 'bilan : résultat financier');
+      check(await noOverflow(), 'bilan sans défilement horizontal');
+      await shot('bilan-saison', true);
+      await p.getByRole('button', { name: /^Préparer la saison/ }).click();
+      check(await p.getByRole('dialog', { name: 'Bilan de la saison' }).count() === 0, 'bilan refermé');
+      await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+      check(await p.getByText('Saisons passées').count() === 1, 'saisons passées dans Président');
+    }
     check(errors.length === 0, `aucune erreur de page ${errors.join(' | ')}`);
   } catch (e) {
     console.error(e);

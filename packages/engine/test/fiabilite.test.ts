@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assurerTerrain, changerMode, continuer, createPyramid, nouvellePartie, seriesTable, takeoverCandidates, verifierComposition,
+  assurerTerrain, bilanEnAttente, bilanVu, changerMode, continuer, createPyramid, nouvellePartie, seriesTable, takeoverCandidates, verifierComposition,
 } from '../src/index.ts';
 
 function partie(level: number, seed = 'fiab') {
@@ -53,5 +53,24 @@ describe('fiabilité (lot A)', () => {
       const vus = new Set(rounds[0]!.matches.flatMap((m) => [m[0], m[1]]));
       expect(vus.size).toBe(n - (n % 2));
     }
+  }, 300_000);
+});
+
+describe('bilan de saison (lot B)', () => {
+  it('chaque saison se termine par un bilan complet', () => {
+    const p = partie(9, 'fiab-bilan');
+    const y = p.pyramid.year;
+    for (let k = 0; k < 420 && p.pyramid.year === y; k++) continuer(p);
+    const b = bilanEnAttente(p)!;
+    expect(b).toBeTruthy();
+    expect(b.annee).toBe(y);
+    expect(b.sportif.victoires + b.sportif.nuls + b.sportif.defaites).toBeGreaterThan(20);
+    expect(b.sportif.position).toBeGreaterThan(0);
+    expect(b.finances.recettes.length).toBeGreaterThan(0);
+    expect(b.suite.serie).toBe(p.pyramid.series[p.seriesId]!.name);
+    expect(b.suite.objectif.length).toBeGreaterThan(0);
+    bilanVu(p);
+    expect(bilanEnAttente(p)).toBeNull();
+    expect(p.photoSaison?.annee).toBe(y + 1);
   }, 300_000);
 });

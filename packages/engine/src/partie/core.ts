@@ -31,6 +31,7 @@ import { courrierJour } from './courrier.ts';
 import { defisJour } from './defis.ts';
 import { assurerMateriel, materielJour } from './materiel.ts';
 import { proApresMatch, proFinSaison, proJour } from './pro.ts';
+import { bilanSportif, bilanSuite, photoSaison } from './bilan.ts';
 import { assurerResponsables, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
@@ -98,6 +99,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerSupporters(p);
   assurerMateriel(p);
   assurerResponsables(p);
+  p.photoSaison = photoSaison(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }
@@ -464,10 +466,15 @@ export function finDeSaison(p: Partie): void {
     refuses.add(p.clubId);
     p.nouvelles.push({ date: p.date, type: 'saison', texte: 'Licence refusée : le club ne peut pas monter, il manque des installations ou les comptes sont dans le rouge.' });
   }
+  const bilan = bilanSportif(p, pos, 'maintien', objectifAtteint);
   proFinSaison(p);
   const avantIds = [...series.clubIds];
   const moves = applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
   const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);
+  if (mine?.kind === 'montée' || mine?.kind === 'descente') {
+    bilan.sportif.issue = mine.kind;
+    if (mine.kind === 'montée' && !bilan.recompenses.some((r) => r.startsWith('Champion'))) bilan.recompenses.unshift('Montée');
+  }
   p.historique.push({
     annee: p.pyramid.year - 1, seriesId: series.id, seriesName: series.name, level: series.level, position: pos,
     points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien',
@@ -511,6 +518,10 @@ export function finDeSaison(p: Partie): void {
   supportersNouvelleSaison(p, mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien');
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
+  bilanSuite(p, bilan);
+  p.bilansSaison = [...(p.bilansSaison ?? []), bilan].slice(-10);
+  p.bilanAVoir = true;
+  p.photoSaison = photoSaison(p);
 }
 
 /** Accepter l'offre d'un autre club : le président change de club (les finances et les personnes du club restent là-bas). */

@@ -111,6 +111,12 @@ export interface Partie {
   pro?: Pro;
   /** Responsables des pôles du club et délégation (créés au besoin). */
   responsables?: Responsables;
+  /** Photo du club au début de la saison (pour le bilan). */
+  photoSaison?: import('./bilan.ts').PhotoSaison;
+  /** Bilans des saisons terminées (les dix dernières). */
+  bilansSaison?: import('./bilan.ts').BilanSaison[];
+  /** Le dernier bilan n'a pas encore été montré. */
+  bilanAVoir?: boolean;
 }
 
 export interface Avance {

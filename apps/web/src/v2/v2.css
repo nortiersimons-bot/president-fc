@@ -386,3 +386,14 @@
 .v2-confirm { border: 1px solid var(--line-strong); border-radius: 12px; padding: .8rem; background: var(--sunken); }
 .v2-confirm p { margin: 0 0 .5rem; }
 .v2-slot.on { outline: 2px solid var(--club, #2a7); }
+.v2-bilan .v2-sheet { border-radius: 20px; max-height: 96dvh; }
+.v2-bilan h1 { margin: 0; font-size: 1.6rem; }
+.v2-recompenses { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.v2-recompenses li { background: var(--accent, #f0c33c); color: #1a1a1a; border-radius: 999px; padding: .35rem .75rem; font-weight: 700; font-size: .9rem; }
+.v2-bilan-gros { font-size: 1.1rem; margin: 0; }
+.v2-bilan-gros .pos { color: var(--good, #1d8a4a); }
+.v2-bilan-gros .neg { color: var(--bad, #c0392b); }
+.v2-bilan-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; }
+.v2-prepa { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.v2-prepa li { display: flex; gap: .5rem; align-items: baseline; }
+.v2-prepa li.ok { color: var(--muted); }

@@ -230,6 +230,26 @@ export function bonusReseau(p: Partie): number {
 
 export interface Gazette { date: string; une: { titre: string; texte: string }; breves: string[]; ailleurs: string[] }
 
+/** Place du club au classement avec les seuls matchs joués avant une date (0 si aucun match joué). */
+function positionAu(p: Partie, avant: string): number {
+  const pts = new Map<string, [number, number, number]>(p.pyramid.series[p.seriesId]!.clubIds.map((id) => [id, [0, 0, 0]]));
+  let joues = 0;
+  for (const r of p.pyramid.rounds[p.seriesId] ?? []) {
+    if (r.date >= avant) continue;
+    for (const [h, a, hg, ag] of r.matches) {
+      if (hg < 0) continue;
+      const H = pts.get(h), A = pts.get(a);
+      if (!H || !A) continue;
+      if (h === p.clubId || a === p.clubId) joues++;
+      H[1] += hg - ag; A[1] += ag - hg; H[2] += hg; A[2] += ag;
+      if (hg > ag) H[0] += 3; else if (hg < ag) A[0] += 3; else { H[0]++; A[0]++; }
+    }
+  }
+  if (!joues) return 0;
+  const tri = [...pts.entries()].sort((x, y) => y[1][0] - x[1][0] || y[1][1] - x[1][1] || y[1][2] - x[1][2]);
+  return tri.findIndex(([id]) => id === p.clubId) + 1;
+}
+
 /** La gazette du lundi, tirée de ce qui s'est passé au club et dans la série. */
 export function gazette(p: Partie): Gazette | null {
   let lundi = p.date;
@@ -243,13 +263,19 @@ export function gazette(p: Partie): Gazette | null {
     const dom = m.homeId === p.clubId;
     const pour = dom ? m.result.homeGoals : m.result.awayGoals, contre = dom ? m.result.awayGoals : m.result.homeGoals;
     const adv = p.pyramid.clubs[dom ? m.awayId : m.homeId]!.short;
-    const table = seriesTable(p.pyramid, p.seriesId);
-    const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
+    // Classement tel qu'il était le lundi de parution (pas celui d'aujourd'hui).
+    const pos = positionAu(p, lundi);
     const ecart = pour - contre;
-    const titre = ecart >= 3 ? `${club.short} écrase ${adv}` : ecart > 0 ? `${club.short} s’impose face à ${adv}` : ecart === 0 ? `Partage des points entre ${club.short} et ${adv}` : ecart <= -3 ? `Lourde défaite de ${club.short}` : `${club.short} chute contre ${adv}`;
+    const coupe = m.seriesId.startsWith('coupe:');
+    const tab = m.result.penalties ? (dom ? [m.result.penalties.home, m.result.penalties.away] : [m.result.penalties.away, m.result.penalties.home]) : null;
+    const qualifie = ecart > 0 || (ecart === 0 && !!tab && tab[0]! > tab[1]!);
+    const titre = coupe
+      ? (qualifie ? `${club.short} passe en coupe face à ${adv}` : `${club.short} sorti de la coupe par ${adv}`)
+      : ecart >= 3 ? `${club.short} écrase ${adv}` : ecart > 0 ? `${club.short} s’impose face à ${adv}` : ecart === 0 ? `Partage des points entre ${club.short} et ${adv}` : ecart <= -3 ? `Lourde défaite de ${club.short}` : `${club.short} chute contre ${adv}`;
     const buteurs: string[] = [];
     for (const e of m.result.events) if (e.type === 'goal' && e.side === (dom ? 'home' : 'away')) { const j = p.players[e.playerId]; if (j) buteurs.push(j.lastName); }
-    une = { titre, texte: `${pour}-${contre}${buteurs.length ? `, buts de ${[...new Set(buteurs)].join(', ')}` : ''}. Le club pointe à la ${pos}e place${pos === 1 ? ', en tête' : ''}.` };
+    const score = `${pour}-${contre}${m.result.extraTime ? ' après prolongation' : ''}${tab ? ` (${tab[0]}-${tab[1]} aux tirs au but)` : ''}`;
+    une = { titre, texte: `${score}${buteurs.length ? `, buts de ${[...new Set(buteurs)].join(', ')}` : ''}.${pos ? ` Le club pointe à la ${pos}e place${pos === 1 ? ', en tête' : ''}.` : ''}` };
   } else if (!breves.length) return null;
   else une = { titre: `Semaine calme du côté de ${club.short}`, texte: 'Pas de match, mais le club ne chôme pas.' };
   // Ailleurs dans la série : les scores de la dernière journée.
