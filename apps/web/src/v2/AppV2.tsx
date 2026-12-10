@@ -11,6 +11,7 @@ import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, exportPartie, importPartie, lastSlot, listSlots, loadPartie, savePartie, SLOTS, type SlotId, type SlotInfo } from './store.ts';
 import { Card, Crest, dateCourte, dateLongue, Form, joursEntre, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { ClubVie, euros } from './ClubVie.tsx';
+import { LiveMatch } from './LiveMatch.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
 import './v2.css';
 
@@ -33,6 +34,9 @@ export function AppV2() {
   const [feuille, setFeuille] = useState<MatchJoue | null>(null);
   const [busy, setBusy] = useState(false);
   const [vestiaire, setVestiaire] = useState(false);
+  const [live, setLive] = useState<MatchJoue | null>(null);
+  const [direct, setDirectState] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
+  const setDirect = (v: boolean) => { setDirectState(v); try { localStorage.setItem('pfc2-direct', v ? 'oui' : 'non'); } catch { /* sans gravité */ } };
   const [msg, setMsg] = useState<string | null>(null);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -80,7 +84,7 @@ export function AppV2() {
     setBusy(true);
     await new Promise((r) => setTimeout(r, 20));
     const av = continuer(partie);
-    if (av.match) setFeuille(av.match);
+    if (av.match) (direct ? setLive : setFeuille)(av.match);
     if (av.arret === 'nouvelle-saison') setMenu('accueil');
     refresh();
     await enregistrer(partie);
@@ -153,7 +157,7 @@ export function AppV2() {
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'president' && (
-          <President p={p} slot={slot} onChange={() => { refresh(); void enregistrer(p); }}
+          <President p={p} slot={slot} direct={direct} setDirect={setDirect} onChange={() => { refresh(); void enregistrer(p); }}
             onQuit={async () => { setSlots(await listSlots()); setPartie(null); setEcran('accueil-jeu'); }} />
         )}
       </main>
@@ -166,6 +170,7 @@ export function AppV2() {
         ))}
       </nav>
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} />}
+      {live && <LiveMatch p={p} m={live} onFin={() => { setFeuille(live); setLive(null); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
@@ -469,7 +474,7 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
 
 /* ---------- Président ---------- */
 
-function President({ p, slot, onChange, onQuit }: { p: Partie; slot: SlotId; onChange: () => void; onQuit: () => void }) {
+function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie; slot: SlotId; direct: boolean; setDirect: (v: boolean) => void; onChange: () => void; onQuit: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="v2-stack">
@@ -484,6 +489,12 @@ function President({ p, slot, onChange, onQuit }: { p: Partie; slot: SlotId; onC
           <button className={p.mode === 'total' ? 'on' : ''} onClick={() => { if (p.mode !== 'total') { changerMode(p, 'total'); onChange(); } }}>
             <strong>Gestion totale</strong><small>Vous gérez aussi le terrain.</small>
           </button>
+        </div>
+      </Card>
+      <Card title="Matchs du club">
+        <div className="v2-seg" role="radiogroup" aria-label="Affichage des matchs">
+          <button role="radio" aria-checked={direct} className={direct ? 'on' : ''} onClick={() => setDirect(true)}>En direct</button>
+          <button role="radio" aria-checked={!direct} className={!direct ? 'on' : ''} onClick={() => setDirect(false)}>Résultat direct</button>
         </div>
       </Card>
       <Card title="Sauvegarde">

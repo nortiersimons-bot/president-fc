@@ -27,6 +27,14 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     const shot = (name, full = false) => p.screenshot({ path: path.join(OUT, `v2-${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full });
+    let directs = 0;
+    const passerDirect = async () => {
+      if (!(await p.getByRole('dialog', { name: 'Match en direct' }).count())) return;
+      directs++;
+      if (directs === 1) { await p.waitForTimeout(2500); await shot('direct'); }
+      await p.getByRole('button', { name: 'Aller au résultat' }).click();
+      await p.getByRole('button', { name: 'Voir la feuille de match' }).click();
+    };
     const noOverflow = async () => {
       const r = await p.evaluate(() => {
         if (document.documentElement.scrollWidth <= window.innerWidth + 1) return null;
@@ -61,6 +69,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     for (let i = 0; i < 14; i++) {
       await p.locator('.v2-go').click();
       await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await passerDirect();
       if (await p.locator('.v2-sheet').count()) {
         sheets++;
         if (sheets === 2) await shot('feuille');
@@ -68,6 +77,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       }
     }
     check(sheets >= 3, `matchs joués avec feuille de match (${sheets})`);
+    check(directs >= 3, `matchs suivis en direct (${directs})`);
     check(await noOverflow(), 'accueil sans défilement horizontal');
     await shot('accueil');
     for (const m of ['Effectif', 'Compétition', 'Club', 'Président']) {
@@ -113,6 +123,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
         await p.getByRole('button', { name: /Motiver/ }).click();
       }
       await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled'));
+      await passerDirect();
       if (await p.locator('.v2-sheet').count()) {
         if (await p.locator('.v2-apres').count()) { apres = true; await p.getByRole('button', { name: 'Féliciter' }).click(); }
         else await p.getByRole('button', { name: 'Fermer' }).click();
