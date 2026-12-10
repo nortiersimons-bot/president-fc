@@ -3,7 +3,7 @@ import { assurerMemoire, legendes, type Partie } from '@president-fc/engine';
 import { Card, dateCourte, POSTES_COURTS } from './ui.tsx';
 import { Visage } from './Visage.tsx';
 
-const NOMS_RECORDS = { victoire: 'Plus large victoire', affluence: 'Record d’affluence', serie: 'Plus longue série de victoires', buteurSaison: 'Meilleur buteur sur une saison', place: 'Meilleur classement' } as const;
+const NOMS_RECORDS = { victoire: 'Plus large victoire', affluence: 'Record d’affluence', serie: 'Plus longue série de victoires', buteurSaison: 'Meilleur buteur sur une saison', place: 'Meilleur classement', buteurHistoire: 'Meilleur buteur de l’histoire', capes: 'Joueur le plus capé', jeune: 'Plus jeune buteur', points: 'Plus de points en une saison', defaite: 'Plus lourde défaite' } as const;
 
 export function MemoireClub({ p }: { p: Partie }) {
   const m = assurerMemoire(p);

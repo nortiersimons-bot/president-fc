@@ -583,12 +583,15 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     // Les sponsors renouvellent selon la confiance et les résultats.
     const rng = rngOf(p, 'renouvellement');
     const avant = v.sponsors.length;
+    // Un président qui n'a jamais pris son téléphone pour les sponsors de la saison les voit filer : moins de renouvellements, peu de remplaçants.
+    const actif = !!v.derniers.sponsor && addDays(v.derniers.sponsor, 365) > p.date;
+    const malus = actif ? 0 : 0.14;
     // Contrats en cours : ils paient. Contrats finis : renouvelés ou non selon la confiance et la visibilité.
-    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || !!s.fidele || Rng.fromSeed(`renouvellement:${p.seed}:${s.id}:${p.pyramid.year}`).chance(0.62 + ((p.supporters?.humeur ?? 50) - 50) / 300 + Math.min(0.15, (s.visibilite ?? 0) * 0.03) + 0.02 * competence(p, 'negociation')));
+    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || !!s.fidele || Rng.fromSeed(`renouvellement:${p.seed}:${s.id}:${p.pyramid.year}`).chance(0.62 - malus + ((p.supporters?.humeur ?? 50) - 50) / 300 + Math.min(0.15, (s.visibilite ?? 0) * 0.03) + 0.02 * competence(p, 'negociation')));
     // Des commerçants du coin reprennent une partie des panneaux libérés.
     const perdus = Math.max(0, avant - v.sponsors.length);
     for (let i = 0; i < perdus; i++) {
-      if (!rng.chance(0.35)) continue;
+      if (!rng.chance(actif ? 0.35 : 0.12)) continue;
       const e0 = ECHELLE[niveau(p)]!;
       v.sponsors.push({ id: `s${v.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e0.sponsor * facteurSponsorPro(p) * (0.5 + rng.next() * 0.6)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
     }
