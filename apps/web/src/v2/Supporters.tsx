@@ -1,4 +1,5 @@
 /** Supporters : fidèles et humeur, cartes de saison, club de supporters, boutique. */
+import { SecuriteVue } from './Quotidien.tsx';
 import { useState } from 'react';
 import {
   ARTICLES, assurerSupporters, commanderArticle, fonderClubSupporters, financerTifo, organiserCar, prixAbonnementRef, reglerAbonnement,
@@ -15,6 +16,7 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
   const mois = Number(p.date.slice(5, 7));
   return (
     <>
+      <SecuriteVue p={p} onChange={onChange} />
       <Card title={`Fidèles · ${s.noyau}`}>
         <Jauge value={s.humeur} label="Humeur des supporters" large />
         <p className="v2-muted">Les victoires, des prix raisonnables et un peu d’attention font venir du monde. Le noyau grandit d’une saison à l’autre si l’humeur est bonne.</p>

@@ -1,4 +1,5 @@
 /** Sponsors : emplacements à vendre, offre en cours, négociation, contrats. */
+import { NatureVue } from './Quotidien.tsx';
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
@@ -17,6 +18,8 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
   const total = v.sponsors.reduce((a, s) => a + s.montant, 0);
   const panneaux = v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === 'panneau').length;
   return (
+    <>
+    <NatureVue p={p} onChange={onChange} />
     <Card title={`Sponsors · ${euros(total)} par saison`}>
       {o && (
         <div className="v2-offre">
@@ -52,5 +55,6 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
         </div>
       ) : <p className="v2-muted">Tout est vendu.</p>}
     </Card>
+    </>
   );
 }

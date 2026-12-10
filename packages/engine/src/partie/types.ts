@@ -16,6 +16,7 @@ import type { Marche } from './marche.ts';
 import type { Sections } from './sections.ts';
 import type { Commune } from './commune.ts';
 import type { Presidence } from './presidence.ts';
+import type { Quotidien } from './quotidien.ts';
 import type { Jeunes } from './jeunes.ts';
 import type { Reserve } from './reserve.ts';
 import type { Encadrement } from './encadrement.ts';
@@ -95,6 +96,8 @@ export interface Partie {
   commune?: Commune;
   /** Vie du président, lettres, cagnottes, jumelage, télé, votes, forme juridique (créé au besoin). */
   presidence?: Presidence;
+  /** Blessures longues, matchs remis, sécurité, sponsoring en nature (créé au besoin). */
+  quotidien?: Quotidien;
   /** École des jeunes (créée au besoin). */
   jeunes?: Jeunes;
   /** Équipe réserve (créée au besoin). */

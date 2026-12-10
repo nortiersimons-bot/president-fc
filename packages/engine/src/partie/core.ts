@@ -33,6 +33,7 @@ import { marcheFinSaison, marcheJour } from './marche.ts';
 import { sectionsFinSaison, sectionsJour } from './sections.ts';
 import { communeJour } from './commune.ts';
 import { presidenceFinSaison, presidenceJour } from './presidence.ts';
+import { quotidienApresMatch, quotidienJour } from './quotidien.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
 import { assurerEncadrement, encadrementJour } from './encadrement.ts';
@@ -416,6 +417,7 @@ export function jouerMatchClub(
   p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${dom ? 'contre' : 'à'} ${opp.short} (${o.label}).` });
   for (const texte of vieMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of rivaliteApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
+  for (const texte of quotidienApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of memoireApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   if (dom) apresMatchDomicile(p, gf < ga);
   proApresMatch(p, gf, ga);
@@ -512,6 +514,7 @@ export function continuer(p: Partie): Avance {
     sectionsJour(p);
     communeJour(p);
     presidenceJour(p);
+    quotidienJour(p);
     jeunesJour(p);
     reserveJour(p);
     encadrementJour(p);

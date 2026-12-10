@@ -29,6 +29,7 @@ import { coutRenforts, facteurCaisse, postesDuMatch, presenceBar } from './benev
 import { bonusReseau } from './courrier.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 import { facteurEnergie } from './commune.ts';
+import { absentsExamens } from './quotidien.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
@@ -358,7 +359,8 @@ export function absentsTravail(p: Partie, date: string): string[] {
   const rng = Rng.fromSeed(`travail:${p.seed}:${date}`);
   const base = l >= 6 ? 0.07 : 0.04;
   const taux = base * (1.3 - 0.8 * Math.min(1, v.defraiement / Math.max(1, e.defraiementMax)));
-  return (p.squads[p.clubId] ?? []).filter(() => rng.chance(taux));
+  const examens = new Set(absentsExamens(p, date));
+  return (p.squads[p.clubId] ?? []).filter((id) => examens.has(id) || rng.chance(taux));
 }
 
 /* ---------- Décisions du président ---------- */

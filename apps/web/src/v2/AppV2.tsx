@@ -22,6 +22,7 @@ import { CoupesVue } from './Coupes.tsx';
 import { ComiteAttente } from './Comite.tsx';
 import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { PresidenceVue } from './Presidence.tsx';
+import { BlessuresLongues } from './Quotidien.tsx';
 import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue, ScenarioCarte } from './Defis.tsx';
 import { PresseAccueil } from './Pro.tsx';
@@ -510,6 +511,7 @@ function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }
       </div>
       {v === 'compo' && <Composition p={p} onChange={onChange} />}
       {v === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
+      {v === 'joueurs' && <BlessuresLongues p={p} onChange={onChange} />}
       {v === 'joueurs' && <Joueurs p={p} onChange={onChange} />}
       {v === 'recrutement' && <Recrutement p={p} onChange={onChange} />}
       {v === 'jeunes' && <EcoleDesJeunes p={p} onChange={onChange} />}

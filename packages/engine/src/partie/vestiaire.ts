@@ -1,6 +1,7 @@
 /**
  * Vie du vestiaire : capitaine, ambiance, absences avec motif, situations à trancher par le président.
  */
+import { absentsExamens } from './quotidien.ts';
 import { effetStaff } from './responsables.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -61,6 +62,7 @@ const MOTIFS_JEUNES = ['examens', 'travail étudiant', 'voyage scolaire', 'malad
 export function motifAbsence(p: Partie, id: string, date: string): string {
   const j = p.players[id];
   const rng = Rng.fromSeed(`motif:${p.seed}:${id}:${date}`);
+  if (absentsExamens(p, date).includes(id)) return 'examens';
   return j && ageDe(j, date) <= 21 ? rng.pick(MOTIFS_JEUNES) : rng.pick(MOTIFS_ADULTES);
 }
 

@@ -71,7 +71,7 @@ export function labelEcole(p: Partie): number {
   return e;
 }
 
-function amende(p: Partie, motif: string, base: number): void {
+export function amende(p: Partie, motif: string, base: number): void {
   const f = assurerFederation(p);
   const montant = ech(p, base);
   f.amendes.push({ date: p.date, motif, montant });
