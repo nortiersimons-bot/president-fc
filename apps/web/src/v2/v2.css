@@ -468,3 +468,11 @@
 .v2-nego-fil li.vous { background: color-mix(in srgb, var(--info) 22%, var(--surface)); align-self: flex-end; }
 .v2-nego-montant input { max-width: 10rem; }
 .v2-vite { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); margin-left: .3rem; }
+.v2-aide { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); font-weight: 700; margin-left: .3rem; flex: none; }
+.v2-aide-liste { display: grid; gap: .6rem; margin: .8rem 0; }
+.v2-aide-liste dt { font-weight: 600; }
+.v2-aide-liste dd { margin: .1rem 0 0; color: var(--text-2); font-size: .92rem; }
+.v2-pourquoi { margin-top: .4rem; font-size: .9rem; }
+.v2-pourquoi ul { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .25rem; }
+.v2-pourquoi li { display: flex; justify-content: space-between; gap: 1rem; }
+@media (max-width: 360px) { .v2-vite { width: 40px; height: 40px; } .v2-aide { width: 32px; height: 32px; } }

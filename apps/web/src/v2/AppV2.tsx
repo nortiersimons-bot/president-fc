@@ -27,6 +27,7 @@ import { PresseAccueil } from './Pro.tsx';
 import { RapportLundi } from './Responsables.tsx';
 import { ConseilAccueil } from './Conseil.tsx';
 import { GuideAccueil } from './Guide.tsx';
+import { AideBouton, PourquoiAffluence } from './Aide.tsx';
 import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
@@ -229,6 +230,7 @@ export function AppV2() {
         <button className="v2-vite" aria-label="Avancer plus vite" title="Avancer plus vite" onClick={() => setVite(true)} disabled={busy || !!live || !!p.comite?.fin}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5l7 7-7 7zM12 5l7 7-7 7z" fill="currentColor" /></svg>
         </button>
+        <AideBouton menu={menu} />
       </header>
       {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
@@ -357,6 +359,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
         <ClubBadge p={p} id={next.awayId} />
       </div>
       <p className="v2-next-foot">{next.homeId === p.clubId ? 'À domicile' : 'En déplacement'}{meteo && joursEntre(p.date, next.date) <= 5 ? ` · ${METEO[meteo.type].nom}, ${meteo.temperature} °C` : ''}</p>
+      {next.homeId === p.clubId && <PourquoiAffluence p={p} awayId={next.awayId} />}
     </section>
   ) : (
     <section className="v2-next">

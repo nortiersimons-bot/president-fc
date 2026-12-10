@@ -255,6 +255,11 @@ export function presenceBuvette(p: Partie): number {
 
 /** Affluence attendue pour un match à domicile. */
 export function affluencePrevue(p: Partie, awayId: string): number {
+  return affluenceDetail(p, awayId).total;
+}
+
+/** L'affluence attendue et ce qui la fait monter ou descendre (pour l'expliquer au président). */
+export function affluenceDetail(p: Partie, awayId: string): { base: number; total: number; facteurs: { nom: string; f: number }[] } {
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
   const table = seriesTable(p.pyramid, p.seriesId);
@@ -263,13 +268,20 @@ export function affluencePrevue(p: Partie, awayId: string): number {
   const n = table.length;
   const forme = table[pos - 1]?.form ?? [];
   const elan = forme.reduce((s, f) => s + (f === 'V' ? 0.05 : f === 'D' ? -0.04 : 0), 0);
-  const classement = 1 + (0.5 - pos / n) * 0.3 + (0.5 - posAdv / n) * 0.15;
-  const club = p.pyramid.clubs[p.clubId]!;
-  const adv = p.pyramid.clubs[awayId]!;
-  const derby = facteurDerby(p, awayId);
-  const prix = Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6);
-  const coupe = !table.some((r) => r.clubId === awayId) ? 1.25 : 1;
-  return Math.max(10, Math.round(e.spect * classement * (1 + elan) * derby * coupe * Math.min(1.6, prix) * facteurAffluence(p) * facteurSupporters(p) * bonusReseau(p) * METEO[meteoDu(p, p.date).type].public));
+  const facteurs: { nom: string; f: number }[] = [
+    { nom: 'Notre classement', f: 1 + (0.5 - pos / n) * 0.3 },
+    { nom: 'Classement de l’adversaire', f: 1 + (0.5 - posAdv / n) * 0.15 },
+    { nom: 'Forme récente', f: 1 + elan },
+    { nom: 'Rivalité (derby)', f: facteurDerby(p, awayId) },
+    { nom: 'Coupe', f: !table.some((r) => r.clubId === awayId) ? 1.25 : 1 },
+    { nom: 'Prix d’entrée', f: Math.min(1.6, Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6)) },
+    { nom: 'Installations', f: facteurAffluence(p) },
+    { nom: 'Humeur des supporters', f: facteurSupporters(p) },
+    { nom: 'Réseaux sociaux', f: bonusReseau(p) },
+    { nom: 'Météo', f: METEO[meteoDu(p, p.date).type].public },
+  ];
+  const total = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
+  return { base: e.spect, total, facteurs };
 }
 
 /** Après un match du club : recettes à domicile, défraiements, arbitrage, comité. */
