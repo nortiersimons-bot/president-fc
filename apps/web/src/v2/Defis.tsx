@@ -1,5 +1,5 @@
 /** Défis : celui de la semaine, et ceux de la carrière. */
-import { assurerDefis, DEFIS, type Partie } from '@president-fc/engine';
+import { assurerDefis, DEFIS, SCENARIOS_DEPART, saisonsScenario, type Partie } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
@@ -21,6 +21,7 @@ export function DefisVue({ p }: { p: Partie }) {
   const faits = ids.filter((id) => d.reussis[id]).length;
   return (
     <Card title={`Défis · ${faits} sur ${ids.length}`}>
+      <ScenarioCarte p={p} />
       <DefiSemaine p={p} />
       <ul className="v2-ca">
         {ids.map((id) => {
@@ -35,5 +36,21 @@ export function DefisVue({ p }: { p: Partie }) {
         })}
       </ul>
     </Card>
+  );
+}
+
+/** Scénario en cours : objectif, saisons restantes, issue. */
+export function ScenarioCarte({ p }: { p: Partie }) {
+  const s = p.scenario;
+  if (!s) return null;
+  const d = SCENARIOS_DEPART[s.id];
+  const n = saisonsScenario(p);
+  const reste = Math.max(0, d.saisons - n);
+  return (
+    <section className={`v2-defi ${s.fin?.ok ? 'ok' : s.fin ? 'ko' : ''}`} aria-label="Scénario">
+      <small>Scénario · {d.nom}</small>
+      <strong>{d.objectif}</strong>
+      <span>{s.fin ? (s.fin.ok ? `Réussi en ${s.fin.annee}.` : `Raté en ${s.fin.annee}. La partie continue librement.`) : `Saison ${n + 1} sur ${d.saisons} · ${reste} fin${reste > 1 ? 's' : ''} de saison pour y arriver.`}</span>
+    </section>
   );
 }

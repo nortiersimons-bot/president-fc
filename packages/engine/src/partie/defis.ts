@@ -37,6 +37,11 @@ export const DEFIS: Record<string, DefiCarriere> = {
   tresor: { nom: 'Bon gestionnaire', texte: 'Avoir en caisse le double de la réserve habituelle à ce niveau.', reputation: 2, test: (p) => !p.bacASable && (p.vie?.caisse ?? 0) >= ECHELLE[niveau(p)]!.caisse * 2 },
   reseau: { nom: 'Club connecté', texte: 'Doubler les abonnés des réseaux du club.', reputation: 1, test: (p) => !!p.courrier && p.courrier.reseau.abonnes >= ECHELLE[niveau(p)]!.spect * 4.4 },
   montee: { nom: 'Ça monte !', texte: 'Monter de division.', reputation: 0, point: true, test: (p) => p.historique.some((h) => h.issue === 'montée') },
+  europe: { nom: 'Nuit européenne', texte: 'Jouer un match de coupe d’Europe.', reputation: 4, point: true, test: (p) => !!p.europe?.matchs.some((m) => m.pour !== undefined) },
+  sommet: { nom: 'Tout en haut', texte: 'Jouer en D1A avec un club repris en provinciale.', reputation: 6, point: true, test: (p) => (p.historique[0]?.level ?? 0) >= 6 && niveau(p) === 1 },
+  titre: { nom: 'Champion de Belgique', texte: 'Finir premier de la D1A.', reputation: 8, point: true, test: (p) => p.historique.some((h) => h.level === 1 && h.position === 1) },
+  fidele: { nom: 'Une vie au club', texte: 'Présider le même club dix saisons.', reputation: 4, test: (p) => { const m = p.carriere?.mandats.at(-1); return !!m && !m.fin && p.historique.filter((h) => h.annee >= Number(m.debut.slice(0, 4))).length >= 10; } },
+  scenario: { nom: 'Mission accomplie', texte: 'Réussir un scénario.', reputation: 3, point: true, test: (p) => !!p.scenario?.fin?.ok },
   coupe: { nom: 'Vainqueur de coupe', texte: 'Gagner une coupe.', reputation: 0, point: true, test: (p) => !!p.carriere?.palmares.some((x) => /Coupe/.test(x)) },
 };
 

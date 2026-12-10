@@ -22,7 +22,7 @@ import { CoupesVue } from './Coupes.tsx';
 import { ComiteAttente } from './Comite.tsx';
 import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
-import { DefiSemaine, DefisVue } from './Defis.tsx';
+import { DefiSemaine, DefisVue, ScenarioCarte } from './Defis.tsx';
 import { PresseAccueil } from './Pro.tsx';
 import { RapportLundi } from './Responsables.tsx';
 import { ConseilAccueil } from './Conseil.tsx';
@@ -409,6 +409,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           <div className="v2-zone-corps">
             {prochain}
             <Semaine p={p} />
+            {p.scenario && !p.scenario.fin && <ScenarioCarte p={p} />}
             <DefiSemaine p={p} />
           </div>
         </section>

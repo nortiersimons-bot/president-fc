@@ -135,6 +135,8 @@ export interface Partie {
   soiree?: import('./soiree.ts').Soiree;
   jourMatch?: import('./jourdematch.ts').JourMatch;
   negociations?: Record<string, import('./negociation.ts').Discussion>;
+  /** Scénario choisi à la création (objectif et délai). */
+  scenario?: import('./scenarios.ts').ScenarioEtat;
   /** Saison où le président a promis de viser plus haut. */
   promesseSoiree?: number;
   histoires?: import('./histoires.ts').Histoires;

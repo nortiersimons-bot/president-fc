@@ -47,6 +47,7 @@ import { playOffsMontee } from './playoffs.ts';
 import { assurerResponsables, effetStaff, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
+import { demarrerScenario, scenarioFinSaison, SCENARIOS_DEPART } from './scenarios.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
@@ -70,6 +71,8 @@ export interface NouvellePartieParams {
   guide?: boolean;
   /** Écusson et maillot. */
   identite?: { motif: import('./types.ts').MotifEcusson; maillot: import('./types.ts').MotifMaillot };
+  /** Scénario de départ (partie libre par défaut). */
+  scenario?: import('./scenarios.ts').ScenarioDepart;
 }
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
@@ -116,6 +119,11 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   assurerSupporters(p);
   assurerMateriel(p);
   assurerResponsables(p);
+  if (params.scenario && params.scenario !== 'libre') {
+    demarrerScenario(p, params.scenario);
+    const d = SCENARIOS_DEPART[params.scenario];
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Scénario « ${d.nom} » : ${d.objectif.toLowerCase()} en ${d.saisons} saisons maximum.` });
+  }
   p.photoSaison = photoSaison(p);
   if (params.guide !== false) p.guide = { debut: p.date, vus: [] };
   if (params.identite) p.identite = params.identite;
@@ -573,6 +581,7 @@ export function finDeSaison(p: Partie): void {
     points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien',
   });
   const now = seriesOf(p.pyramid, p.clubId)!;
+  { const t = scenarioFinSaison(p); if (t) { p.nouvelles.push({ date: p.date, type: 'saison', texte: t }); bilan.recompenses.push(t); } }
   tenirPromesse(p, pos, table.length);
   preparerSoiree(p);
   memoireFinSaison(p, { position: pos, serie: series.name, level: series.level, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', coupes: coupesGagnees });

@@ -5,7 +5,8 @@ import {
   type ModeGestion, type Partie, type PyramidClub, type PyramidSeries,
 } from '@president-fc/engine';
 import { Crest, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, PALETTE, Stars } from './ui.tsx';
-import type { MotifEcusson, MotifMaillot } from '@president-fc/engine';
+import type { MotifEcusson, MotifMaillot, ScenarioDepart } from '@president-fc/engine';
+import { SCENARIOS_DEPART, scenariosPour } from '@president-fc/engine';
 
 type Etape = 'president' | 'niveau' | 'club' | 'reglages';
 
@@ -35,6 +36,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const [maillot, setMaillot] = useState<MotifMaillot>('uni');
   const [mode, setMode] = useState<ModeGestion>('president');
   const [bac, setBac] = useState(false);
+  const [scenario, setScenario] = useState<ScenarioDepart>('libre');
   const [guide, setGuide] = useState(true);
   const [direct, setDirect] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
 
@@ -60,7 +62,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   function lancer() {
     if (!club) return;
     try { localStorage.setItem('pfc2-direct', direct ? 'oui' : 'non'); } catch { /* sans gravité */ }
-    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs, guide, identite: { motif, maillot } }));
+    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac, pyramid, couleurs, guide, identite: { motif, maillot }, scenario }));
   }
 
   return (
@@ -183,6 +185,18 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
             {(Object.keys(MOTIFS_MAILLOT) as MotifMaillot[]).map((m) => (
               <button key={m} role="radio" aria-checked={maillot === m} className={maillot === m ? 'on' : ''} onClick={() => setMaillot(m)}>{MOTIFS_MAILLOT[m]}</button>
             ))}
+          </div>
+          <h2 className="v2-sub">Scénario</h2>
+          <div className="v2-choice">
+            {scenariosPour(level).map((id) => {
+              const d = SCENARIOS_DEPART[id];
+              return (
+                <button key={id} className={scenario === id ? 'on' : ''} onClick={() => setScenario(id)}>
+                  <strong>{d.nom}</strong>
+                  <small>{d.texte}{d.objectif ? ` Objectif : ${d.objectif.toLowerCase()} en ${d.saisons} saisons.` : ''}</small>
+                </button>
+              );
+            })}
           </div>
           <h2 className="v2-sub">Votre rôle</h2>
           <div className="v2-choice">
