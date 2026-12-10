@@ -541,11 +541,20 @@ export function changerRole(p: Partie, id: string, role: Role): void {
   if (b) b.role = role;
 }
 
-export type Evenement = 'souper' | 'tournoi' | 'tombola';
-export const EVENEMENTS: Record<Evenement, { nom: string; cout: number; benevoles: number; texte: string }> = {
-  souper: { nom: 'Souper du club', cout: 900, benevoles: 6, texte: 'Repas à la salle, 150 couverts à remplir.' },
+export type Evenement = 'souper' | 'tournoi' | 'tombola' | 'stage' | 'entreprises' | 'salle' | 'fete' | 'portes' | 'gala' | 'diables' | 'finale' | 'ecole';
+export const EVENEMENTS: Record<Evenement, { nom: string; cout: number; benevoles: number; texte: string; mois?: number[]; quand?: string; rendement?: number }> = {
+  souper: { nom: 'Souper du club', cout: 900, benevoles: 6, texte: 'Boulettes ou moules à la salle, 150 couverts à remplir.' },
   tournoi: { nom: 'Tournoi de jeunes', cout: 500, benevoles: 8, texte: 'Une journée de matchs, la buvette tourne.' },
   tombola: { nom: 'Tombola', cout: 200, benevoles: 3, texte: 'Lots offerts par les commerçants, billets vendus au match.' },
+  stage: { nom: 'Stage d’été', cout: 1_200, benevoles: 4, texte: 'Une semaine de foot pour les enfants du coin, payée par les parents.', mois: [7, 8], quand: 'en juillet et août', rendement: 1.3 },
+  entreprises: { nom: 'Tournoi d’entreprises', cout: 400, benevoles: 4, texte: 'Les terrains loués aux entreprises du coin pour un tournoi.', mois: [5, 6, 7, 8, 9], quand: 'de mai à septembre', rendement: 1.5 },
+  salle: { nom: 'Tournoi en salle', cout: 350, benevoles: 4, texte: 'Pendant la trêve, un tournoi en salle avec les clubs voisins.', mois: [12, 1, 2], quand: 'de décembre à février' },
+  fete: { nom: 'Fête des bénévoles', cout: 600, benevoles: 0, texte: 'Un barbecue offert à ceux qui font vivre le club. Ça ne rapporte rien, mais ça remotive.', rendement: 0 },
+  portes: { nom: 'Journée portes ouvertes', cout: 250, benevoles: 5, texte: 'Faire découvrir le club aux familles : de nouveaux jeunes s’inscrivent.', mois: [8, 9], quand: 'en août et septembre', rendement: 0.6 },
+  gala: { nom: 'Match de gala des anciens', cout: 700, benevoles: 6, texte: 'Les anciens du club rechaussent les crampons. Le village vient en nombre.', rendement: 1.4 },
+  diables: { nom: 'Soirée Diables Rouges', cout: 300, benevoles: 3, texte: 'Grand écran au clubhouse pour un match de l’équipe nationale : la buvette tourne à plein.', mois: [3, 6, 9, 10, 11], quand: 'les mois de matchs internationaux', rendement: 1.6 },
+  finale: { nom: 'Accueillir une finale de coupe provinciale', cout: 800, benevoles: 10, texte: 'La fédération provinciale choisit votre terrain pour sa finale : entrées et buvette pour le club.', mois: [5], quand: 'en mai', rendement: 2 },
+  ecole: { nom: 'Foot à l’école du village', cout: 150, benevoles: 2, texte: 'Les formateurs animent les cours de gym de l’école. Les enfants viennent ensuite au club.', rendement: 0.3 },
 };
 
 /** Organiser un événement (une fois par mois). Il faut assez de bénévoles motivés. */
@@ -555,6 +564,10 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   const evs = (v.evenements ??= {});
   if (evs[ev] && addDays(evs[ev]!, 45) > p.date) return { ok: false, texte: `La dernière ${EVENEMENTS[ev].nom.toLowerCase()} date de moins de six semaines.` };
   const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
+  if (d.mois && !d.mois.includes(Number(p.date.slice(5, 7)))) return { ok: false, texte: `${d.nom} : seulement ${d.quand}.` };
+  if (ev === 'gala' && !(p.memoire && Object.values(p.memoire.joueurs).filter((a) => a.parti !== undefined).length >= 5)) return { ok: false, texte: 'Il faut au moins cinq anciens joueurs du club pour un match de gala.' };
+  if (ev === 'finale' && niveau(p) < 5) return { ok: false, texte: 'Les finales provinciales se jouent chez les clubs provinciaux.' };
+  if (ev === 'finale' && evs.finale && evs.finale.slice(0, 4) === p.date.slice(0, 4)) return { ok: false, texte: 'Une seule finale par saison.' };
   if (dispo < d.benevoles) return { ok: false, texte: `Il faut ${d.benevoles} bénévoles motivés, vous en avez ${dispo}.` };
   if (!peutPayer(p, d.cout)) return { ok: false, texte: `Il faut ${d.cout} € en caisse.` };
   v.derniers.evenement = p.date;
@@ -562,9 +575,16 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   const rng = rngOf(p, `evenement:${ev}`);
   const e = ECHELLE[Math.max(6, niveau(p))]!;
   const echelle = e.spect / 45;
-  const recette = Math.round(d.cout * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
-  mouvement(p, 'événements', recette - d.cout);
-  for (const b of v.benevoles) b.motivation = clamp(b.motivation - 6);
+  const recette = Math.round(d.cout * (d.rendement ?? 1) * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
+  mouvement(p, ev === 'entreprises' ? 'locations' : 'événements', recette - d.cout);
+  if (ev === 'fete') for (const b of v.benevoles) b.motivation = clamp(b.motivation + 15);
+  else for (const b of v.benevoles) b.motivation = clamp(b.motivation - 6);
+  if (ev === 'portes' || ev === 'ecole') {
+    const n = ev === 'portes' ? rng.int(4, 12) : rng.int(2, 6);
+    mouvement(p, 'cotisations', n * 120);
+    v.commune.relation = clamp(v.commune.relation + (ev === 'ecole' ? 4 : 1));
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `${d.nom} : ${n} nouveaux jeunes inscrits.` });
+  }
   v.commune.relation = clamp(v.commune.relation + 2);
   if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur + 3);
   const net = recette - d.cout;

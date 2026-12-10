@@ -87,13 +87,14 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
           </Card>
           <Card title="Événements">
             <div className="v2-events-grid">
-              {(Object.keys(EVENEMENTS) as Evenement[]).map((k) => {
+              {(Object.keys(EVENEMENTS) as Evenement[]).sort((a, b) => Number(!!EVENEMENTS[a].mois && !EVENEMENTS[a].mois!.includes(Number(p.date.slice(5, 7)))) - Number(!!EVENEMENTS[b].mois && !EVENEMENTS[b].mois!.includes(Number(p.date.slice(5, 7))))).map((k) => {
                 const ev = EVENEMENTS[k];
+                const horsSaison = !!ev.mois && !ev.mois.includes(Number(p.date.slice(5, 7)));
                 return (
-                  <button key={k} className="v2-choice-btn" onClick={() => act(organiserEvenement(p, k))}>
+                  <button key={k} className="v2-choice-btn" disabled={horsSaison} onClick={() => act(organiserEvenement(p, k))}>
                     <strong>{ev.nom}</strong>
                     <small>{ev.texte}</small>
-                    <small>Frais {euros(ev.cout)} · {ev.benevoles} bénévoles</small>
+                    <small>Frais {euros(ev.cout)}{ev.benevoles ? ` · ${ev.benevoles} bénévoles` : ''}{ev.quand ? ` · ${horsSaison ? 'seulement' : 'possible'} ${ev.quand}` : ''}</small>
                   </button>
                 );
               })}
