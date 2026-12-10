@@ -47,6 +47,7 @@ import { playOffsMontee } from './playoffs.ts';
 import { assurerResponsables, effetStaff, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
 import { assurerJeunes, jeunesJour, jeunesNouvelleSaison, progressionFinSaison } from './jeunes.ts';
+import { federationJour, federationNouvelleSaison } from './federation.ts';
 import { demarrerScenario, scenarioFinSaison, SCENARIOS_DEPART } from './scenarios.ts';
 import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvelleSaison } from './vie.ts';
 
@@ -111,6 +112,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   coupesNouvelleSaison(p);
   europeNouvelleSaison(p);
   vieNouvelleSaison(p, true);
+  federationNouvelleSaison(p, true);
   assurerComite(p);
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, true);
@@ -497,6 +499,7 @@ export function continuer(p: Partie): Avance {
     benevolesJour(p);
     licenceJour(p);
     courrierJour(p);
+    federationJour(p);
     materielJour(p);
     proJour(p);
     stadeJour(p);
@@ -619,6 +622,7 @@ export function finDeSaison(p: Partie): void {
   coupesNouvelleSaison(p);
   europeNouvelleSaison(p);
   vieNouvelleSaison(p, false);
+  federationNouvelleSaison(p, false);
   rivalitesNouvelleSaison(p);
   { const t = retourAncien(p); if (t) p.nouvelles.push({ date: p.date, type: 'club', texte: t }); }
   buvetteNouvelleSaison(p);

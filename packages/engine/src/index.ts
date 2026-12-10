@@ -134,6 +134,7 @@ export * from './partie/vestiaire.ts';
 export * from './partie/coupes.ts';
 export * from './partie/europe.ts';
 export * from './partie/scenarios.ts';
+export * from './partie/federation.ts';
 export * from './partie/monde.ts';
 export * from './partie/places.ts';
 export * from './partie/business.ts';

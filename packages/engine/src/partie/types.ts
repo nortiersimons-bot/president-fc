@@ -137,6 +137,8 @@ export interface Partie {
   negociations?: Record<string, import('./negociation.ts').Discussion>;
   /** Scénario choisi à la création (objectif et délai). */
   scenario?: import('./scenarios.ts').ScenarioEtat;
+  /** Obligations fédérales : discipline, fair-play, arbitres, comptes, cotisations impayées. */
+  federation?: import('./federation.ts').Federation;
   /** Saison où le président a promis de viser plus haut. */
   promesseSoiree?: number;
   histoires?: import('./histoires.ts').Histoires;
