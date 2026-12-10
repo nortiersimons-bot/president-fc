@@ -84,7 +84,7 @@ export interface Vie {
   sponsors: Sponsor[];
   offre: OffreSponsor | null;
   /** Dernière date d'une démarche (sponsors, commune, appel aux bénévoles, événement). */
-  derniers: Partial<Record<'sponsor' | 'commune' | 'appel' | 'evenement' | 'merci', string>>;
+  derniers: Partial<Record<'sponsor' | 'commune' | 'appel' | 'evenement' | 'merci' | 'invitation', string>>;
   commune: { relation: number; subsideDemande: number | null };
   comite: { confiance: number; objectif: 'montée' | 'haut de tableau' | 'maintien' };
   /** Affluence du dernier match à domicile. */
@@ -94,6 +94,10 @@ export interface Vie {
   nextId: number;
   /** Saison où un bénévole a été mis à l'honneur. */
   honneur?: number;
+  /** Dernier démarchage par emplacement, dernier appel par poste, dernier événement par type. */
+  demarchages?: Partial<Record<Emplacement, string>>;
+  appels?: Partial<Record<Role, string>>;
+  evenements?: Partial<Record<Evenement, string>>;
   /** Date d'une publication « appel aux bénévoles ». */
   bonusAppel?: string;
 }
@@ -371,9 +375,12 @@ export function emplacementsLibres(p: Partie): Emplacement[] {
 export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'): Resultat {
   const v = assurerVie(p);
   if (!emplacementsLibres(p).includes(emplacement)) return { ok: false, texte: 'Cet emplacement est déjà vendu.' };
-  if (!delai(v, 'sponsor', p.date, 7)) return { ok: false, texte: 'Vous avez déjà fait le tour des commerçants cette semaine.' };
+  // Chaque emplacement se démarche de son côté (une fois par semaine pour le même emplacement).
+  const dem = (v.demarchages ??= {});
+  if (dem[emplacement] && addDays(dem[emplacement]!, 7) > p.date) return { ok: false, texte: 'Vous avez déjà démarché pour cet emplacement cette semaine.' };
+  dem[emplacement] = p.date;
   v.derniers.sponsor = p.date;
-  const rng = rngOf(p, 'sponsor');
+  const rng = rngOf(p, `sponsor:${emplacement}`);
   const e = ECHELLE[niveau(p)]!;
   const l = niveau(p);
   const saturation = v.sponsors.length / (l >= 6 ? 8 : l >= 3 ? 16 : 30);
@@ -453,7 +460,8 @@ export function demanderSubside(p: Partie): Resultat {
 /** Inviter l'échevin au match : la relation s'améliore. */
 export function inviterEchevin(p: Partie): Resultat {
   const v = assurerVie(p);
-  if (!delai(v, 'commune', p.date, 28)) return { ok: false, texte: 'Vous avez vu l’échevin il y a moins d’un mois.' };
+  if (!delai(v, 'invitation', p.date, 28)) return { ok: false, texte: 'Vous avez invité l’échevin il y a moins d’un mois.' };
+  v.derniers.invitation = p.date;
   v.derniers.commune = p.date;
   mouvement(p, 'événements', -60);
   v.commune.relation = clamp(v.commune.relation + 8 + competence(p, 'reseau'));
@@ -463,9 +471,12 @@ export function inviterEchevin(p: Partie): Resultat {
 /** Lancer un appel aux bénévoles (toutes les deux semaines). */
 export function appelBenevoles(p: Partie, role: Role): Resultat {
   const v = assurerVie(p);
-  if (!delai(v, 'appel', p.date, 14)) return { ok: false, texte: 'Votre dernier appel date de moins de deux semaines.' };
+  // Un appel par poste à pourvoir (deux semaines d'écart pour le même poste).
+  const ap = (v.appels ??= {});
+  if (ap[role] && addDays(ap[role]!, 14) > p.date) return { ok: false, texte: 'Un appel pour ce poste date de moins de deux semaines.' };
+  ap[role] = p.date;
   v.derniers.appel = p.date;
-  const rng = rngOf(p, 'appel');
+  const rng = rngOf(p, `appel:${role}`);
   const enfants = (p.jeunes?.equipes ?? []).reduce((a, e) => a + e.enfants, 0);
   if (!rng.chance(Math.min(0.9, 0.5 + enfants / 400 + (v.bonusAppel && addDays(v.bonusAppel, 7) >= p.date ? 0.2 : 0)))) {
     v.nextId++;
@@ -504,12 +515,14 @@ export const EVENEMENTS: Record<Evenement, { nom: string; cout: number; benevole
 export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   const v = assurerVie(p);
   const d = EVENEMENTS[ev];
-  if (!delai(v, 'evenement', p.date, 45)) return { ok: false, texte: 'Le dernier événement date de moins de six semaines.' };
+  const evs = (v.evenements ??= {});
+  if (evs[ev] && addDays(evs[ev]!, 45) > p.date) return { ok: false, texte: `La dernière ${EVENEMENTS[ev].nom.toLowerCase()} date de moins de six semaines.` };
   const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
   if (dispo < d.benevoles) return { ok: false, texte: `Il faut ${d.benevoles} bénévoles motivés, vous en avez ${dispo}.` };
   if (!peutPayer(p, d.cout)) return { ok: false, texte: `Il faut ${d.cout} € en caisse.` };
   v.derniers.evenement = p.date;
-  const rng = rngOf(p, 'evenement');
+  evs[ev] = p.date;
+  const rng = rngOf(p, `evenement:${ev}`);
   const e = ECHELLE[Math.max(6, niveau(p))]!;
   const echelle = e.spect / 45;
   const recette = Math.round(d.cout * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));

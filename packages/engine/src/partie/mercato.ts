@@ -60,6 +60,8 @@ export interface Mercato {
   /** Joueurs non qualifiés en équipe première jusqu'à cette date. */
   nonQualifies: Record<string, string>;
   dernierePropection?: string;
+  /** Dernier tour des terrains, par poste recherché (« tous » pour un tour général). */
+  prospections?: Record<string, string>;
   annonces?: number;
   /** Recrue proposée par l'entraîneur (il l'a déjà vue jouer). */
   conseil?: { playerId: string; texte: string; jusqua: string };
@@ -132,9 +134,12 @@ function attenteDe(p: Partie, ability: number, niveauOrigine: number): number {
 /** Faire le tour des terrains de la région : de nouveaux noms (une fois par semaine). */
 export function prospecter(p: Partie, poste?: Position): Resultat {
   const m = assurerMercato(p);
-  if (m.dernierePropection && addDays(m.dernierePropection, 7) > p.date) return { ok: false, texte: 'Vous avez déjà fait le tour des terrains cette semaine.' };
-  m.dernierePropection = p.date;
-  const rng = Rng.fromSeed(`prospection:${p.seed}:${p.date}`);
+  // Un tour des terrains par poste et par semaine : on peut chercher un gardien et un attaquant en même temps.
+  const cle = poste ?? 'tous';
+  const pr = (m.prospections ??= {});
+  if (pr[cle] && addDays(pr[cle]!, 7) > p.date) return { ok: false, texte: poste ? 'Vous avez déjà cherché à ce poste cette semaine.' : 'Vous avez déjà fait le tour général des terrains cette semaine.' };
+  pr[cle] = p.date;
+  const rng = Rng.fromSeed(`prospection:${p.seed}:${p.date}:${cle}`);
   // Les anciens noms sans suite disparaissent.
   for (const c of m.candidats.filter((c) => c.refus || addDays(c.repere, 60) < p.date)) delete p.players[c.playerId];
   m.candidats = m.candidats.filter((c) => !c.refus && addDays(c.repere, 60) >= p.date);

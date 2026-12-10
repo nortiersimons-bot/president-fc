@@ -40,10 +40,10 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
           })}
         </ul>
       </Card>
-      {e.candidats.length > 0 && (
-        <Card title={`Candidats · ${NOMS_POSTES[e.candidats[0]!.poste]}`}>
+      {[...new Set(e.candidats.map((c) => c.poste))].map((poste) => (
+        <Card key={poste} title={`Candidats · ${NOMS_POSTES[poste]}`}>
           <ul className="v2-cands">
-            {e.candidats.map((c) => {
+            {e.candidats.filter((c) => c.poste === poste).map((c) => {
               const offre = offres[c.id] ?? c.exigence;
               return (
                 <li key={c.id}>
@@ -64,7 +64,7 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
             })}
           </ul>
         </Card>
-      )}
+      ))}
     </>
   );
 }

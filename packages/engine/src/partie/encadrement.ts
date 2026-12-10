@@ -34,6 +34,8 @@ export interface Encadrement {
   membres: Membre[];
   candidats: CandidatStaff[];
   derniereRecherche?: string;
+  /** Dernière recherche par poste. */
+  recherches?: Partial<Record<Poste, string>>;
   nextId: number;
 }
 
@@ -123,14 +125,16 @@ export function encadrementJour(p: Partie): void {
   }
 }
 
-/** Chercher quelqu'un pour un poste (une fois par semaine) : trois candidats. */
+/** Chercher quelqu'un pour un poste : trois candidats (plusieurs postes en parallèle). */
 export function chercherStaff(p: Partie, poste: Poste): Resultat {
   const e = assurerEncadrement(p);
-  if (e.derniereRecherche && addDays(e.derniereRecherche, 7) > p.date) return { ok: false, texte: 'Vous avez déjà passé des coups de fil cette semaine.' };
-  e.derniereRecherche = p.date;
+  // Plusieurs postes peuvent être cherchés en même temps ; on ne rappelle pas les mêmes gens pour le même poste la même semaine.
+  const r = (e.recherches ??= {});
+  if (r[poste] && addDays(r[poste]!, 7) > p.date && e.candidats.some((c) => c.poste === poste)) return { ok: false, texte: 'Les candidats de la semaine pour ce poste sont déjà là.' };
+  r[poste] = p.date;
   const rng = Rng.fromSeed(`recherche-staff:${p.seed}:${p.date}:${poste}`);
   const force = p.pyramid.clubs[p.clubId]!.strength;
-  e.candidats = [];
+  e.candidats = e.candidats.filter((c) => c.poste !== poste);
   for (let i = 0; i < 3; i++) {
     const m = nouveau(p, rng, e, poste, force + rng.normal(0, 1.2));
     // Les bons demandent plus ; certains acceptent d'être bénévoles.
@@ -156,7 +160,7 @@ export function engager(p: Partie, id: string, mensuel: number): Resultat {
   e.membres = e.membres.filter((m) => m.poste !== c.poste);
   const { exigence: _, ...m } = c;
   e.membres.push({ ...m, mensuel, depuis: p.date });
-  e.candidats = [];
+  e.candidats = e.candidats.filter((x) => x.poste !== c.poste);
   synchroniserCoach(p);
   if (c.poste === 'entraineur') {
     for (const pid of p.squads[p.clubId] ?? []) { const j = p.players[pid]; if (j) j.morale = clamp(j.morale + 3, 0, 100); }

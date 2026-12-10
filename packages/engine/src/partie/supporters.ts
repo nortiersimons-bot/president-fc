@@ -179,7 +179,7 @@ function delai(s: Supporters, k: 'car' | 'tifo' | 'rencontre', date: string, jou
 export function organiserCar(p: Partie): Resultat {
   const s = assurerSupporters(p);
   if (!s.clubSupporters) return { ok: false, texte: 'Il faut un club de supporters pour remplir un car.' };
-  if (!delai(s, 'car', p.date, 28)) return { ok: false, texte: 'Un car a déjà roulé ce mois-ci.' };
+  if (!delai(s, 'car', p.date, 6)) return { ok: false, texte: 'Le car du prochain déplacement est déjà réservé.' };
   const cout = Math.round(225 * Math.sqrt(echelle(p)));
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € (la moitié du car).` };
   mouvement(p, 'supporters', -cout);
@@ -194,7 +194,7 @@ export function organiserCar(p: Partie): Resultat {
 export function financerTifo(p: Partie): Resultat {
   const s = assurerSupporters(p);
   if (!s.clubSupporters) return { ok: false, texte: 'Il faut un club de supporters pour préparer une animation.' };
-  if (!delai(s, 'tifo', p.date, 45)) return { ok: false, texte: 'Une animation a déjà été financée il y a peu.' };
+  if (!delai(s, 'tifo', p.date, 6)) return { ok: false, texte: 'L’animation du prochain match est déjà financée.' };
   const cout = Math.round(150 * Math.sqrt(echelle(p)));
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} €.` };
   mouvement(p, 'supporters', -cout);
@@ -207,7 +207,7 @@ export function financerTifo(p: Partie): Resultat {
 /** Rencontrer les supporters (soirée questions-réponses). */
 export function rencontrerSupporters(p: Partie): Resultat {
   const s = assurerSupporters(p);
-  if (!delai(s, 'rencontre', p.date, 60)) return { ok: false, texte: 'Vous les avez vus il y a moins de deux mois.' };
+  if (!delai(s, 'rencontre', p.date, 30)) return { ok: false, texte: 'Vous les avez vus il y a moins d’un mois.' };
   s.derniers.rencontre = p.date;
   const gain = s.humeur < 40 ? 10 : 5;
   s.humeur = clamp(s.humeur + gain);

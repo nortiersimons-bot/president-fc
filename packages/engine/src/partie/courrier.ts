@@ -13,7 +13,7 @@ import { adversairesAmicaux, programmerAmical } from './coupes.ts';
 
 export interface Lettre { id: number; modele: string; date: string; de: string; objet: string; texte: string; choix: string[]; reponse?: number; resultat?: string }
 
-export interface Reseau { abonnes: number; derniere?: string; billetterie?: string; publications: { date: string; type: Publication; texte: string }[] }
+export interface Reseau { abonnes: number; derniere?: string; parType?: Partial<Record<Publication, string>>; billetterie?: string; publications: { date: string; type: Publication; texte: string }[] }
 
 export interface Courrier { lettres: Lettre[]; nextId: number; vus: Record<string, string>; reseau: Reseau }
 
@@ -202,12 +202,17 @@ export const PUBLICATIONS: Record<Publication, { nom: string; effet: string }> =
 export function publier(p: Partie, type: Publication): Resultat {
   const c = assurerCourrier(p);
   const r = c.reseau;
-  if (r.derniere && addDays(r.derniere, 2) > p.date) return { ok: false, texte: 'Une publication tous les deux jours, sinon les gens décrochent.' };
+  // Plusieurs publications possibles ; le même sujet deux fois en deux jours lasse.
+  const parType = (r.parType ??= {});
+  if (parType[type] && addDays(parType[type]!, 2) > p.date) return { ok: false, texte: 'Ce sujet vient d’être publié : variez.' };
+  parType[type] = p.date;
+  const lasse = !!r.derniere && addDays(r.derniere, 1) > p.date; // trop de messages le même jour : moins d'effet
   r.derniere = p.date;
-  const rng = Rng.fromSeed(`reseau:${p.seed}:${p.date}`);
+  const rng = Rng.fromSeed(`reseau:${p.seed}:${p.date}:${type}`);
   const m = p.matchs.at(-1);
   const victoire = !!m && (m.homeId === p.clubId ? m.result.homeGoals > m.result.awayGoals : m.result.awayGoals > m.result.homeGoals);
   let gain = Math.round(r.abonnes * (0.004 + rng.next() * 0.006)) + 2;
+  if (lasse) gain = Math.round(gain / 2);
   let texte = '';
   if (type === 'resultat') { if (victoire) gain *= 3; texte = victoire ? 'Victoire partagée, likes en pagaille.' : 'Le résultat est publié, sans enthousiasme.'; }
   if (type === 'coulisses') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); texte = 'Photos du vestiaire et du bar : les supporters adorent.'; }

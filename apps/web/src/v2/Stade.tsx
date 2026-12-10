@@ -4,7 +4,7 @@
  */
 import {
   abandonnerProjet, acheterEquipement, assurerStade, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, FICHES, INSTALLATIONS, LEVEL_LABELS,
-  lancerProjet, meteoDu, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
+  lancerProjet, meteoDu, projetsEnCours, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, contrast, dateCourte } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
@@ -16,7 +16,7 @@ export function StadeDessin({ p, compact }: { p: Partie; compact?: boolean }) {
   const c = p.pyramid.clubs[p.clubId]!;
   const [c1, c2] = c.colors;
   const I = s.installations;
-  const chantier = s.projet?.etape === 'travaux' ? s.projet.installation : null;
+  const chantiers = projetsEnCours(p).filter((x) => x.etape === 'travaux').map((x) => x.installation);
   const usure = (i: Installation) => 1 - I[i].etat / 100;
   const t = I.terrain;
   const herbe = t.niveau === 2 ? '#2f9e4a' : t.niveau === 1 ? '#4c9a3c' : '#6f9a3a';
@@ -121,7 +121,7 @@ export function StadeDessin({ p, compact }: { p: Partie; compact?: boolean }) {
       {meteo.type === 'neige' && <g fill="#fff" opacity=".9">{Array.from({ length: 60 }, (_, k) => <circle key={k} cx={(k * 67) % 400} cy={(k * 41) % 215} r={k % 3 ? 1 : 1.6} />)}<path d="M70 100 H330 L392 196 H8 Z" fill="#fff" opacity=".35" /></g>}
       {meteo.type === 'vent' && <g stroke="#fff" strokeWidth="1" fill="none" opacity=".6"><path d="M20 30 q30 -8 60 0 t60 0" /><path d="M240 20 q30 -8 60 0 t60 0" /></g>}
       {/* Chantier en cours */}
-      {chantier && <Chantier ou={chantier} />}
+      {chantiers.map((c) => <Chantier key={c} ou={c} />)}
     </svg>
   );
 }
@@ -221,7 +221,7 @@ export function BureauDessin({ p }: { p: Partie }) {
 export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const s = assurerStade(p);
   const act = (r: Resultat) => onChange(r.texte);
-  const pr = s.projet;
+  const projets = projetsEnCours(p);
   const l = niveau(p);
   const ex = l <= 6 ? exigences(p, l - 1) : [];
   return (
@@ -236,15 +236,15 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
       )}
       <Card title="Le stade">
         <StadeDessin p={p} />
-        {pr && (
-          <div className="v2-offre">
+        {projets.map((pr) => (
+          <div key={pr.installation} className="v2-offre">
             <p>
               <strong>{FICHES[pr.installation].niveaux[pr.niveauVise]}</strong> :{' '}
               {pr.etape === 'dossier' ? `dossier à l’examen, réponse vers le ${dateCourte(pr.fin)}.` : `travaux en cours jusqu’au ${dateCourte(pr.fin)}.`}
             </p>
-            {pr.etape === 'dossier' && <div className="v2-actions"><button className="v2-ghost" onClick={() => act(abandonnerProjet(p))}>Retirer le dossier</button></div>}
+            {pr.etape === 'dossier' && <div className="v2-actions"><button className="v2-ghost" onClick={() => act(abandonnerProjet(p, pr.installation))}>Retirer le dossier</button></div>}
           </div>
-        )}
+        ))}
       </Card>
       {INSTALLATIONS.map((i) => {
         const f = FICHES[i];
@@ -264,7 +264,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
               </dl>
             )}
             <div className="v2-actions">
-              {d && <button className="v2-ghost" disabled={!!pr} onClick={() => act(lancerProjet(p, i))}>Monter le dossier</button>}
+              {d && <button className="v2-ghost" disabled={projets.some((x) => x.installation === i)} onClick={() => act(lancerProjet(p, i))}>Monter le dossier</button>}
               <button className="v2-ghost" onClick={() => act(remettreEnEtat(p, i))}>Remise en état par les bénévoles</button>
             </div>
           </Card>

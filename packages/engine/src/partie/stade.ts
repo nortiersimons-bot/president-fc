@@ -89,7 +89,12 @@ export interface Projet {
 
 export interface Stade {
   installations: Record<Installation, EtatInstallation>;
+  /** Ancien format (un seul chantier) : repris dans `projets`. */
   projet: Projet | null;
+  /** Dossiers et chantiers en cours, un par installation au plus. */
+  projets?: Projet[];
+  /** Saison du dernier dossier refusé, par installation. */
+  refusees?: Partial<Record<Installation, number>>;
   /** Dernière remise en état par installation. */
   entretiens: Partial<Record<Installation, string>>;
   /** Saison du dernier dossier refusé. */
@@ -176,15 +181,30 @@ export function stadeJour(p: Partie): void {
     const d = s.installations.vestiaires.niveau - niveauAttendu(niveau(p));
     if (d !== 0) for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.morale = clamp(j.morale + d * 0.4); }
   }
-  const pr = s.projet;
-  if (!pr || p.date < pr.fin) return;
+  for (const pr of [...projetsEnCours(p)]) avancerProjet(p, s, pr);
+}
+
+/** Les dossiers et chantiers en cours (plusieurs à la fois, un par installation). */
+export function projetsEnCours(p: Partie): Projet[] {
+  const s = assurerStade(p);
+  s.projets ??= [];
+  if (s.projet) { s.projets.push(s.projet); s.projet = null; }
+  return s.projets;
+}
+
+function retirer(s: Stade, pr: Projet): void {
+  s.projets = (s.projets ?? []).filter((x) => x !== pr);
+}
+
+function avancerProjet(p: Partie, s: Stade, pr: Projet): void {
+  if (p.date < pr.fin) return;
   const fiche = FICHES[pr.installation];
   if (pr.etape === 'dossier') {
     const rng = Rng.fromSeed(`dossier:${p.seed}:${p.date}:${pr.installation}`);
     const relation = assurerVie(p).commune.relation;
     if (pr.subside > 0 && !rng.chance(0.7 + relation / 400)) {
-      s.projet = null;
-      s.refus = p.pyramid.year;
+      retirer(s, pr);
+      (s.refusees ??= {})[pr.installation] = p.pyramid.year;
       p.nouvelles.push({ date: p.date, type: 'club', texte: `Le dossier « ${fiche.niveaux[pr.niveauVise]} » est refusé par la Région. Vous pourrez le représenter la saison prochaine.` });
       return;
     }
@@ -204,7 +224,7 @@ export function stadeJour(p: Partie): void {
   e.niveau = pr.niveauVise;
   e.etat = 100;
   if (pr.subside > 0) e.dernierSubside = p.pyramid.year;
-  s.projet = null;
+  retirer(s, pr);
   const v = assurerVie(p);
   v.commune.relation = clamp(v.commune.relation + 3);
   v.comite.confiance = clamp(v.comite.confiance + 6);
@@ -231,17 +251,17 @@ export function devis(p: Partie, i: Installation): Projet | null {
   return { installation: i, niveauVise: e.niveau + 1, cout, subside, partCommune, partClub, etape: 'dossier', fin: '' };
 }
 
-/** Lancer un dossier de travaux (un seul chantier à la fois). */
+/** Lancer un dossier de travaux (plusieurs chantiers possibles, un par installation). */
 export function lancerProjet(p: Partie, i: Installation): Resultat {
   const s = assurerStade(p);
-  if (s.projet) return { ok: false, texte: 'Un chantier est déjà en cours. Un seul à la fois.' };
-  if (s.refus === p.pyramid.year) return { ok: false, texte: 'La Région a refusé un dossier cette saison. Attendez la saison prochaine.' };
+  if (projetsEnCours(p).some((x) => x.installation === i)) return { ok: false, texte: 'Un dossier est déjà en cours pour cette installation.' };
+  if (s.refusees?.[i] === p.pyramid.year) return { ok: false, texte: 'La Région a refusé ce dossier cette saison. Représentez-le la saison prochaine.' };
   const d = devis(p, i);
   if (!d) return { ok: false, texte: 'Cette installation est déjà au meilleur niveau.' };
   if (!peutPayer(p, d.partClub)) return { ok: false, texte: `Il faudra ${d.partClub.toLocaleString('fr-BE')} € en caisse pour la part du club.` };
   // Sans subside, les travaux démarrent tout de suite ; sinon il faut la promesse ferme (environ 4 mois).
   d.fin = addDays(p.date, d.subside > 0 ? 120 : 1);
-  s.projet = d;
+  projetsEnCours(p).push(d);
   const v = assurerVie(p);
   v.derniers.commune = p.date;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `Dossier déposé : ${FICHES[i].niveaux[d.niveauVise]} (${d.cout.toLocaleString('fr-BE')} €).` });
@@ -249,11 +269,12 @@ export function lancerProjet(p: Partie, i: Installation): Resultat {
 }
 
 /** Abandonner un dossier qui n'a pas encore commencé. */
-export function abandonnerProjet(p: Partie): Resultat {
+export function abandonnerProjet(p: Partie, i?: Installation): Resultat {
   const s = assurerStade(p);
-  if (!s.projet) return { ok: false, texte: 'Aucun dossier en cours.' };
-  if (s.projet.etape === 'travaux') return { ok: false, texte: 'Le chantier a commencé : impossible d’arrêter.' };
-  s.projet = null;
+  const pr = projetsEnCours(p).find((x) => i === undefined || x.installation === i);
+  if (!pr) return { ok: false, texte: 'Aucun dossier en cours.' };
+  if (pr.etape === 'travaux') return { ok: false, texte: 'Le chantier a commencé : impossible d’arrêter.' };
+  retirer(s, pr);
   assurerVie(p).commune.relation = clamp(assurerVie(p).commune.relation - 4);
   return { ok: true, texte: 'Dossier retiré. La commune est un peu déçue.' };
 }

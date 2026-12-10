@@ -640,8 +640,8 @@ function genererCandidats(p: Partie, r: Responsables, pole: Pole): void {
 export function chercherResponsable(p: Partie, pole: Pole): Resultat {
   const r = assurerResponsables(p);
   if (!polesOuverts(p).includes(pole)) return { ok: false, texte: 'Ce pôle n’existe pas encore à ce niveau.' };
-  if (r.derniereRecherche && addDays(r.derniereRecherche, 7) > p.date) return { ok: false, texte: 'Vous avez déjà cherché cette semaine.' };
-  r.derniereRecherche = p.date;
+  // Chaque poste se cherche indépendamment des autres.
+  if (r.candidats.some((c) => c.pole === pole)) return { ok: false, texte: 'Des candidats attendent déjà votre choix pour ce poste.' };
   genererCandidats(p, r, pole);
   return { ok: true, texte: `Trois noms pour le poste de ${POLES[pole].titre.toLowerCase()}.` };
 }
