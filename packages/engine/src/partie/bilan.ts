@@ -8,6 +8,7 @@
 import { playerAbility } from '../world/positions.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, nomObjectif, type Categorie, resultatSaison, totalBilan } from './vie.ts';
+import { COMP_NAME, STAGE_NAME } from '../competition/europe.ts';
 import { FICHES } from './stade.ts';
 import { OBJETS } from './materiel.ts';
 import { postesDuMatch } from './benevoles.ts';
@@ -111,6 +112,7 @@ export function bilanSportif(p: Partie, pos: number): BilanSaison {
     nom: c.nom,
     parcours: c.vainqueur === p.clubId ? 'vainqueur' : c.parcours.length ? `${c.elimine ? 'éliminé en' : 'encore en lice,'} ${c.parcours.at(-1)!.tour}` : 'pas encore entré en lice',
   }));
+  if (p.europe?.annee === p.pyramid.year) coupes.push({ nom: COMP_NAME[p.europe.comp], parcours: !p.europe.fini ? `encore en lice, ${STAGE_NAME[p.europe.etape].toLowerCase()}` : p.europe.fini.startsWith('Vainqueur') ? 'vainqueur' : p.europe.fini.replace(/ de la (Ligue|Conf)[^(]*?\.?$/, '').replace(/^./, (x) => x.toLowerCase()) });
   // Finances : la saison en cours (avant la remise à zéro du début de saison suivante).
   const lignes = Object.entries(v.bilan) as [Categorie, number][];
   const recettes = lignes.filter(([c, x]) => c !== 'emprunts' && x > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, x]) => [c, Math.round(x)] as [string, number]);

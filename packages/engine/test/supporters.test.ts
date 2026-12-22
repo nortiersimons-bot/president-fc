@@ -27,9 +27,8 @@ describe('supporters', () => {
   it('club de supporters et boutique', () => {
     const p = partie();
     expect(fonderClubSupporters(p, 'Les Ultras').ok).toBe(true);
-    const h = assurerSupporters(p).humeur;
     expect(organiserCar(p).ok).toBe(true);
-    expect(assurerSupporters(p).humeur).toBeGreaterThan(h);
+    expect(assurerSupporters(p).prevus?.car).toBeDefined(); // l'effet vient au prochain déplacement
     expect(commanderArticle(p, 'bonnet').ok).toBe(true);
     expect(assurerSupporters(p).boutique.stock.bonnet).toBe(25);
   });

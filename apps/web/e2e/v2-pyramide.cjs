@@ -180,6 +180,11 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('button', { name: 'Installer' }).first().click();
     check(await p.getByText(/installé \(/).count() >= 1, 'équipement du stade installé');
     check(await noOverflow(), 'Club › Stade sans défilement horizontal');
+    await p.locator('.v2-agrandir summary').click();
+    check(await noOverflow(), 'agrandissement déplié sans défilement horizontal');
+    await p.locator('.v2-agrandir button').first().click();
+    check(await p.getByText(/^(Dossier déposé|Chantier) :/).count() >= 1, 'agrandissement : dossier ou chantier affiché');
+    await p.locator('.v2-agrandir').scrollIntoViewIfNeeded(); await shot('agrandir');
     await shot('club-stade', true);
     await p.getByRole('radio', { name: 'Personnel' }).click(); await p.getByRole('tab', { name: 'Entraîneurs' }).click();
     check(await p.getByText('Entraîneur principal').count() >= 1, 'staff affiché');

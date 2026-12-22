@@ -17,6 +17,7 @@ import { assurerCarriere } from './carriere.ts';
 import { estDerby } from './rivalites.ts';
 import { assurerSupporters } from './supporters.ts';
 import { souvenir } from './village.ts';
+import { effetGeste } from './gestes.ts';
 
 export type CleDecision = 'pluie' | 'rupture' | 'tribune' | 'invite' | 'enfants' | 'arbitre' | 'grand' | 'vin' | 'programme' | 'diffusion' | 'saison';
 export type Invite = 'echevin' | 'commercant' | 'ancien' | 'voisin';
@@ -141,6 +142,14 @@ export function preparerJourMatch(p: Partie, homeId: string, awayId: string): vo
   }
   const j: JourMatch = { date: p.date, adversaire: awayId, decisions: [], faits: {}, affluence: 1, payants: 1, securite: 1 };
   p.jourMatch = j;
+  // Derby préparé d'avance (courrier) ou joué à midi sans visiteurs : l'accueil est déjà réglé.
+  const q = p.quotidien;
+  if (q && estDerby(p, awayId) && (q.midi || q.derbyPrevu !== undefined)) {
+    j.securite = q.midi ? 0.4 : q.derbyPrevu!;
+    delete q.derbyPrevu;
+    const k = possibles.findIndex((d) => d.cle === 'tribune');
+    if (k >= 0) possibles.splice(k, 1);
+  }
   // La routine d'abord : une consigne ou un responsable qui gère seul, et le président n'est pas dérangé.
   const aPoser: DecisionMatch[] = [];
   for (const d of possibles) {
@@ -151,6 +160,7 @@ export function preparerJourMatch(p: Partie, homeId: string, awayId: string): vo
     const i = typeof c === 'number' ? Math.min(c, d.choix.length - 1) : avisResponsable(p, d.cle);
     j.decisions.push(d);
     const texte = deciderJourMatch(p, d.cle, i);
+    if (j.faits[d.cle] === undefined) { deciderJourMatch(p, d.cle, d.choix.length - 1); continue; } // la caisse ne suit pas : on fait sans
     if (i !== d.choix.length - 1) (j.auto ??= []).push({ nom: ROUTINES[d.cle].nom, texte, par: typeof c === 'number' ? 'votre consigne' : qui ?? 'le responsable' });
   }
   // Un seul sujet avant un match ordinaire, deux pour un derby.
@@ -173,12 +183,18 @@ function invitePro(p: Partie, qui: Invite, oui: boolean): string {
     if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président ne l’a pas salué au match', -2); return 'L’échevin a eu sa photo et son verre. Pas votre poignée de main.'; }
     return qui === 'ancien' ? 'Il signe des autographes au salon et repart avant la fin.' : qui === 'voisin' ? 'Il a laissé sa carte. Son directeur sportif rappellera le vôtre.' : 'Visite guidée, coupe de champagne, carte de visite : il a trouvé l’accueil impeccable et un peu froid.';
   }
-  if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président l’a reçu dans sa loge', 4); return 'Entre deux occasions, vous parlez parking, trams et nuisances. Il repart avec le dossier sous le bras.'; }
+  if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président l’a reçu dans sa loge', effetGeste(p, 'accueil:echevin', 4)); return 'Entre deux occasions, vous parlez parking, trams et nuisances. Il repart avec le dossier sous le bras.'; }
   if (qui === 'ancien') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 4); return 'Vous le faites entrer sur la pelouse à la mi-temps : tout le stade se lève et chante son nom.'; }
   if (qui === 'voisin') { const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return 'Il voulait votre meilleur joueur, il repart avec un café. Entre présidents, on se respecte.'; }
   const libre = emplacementsLibres(p)[0];
   if (libre && !assurerVie(p).offre && Rng.fromSeed(`invite:${p.seed}:${p.date}`).chance(0.5)) { const r = demarcherSponsor(p, libre); if (r.ok) return `Il est conquis. ${r.texte}`; }
   return 'Il a posé de bonnes questions. Votre directeur commercial le rappellera lundi.';
+}
+
+/** Pas assez en caisse : la question reste ouverte, un autre choix est possible. */
+function tropCher(j: JourMatch, cle: CleDecision): string {
+  delete j.faits[cle];
+  return 'La caisse ne le permet pas.';
 }
 
 export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): string {
@@ -208,7 +224,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
     case 'tribune': {
       if (!oui) { j.securite = 1.6; return 'Vous faites confiance aux supporters.'; }
       const c = enPro(p) ? enMilliers(p, 45) : ar(80 * echelle(p));
-      if (!peutPayer(p, c)) return 'La caisse ne le permet pas.';
+      if (!peutPayer(p, c)) return tropCher(j, cle);
       mouvement(p, 'personnel', -c);
       j.securite = 0.3;
       return 'Accueil renforcé : chacun à sa place.';
@@ -221,7 +237,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
         if (qui === 'ancien') return 'Les anciens lui paient un verre. Il demande où est le président.';
         return qui === 'voisin' ? 'Le président d’en face regarde le match de son côté.' : 'Le commerçant boit un verre au bar et repart à la mi-temps.';
       }
-      if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président l’a accueilli personnellement au match', 4); return 'Vous faites le tour du propriétaire avec l’échevin : il repart conquis.'; }
+      if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président l’a accueilli personnellement au match', effetGeste(p, 'accueil:echevin', 4)); return 'Vous faites le tour du propriétaire avec l’échevin : il repart conquis.'; }
       if (qui === 'ancien') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 3); return 'Vous le menez au centre du terrain avant le coup d’envoi : toute la tribune se lève.'; }
       if (qui === 'voisin') { const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return 'Vous partagez un café et quelques vérités sur l’arbitrage. Entre présidents, on se comprend.'; }
       const libre = emplacementsLibres(p)[0];
@@ -229,21 +245,21 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       return 'Le commerçant a passé un bon moment ; il vous rappellera.';
     }
     case 'enfants': {
-      if (oui) { j.affluence = 1.12; j.payants = 0.8; const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); return 'Entrée gratuite pour les enfants : les familles viennent en nombre.'; }
+      if (oui) { j.affluence = 1.12; j.payants = 0.8; const s = assurerSupporters(p); s.humeur = clamp(s.humeur + effetGeste(p, 'entree:enfants', 2)); return 'Entrée gratuite pour les enfants : les familles viennent en nombre.'; }
       return 'Tarif normal pour tout le monde.';
     }
     case 'grand': {
       const sup = assurerSupporters(p);
-      if (index === 0) { const c = enPro(p) ? enMilliers(p, 30) : ar(120 * echelle(p)); if (!peutPayer(p, c)) return 'La caisse ne le permet pas.'; mouvement(p, 'supporters', -c); j.affluence = 1.1; sup.humeur = clamp(sup.humeur + 6); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 4); } return 'Un tifo aux couleurs du club, un cortège dans les rues : les joueurs ont des frissons à l’entrée.'; }
-      if (index === 1 && enPro(p)) { j.affluence = 1.08; j.payants = 0.95; sup.humeur = clamp(sup.humeur + 4); return 'Trois mille jeunes de plus en tribune : on les a entendus du parking.'; }
-      if (index === 1) { j.affluence = 1.3; j.payants = 0; sup.humeur = clamp(sup.humeur + 4); sup.noyau = Math.round(sup.noyau * 1.02); return 'Entrée gratuite : les tribunes sont pleines, la buvette compensera.'; }
+      if (index === 0) { const c = enPro(p) ? enMilliers(p, 30) : ar(120 * echelle(p)); if (!peutPayer(p, c)) return tropCher(j, cle); mouvement(p, 'supporters', -c); j.affluence = 1.1; sup.humeur = clamp(sup.humeur + effetGeste(p, 'grand:tifo', 6)); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 4); } return 'Un tifo aux couleurs du club, un cortège dans les rues : les joueurs ont des frissons à l’entrée.'; }
+      if (index === 1 && enPro(p)) { j.affluence = 1.08; j.payants = 0.95; sup.humeur = clamp(sup.humeur + effetGeste(p, 'grand:entree', 4)); return 'Trois mille jeunes de plus en tribune : on les a entendus du parking.'; }
+      if (index === 1) { j.affluence = 1.3; j.payants = 0; sup.humeur = clamp(sup.humeur + effetGeste(p, 'grand:entree', 4)); sup.noyau = Math.round(sup.noyau * 1.02); return 'Entrée gratuite : les tribunes sont pleines, la buvette compensera.'; }
       return 'Un match comme un autre.';
     }
     case 'vin': {
       if (!oui) return 'Carte habituelle.';
       const t = meteoDu(p, p.date).temperature;
       const c = ar(40 * echelle(p));
-      if (!peutPayer(p, c)) return 'La caisse ne le permet pas.';
+      if (!peutPayer(p, c)) return tropCher(j, cle);
       const f = (t <= 2 ? 2.4 : t <= 6 ? 1.7 : 0.8) * (0.85 + Rng.fromSeed(`vin:${p.seed}:${p.date}`).next() * 0.3);
       mouvement(p, 'achats buvette', -c); mouvement(p, 'buvette', ar(c * f));
       for (const b of v.benevoles.filter((x) => x.role === 'buvette')) b.motivation = clamp(b.motivation - 2);
@@ -253,6 +269,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       if (!oui) return 'Carte habituelle.';
       const hiver = p.date.slice(5, 7) === '12';
       const c = ar((hiver ? 60 : 50) * echelle(p));
+      if (!peutPayer(p, c)) return tropCher(j, cle);
       const meteo = meteoDu(p, p.date).type;
       const f = hiver ? 2.1 : meteo === 'soleil' ? 2.3 : meteo === 'pluie' ? 1.1 : 1.7;
       mouvement(p, 'achats buvette', -c); mouvement(p, 'buvette', ar(c * f));
@@ -261,6 +278,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
     case 'programme': {
       if (!oui) return 'Pas de programme cette fois.';
       const c = ar(40 * echelle(p));
+      if (!peutPayer(p, c)) return tropCher(j, cle);
       mouvement(p, 'matériel', -c); const f = 0.5 + Rng.fromSeed(`prog:${p.seed}:${p.date}`).next() * 1.4;
       mouvement(p, 'sponsors', ar(c * f)); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur + 1);
       return f >= 1.1 ? 'Le programme est vendu à l’entrée, les publicités des commerçants le paient.' : 'Beau livret, mais trop peu de publicités : il coûte plus qu’il ne rapporte. Les supporters le gardent en souvenir.';

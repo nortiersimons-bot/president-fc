@@ -9,7 +9,8 @@ import { preparerSoiree, tenirPromesse } from './soiree.ts';
 import { apresMatchDomicile, avantCoupEnvoi, preparerJourMatch } from './jourdematch.ts';
 import { mondeFinSaison, mondeJour } from './monde.ts';
 import { placesJour } from './places.ts';
-import { businessJour } from './business.ts';
+import { enPro } from './grandclub.ts';
+import { businessJour, vendreSaison } from './business.ts';
 import { dettesJour } from './dettes.ts';
 import { apresMatchEurope, europeNouvelleSaison, libelleEurope, prochainMatchEurope, qualificationEurope, type MatchEurope } from './europe.ts';
 import { histoiresJour } from './histoires.ts';
@@ -22,20 +23,21 @@ import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position, World } from '../world/types.ts';
 import { createPyramid, seriesOf } from '../pyramid/build.ts';
-import { applySeasonMoves, upCount } from '../pyramid/moves.ts';
+import { placerClubsPro } from '../pyramid/positionsPro.ts';
+import { applySeasonMoves, retirerClub, upCount } from '../pyramid/moves.ts';
 import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
-import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
+import { assurerStade, facteurBlessures, facteurJeu, stadeJour, terrainImpraticable } from './stade.ts';
 import { ordresMoteur } from './direct.ts';
 import { equipeJour, faveurs, moralApresMatch, renouvelerAdversaires, reparerEffectifs } from './equipe.ts';
 import { reglageAnalyste, reglageMedecin, reglagePrepa } from './consignes.ts';
 import { mercatoFinSaison, mercatoJour, qualifie, tempsDeJeu } from './mercato.ts';
-import { marcheFinSaison, marcheJour } from './marche.ts';
+import { clausesEte, marcheFinSaison, marcheJour } from './marche.ts';
 import { sectionsFinSaison, sectionsJour } from './sections.ts';
-import { communeJour } from './commune.ts';
+import { communeJour, realiserFusion } from './commune.ts';
 import { assurerPresidence, presidenceFinSaison, presidenceJour } from './presidence.ts';
 import { quotidienApresMatch, quotidienJour } from './quotidien.ts';
 import { reserveJour } from './reserve.ts';
@@ -208,7 +210,9 @@ function coachDuMatch(p: Partie, id: string) {
   const c = p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 };
   if (id !== p.clubId) return c;
   const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0) + effetStaff(p, 'analyste') * reglageAnalyste(p);
-  return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus)) };
+  // La caméra de match donne des images à l'entraîneur (en pro, tout le monde en a).
+  const video = p.stade?.equipements?.camera && !enPro(p) ? 0.4 : 0;
+  return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus + video)) };
 }
 
 /**
@@ -433,6 +437,7 @@ export function jouerMatchClub(
     detail: true,
     bench: banc(p, homeId, awayId),
     ...(o.knockout ? { knockout: o.knockout } : {}),
+    ...(dom ? { injury: facteurBlessures(p), pitch: facteurJeu(p) } : {}),
     ...(compo ? (dom ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
     // « Attaquer » et « fermer » passent par les ordres : une consigne donnée plus tard les remplace.
     ...(p.terrain?.miTemps === 'secouer' ? { secondHalf: { side: dom ? 'home' as const : 'away' as const, ...effetMiTemps(p, 'secouer') } } : {}),
@@ -636,6 +641,9 @@ export function finDeSaison(p: Partie): void {
   const avantIds = [...series.clubIds];
   mondeFinSaison(p);
   applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
+  // Le club absorbé par une fusion disparaît : un autre prend sa place.
+  const absorbe = p.commune?.fusion?.acceptee ? p.commune.fusion.clubId : null;
+  if (absorbe) { retirerClub(p.pyramid, absorbe, p.clubId); delete p.rivalites?.[absorbe]; }
   // Seul le niveau compte : un club relégué puis repêché a deux mouvements, mais il reste dans sa division.
   const niveauSuivant = seriesOf(p.pyramid, p.clubId)!.level;
   const mine = niveauSuivant < series.level ? { kind: 'montée' as const } : niveauSuivant > series.level ? { kind: 'descente' as const } : undefined;
@@ -703,6 +711,10 @@ export function finDeSaison(p: Partie): void {
   supportersNouvelleSaison(p, mine?.kind ?? 'maintien');
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
+  // Le 1er juillet se règle ici : l'avance reprend le 2.
+  realiserFusion(p);
+  clausesEte(p);
+  vendreSaison(p);
   bilanSuite(p, bilan);
   p.bilansSaison = [...(p.bilansSaison ?? []), bilan].slice(-10);
   p.bilanAVoir = true;
@@ -724,7 +736,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;
-  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes; delete p.controleComptes;
+  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes; delete p.controleComptes; delete p.gestes; delete p.mecene;
   if (p.defis) p.defis.semaine = null;
   // Le président garde sa vie privée ; lettres, cagnottes, jumelage et votes étaient ceux de l'ancien club.
   if (p.presidence) {
@@ -794,6 +806,7 @@ export function validerPartie(data: unknown): Partie {
     throw new Error("Ce fichier n'est pas une partie de Président FC.");
   }
   reparerObjectifMontee(p);
+  placerClubsPro(p.pyramid);
   reparerEffectifs(p);
   return p;
 }

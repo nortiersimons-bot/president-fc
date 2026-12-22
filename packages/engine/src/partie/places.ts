@@ -8,15 +8,17 @@
  * - places debout (gradins, main courante, terrassement) : estimation du jeu, 150 € la place ;
  * - licence de première division : 8 000 places dont 5 000 assises.
  */
+import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { BELGIAN_AMATEUR, BELGIAN_D1, BELGIAN_D2 } from '../world/belgium.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 import { assurerStade } from './stade.ts';
+import { emphyteose } from './commune.ts';
 
 export type TypePlace = 'assises' | 'debout';
-export interface Agrandissement { type: TypePlace; places: number; fin: string; cout: number }
-export interface Places { assises: number; debout: number; nom?: string; chantiers: Agrandissement[]; complets: number; /** Niveau de tribune déjà compté dans les places. */ tribuneVue?: number }
+export interface Agrandissement { type: TypePlace; places: number; fin: string; /** Prix complet. */ cout: number; subside?: number; /** Absent (anciennes parties) : travaux. */ etape?: 'dossier' | 'travaux'; /** La Région a dit oui, la caisse ne suit pas encore. */ accorde?: boolean }
+export interface Places { assises: number; debout: number; nom?: string; chantiers: Agrandissement[]; complets: number; /** Niveau de tribune déjà compté dans les places. */ tribuneVue?: number; /** Saison du dernier refus et du dernier subside, par type de places. */ refusees?: Partial<Record<TypePlace, number>>; derniersSubsides?: Partial<Record<TypePlace, number>> }
 
 export const LICENCE_D1 = { total: 8_000, assises: 5_000 };
 
@@ -48,25 +50,33 @@ export function capacite(p: Partie): number {
   return pl.assises + pl.debout;
 }
 
-/** Prix d'une place selon le type et le niveau du club, et part couverte par le subside régional. */
+/** Prix d'une place selon le type et le niveau du club, et part que la Région peut couvrir (clubs amateurs). */
 export function prixPlace(p: Partie, type: TypePlace): { prix: number; subside: number } {
   const pro = niveau(p) <= 4;
-  if (type === 'debout') return { prix: pro ? 400 : 150, subside: pro ? 0 : 0.5 };
-  return { prix: pro ? 1_440 : 555, subside: pro ? 0 : 0.5 };
+  // Comme pour les travaux : il faut une commune qui porte le dossier (ou un droit réel), et pas deux subsides en six ans.
+  const dernier = assurerPlaces(p).derniersSubsides?.[type];
+  const recent = dernier !== undefined && p.pyramid.year - dernier < 6;
+  const subside = !pro && !recent && (assurerVie(p).commune.relation >= 45 || emphyteose(p)) ? 0.5 : 0;
+  return type === 'debout' ? { prix: pro ? 400 : 150, subside } : { prix: pro ? 1_440 : 555, subside };
 }
 
+export interface Bloc { type: TypePlace; places: number; /** Prix complet. */ cout: number; /** Ce que la Région paierait si elle accepte le dossier. */ subside: number; jours: number }
+
 /** Blocs proposés : à la mesure du club. */
-export function blocsProposes(p: Partie): { type: TypePlace; places: number; cout: number; jours: number }[] {
+export function blocsProposes(p: Partie): Bloc[] {
   const l = niveau(p);
   const tailles = l <= 2 ? [1_000, 2_500, 5_000] : l <= 4 ? [250, 500, 1_000] : [100, 150, 300];
-  const out: { type: TypePlace; places: number; cout: number; jours: number }[] = [];
+  const out: Bloc[] = [];
   for (const type of ['assises', 'debout'] as TypePlace[]) {
-    for (const n of tailles.slice(0, type === 'debout' ? 2 : 3)) {
-      const { prix, subside } = prixPlace(p, type);
-      out.push({ type, places: n, cout: Math.round(n * prix * (1 - subside)), jours: dureeTravaux(type, n) });
-    }
+    const { prix, subside } = prixPlace(p, type);
+    for (const n of tailles.slice(0, type === 'debout' ? 2 : 3)) out.push({ type, places: n, cout: n * prix, subside: Math.round(n * prix * subside), jours: dureeTravaux(type, n) });
   }
   return out;
+}
+
+/** La Région a-t-elle déjà refusé ce type de places cette saison ? */
+export function dossierRefuse(p: Partie, type: TypePlace): boolean {
+  return assurerPlaces(p).refusees?.[type] === p.pyramid.year;
 }
 
 function dureeTravaux(type: TypePlace, n: number): number {
@@ -74,17 +84,52 @@ function dureeTravaux(type: TypePlace, n: number): number {
   return Math.round((type === 'assises' ? 60 : 30) + n * (type === 'assises' ? 0.03 : 0.015));
 }
 
-/** Lancer un agrandissement (un chantier par type de places à la fois). */
-export function agrandir(p: Partie, type: TypePlace, places: number): Resultat {
+/**
+ * Agrandir (un chantier par type de places à la fois). Avec subside : un dossier, une réponse de la Région après quatre
+ * mois, qui peut être un refus. Sans subside : le club paie tout et les travaux commencent tout de suite.
+ */
+export function agrandir(p: Partie, type: TypePlace, places: number, avecSubside = false): Resultat {
   const pl = assurerPlaces(p);
-  if (pl.chantiers.some((c) => c.type === type)) return { ok: false, texte: `Un chantier de places ${type} est déjà en cours.` };
+  if (pl.chantiers.some((c) => c.type === type)) return { ok: false, texte: `Un dossier ou un chantier de places ${type} est déjà en cours.` };
   const bloc = blocsProposes(p).find((b) => b.type === type && b.places === places);
   if (!bloc) return { ok: false, texte: 'Ce projet n’est pas possible à ce niveau.' };
+  const nom = `${places.toLocaleString('fr-BE')} places ${type}`;
+  if (avecSubside) {
+    if (!bloc.subside) return { ok: false, texte: 'Pas de subside possible : il faut une commune bien disposée ou un bail de trente ans, et six ans depuis le dernier subside.' };
+    if (dossierRefuse(p, type)) return { ok: false, texte: 'La Région a refusé ce dossier cette saison. Représentez-le la saison prochaine, ou payez tout vous-même.' };
+    const part = bloc.cout - bloc.subside;
+    if (!peutPayer(p, part)) return { ok: false, texte: `Il faudra ${part.toLocaleString('fr-BE')} € en caisse pour la part du club.` };
+    pl.chantiers.push({ type, places, fin: addDays(p.date, 120), cout: bloc.cout, subside: bloc.subside, etape: 'dossier' });
+    return { ok: true, texte: `Dossier déposé pour ${nom}. La Région répond dans quatre mois environ ; la part du club (${part.toLocaleString('fr-BE')} €) se paie au début des travaux.` };
+  }
   if (!peutPayer(p, bloc.cout)) return { ok: false, texte: `Il faut ${bloc.cout.toLocaleString('fr-BE')} € en caisse.` };
   mouvement(p, 'travaux', -bloc.cout);
-  pl.chantiers.push({ type, places, fin: addDays(p.date, bloc.jours), cout: bloc.cout });
-  const sub = prixPlace(p, type).subside;
-  return { ok: true, texte: `Chantier lancé : ${places.toLocaleString('fr-BE')} places ${type} pour ${bloc.cout.toLocaleString('fr-BE')} €${sub ? ' (subside régional déduit)' : ''}, prêtes dans ${bloc.jours} jours.` };
+  pl.chantiers.push({ type, places, fin: addDays(p.date, bloc.jours), cout: bloc.cout, etape: 'travaux' });
+  return { ok: true, texte: `Chantier lancé : ${nom} pour ${bloc.cout.toLocaleString('fr-BE')} €, prêtes dans ${bloc.jours} jours.` };
+}
+
+/** Réponse de la Région, puis début des travaux quand la part du club est en caisse. Rend faux si le dossier tombe. */
+function avancerDossier(p: Partie, pl: Places, c: Agrandissement): boolean {
+  const nom = `${c.places.toLocaleString('fr-BE')} places ${c.type}`;
+  const subside = c.subside ?? 0;
+  if (!c.accorde && !Rng.fromSeed(`dossier-places:${p.seed}:${p.date}:${c.type}`).chance(0.7 + assurerVie(p).commune.relation / 400)) {
+    (pl.refusees ??= {})[c.type] = p.pyramid.year;
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `La Région refuse le dossier d’agrandissement (${nom}). Vous pourrez le représenter la saison prochaine, ou tout payer vous-même.` });
+    return false;
+  }
+  c.accorde = true;
+  const part = c.cout - subside;
+  if (!peutPayer(p, part)) {
+    c.fin = addDays(p.date, 30);
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Subside accordé pour ${nom}, mais il manque ${part.toLocaleString('fr-BE')} € en caisse pour lancer le chantier.` });
+    return true;
+  }
+  mouvement(p, 'travaux', -part);
+  (pl.derniersSubsides ??= {})[c.type] = p.pyramid.year;
+  c.etape = 'travaux';
+  c.fin = addDays(p.date, dureeTravaux(c.type, c.places));
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Subside accordé : les travaux commencent pour ${nom} (${part.toLocaleString('fr-BE')} € à charge du club).` });
+  return true;
 }
 
 /** Chaque jour : les chantiers terminés ouvrent leurs places ; la tribune suit. */
@@ -98,13 +143,14 @@ export function placesJour(p: Partie): void {
     if (pl.assises < cible) pl.assises = cible;
   }
   pl.tribuneVue = tn;
-  const finis = pl.chantiers.filter((c) => c.fin <= p.date);
+  pl.chantiers = pl.chantiers.filter((c) => c.etape !== 'dossier' || c.fin > p.date || avancerDossier(p, pl, c));
+  const finis = pl.chantiers.filter((c) => c.etape !== 'dossier' && c.fin <= p.date);
   if (!finis.length) return;
   for (const c of finis) {
     pl[c.type] += c.places;
     p.nouvelles.push({ date: p.date, type: 'club', texte: `${c.places.toLocaleString('fr-BE')} nouvelles places ${c.type} ouvertes : le stade compte ${(pl.assises + pl.debout).toLocaleString('fr-BE')} places.` });
   }
-  pl.chantiers = pl.chantiers.filter((c) => c.fin > p.date);
+  pl.chantiers = pl.chantiers.filter((c) => !finis.includes(c));
   const t = s.installations.tribune;
   if (pl.assises >= 500 && t.niveau < 2) { t.niveau = 2; t.etat = 100; }
   else if (pl.assises >= 150 && t.niveau < 1) { t.niveau = 1; t.etat = 100; }

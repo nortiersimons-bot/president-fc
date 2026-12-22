@@ -55,7 +55,7 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
       <ul className="v2-ca">
         {[...v.sponsors].sort((a, b) => b.montant - a.montant).map((s) => (
           <li key={s.id}>
-            <strong>{s.nom} · {euros(s.montant)}</strong>
+            <strong>{s.nom} · {s.nature ? 'en nature' : euros(s.montant)}</strong>
             <small className="v2-muted">{nomEmplacement(p, s.emplacement ?? 'panneau')}{s.debut ? ` · commence en juillet ${s.debut}` : s.part ? ' · s’arrête en juin' : s.prochain ? ` · ${euros(s.prochain)} dès juillet, jusqu’en ${s.jusqua! + 1}` : s.jusqua && s.jusqua > p.pyramid.year ? ` · contrat jusqu’en ${s.jusqua + 1}` : ' · à renouveler en fin de saison'}</small>
           </li>
         ))}

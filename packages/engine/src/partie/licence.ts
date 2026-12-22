@@ -71,10 +71,10 @@ export function acheterEquipement(p: Partie, e: Equipement): Resultat {
   return { ok: true, texte: `${EQUIPEMENTS[e].nom} installé (${cout.toLocaleString('fr-BE')} €).` };
 }
 
-/** Bonus d'affluence des équipements. */
+/** Bonus d'affluence des équipements (le parking, lui, compte les jours de mauvais temps : voir abriPluie). */
 export function bonusEquipements(p: Partie): number {
   const eq = p.stade?.equipements ?? {};
-  return 1 + (eq.sono ? 0.02 : 0) + (eq.tableau ? 0.01 : 0) + (eq.parking ? 0.04 : 0);
+  return 1 + (eq.sono ? 0.02 : 0) + (eq.tableau ? 0.01 : 0);
 }
 
 /** Rappel au printemps : le dossier de licence se prépare (une fois par saison). */

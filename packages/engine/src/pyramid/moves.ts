@@ -197,6 +197,49 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   return moves;
 }
 
+export function estFusionne(pyr: Pyramid, clubId: string): boolean {
+  return !!pyr.clubs[clubId]?.fusionne;
+}
+
+/**
+ * Un club disparaît (fusion) avec son équipe B, une fois les montées et descentes faites. Sa place revient au meilleur
+ * club de la division en dessous, dont la place revient à son tour à un club d'en dessous, jusqu'au bas de la pyramide.
+ * `protege` : club du joueur, qui ne monte jamais de cette façon.
+ */
+export function retirerClub(pyr: Pyramid, clubId: string, protege: string): void {
+  const bis = Object.values(pyr.clubs).filter((c) => c.reserveOf === clubId && !c.fusionne).map((c) => c.id);
+  for (const id of [clubId, ...bis]) {
+    const c = pyr.clubs[id];
+    if (!c) continue;
+    c.fusionne = true;
+    for (const k of Object.keys(pyr.reservoir) as Province[]) pyr.reservoir[k] = pyr.reservoir[k]!.filter((x) => x !== id);
+    let trou = Object.values(pyr.series).find((s) => s.clubIds.includes(id));
+    if (trou) trou.clubIds = trou.clubIds.filter((x) => x !== id);
+    while (trou) trou = combler(pyr, trou, protege);
+  }
+}
+
+/** Le meilleur club de la division inférieure prend la place libre ; rend la série qui a perdu ce club. */
+function combler(pyr: Pyramid, s: PyramidSeries, protege: string): PyramidSeries | undefined {
+  const niveaux = new Map<string, number>();
+  for (const x of Object.values(pyr.series)) for (const id of x.clubIds) niveaux.set(id, x.level);
+  const peut = (id: string) => {
+    const c = pyr.clubs[id]!;
+    if (id === protege || (c.u23 && s.level <= 1)) return false;
+    return !c.reserveOf || (niveaux.get(c.reserveOf) ?? 0) < s.level;
+  };
+  const dessous = Object.values(pyr.series).filter((x) => x.level === s.level + 1 && (s.level <= 2 || (s.level >= 6 ? x.province === s.province : x.wing === s.wing)));
+  const candidats = dessous.length ? dessous.flatMap((x) => x.clubIds) : s.level === 5 ? (Object.entries(pyr.reservoir) as [Province, string[]][]).filter(([q]) => PROVINCE_WING[q] === s.wing).flatMap(([, ids]) => ids) : [];
+  const choisi = candidats.filter(peut).sort((a, b) => pyr.clubs[b]!.strength - pyr.clubs[a]!.strength)[0];
+  if (!choisi) return undefined;
+  const origine = dessous.find((x) => x.clubIds.includes(choisi));
+  if (origine) origine.clubIds = origine.clubIds.filter((x) => x !== choisi);
+  else for (const k of Object.keys(pyr.reservoir) as Province[]) pyr.reservoir[k] = pyr.reservoir[k]!.filter((x) => x !== choisi);
+  s.clubIds.push(choisi);
+  s.clubIds.sort();
+  return origine;
+}
+
 function pickRelegated(g: Group, tables: Record<string, TableRow[]>, up: Map<string, string[]>, count: number, exclus?: string): string[] {
   const out: string[] = [];
   for (let fromBottom = 0; out.length < count && fromBottom < 40; fromBottom++) {

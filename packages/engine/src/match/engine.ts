@@ -137,6 +137,10 @@ export interface MatchInput {
    * à partir de la 45e minute. La première mi-temps est identique à celle du même match sans consigne.
    */
   secondHalf?: { side: Side; own: number; opp: number };
+  /** Risque de blessure de chaque équipe (1 : habituel) : état du terrain, vestiaires. */
+  injury?: { home: number; away: number };
+  /** Qualité du terrain (1 : bonne) : un mauvais terrain gêne le jeu des deux équipes. */
+  pitch?: number;
   /** Apport du banc (entraîneur, automatismes, ambiance) de chaque côté, en points de niveau. Seul l'écart compte. */
   bench?: Record<Side, number>;
   /** Ordres en direct. Ils n'utilisent aucun tirage : ce qui précède un ordre reste identique. */
@@ -272,7 +276,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
         + (input.bench ? input.bench[team.side] - input.bench[otherTeam.side] : 0);
       const bias = team.club.coach.attackingBias;
       const oppBias = otherTeam.club.coach.attackingBias;
-      let rate = perSegmentBase * Math.exp(T.strengthSensitivity * diff) * venue * (1 + 0.12 * bias) * (1 + 0.08 * oppBias);
+      let rate = perSegmentBase * (input.pitch ?? 1) * Math.exp(T.strengthSensitivity * diff) * venue * (1 + 0.12 * bias) * (1 + 0.08 * oppBias);
       // État du score : l'équipe menée pousse en fin de match, celle qui mène gère.
       const margin = team.goals - otherTeam.goals;
       if (minuteStart >= 55 && margin < 0) rate *= 1.22;
@@ -352,7 +356,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
       }
       // Blessures.
       const stillActive = activeOf(team);
-      if (stillActive.length && rng.chance(T.injuryPerSegment)) {
+      if (stillActive.length && rng.chance(T.injuryPerSegment * (input.injury?.[team.side] ?? 1))) {
         const slot = rng.pick(stillActive);
         const p = players[slot.playerId]!;
         const days = rng.weighted([3, 7, 14, 21, 35, 60, 120], [22, 26, 20, 12, 10, 7, 3]);

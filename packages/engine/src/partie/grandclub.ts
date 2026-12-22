@@ -60,7 +60,7 @@ export const nomEmplacementPro = (e: Emplacement): string | undefined => EMPLACE
 export interface MotsInstallation { nom: string; niveaux: [string, string, string]; effet: string }
 
 export const INSTALLATIONS_PRO: Record<Installation, MotsInstallation> = {
-  terrain: { nom: 'Pelouse', niveaux: ['Pelouse usée', 'Pelouse naturelle', 'Pelouse hybride'], effet: 'Une pelouse qui tient tout l’hiver, moins de blessures et d’entraînements déplacés.' },
+  terrain: { nom: 'Pelouse', niveaux: ['Pelouse usée', 'Pelouse naturelle', 'Pelouse hybride'], effet: 'Une pelouse qui tient tout l’hiver, moins de blessures et d’entraînements déplacés ; à l’abandon, elle blesse et gêne le jeu.' },
   eclairage: { nom: 'Éclairage', niveaux: ['Éclairage vieillissant', 'Éclairage aux normes', 'Éclairage pour la télévision'], effet: 'Des soirées télévisées sans dérogation, plus de public.' },
   vestiaires: { nom: 'Vestiaires et soins', niveaux: ['Vestiaires dépassés', 'Vestiaires modernes', 'Vestiaires et espace médical'], effet: 'Des joueurs de meilleure humeur, mieux soignés.' },
   tribune: { nom: 'Confort des tribunes', niveaux: ['Tribunes vieillissantes', 'Tribunes rénovées', 'Tribunes couvertes et confortables'], effet: 'Plus de spectateurs, même sous la pluie.' },

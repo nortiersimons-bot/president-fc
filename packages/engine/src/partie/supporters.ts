@@ -11,7 +11,8 @@ import { enPro } from './grandclub.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
-import { distance } from './mercato.ts';
+import { effetGeste, motUsure } from './gestes.ts';
+import { estDerby } from './rivalites.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export type Article = 'echarpe' | 'bonnet' | 'maillot' | 'mug';
@@ -38,6 +39,8 @@ export interface Supporters {
   clubSupporters: { nom: string; responsable: string; membres: number; depuis: string } | null;
   boutique: { prix: Record<Article, number>; stock: Record<Article, number>; ventesSaison: number };
   derniers: Partial<Record<'car' | 'tifo' | 'rencontre', string>>;
+  /** Car payé pour le prochain déplacement, animation payée pour le prochain match à domicile : ce qu'il en reste d'effet. */
+  prevus?: { car?: number; tifo?: number };
 }
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
@@ -162,7 +165,7 @@ export function supportersJour(p: Partie): void {
   const s = assurerSupporters(p);
   const mois = Number(p.date.slice(5, 7));
   // Les supporters pardonnent et s'emballent moins vite qu'on ne croit : l'humeur revient doucement vers la normale.
-  if (weekday(p.date) === 1) s.humeur = clamp(s.humeur + (55 - s.humeur) * 0.04);
+  if (weekday(p.date) === 1) s.humeur = clamp(s.humeur + (55 - s.humeur) * 0.07);
   // Le club de supporters tient le stand : il recommande ce qui se vend, si la caisse suit sans se vider.
   if (weekday(p.date) === 1 && s.clubSupporters && gerantBoutique(p) === s.clubSupporters.nom) for (const a of articlesARecommander(p)) {
     if (!p.bacASable && coutLot(p, a) > assurerVie(p).caisse * 0.25) continue;
@@ -190,16 +193,32 @@ export function supportersMatch(p: Partie, m: MatchJoue, affluence: number | nul
   // Le résultat compte selon ce qu'on attendait : battre plus fort que soi enflamme, perdre contre plus faible fâche.
   const adv = dom ? m.awayId : m.homeId;
   const ecart = (p.pyramid.clubs[adv]?.strength ?? 0) - (p.pyramid.clubs[p.clubId]?.strength ?? 0);
-  const derby = distance(p, p.clubId, adv) <= 12;
   let d = gf > ga ? 2 + Math.max(0, ecart) * 2 : gf < ga ? -2 + Math.max(0, ecart) * 1.2 : ecart > 0.3 ? 1 : -0.5;
   if (gf >= 4) d += 1;
-  if (derby) d *= 2;
   // Les séries : trois victoires d'affilée, la tribune chante.
   const club = p.matchs.filter((x) => x.homeId === p.clubId || x.awayId === p.clubId).slice(-3);
   const gagne = (x: MatchJoue) => (x.homeId === p.clubId ? x.result.homeGoals > x.result.awayGoals : x.result.awayGoals > x.result.homeGoals);
   if (club.length === 3 && club.every(gagne)) d += 2;
   s.humeur = clamp(s.humeur + d);
-  if (derby && gf > ga) p.nouvelles.push({ date: p.date, type: 'club', texte: `Derby gagné contre ${p.pyramid.clubs[adv]!.short} : la buvette déborde, les supporters exultent.` });
+  // Le car et l'animation payés d'avance font leur effet ce jour-là.
+  const prevus = (s.prevus ??= {});
+  if (!dom && prevus.car !== undefined) {
+    s.humeur = clamp(s.humeur + 6 * prevus.car);
+    s.noyau += 2;
+    if (s.clubSupporters) s.clubSupporters.membres += 2;
+    delete prevus.car;
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Le car des supporters a suivi l’équipe chez ${p.pyramid.clubs[adv]?.short ?? 'l’adversaire'} : on n’entendait qu’eux.` });
+  }
+  if (dom && prevus.tifo !== undefined) {
+    s.humeur = clamp(s.humeur + 4 * prevus.tifo);
+    s.noyau += 3;
+    delete prevus.tifo;
+    p.nouvelles.push({ date: p.date, type: 'club', texte: 'Drapeaux, banderole et tambours : l’animation des supporters a lancé le match.' });
+  }
+  if (dom) {
+    delete p.courrier?.reseau.billetterie; // l'appel « Venez nombreux » valait pour ce match
+    if (p.quotidien?.midi && estDerby(p, adv)) delete p.quotidien.midi;
+  }
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
   // Les prix trop élevés agacent.
@@ -229,7 +248,7 @@ export function fonderClubSupporters(p: Partie, nom: string): Resultat {
   return { ok: true, texte: `${s.clubSupporters.nom} est fondé, ${s.clubSupporters.responsable} en prend la tête.` };
 }
 
-function delai(s: Supporters, k: 'car' | 'tifo' | 'rencontre', date: string, jours: number): boolean {
+function delai(s: Supporters, k: 'rencontre', date: string, jours: number): boolean {
   const d = s.derniers[k];
   return !d || addDays(d, jours) <= date;
 }
@@ -238,29 +257,26 @@ function delai(s: Supporters, k: 'car' | 'tifo' | 'rencontre', date: string, jou
 export function organiserCar(p: Partie): Resultat {
   const s = assurerSupporters(p);
   if (!s.clubSupporters) return { ok: false, texte: 'Il faut un club de supporters pour remplir un car.' };
-  if (!delai(s, 'car', p.date, 6)) return { ok: false, texte: 'Le car du prochain déplacement est déjà réservé.' };
+  if (s.prevus?.car !== undefined) return { ok: false, texte: 'Le car du prochain déplacement est déjà réservé.' };
   const cout = Math.round(225 * Math.sqrt(echelle(p)));
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € (la moitié du car).` };
   mouvement(p, 'supporters', -cout);
   s.derniers.car = p.date;
-  s.humeur = clamp(s.humeur + 6);
-  s.noyau += 2;
-  s.clubSupporters.membres += 2;
-  return { ok: true, texte: `Le car est réservé (${cout} € pour le club) : les supporters suivront l’équipe au prochain déplacement.` };
+  (s.prevus ??= {}).car = effetGeste(p, 'car', 1);
+  return { ok: true, texte: `Le car est réservé (${cout} € pour le club) : les supporters suivront l’équipe au prochain déplacement.${motUsure(p, 'car')}` };
 }
 
 /** Financer une animation (drapeaux, fumigènes autorisés non, tambours oui). */
 export function financerTifo(p: Partie): Resultat {
   const s = assurerSupporters(p);
   if (!s.clubSupporters) return { ok: false, texte: 'Il faut un club de supporters pour préparer une animation.' };
-  if (!delai(s, 'tifo', p.date, 6)) return { ok: false, texte: 'L’animation du prochain match est déjà financée.' };
+  if (s.prevus?.tifo !== undefined) return { ok: false, texte: 'L’animation du prochain match est déjà financée.' };
   const cout = Math.round(150 * Math.sqrt(echelle(p)));
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} €.` };
   mouvement(p, 'supporters', -cout);
   s.derniers.tifo = p.date;
-  s.humeur = clamp(s.humeur + 4);
-  s.noyau += 3;
-  return { ok: true, texte: `Drapeaux, banderole et tambours (${cout} €) : l’ambiance sera là au prochain match à domicile.` };
+  (s.prevus ??= {}).tifo = effetGeste(p, 'tifo', 1);
+  return { ok: true, texte: `Drapeaux, banderole et tambours (${cout} €) : l’ambiance sera là au prochain match à domicile.${motUsure(p, 'tifo')}` };
 }
 
 /** Rencontrer les supporters (soirée questions-réponses). */
@@ -268,10 +284,10 @@ export function rencontrerSupporters(p: Partie): Resultat {
   const s = assurerSupporters(p);
   if (!delai(s, 'rencontre', p.date, 30)) return { ok: false, texte: 'Vous les avez vus il y a moins d’un mois.' };
   s.derniers.rencontre = p.date;
-  const gain = s.humeur < 40 ? 10 : 5;
+  const gain = effetGeste(p, 'rencontre:supporters', s.humeur < 40 ? 10 : 5);
   s.humeur = clamp(s.humeur + gain);
   souvenir(p, 'doyen', 'Une soirée avec les supporters', 3);
-  return { ok: true, texte: s.humeur < 50 ? 'Soirée tendue, mais vous avez écouté : ça compte.' : 'Une bonne soirée : les fidèles se sentent écoutés.' };
+  return { ok: true, texte: `${s.humeur < 50 ? 'Soirée tendue, mais vous avez écouté : ça compte.' : 'Une bonne soirée : les fidèles se sentent écoutés.'}${motUsure(p, 'rencontre:supporters')}` };
 }
 
 /** Début de saison : le noyau évolue selon l'humeur et la saison passée. */

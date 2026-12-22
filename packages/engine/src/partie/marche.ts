@@ -264,7 +264,7 @@ function offresPros(p: Partie): void {
 }
 
 /** Chaque été : les joueurs partis avec une clause sont parfois revendus. */
-function clausesEte(p: Partie): void {
+export function clausesEte(p: Partie): void {
   const mk = assurerMarche(p);
   const rng = Rng.fromSeed(`clauses:${p.seed}:${p.pyramid.year}`);
   const garde: Clause[] = [];
@@ -367,7 +367,6 @@ export function marcheJour(p: Partie): boolean {
     mk.deadline.urgents = [];
   }
   offresPros(p);
-  if (p.date.slice(5) === '07-01') clausesEte(p);
   if (dernierJour(p)) { preparerDeadline(p); return true; }
   return false;
 }

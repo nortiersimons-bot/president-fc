@@ -78,8 +78,9 @@ function demande(p: Partie, prix: number, refPrix: number, offre: number): numbe
 }
 
 /** Campagne de vente de la saison (1er juillet, ou à l'arrivée en pro). */
-function vendreSaison(p: Partie): void {
-  const b = p.business!;
+export function vendreSaison(p: Partie): void {
+  const b = assurerBusiness(p);
+  if (!b) return;
   const r = ref(p);
   b.siegesVendus = demande(p, b.prixSiege, r.siege, b.sieges);
   b.logesVendues = demande(p, b.prixLoge, r.loge, b.loges);
