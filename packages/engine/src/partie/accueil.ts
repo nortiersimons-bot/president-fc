@@ -1,6 +1,7 @@
 /**
  * Accueil : la semaine du club en un coup d'œil (agenda) et ce qui demande l'attention du président (alertes).
  */
+import { pointsUtilisables } from './carriere.ts';
 import { interditDeRecruter } from './dettes.ts';
 import { delegue } from './responsables.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -79,7 +80,8 @@ export function alertes(p: Partie): Alerte[] {
   if (b && b.friteuse && b.hygiene < 45) out.push({ texte: 'Hygiène de la cuisine à surveiller avant un contrôle.', menu: 'club', onglet: 'buvette' });
   if (b && !b.brasseur) out.push({ texte: 'Plus de contrat avec un brasseur : la pils coûte cher.', menu: 'club', onglet: 'buvette' });
   for (const o of v ? offresSponsors(p) : []) out.push({ texte: o.renouvelle ? `${o.nom} veut discuter de son contrat, qui finit en juin.` : `${o.nom} attend votre réponse pour un sponsoring.`, menu: 'club', onglet: 'partenaires' });
-  if (p.carriere?.points) out.push({ texte: `${p.carriere.points} point${p.carriere.points > 1 ? 's' : ''} de compétence à dépenser.`, menu: 'president' });
+  const points = pointsUtilisables(p);
+  if (points) out.push({ texte: `${points} point${points > 1 ? 's' : ''} de compétence à dépenser.`, menu: 'president' });
   const l = niveau(p);
   if (l <= 6 && Number(p.date.slice(5, 7)) >= 3 && Number(p.date.slice(5, 7)) <= 6) {
     const manque = exigences(p, l - 1).filter((e) => !e.ok);

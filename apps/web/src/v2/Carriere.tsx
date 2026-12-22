@@ -1,6 +1,6 @@
 /** Carrière du président : réputation, compétences, palmarès, mandats et offres de clubs. */
 import {
-  accepterOffre, ameliorer, assurerCarriere, COMPETENCES, LEVEL_LABELS, NIVEAU_MAX, refuserOffre, titreReputation,
+  accepterOffre, ameliorer, assurerCarriere, COMPETENCES, LEVEL_LABELS, NIVEAU_MAX, pointsUtilisables, refuserOffre, titreReputation,
   type Competence, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte, Pli } from './ui.tsx';
@@ -42,13 +42,15 @@ export function OffresAccueil({ p, onChange }: Props) {
 
 export function CarriereVue({ p, onChange }: Props) {
   const k = assurerCarriere(p);
+  const points = pointsUtilisables(p);
+  const auMax = Object.values(k.competences).every((n) => n >= NIVEAU_MAX);
   return (
     <>
       <Card title="Carrière">
         <Jauge value={k.reputation} label={`Réputation · ${titreReputation(k.reputation)}`} large />
         <p className="v2-muted">Elle grandit avec les montées, les titres, les coupes et les objectifs tenus. Plus elle est haute, plus les clubs importants pensent à vous.</p>
       </Card>
-      <Card title={`Compétences · ${k.points} point${k.points > 1 ? 's' : ''} à dépenser`}>
+      <Card title={auMax ? 'Compétences · toutes au maximum' : `Compétences · ${points} point${points > 1 ? 's' : ''} à dépenser`}>
         <ul className="v2-ca">
           {(Object.keys(COMPETENCES) as Competence[]).map((c) => (
             <li key={c}>
@@ -63,7 +65,7 @@ export function CarriereVue({ p, onChange }: Props) {
             </li>
           ))}
         </ul>
-        <p className="v2-muted">Un point par saison terminée, et un de plus par objectif tenu, montée ou coupe gagnée.</p>
+        {!auMax && <p className="v2-muted">Un point par saison terminée, et un de plus par objectif tenu, montée ou coupe gagnée.</p>}
       </Card>
       {k.offres.length > 0 && <Card title="Offres de clubs"><Offres p={p} onChange={onChange} /></Card>}
       <Pli title="Palmarès" resume={k.palmares.length ? `${k.palmares.length} titre${k.palmares.length > 1 ? 's' : ''}` : 'Rien encore'}>
