@@ -2,10 +2,12 @@
 import { Visage } from './Visage.tsx';
 import { useState } from 'react';
 import {
-  assurerEncadrement, chercherStaff, engager, NOMS_POSTES, POSTES_STAFF, renvoyer, type Partie, type Poste, type Resultat,
+  assurerEncadrement, demandeProlongation, finEngagement, finsDeContratStaff, prolongerStaff, chercherStaff, engager, NOMS_POSTES, POSTES_STAFF, renvoyer, type Partie, type Poste, type Resultat,
 } from '@president-fc/engine';
 import { Card, Stars } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
+
+const styleJeu = (x: number) => (x > 0.2 ? 'joue l’attaque' : x < -0.2 ? 'joue la prudence' : 'jeu équilibré');
 
 const ROLE: Record<Poste, string> = {
   entraineur: 'Prépare et dirige les matchs : tactique et gestion du groupe.',
@@ -19,6 +21,7 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
   const act = (r: Resultat) => onChange(r.texte);
   const [offres, setOffres] = useState<Record<string, number>>({});
   const force = p.pyramid.clubs[p.clubId]!.strength;
+  const finissent = new Set(finsDeContratStaff(p).map((m) => m.id));
   const total = e.membres.reduce((a, m) => a + m.mensuel, 0);
   return (
     <>
@@ -31,8 +34,11 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
                 <div className="hd">{m && <Visage p={p} id={m.id} nom={m.nom} taille={36} />}<strong>{NOMS_POSTES[poste]}</strong><small>{m ? m.nom : 'poste vacant'}</small></div>
                 <p className="v2-muted">{ROLE[poste]}</p>
                 {m && <div className="v2-cand-row"><Stars value={3 + (m.competence - force) * 0.6} /><small>{m.mensuel ? `${euros(m.mensuel)} par mois` : 'bénévole'}</small></div>}
+                {m && <p className={finissent.has(m.id) ? 'v2-warn' : 'v2-muted'}>Engagé jusqu’en juin {finEngagement(p, m).slice(0, 4)}{poste === 'entraineur' ? ` · ${styleJeu(m.style)}` : ''}.</p>}
+                {!m && poste === 'entraineur' && <p className="v2-warn">Intérim : sans nom de votre part après quatre semaines, le comité choisit.</p>}
                 <div className="v2-actions">
                   <button className="v2-ghost" onClick={() => act(chercherStaff(p, poste))}>{m ? 'Chercher mieux' : 'Chercher quelqu’un'}</button>
+                  {m && finissent.has(m.id) && <button className="v2-ghost" onClick={() => act(prolongerStaff(p, m.id))}>Prolonger de deux ans{m.mensuel ? ` (${euros(demandeProlongation(p, m))} par mois)` : ''}</button>}
                   {m && <button className="v2-ghost" onClick={() => act(renvoyer(p, m.id))}>Se séparer</button>}
                 </div>
               </li>
@@ -48,7 +54,7 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
               return (
                 <li key={c.id}>
                   <div className="hd"><Visage p={p} id={c.id} nom={c.nom} taille={36} /><strong>{c.nom}</strong><small>{c.exigence ? `demande ${euros(c.exigence)} par mois` : 'accepte d’être bénévole'}</small></div>
-                  <div className="v2-cand-row"><Stars value={3 + (c.competence - force) * 0.6} /></div>
+                  <div className="v2-cand-row"><Stars value={3 + (c.competence - force) * 0.6} />{poste === 'entraineur' && <small>{styleJeu(c.style)}</small>}</div>
                   <div className="v2-actions">
                     {c.exigence > 0 && (
                       <label className="v2-ghost">

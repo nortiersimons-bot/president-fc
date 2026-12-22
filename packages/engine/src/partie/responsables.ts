@@ -28,6 +28,7 @@ import { assurerJeunes, changerFormateur, formateurActif, formateursLibres, orga
 import { acheterMateriel, assurerMateriel, OBJETS, type Objet } from './materiel.ts';
 import { assurerSupporters, rencontrerSupporters } from './supporters.ts';
 import { deposerDossier, dossierDepose, estPro, salaireDemande } from './pro.ts';
+import { developPlayer } from '../world/progression.ts';
 import { ageDe, chancesAccord, fenetreOuverte, indemnite, posteLePlusFaible, prospecter, proposer, tempsDeJeu } from './mercato.ts';
 import { faireMonter } from './jeunes.ts';
 import { progresse } from './terrain.ts';
@@ -395,6 +396,7 @@ export function preter(p: Partie, playerId: string): Resultat {
   const noyau = p.squads[p.clubId] ?? [];
   if (!j || !noyau.includes(playerId)) return { ok: false, texte: 'Ce joueur n’est plus au club.' };
   if (!fenetreOuverte(p)) return { ok: false, texte: 'Les prêts se font pendant la période des transferts.' };
+  if (p.marche?.empruntes.some((x) => x.playerId === playerId)) return { ok: false, texte: 'Il est lui-même en prêt chez nous.' };
   if (noyau.length <= 18) return { ok: false, texte: 'Le noyau est trop court pour prêter quelqu’un.' };
   const rng = Rng.fromSeed(`pret:${p.seed}:${playerId}:${p.date}`);
   // Un club un ou deux niveaux plus bas, où il jouera.
@@ -416,7 +418,9 @@ function retourDesPrets(p: Partie, r: Responsables): void {
     if (!j) continue;
     const rng = Rng.fromSeed(`retour-pret:${p.seed}:${pr.playerId}:${p.pyramid.year}`);
     const cles = (j.position === 'GK' ? ['goalkeeping', 'positioning', 'composure'] : ['passing', 'finishing', 'pace', 'stamina', 'composure', 'positioning']) as Parameters<typeof progresse>[1];
-    for (let i = 0; i < 30; i++) progresse(j, cles, rng, 0.25, 1 + suivi);
+    // Une saison pleine ailleurs : il progresse comme un titulaire, un peu plus si quelqu'un suit son prêt.
+    developPlayer(rng, j, ageDe(j, p.date), Math.min(1, 0.75 + suivi * 0.25));
+    for (let i = 0; i < 10; i++) progresse(j, cles, rng, 0.2, 1 + suivi, p.date);
     (p.squads[p.clubId] ??= []).push(pr.playerId);
     noms.push(`${j.firstName} ${j.lastName}`);
   }
@@ -759,7 +763,7 @@ export function responsablesJour(p: Partie): void {
     }
     progresserMetier(p, r, m, etat);
     if (m.pole === 'analyste' && consigneDe(p, 'analyste') === 'nous') {
-      for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) progresse(j, j.position === 'GK' ? ['goalkeeping', 'positioning'] : ['positioning', 'composure', 'passing'], rng, 0.012 * effetStaff(p, 'analyste')); }
+      for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) progresse(j, j.position === 'GK' ? ['goalkeeping', 'positioning'] : ['positioning', 'composure', 'passing'], rng, 0.012 * effetStaff(p, 'analyste'), 1, p.date); }
     }
     if (etat.delegation === 'moi') continue;
     // Peu d'heures : une tâche par semaine. Ce qui n'a pas abouti ne prend pas la place du reste.

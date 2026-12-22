@@ -26,6 +26,10 @@ export interface Membre {
   /** Défraiement mensuel (0 : bénévole). */
   mensuel: number;
   depuis: string;
+  /** Fin de l'engagement (un 30 juin). */
+  fin?: string;
+  /** Dernière discussion de prolongation refusée. */
+  refus?: string;
 }
 
 export interface CandidatStaff extends Membre { exigence: number }
@@ -37,6 +41,8 @@ export interface Encadrement {
   /** Dernière recherche par poste. */
   recherches?: Partial<Record<Poste, string>>;
   nextId: number;
+  /** Depuis quand le club n'a plus d'entraîneur principal (intérim). */
+  vacance?: string;
 }
 
 /** Défraiement mensuel d'un entraîneur principal de compétence moyenne, par niveau (1 = Pro League … 9 = P4). */
@@ -75,6 +81,101 @@ export function assurerEncadrement(p: Partie): Encadrement {
   return e;
 }
 
+/** Fin d'engagement dans `annees` saisons. */
+const finDans = (p: Partie, annees: number) => `${p.pyramid.year + annees}-06-30`;
+
+/** Date de fin de l'engagement ; les gens déjà en place quand la règle est arrivée ont encore un à trois ans. */
+export function finEngagement(p: Partie, m: Membre): string {
+  return (m.fin ??= finDans(p, Rng.fromSeed(`fin-staff:${p.seed}:${m.id}`).int(1, 3)));
+}
+
+/** Ce que demande la personne pour prolonger (0 : elle reste bénévole). */
+export function demandeProlongation(p: Partie, m: Membre): number {
+  if (m.mensuel === 0) return 0;
+  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const ref = MENSUEL_T1[niveau(p)]! * PART[m.poste] * clamp(0.85 + (m.competence - force) * 0.12, 0.5, 2);
+  return Math.round(Math.max(m.mensuel, ref) / 10) * 10;
+}
+
+/** Prolonger l'engagement d'un membre du staff, à partir de janvier de sa dernière saison. */
+export function prolongerStaff(p: Partie, id: string, annees = 2): Resultat {
+  const m = assurerEncadrement(p).membres.find((x) => x.id === id);
+  if (!m) return { ok: false, texte: 'Cette personne n’est plus au club.' };
+  if (finEngagement(p, m) > finDans(p, 1)) return { ok: false, texte: `${m.nom} est engagé jusqu’en juin ${m.fin!.slice(0, 4)}.` };
+  if (m.refus?.slice(0, 7) === p.date.slice(0, 7)) return { ok: false, texte: `${m.nom} veut réfléchir : reparlez-en le mois prochain.` };
+  const rng = Rng.fromSeed(`prolonge-staff:${p.seed}:${id}:${p.date.slice(0, 7)}`);
+  const ecart = m.competence - p.pyramid.clubs[p.clubId]!.strength;
+  if (!rng.chance(clamp(0.95 - Math.max(0, ecart - 1) * 0.15, 0.3, 0.95))) {
+    m.refus = p.date;
+    return { ok: false, texte: `${m.nom} veut attendre : d’autres clubs l’ont appelé.` };
+  }
+  m.mensuel = demandeProlongation(p, m);
+  m.fin = finDans(p, 1 + clamp(Math.round(annees), 1, 3));
+  delete m.refus;
+  return { ok: true, texte: `${m.nom} prolonge jusqu’en juin ${m.fin.slice(0, 4)}${m.mensuel ? ` (${m.mensuel.toLocaleString('fr-BE')} € par mois)` : ', toujours bénévole'}.` };
+}
+
+/** Ceux dont l'engagement finit en juin, à partir de janvier. */
+export function finsDeContratStaff(p: Partie): Membre[] {
+  if (p.date < `${p.pyramid.year + 1}-01-01`) return [];
+  return (p.encadrement?.membres ?? []).filter((m) => finEngagement(p, m) <= finDans(p, 1));
+}
+
+/**
+ * L'été du staff : une année de plus dans les jambes, les engagements non prolongés qui s'arrêtent, et les meilleurs
+ * qu'un club plus huppé vient chercher (il paie trois mois si la personne était encore engagée).
+ */
+export function staffFinSaison(p: Partie, issue: 'montée' | 'descente' | 'maintien'): void {
+  const e = assurerEncadrement(p);
+  const rng = Rng.fromSeed(`ete-staff:${p.seed}:${p.pyramid.year}`);
+  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const fini = `${p.pyramid.year}-06-30`;
+  const news = (texte: string) => p.nouvelles.push({ date: p.date, type: 'club', texte });
+  const restent: Membre[] = [];
+  for (const m of e.membres) {
+    const role = NOMS_POSTES[m.poste].toLowerCase();
+    const avant = m.competence;
+    m.competence = clamp(avant + (rng.chance(issue === 'montée' ? 0.6 : 0.3) ? 1 : rng.chance(0.08) ? -1 : 0), 1, 20);
+    if (m.mensuel === 0 && m.fin && m.fin <= fini) m.fin = `${p.pyramid.year + 1}-06-30`; // un bénévole reste tant que ça lui plaît
+    if ((m.fin ??= `${p.pyramid.year + rng.int(1, 2)}-06-30`) <= fini) { news(`${m.nom}, ${role}, quitte le club : son engagement est arrivé à son terme.`); continue; }
+    const convoite = clamp((m.competence - force - 1) * 0.12 + (issue === 'montée' ? 0.08 : 0), 0, 0.45);
+    if (niveau(p) > 1 && rng.chance(convoite)) {
+      const ind = m.mensuel * 3;
+      if (ind > 0) mouvement(p, 'staff', ind);
+      news(`${m.nom}, ${role}, part dans un club plus huppé${ind > 0 ? `, qui verse ${ind.toLocaleString('fr-BE')} € pour le libérer` : ''}.`);
+      continue;
+    }
+    if (m.competence > avant) news(`${m.nom}, ${role}, a progressé cette saison.`);
+    restent.push(m);
+  }
+  e.membres = restent;
+  synchroniserCoach(p);
+}
+
+/** Nombre de jours d'intérim avant que le comité ne choisisse lui-même. */
+export const JOURS_INTERIM = 28;
+
+/** Sans entraîneur principal : l'intérim commence, puis le comité tranche si le président n'a trouvé personne. */
+function interimJour(p: Partie, e: Encadrement): void {
+  if (e.membres.some((m) => m.poste === 'entraineur')) { delete e.vacance; return; }
+  if (!e.vacance) {
+    e.vacance = p.date;
+    const a = e.membres.find((m) => m.poste === 'adjoint');
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `${a ? `${a.nom}, l’adjoint, assure` : 'Un ancien joueur assure'} l’intérim. Sans nouvel entraîneur dans quatre semaines, le comité choisira.` });
+    synchroniserCoach(p);
+    return;
+  }
+  if (addDays(e.vacance, JOURS_INTERIM) > p.date) return;
+  if (!e.candidats.some((c) => c.poste === 'entraineur')) chercherStaff(p, 'entraineur');
+  // Le comité ne cherche pas la perle rare : quelqu'un de correct, au prix habituel.
+  const budget = MENSUEL_T1[niveau(p)]! * 1.2;
+  const liste = e.candidats.filter((c) => c.poste === 'entraineur').sort((a, b) => a.exigence - b.exigence);
+  const c = liste.filter((x) => x.exigence <= budget).sort((a, b) => b.competence - a.competence)[0] ?? liste[0];
+  if (!c) return;
+  installer(p, e, c, c.exigence, 2);
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Le comité a tranché : ${c.nom} devient entraîneur principal.` });
+}
+
 export function membre(p: Partie, poste: Poste): Membre | undefined {
   return assurerEncadrement(p).membres.find((m) => m.poste === poste);
 }
@@ -84,7 +185,13 @@ export function synchroniserCoach(p: Partie): void {
   const t1 = p.encadrement?.membres.find((m) => m.poste === 'entraineur');
   const c = p.coaches[p.clubId];
   if (!c) return;
-  if (!t1) { c.tactics = Math.max(1, c.tactics - 3); return; }
+  if (!t1) {
+    // Sans entraîneur, l'adjoint ou un ancien fait l'équipe : moins bien, mais pas de moins en moins bien.
+    const a = membre(p, 'adjoint');
+    c.tactics = clamp(Math.round(a ? a.competence - 2 : p.pyramid.clubs[p.clubId]!.strength - 3), 1, 20);
+    c.manManagement = c.tactics;
+    return;
+  }
   c.tactics = t1.competence;
   c.attackingBias = t1.style;
   c.manManagement = clamp(Math.round(t1.competence + (membre(p, 'adjoint') ? 1 : -1)), 1, 20);
@@ -110,6 +217,7 @@ export function effetKine(p: Partie): { soins: number; prevention: number } {
 /** Le 1er de chaque mois : défraiements du staff. */
 export function encadrementJour(p: Partie): void {
   const e = assurerEncadrement(p);
+  interimJour(p, e);
   if (p.date.slice(8) === '01') {
     const total = e.membres.reduce((a, m) => a + m.mensuel, 0);
     if (total > 0) mouvement(p, 'staff', -total);
@@ -144,7 +252,21 @@ export function chercherStaff(p: Partie, poste: Poste): Resultat {
   return { ok: true, texte: `Trois noms pour le poste ${NOMS_POSTES[poste].toLowerCase()}.` };
 }
 
-/** Engager un candidat (remplace la personne en place, qui part). */
+/** Mettre un candidat en poste. */
+function installer(p: Partie, e: Encadrement, c: CandidatStaff, mensuel: number, annees: number): void {
+  e.membres = e.membres.filter((m) => m.poste !== c.poste);
+  const { exigence: _, ...m } = c;
+  // Après janvier, on s'engage pour la saison suivante aussi.
+  e.membres.push({ ...m, mensuel, depuis: p.date, fin: finDans(p, annees + (p.date >= `${p.pyramid.year + 1}-01-01` ? 1 : 0)) });
+  e.candidats = e.candidats.filter((x) => x.poste !== c.poste);
+  if (c.poste === 'entraineur') delete e.vacance;
+  synchroniserCoach(p);
+  if (c.poste !== 'entraineur') return;
+  for (const pid of p.squads[p.clubId] ?? []) { const j = p.players[pid]; if (j) j.morale = clamp(j.morale + 3, 0, 100); }
+  if (p.terrain) p.terrain.cohesion = Math.max(20, p.terrain.cohesion - 10);
+}
+
+/** Engager un candidat (remplace la personne en place, qui part avec un mois de défraiement). */
 export function engager(p: Partie, id: string, mensuel: number): Resultat {
   const e = assurerEncadrement(p);
   const c = e.candidats.find((x) => x.id === id);
@@ -155,17 +277,10 @@ export function engager(p: Partie, id: string, mensuel: number): Resultat {
     e.candidats = e.candidats.filter((x) => x.id !== id);
     return { ok: false, texte: `${c.nom} refuse : ce n’est pas assez.` };
   }
-  if (!peutPayer(p, mensuel)) return { ok: false, texte: 'La caisse ne permet pas de payer le premier mois.' };
   const ancien = e.membres.find((m) => m.poste === c.poste);
-  e.membres = e.membres.filter((m) => m.poste !== c.poste);
-  const { exigence: _, ...m } = c;
-  e.membres.push({ ...m, mensuel, depuis: p.date });
-  e.candidats = e.candidats.filter((x) => x.poste !== c.poste);
-  synchroniserCoach(p);
-  if (c.poste === 'entraineur') {
-    for (const pid of p.squads[p.clubId] ?? []) { const j = p.players[pid]; if (j) j.morale = clamp(j.morale + 3, 0, 100); }
-    if (p.terrain) p.terrain.cohesion = Math.max(20, p.terrain.cohesion - 10);
-  }
+  if (!peutPayer(p, mensuel + (ancien?.mensuel ?? 0))) return { ok: false, texte: 'La caisse ne permet pas de payer le premier mois.' };
+  if (ancien?.mensuel) mouvement(p, 'staff', -ancien.mensuel);
+  installer(p, e, c, mensuel, 2);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${c.nom} devient ${NOMS_POSTES[c.poste].toLowerCase()}${ancien ? ` à la place de ${ancien.nom}` : ''}.` });
   return { ok: true, texte: `${c.nom} accepte (${mensuel ? `${mensuel} € par mois` : 'bénévole'}).` };
 }
@@ -184,5 +299,5 @@ export function renvoyer(p: Partie, id: string): Resultat {
     for (const pid of p.squads[p.clubId] ?? []) { const j = p.players[pid]; if (j) j.morale = clamp(j.morale - 4, 0, 100); }
   }
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${m.nom} n’est plus ${NOMS_POSTES[m.poste].toLowerCase()} du club.` });
-  return { ok: true, texte: `Vous vous séparez de ${m.nom}.${m.poste === 'entraineur' ? ' Sans entraîneur, l’équipe joue moins bien : cherchez vite quelqu’un.' : ''}` };
+  return { ok: true, texte: `Vous vous séparez de ${m.nom}.${m.poste === 'entraineur' ? ' L’intérim commence : sans nouvel entraîneur dans quatre semaines, le comité choisira.' : ''}` };
 }

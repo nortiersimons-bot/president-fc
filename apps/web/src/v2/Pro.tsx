@@ -1,12 +1,13 @@
 /** Football professionnel : contrats, salaires, droits TV, offres pour nos joueurs, licence, presse. */
 import {
-  assurerPro, contratDe, deposerDossier, dossierDepose, droitsTV, estPro, masseSalariale, niveau, prolonger, repondreOffre,
+  assurerPro, contratDe, deposerDossier, dossierDepose, droitsTV, estPro, masseSalariale, negociation, niveau, ouvrirNegoContrat, repondreOffre,
  valeurJoueur, type Partie,
 } from '@president-fc/engine';
 import { useState } from 'react';
 import { agrandirBusiness, assurerActionnaire, assurerBusiness, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
 import { Card, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
+import { NegoCarte } from './Nego.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
 
@@ -17,7 +18,6 @@ export function ProVue({ p, onChange }: Props) {
   const periodeDossier = md >= '01-01' && md <= '02-16';
   const effectif = (p.squads[p.clubId] ?? []).map((id) => p.players[id]!).filter(Boolean);
   const finAnnee = `${p.pyramid.year + 1}-06-30`;
-  const [duree, setDuree] = useState(2);
   const sousContrat = estPro(p) ? effectif.filter((j) => contratDe(p, j.id)) : [];
   const finissent = sousContrat.filter((j) => contratDe(p, j.id)!.fin <= finAnnee);
   const autres = sousContrat.filter((j) => contratDe(p, j.id)!.fin > finAnnee);
@@ -67,18 +67,14 @@ export function ProVue({ p, onChange }: Props) {
           </Card>
           <Card title="Contrats">
             <p className="v2-muted">En fin de contrat, le joueur part libre le 30 juin. On ne prolonge qu’un joueur dont le contrat finit dans l’année ; l’agent touche sa commission.</p>
-            {finissent.length > 0 && (
-              <div className="v2-seg" role="radiogroup" aria-label="Durée des prolongations">
-                {[1, 2, 3].map((a) => <button key={a} role="radio" aria-checked={duree === a} className={duree === a ? 'on' : ''} onClick={() => setDuree(a)}>{a} an{a > 1 ? 's' : ''}</button>)}
-              </div>
-            )}
             {finissent.length === 0 ? <p>Aucun contrat ne finit cette saison.</p> : (
               <ul className="v2-ca v2-contrats">
                 {finissent.map((j) => (
                   <li key={j.id}>
                     <strong className="v2-neg">{j.firstName} {j.lastName}</strong>
                     <small className="v2-muted">{euros(contratDe(p, j.id)!.salaire)} par mois · finit en juin</small>
-                    <button className="v2-ghost" onClick={() => onChange(prolonger(p, j.id, duree).texte)}>Prolonger</button>
+                    {!negociation(p, `contrat:${j.id}`) && <button className="v2-ghost" onClick={() => onChange(ouvrirNegoContrat(p, j.id).texte)}>Négocier une prolongation</button>}
+                    <NegoCarte p={p} cle={`contrat:${j.id}`} onChange={onChange} aide="Salaire, durée et prime comptent ensemble." />
                   </li>
                 ))}
               </ul>

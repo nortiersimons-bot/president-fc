@@ -50,6 +50,18 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
         await p.waitForTimeout(2500); await shot('direct');
       }
       if (await p.getByRole('button', { name: 'Aller à la mi-temps' }).count()) {
+        if (mitemps === 0) {
+          await p.getByRole('button', { name: 'Banc', exact: true }).click();
+          const banc = p.getByRole('group', { name: 'Banc' });
+          await banc.getByRole('button', { name: /Presser haut/ }).click();
+          await banc.getByLabel('Sort').selectOption({ index: 5 });
+          await banc.getByLabel('Entre').selectOption({ index: 1 });
+          await banc.getByRole('button', { name: 'Faire le changement' }).click();
+          check(await banc.getByText('4 restants').count() === 1, 'remplacement et consigne donnés en direct');
+          check(await noOverflow(), 'banc sans défilement horizontal');
+          await shot('banc');
+          await banc.getByRole('button', { name: 'Reprendre le match' }).click();
+        }
         await p.getByRole('button', { name: 'Aller à la mi-temps' }).click();
         if (mitemps === 0) await shot('mi-temps');
         await p.getByRole('group', { name: 'Mi-temps' }).getByRole('button').nth(1).click();

@@ -5,22 +5,24 @@
  * Réglages du jeu : les clubs amateurs s'entraînent deux ou trois soirs par semaine ; les effets sont modestes
  * (forme, fraîcheur, moral, automatismes), la progression des joueurs reste lente.
  */
+import { addDays } from '../world/dates.ts';
 import { effetStaff } from './responsables.ts';
 import { reglagePrepa } from './consignes.ts';
 import { Rng } from '../rng.ts';
-import { FORMATIONS, isAvailable, matchReadiness, selectLineup } from '../match/lineup.ts';
+import { FORMATIONS, isAvailable, matchReadiness, selectLineup, type CompetitionKind } from '../match/lineup.ts';
 import type { Formation, Lineup, LineupSlot, MatchResult } from '../match/types.ts';
 import { weekday } from '../world/dates.ts';
 import type { AttributeKey, Club, Player } from '../world/types.ts';
 import type { Partie } from './types.ts';
+import type { OrdreJeu } from './direct.ts';
 import { bonusEntrainement, effetKine } from './encadrement.ts';
 
 export type Seance = 'repos' | 'physique' | 'technique' | 'tactique' | 'opposition';
 export const SEANCES: Record<Seance, { nom: string; texte: string; effet: string }> = {
-  repos: { nom: 'Repos', texte: 'Les joueurs récupèrent et retrouvent le moral.', effet: 'Fatigue −12, moral +1,5, automatismes −0,6' },
-  physique: { nom: 'Physique', texte: 'Fatigue sur le moment, endurance et vitesse en légère hausse.', effet: 'Fatigue +9, endurance, vitesse, puissance ; risque de blessure si fatigués' },
+  repos: { nom: 'Repos', texte: 'Les joueurs récupèrent et retrouvent le moral.', effet: 'Fatigue −12, moral +0,6, automatismes en baisse' },
+  physique: { nom: 'Physique', texte: 'Fatigue sur le moment, endurance et vitesse en légère hausse.', effet: 'Fatigue +9, endurance, vitesse, puissance ; risque de blessure pour les joueurs fatigués' },
   technique: { nom: 'Technique', texte: 'Passes, contrôles, finition : les jeunes progressent.', effet: 'Fatigue +4, passes, dribble, finition (gardiens : arrêts)' },
-  tactique: { nom: 'Tactique', texte: 'Placement et automatismes : l’équipe joue mieux ensemble.', effet: 'Fatigue +3, placement, marquage ; automatismes +4' },
+  tactique: { nom: 'Tactique', texte: 'Placement et automatismes : l’équipe joue mieux ensemble.', effet: 'Fatigue +3, placement, marquage ; automatismes en hausse' },
   opposition: { nom: 'Petit match', texte: 'Rythme et forme, un peu de fatigue.', effet: 'Fatigue +6, forme +0,4' },
 };
 
@@ -42,14 +44,20 @@ export const MI_TEMPS: Record<CauserieMiTemps, { nom: string; texte: string }> =
   calme: { nom: 'Continuer comme ça', texte: 'Pas de changement, on garde le plan.' },
   attaquer: { nom: 'Tout pour l’attaque', texte: 'On pousse : plus d’occasions, mais on s’expose.' },
   fermer: { nom: 'Fermer la boutique', texte: 'On recule : moins d’occasions des deux côtés.' },
-  secouer: { nom: 'Secouer le groupe', texte: 'Coup de gueule. Marche si l’ambiance est bonne, braque sinon.' },
+  secouer: { nom: 'Secouer le groupe', texte: 'Coup de gueule. Marche si l’ambiance est bonne, braque sinon. S’use vite : pas deux fois en deux mois.' },
 };
+/** Un coup de gueule ne porte plus s'il y en a eu un dans les deux derniers mois. */
+function dejaSecoue(p: Partie): boolean {
+  const d = p.terrain?.secoue;
+  return !!d && d < p.date && addDays(d, 60) > p.date;
+}
+
 /** Multiplicateurs de seconde mi-temps (côté du club, adversaire). */
 export function effetMiTemps(p: Partie, c: CauserieMiTemps): { own: number; opp: number } {
   switch (c) {
     case 'attaquer': return { own: 1.3, opp: 1.15 };
     case 'fermer': return { own: 0.8, opp: 0.72 };
-    case 'secouer': return (p.vestiaire?.ambiance ?? 50) >= 55 ? { own: 1.18, opp: 0.95 } : { own: 0.92, opp: 1.05 };
+    case 'secouer': return (p.vestiaire?.ambiance ?? 50) >= 55 && !dejaSecoue(p) ? { own: 1.18, opp: 0.95 } : { own: 0.92, opp: 1.05 };
     default: return { own: 1, opp: 1 };
   }
 }
@@ -72,6 +80,10 @@ export interface Terrain {
   apresEnAttente: boolean;
   /** Consigne de mi-temps pour le prochain match (choisie pendant le direct). */
   miTemps?: CauserieMiTemps | null;
+  /** Remplacements et consignes donnés pendant le direct, pour le match du jour. */
+  ordres?: OrdreJeu[];
+  /** Dernier coup de gueule à la mi-temps. */
+  secoue?: string;
 }
 
 export function assurerTerrain(p: Partie): Terrain {
@@ -118,15 +130,15 @@ function clubLite(p: Partie): Club {
   return { id: p.clubId, playerIds: p.squads[p.clubId] ?? [], coach: p.coaches[p.clubId] ?? { tactics: 8, attackingBias: 0, manManagement: 8 } } as Club;
 }
 
-function meilleur(p: Partie, pos: LineupSlot['position'], used: ReadonlySet<string>, exclus: ReadonlySet<string> = new Set(), toutPoste = false): string | undefined {
+function meilleur(p: Partie, pos: LineupSlot['position'], used: ReadonlySet<string>, exclus: ReadonlySet<string> = new Set(), toutPoste = false, kind: CompetitionKind = 'league'): string | undefined {
   return (p.squads[p.clubId] ?? [])
     .map((id) => p.players[id]!)
-    .filter((j) => j && !used.has(j.id) && !exclus.has(j.id) && isAvailable(j) && (toutPoste || (pos === 'GK') === (j.position === 'GK')))
+    .filter((j) => j && !used.has(j.id) && !exclus.has(j.id) && isAvailable(j, kind) && (toutPoste || (pos === 'GK') === (j.position === 'GK')))
     .sort((a, b) => matchReadiness(b, pos) - matchReadiness(a, pos))[0]?.id;
 }
 
 /** Composition du club pour le match (gestion totale), en remplaçant les absents. */
-export function compositionDuMatch(p: Partie, absents: ReadonlySet<string>): { lineup: Lineup; remplaces: string[] } | null {
+export function compositionDuMatch(p: Partie, absents: ReadonlySet<string>, kind: CompetitionKind = 'league'): { lineup: Lineup; remplaces: string[] } | null {
   if (p.mode !== 'total' || !p.terrain) return null;
   const t = p.terrain;
   const postes = FORMATIONS[t.formation];
@@ -136,14 +148,14 @@ export function compositionDuMatch(p: Partie, absents: ReadonlySet<string>): { l
   postes.forEach((pos, i) => {
     const voulu = t.titulaires[i];
     const j = voulu ? p.players[voulu] : undefined;
-    if (j && isAvailable(j) && !absents.has(j.id) && !used.has(j.id) && (p.squads[p.clubId] ?? []).includes(j.id)) {
+    if (j && isAvailable(j, kind) && !absents.has(j.id) && !used.has(j.id) && (p.squads[p.clubId] ?? []).includes(j.id)) {
       used.add(j.id);
       starters.push({ playerId: j.id, position: pos });
       return;
     }
     if (voulu) remplaces.push(voulu);
     // Sans gardien disponible, un joueur de champ va au but : on joue toujours à onze si l'effectif le permet.
-    const id = meilleur(p, pos, used, absents) ?? meilleur(p, pos, used, absents, true);
+    const id = meilleur(p, pos, used, absents, false, kind) ?? meilleur(p, pos, used, absents, true, kind);
     if (id) {
       used.add(id);
       starters.push({ playerId: id, position: pos });
@@ -151,7 +163,7 @@ export function compositionDuMatch(p: Partie, absents: ReadonlySet<string>): { l
   });
   const bench = (p.squads[p.clubId] ?? [])
     .map((id) => p.players[id]!)
-    .filter((j) => !used.has(j.id) && !absents.has(j.id) && isAvailable(j))
+    .filter((j) => !used.has(j.id) && !absents.has(j.id) && isAvailable(j, kind))
     .sort((a, b) => matchReadiness(b, b.position) - matchReadiness(a, a.position))
     .slice(0, 7)
     .map((j) => j.id);
@@ -165,8 +177,8 @@ export function choisirSeance(p: Partie, soir: number, s: Seance): void {
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
-export function progresse(j: Player, cles: AttributeKey[], rng: Rng, chance: number, bonus = 1): void {
-  const age = Number.isFinite(Date.parse(j.birthDate)) ? 2026 - Number(j.birthDate.slice(0, 4)) : 25;
+export function progresse(j: Player, cles: AttributeKey[], rng: Rng, chance: number, bonus: number, date: string): void {
+  const age = Number.isFinite(Date.parse(j.birthDate)) ? Number(date.slice(0, 4)) - Number(j.birthDate.slice(0, 4)) : 25;
   const marge = j.potential - Math.max(...cles.map((k) => j.attributes[k]));
   const p = chance * bonus * (age <= 21 ? 1.6 : age <= 25 ? 1 : age <= 30 ? 0.5 : 0.15) * (marge > 0 ? 1 : 0.2);
   if (!rng.chance(p)) return;
@@ -189,20 +201,20 @@ export function entrainementDuJour(p: Partie, absents: ReadonlySet<string>): str
     switch (seance) {
       case 'repos':
         j.fatigue = clamp(j.fatigue - 12, 0, 100);
-        j.morale = clamp(j.morale + 1.5, 0, 100);
+        j.morale = clamp(j.morale + 0.6, 0, 100);
         break;
       case 'physique':
         j.fatigue = clamp(j.fatigue + 9, 0, 100);
-        progresse(j, ['stamina', 'pace', 'strength'], rng, 0.02, bonusEntrainement(p, false));
-        if (j.fatigue > 70 && rng.chance(0.01 * effetKine(p).prevention * (1 - reglagePrepa(p).prevention * effetStaff(p, 'prepa')))) j.injuryDays = Math.max(j.injuryDays, rng.int(3, 14));
+        progresse(j, ['stamina', 'pace', 'strength'], rng, 0.02, bonusEntrainement(p, false), p.date);
+        if (j.fatigue > 25 && rng.chance((j.fatigue / 2_500) * effetKine(p).prevention * (1 - reglagePrepa(p).prevention * effetStaff(p, 'prepa')))) j.injuryDays = Math.max(j.injuryDays, rng.int(3, 14));
         break;
       case 'technique':
         j.fatigue = clamp(j.fatigue + 4, 0, 100);
-        progresse(j, j.position === 'GK' ? ['goalkeeping', 'positioning'] : ['passing', 'dribbling', 'finishing', 'composure'], rng, 0.025, bonusEntrainement(p, j.position === 'GK'));
+        progresse(j, j.position === 'GK' ? ['goalkeeping', 'positioning'] : ['passing', 'dribbling', 'finishing', 'composure'], rng, 0.025, bonusEntrainement(p, j.position === 'GK'), p.date);
         break;
       case 'tactique':
         j.fatigue = clamp(j.fatigue + 3, 0, 100);
-        progresse(j, ['positioning', 'marking', 'vision'], rng, 0.015, bonusEntrainement(p, false));
+        progresse(j, ['positioning', 'marking', 'vision'], rng, 0.015, bonusEntrainement(p, false), p.date);
         break;
       case 'opposition':
         j.fatigue = clamp(j.fatigue + 6, 0, 100);
@@ -211,15 +223,16 @@ export function entrainementDuJour(p: Partie, absents: ReadonlySet<string>): str
     }
   }
   const taux = presents.length / Math.max(1, (p.squads[p.clubId] ?? []).length);
-  if (seance === 'tactique') t.cohesion = clamp(t.cohesion + 4 * taux, 0, 100);
-  else t.cohesion = clamp(t.cohesion - 0.6, 0, 100);
+  // Une séance tactique par semaine entretient des automatismes moyens (50) ; deux les portent vers 80 ; aucune les fait fondre.
+  if (seance === 'tactique') t.cohesion = clamp(t.cohesion + (100 - t.cohesion) * 0.1 * taux, 0, 100);
+  else t.cohesion = clamp(t.cohesion * 0.95, 0, 100);
   return p.mode === 'total' ? `Entraînement (${SEANCES[seance].nom.toLowerCase()}) : ${presents.length} joueurs présents.` : null;
 }
 
 /** Bonus de l'entraîneur pour le match, selon les automatismes (gestion totale). */
 export function bonusCohesion(p: Partie): number {
   if (!p.terrain) return 0;
-  return Math.round(((p.terrain.cohesion - 50) / 50) * 2);
+  return Math.round(((p.terrain.cohesion - 50) / 50) * 20) / 10;
 }
 
 export function choisirCauserie(p: Partie, c: Causerie | null): void {
