@@ -68,7 +68,7 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
         )}
       </Card>
       <Card title="Bière du club">
-        {b.cuvee ? <p><strong>{b.cuvee.nom}</strong> est au comptoir depuis le {dateCourte(b.cuvee.depuis)}.</p> : (
+        {b.cuvee ? <p><strong>{b.cuvee.nom}</strong> est au comptoir depuis le {dateCourte(b.cuvee.depuis)}</p> : (
           <>
             <p className="v2-muted">Une petite brasserie crée la recette et l’étiquette aux couleurs du club. Elle se vend plus cher qu’une spéciale.</p>
             <input className="v2-input" value={nom} placeholder={`Cuvée ${p.pyramid.clubs[p.clubId]!.short}`} maxLength={40} onChange={(e) => setNom(e.target.value)} aria-label="Nom de la bière" />

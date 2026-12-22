@@ -9,7 +9,7 @@ import { MemoireClub } from './Memoire.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  avancerVite, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
+  avancerVite, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -225,10 +225,10 @@ export function AppV2() {
         <Crest colors={club.colors} name={club.short} size={30} motif={identiteDe(p, p.clubId).motif} />
         <div className="v2-top-id">
           <strong>{club.short}</strong>
-          <small>{dateLongue(p.date)}</small>
+          <small><span className="v2-large">{dateLongue(p.date)}</span><span className="v2-etroit">{dateCourte(p.date)}</span></small>
         </div>
-        <button className={`v2-go ${matchAujourdhui ? 'match' : ''}`} onClick={() => (matchAujourdhui && (p.mode === 'total' || verifierComposition(p).incomplet) ? setVestiaire(true) : void onContinuer())} disabled={busy || !!live || !!p.comite?.fin}>
-          {busy ? '…' : matchAujourdhui ? 'Jouer le match' : 'Continuer'}
+        <button className={`v2-go ${matchAujourdhui ? 'jour-match' : ''}`} onClick={() => (matchAujourdhui && (p.mode === 'total' || verifierComposition(p).incomplet) ? setVestiaire(true) : void onContinuer())} disabled={busy || !!live || !!p.comite?.fin}>
+          {busy ? '…' : matchAujourdhui ? <>Jouer<span className="v2-large"> le match</span></> : 'Continuer'}
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5l8 7-8 7z" fill="currentColor" /></svg>
         </button>
         <button className="v2-vite" aria-label="Avancer plus vite" title="Avancer plus vite" onClick={() => setVite(true)} disabled={busy || !!live || !!p.comite?.fin}>
@@ -533,7 +533,7 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
       <p className="v2-muted">{p.mode === 'president' ? 'L’entraîneur choisit l’équipe. Vous pouvez reprendre la main dans Président (gestion totale).' : 'Moral, forme et disponibilité de chaque joueur.'}</p>
       <Jauge value={ve.ambiance} label="Ambiance du vestiaire" large />
       <div className="v2-actions">
-        <label className="v2-ghost">Capitaine{' '}
+        <label className="v2-ghost v2-capitaine">Capitaine{' '}
           <select value={ve.capitaine ?? ''} aria-label="Capitaine" onChange={(e) => { choisirCapitaine(p, e.target.value); onChange('Nouveau capitaine désigné.'); }}>
             {!ve.capitaine && <option value="">Aucun</option>}
             {joueurs.map((j) => <option key={j.id} value={j.id}>{j.firstName} {j.lastName}</option>)}
@@ -547,13 +547,13 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
             <li key={j.id} className="clic" role="button" tabIndex={0} aria-label={`Fiche de ${j.firstName} ${j.lastName}`} onClick={() => setFiche(j.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setFiche(j.id); }}>
               <span className="pos" title={POSTES[j.position]}>{POSTES_COURTS[j.position]}</span>
               <Visage p={p} id={j.id} nom={`${j.firstName} ${j.lastName}`} age={age} genre="player" taille={36} />
-              <span className="nm">{j.firstName} {j.lastName}{ve.capitaine === j.id && <b className="v2-cap" title="Capitaine">C</b>}<small>{age} ans · {humeur(p, j.id)}</small></span>
-              <Stars value={3 + (playerAbility(j) - moy) * 0.9} />
+              <span className="nm"><span>{j.firstName} {j.lastName}{ve.capitaine === j.id && <b className="v2-cap" title="Capitaine">C</b>}</span><small>{age} ans · {humeur(p, j.id)}</small></span>
+              <span className="etat"><Stars value={3 + (playerAbility(j) - moy) * 0.9} />
               <span className="st">
                 {j.injuryDays > 0 && <i className="bad" title={`Blessé ${j.injuryDays} j`}>✚ {j.injuryDays} j</i>}
                 {j.suspensionMatches > 0 && <i className="bad">Suspendu</i>}
                 {j.injuryDays <= 0 && j.suspensionMatches <= 0 && <i className={j.form >= 2 ? 'good' : j.form <= -2 ? 'warn' : ''}>{j.form >= 2 ? 'En forme' : j.form <= -2 ? 'Méforme' : 'Normal'}</i>}
-              </span>
+              </span></span>
             </li>
           );
         })}
@@ -704,9 +704,9 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
         </div>
       </section>
       <Card title="Parcours du club sous votre présidence">
-        {p.historique.length === 0 ? <p className="v2-muted">Première saison en cours.</p> : (
+        {saisonsAuClub(p).length === 0 ? <p className="v2-muted">Première saison en cours.</p> : (
           <ul className="v2-hist">
-            {p.historique.map((h) => (
+            {saisonsAuClub(p).map((h) => (
               <li key={h.annee} className={h.issue === 'montée' ? 'up' : h.issue === 'descente' ? 'down' : ''}>
                 <span>{h.annee}-{String(h.annee + 1).slice(2)}</span>
                 <span>{h.seriesName}</span>

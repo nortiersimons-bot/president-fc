@@ -14,7 +14,7 @@ import { assurerVie, ECHELLE, mouvement, niveau, organiserEvenement, peutPayer, 
 import { assurerVestiaire } from './vestiaire.ts';
 import { assurerEncadrement, membre, renvoyer } from './encadrement.ts';
 import { assurerJeunes, CATEGORIES, formateursLibres, ouvrirCategorie } from './jeunes.ts';
-import { assurerCarriere, competence, genererOffres } from './carriere.ts';
+import { assurerCarriere, competence, genererOffres, saisonsAuClub } from './carriere.ts';
 import { assurerBuvette } from './buvette.ts';
 import { souvenir } from './village.ts';
 
@@ -315,7 +315,7 @@ function rngOf(p: Partie, tag: string): Rng {
 
 /** Défiance possible ? Jamais en bac à sable ni pendant la première saison. */
 function defiancePossible(p: Partie): boolean {
-  return !p.bacASable && p.historique.length > 0 && assurerVie(p).comite.confiance < 15;
+  return !p.bacASable && saisonsAuClub(p).length > 0 && assurerVie(p).comite.confiance < 15;
 }
 
 /** Chaque jour : réunion mensuelle, assemblée générale en juin, réunion oubliée. Renvoie vrai si une réunion s'ouvre. */

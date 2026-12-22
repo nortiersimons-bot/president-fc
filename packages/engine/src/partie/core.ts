@@ -32,7 +32,7 @@ import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
 import { marcheFinSaison, marcheJour } from './marche.ts';
 import { sectionsFinSaison, sectionsJour } from './sections.ts';
 import { communeJour } from './commune.ts';
-import { presidenceFinSaison, presidenceJour } from './presidence.ts';
+import { assurerPresidence, presidenceFinSaison, presidenceJour } from './presidence.ts';
 import { quotidienApresMatch, quotidienJour } from './quotidien.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
@@ -567,18 +567,25 @@ export function finDeSaison(p: Partie): void {
   const table = seriesTable(p.pyramid, p.seriesId);
   const pos = table.findIndex((r) => r.clubId === p.clubId) + 1;
   const series = p.pyramid.series[p.seriesId]!;
-  const objectifAtteint = vieFinSaison(p, pos, table.length);
+  for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
+  // Licence : un club sans les installations exigées (ou dans le rouge) ne monte pas, quelle que soit la façon d'y arriver.
+  const refuses = new Set<string>();
+  if (series.level > 1 && !licenceOk(p)) {
+    refuses.add(p.clubId);
+    const barrages = series.level === 2 && table.filter((r) => !p.pyramid.clubs[r.clubId]?.u23).findIndex((r) => r.clubId === p.clubId) < 5;
+    if (pos <= upCount(series) || barrages) {
+      p.nouvelles.push({ date: p.date, type: 'saison', texte: `Licence refusée : le club ne peut pas ${pos > 1 && barrages ? 'disputer les play-offs de montée' : 'monter'}, il manque des installations ou les comptes sont dans le rouge.` });
+    }
+  }
+  // Les play-offs se jouent avec l'effectif de la saison, avant les départs et la progression de l'été.
+  playOffsMontee(p, refuses);
+  const promu = !refuses.has(p.clubId) && (p.pyramid.montantsForces?.[p.seriesId]?.includes(p.clubId) ?? pos <= upCount(series));
+  const objectifAtteint = vieFinSaison(p, pos, table.length, promu);
   presidenceFinSaison(p, pos, table.length);
   const coupesGagnees = (p.coupes?.liste ?? []).filter((c) => c.vainqueur === p.clubId).map((c) => c.nom);
   progressionFinSaison(p);
   p.pyramid.clubs[p.clubId]!.strength = squadStrength(p, p.clubId);
   for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
-  // Licence : un club qui devrait monter sans les installations exigées reste où il est.
-  const refuses = new Set<string>();
-  if (pos >= 1 && pos <= upCount(series) && !licenceOk(p)) {
-    refuses.add(p.clubId);
-    p.nouvelles.push({ date: p.date, type: 'saison', texte: 'Licence refusée : le club ne peut pas monter, il manque des installations ou les comptes sont dans le rouge.' });
-  }
   if (series.level === 1) {
     const vainqueur = (p.coupes?.liste ?? []).find((c) => c.id === 'belgique')?.vainqueur ?? null;
     const q = qualificationEurope(p, table.map((r) => r.clubId), vainqueur);
@@ -588,23 +595,24 @@ export function finDeSaison(p: Partie): void {
   proFinSaison(p);
   const avantIds = [...series.clubIds];
   mondeFinSaison(p);
-  playOffsMontee(p);
-  const moves = applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
-  const mine = moves.filter((m) => m.clubId === p.clubId).at(-1);
-  if (mine?.kind === 'montée' || mine?.kind === 'descente') {
+  applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
+  // Seul le niveau compte : un club relégué puis repêché a deux mouvements, mais il reste dans sa division.
+  const niveauSuivant = seriesOf(p.pyramid, p.clubId)!.level;
+  const mine = niveauSuivant < series.level ? { kind: 'montée' as const } : niveauSuivant > series.level ? { kind: 'descente' as const } : undefined;
+  if (mine) {
     bilan.sportif.issue = mine.kind;
     if (mine.kind === 'montée' && !bilan.recompenses.some((r) => r.startsWith('Champion'))) bilan.recompenses.unshift('Montée');
   }
   p.historique.push({
     annee: p.pyramid.year - 1, seriesId: series.id, seriesName: series.name, level: series.level, position: pos,
-    points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien',
+    points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien', clubId: p.clubId,
   });
   const now = seriesOf(p.pyramid, p.clubId)!;
   { const t = scenarioFinSaison(p); if (t) { p.nouvelles.push({ date: p.date, type: 'saison', texte: t }); bilan.recompenses.push(t); } }
   tenirPromesse(p, pos, table.length);
   preparerSoiree(p);
-  memoireFinSaison(p, { position: pos, serie: series.name, level: series.level, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', coupes: coupesGagnees });
-  carriereFinSaison(p, { position: pos, serie: series.name, issue: mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien', objectifAtteint, coupes: coupesGagnees });
+  memoireFinSaison(p, { position: pos, serie: series.name, level: series.level, issue: mine?.kind ?? 'maintien', coupes: coupesGagnees });
+  carriereFinSaison(p, { position: pos, serie: series.name, issue: mine?.kind ?? 'maintien', objectifAtteint, coupes: coupesGagnees });
   p.nouvelles.push({
     date: p.date, type: 'saison',
     texte: mine?.kind === 'montée' ? `Montée ! Le club jouera en ${now.name} la saison prochaine.` : mine?.kind === 'descente' ? `Descente : le club jouera en ${now.name} la saison prochaine.` : `${pos}e place en ${series.name}. Le club reste dans sa division.`,
@@ -645,7 +653,7 @@ export function finDeSaison(p: Partie): void {
   { const t = retourAncien(p); if (t) p.nouvelles.push({ date: p.date, type: 'club', texte: t }); }
   buvetteNouvelleSaison(p);
   responsablesNouvelleSaison(p);
-  supportersNouvelleSaison(p, mine?.kind === 'montée' ? 'montée' : mine?.kind === 'descente' ? 'descente' : 'maintien');
+  supportersNouvelleSaison(p, mine?.kind ?? 'maintien');
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
   bilanSuite(p, bilan);
@@ -667,6 +675,20 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   k.offres = [];
   // Tout ce qui appartient au club quitté reste au club quitté.
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
+  delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
+  delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.rivalites; delete p.memoire;
+  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees;
+  if (p.defis) p.defis.semaine = null;
+  // Le président garde sa vie privée ; lettres, cagnottes, jumelage et votes étaient ceux de l'ancien club.
+  if (p.presidence) {
+    const { tension, soirees, reposJusqua, vacances } = p.presidence;
+    delete p.presidence;
+    Object.assign(assurerPresidence(p), { tension, soirees, ...(reposJusqua ? { reposJusqua } : {}), ...(vacances ? { vacances } : {}) });
+  }
+  if (p.scenario && !p.scenario.fin) {
+    p.scenario.fin = { ok: false, annee: p.pyramid.year };
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Scénario « ${SCENARIOS_DEPART[p.scenario.id].nom} » abandonné : vous quittez le club.` });
+  }
   delete p.encadrement; delete p.vestiaire; delete p.coupes; delete p.comite; delete p.buvette; delete p.supporters; delete p.courrier; delete p.materiel; delete p.pro; delete p.responsables;
   p.clubId = clubId;
   p.seriesId = series.id;
@@ -689,8 +711,11 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   assurerComite(p);
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, true);
+  assurerBuvette(p); assurerSupporters(p); assurerMateriel(p); assurerResponsables(p);
+  federationNouvelleSaison(p, true);
   const club = p.pyramid.clubs[clubId]!;
   k.mandats.push({ clubId, nom: club.name, debut: p.date });
+  p.photoSaison = photoSaison(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} quitte ${ancien.name} et prend la présidence de ${club.name}, en ${series.name}.` });
   return { ok: true, texte: `Bienvenue à ${club.name} (${series.name}).` };
 }

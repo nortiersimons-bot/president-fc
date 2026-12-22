@@ -12,10 +12,11 @@ function manche(rng: Rng, a: number, b: number): boolean {
   return rng.chance(1 / (1 + Math.exp(-(a - b) * 1.4)));
 }
 
-export function playOffsMontee(p: Partie): void {
+/** `refuses` : clubs sans licence, écartés de la montée ; le suivant au classement prend leur place. */
+export function playOffsMontee(p: Partie, refuses: ReadonlySet<string> = new Set()): void {
   for (const s of Object.values(p.pyramid.series)) {
     if (s.level !== 2) continue;
-    const table = seriesTable(p.pyramid, s.id).filter((r) => !p.pyramid.clubs[r.clubId]?.u23);
+    const table = seriesTable(p.pyramid, s.id).filter((r) => !p.pyramid.clubs[r.clubId]?.u23 && !refuses.has(r.clubId));
     if (table.length < 5) continue;
     const [champion, a, b, c, d] = table.slice(0, 5).map((r) => r.clubId);
     const rng = Rng.fromSeed(`playoffs:${p.seed}:${p.pyramid.year}:${s.id}`);

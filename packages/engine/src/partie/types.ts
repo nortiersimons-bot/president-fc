@@ -57,6 +57,8 @@ export interface SaisonPassee {
   position: number;
   points: number;
   issue: 'montée' | 'descente' | 'maintien';
+  /** Club présidé cette saison-là (absent des anciennes sauvegardes). */
+  clubId?: string;
 }
 
 export interface Partie {

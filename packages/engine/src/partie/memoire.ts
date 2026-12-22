@@ -77,7 +77,7 @@ export function memoireApresMatch(p: Partie, mj: MatchJoue): string[] {
   if (pour - contre >= 3 && battre(m, 'victoire', pour - contre, `${pour}-${contre} contre ${adv}`, mj.date)) notes.push(`Plus large victoire de l’histoire du club : ${pour}-${contre} contre ${adv}.`);
   if (contre - pour >= 3 && battre(m, 'defaite', contre - pour, `${pour}-${contre} contre ${adv}`, mj.date)) notes.push(`Plus lourde défaite de l’histoire du club : ${pour}-${contre} contre ${adv}.`);
   if (m.serie >= 3 && battre(m, 'serie', m.serie, `${m.serie} victoires de suite`, mj.date)) notes.push(`Record du club : ${m.serie} victoires de suite.`);
-  if (dom && p.vie && battre(m, 'affluence', p.vie.derniereAffluence, `${p.vie.derniereAffluence} spectateurs contre ${adv}`, mj.date)) notes.push(`Record d’affluence : ${p.vie.derniereAffluence} spectateurs.`);
+  if (dom && p.vie && battre(m, 'affluence', p.vie.derniereAffluence, `${p.vie.derniereAffluence.toLocaleString('fr-BE')} spectateurs contre ${adv}`, mj.date)) notes.push(`Record d’affluence : ${p.vie.derniereAffluence} spectateurs.`);
   return notes;
 }
 

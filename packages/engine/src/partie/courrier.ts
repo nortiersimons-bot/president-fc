@@ -360,7 +360,7 @@ export interface Gazette { date: string; une: { titre: string; texte: string }; 
 
 /** Place du club au classement avec les seuls matchs joués avant une date (0 si aucun match joué). */
 function positionAu(p: Partie, avant: string): number {
-  const pts = new Map<string, [number, number, number]>(p.pyramid.series[p.seriesId]!.clubIds.map((id) => [id, [0, 0, 0]]));
+  const pts = new Map<string, [number, number, number, number]>(p.pyramid.series[p.seriesId]!.clubIds.map((id) => [id, [0, 0, 0, 0]]));
   let joues = 0;
   for (const r of p.pyramid.rounds[p.seriesId] ?? []) {
     if (r.date >= avant) continue;
@@ -370,11 +370,11 @@ function positionAu(p: Partie, avant: string): number {
       if (!H || !A) continue;
       if (h === p.clubId || a === p.clubId) joues++;
       H[1] += hg - ag; A[1] += ag - hg; H[2] += hg; A[2] += ag;
-      if (hg > ag) H[0] += 3; else if (hg < ag) A[0] += 3; else { H[0]++; A[0]++; }
+      if (hg > ag) { H[0] += 3; H[3]++; } else if (hg < ag) { A[0] += 3; A[3]++; } else { H[0]++; A[0]++; }
     }
   }
   if (!joues) return 0;
-  const tri = [...pts.entries()].sort((x, y) => y[1][0] - x[1][0] || y[1][1] - x[1][1] || y[1][2] - x[1][2]);
+  const tri = [...pts.entries()].sort((x, y) => y[1][0] - x[1][0] || y[1][3] - x[1][3] || y[1][1] - x[1][1] || y[1][2] - x[1][2] || x[0].localeCompare(y[0]));
   return tri.findIndex(([id]) => id === p.clubId) + 1;
 }
 

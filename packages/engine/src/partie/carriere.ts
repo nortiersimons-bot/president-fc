@@ -4,7 +4,7 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
-import type { Partie } from './types.ts';
+import type { Partie, SaisonPassee } from './types.ts';
 
 export type Competence = 'negociation' | 'reseau' | 'gestion' | 'communication';
 export const COMPETENCES: Record<Competence, { nom: string; effet: string }> = {
@@ -59,6 +59,13 @@ export function ameliorer(p: Partie, c: Competence): { ok: boolean; texte: strin
   k.points--;
   k.competences[c]++;
   return { ok: true, texte: `${COMPETENCES[c].nom} passe au niveau ${k.competences[c]}.` };
+}
+
+/** Saisons terminées à la tête du club actuel (et non de toute la carrière). */
+export function saisonsAuClub(p: Partie): SaisonPassee[] {
+  const mandats = p.carriere?.mandats ?? [];
+  const debut = mandats.length > 1 ? mandats.at(-1)!.debut : '';
+  return p.historique.filter((h) => (h.clubId ? h.clubId === p.clubId : `${h.annee + 1}-06-30` > debut));
 }
 
 /** Titre de réputation. */

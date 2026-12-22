@@ -30,7 +30,7 @@ export function DefisVue({ p }: { p: Partie }) {
           return (
             <li key={id} className={ok ? 'v2-fait' : ''}>
               <strong>{ok ? '✓ ' : ''}{x.nom}</strong>
-              <small className="v2-muted">{x.texte}{x.point ? ' Récompense : un point de compétence.' : x.reputation ? ` Récompense : +${x.reputation} de réputation.` : ''}{ok ? ` Réussi le ${dateCourte(ok)}.` : ''}</small>
+              <small className="v2-muted">{x.texte}{x.point ? ' Récompense : un point de compétence.' : x.reputation ? ` Récompense : +${x.reputation} de réputation.` : ''}{ok ? ` Réussi : ${dateCourte(ok)}` : ''}</small>
             </li>
           );
         })}

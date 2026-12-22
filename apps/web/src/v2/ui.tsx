@@ -136,9 +136,11 @@ export function dateLongue(iso: string): string {
   return `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
 export function dateCourte(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);
-  return `${JOURS[d.getUTCDay()]!.slice(0, 3)}. ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]!.slice(0, 4)}.`;
+  return `${JOURS[d.getUTCDay()]!.slice(0, 3)}. ${d.getUTCDate()} ${MOIS_COURTS[d.getUTCMonth()]!}`;
 }
 
 export function joursEntre(a: string, b: string): number {

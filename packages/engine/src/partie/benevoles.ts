@@ -7,6 +7,7 @@
  * bar et pour le terrain ; beaucoup de bénévoles de clubs sont des parents de jeunes joueurs ou des retraités.
  */
 import { Rng } from '../rng.ts';
+import { estPrenomFeminin } from '../portrait.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Benevole, type Resultat, type Role } from './vie.ts';
@@ -158,6 +159,12 @@ export function anciennete(p: Partie, b: Benevole): number {
 
 const PRENOMS_B = ['Sébastien', 'Aurélie', 'Gaëtan', 'Mélanie', 'Jordan', 'Céline', 'Kevin', 'Sarah', 'Geoffrey', 'Audrey', 'Maxime', 'Julie', 'René', 'Ginette', 'Fernand', 'Monique'];
 const NOMS_B = ['Lefebvre', 'Wauthier', 'Deprez', 'Hanquet', 'Moreau', 'Leclercq', 'Delcourt', 'Mahy', 'Piret', 'Lorent', 'Joris', 'Baudoux'];
+
+/** Nom du profil, accordé au prénom. */
+export function nomProfil(profil: Profil, nom: string): string {
+  if (!estPrenomFeminin(nom)) return PROFILS[profil].nom;
+  return ({ retraité: 'Retraitée', étudiant: 'Étudiante', râleur: 'Râleuse' } as Partial<Record<Profil, string>>)[profil] ?? PROFILS[profil].nom;
+}
 
 export function arrive(p: Partie, rng: Rng, origine: string, profil: Profil, role: Role): Benevole {
   const v = assurerVie(p);

@@ -1,7 +1,7 @@
 /** Obligations fédérales et administratives : arbitres, diplômes, fair-play, amendes, comptes, cotisations impayées, label de l'école. */
 import {
   arbitresRequis, assurerEncadrement, assurerFederation, deposerComptes, diplomeDe, diplomeOk, diplomeRequis, formerEntraineur, formerFormateur,
-  labelEcole, recruterArbitre, traiterImpayes, type Partie, type Resultat,
+  labelEcole, recruterArbitre, traiterImpayes, type Partie, type Resultat, saisonsAuClub,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
@@ -29,10 +29,10 @@ export function FederationVue({ p, onChange }: { p: Partie; onChange: (t?: strin
             <small className="v2-muted">{diplomeOk(p) ? 'En règle.' : 'Sans le bon diplôme, amende chaque mois.'}</small>
             {t1 && diplomeDe(t1.competence) !== 'UEFA Pro' && <button className="v2-mini" onClick={() => act(formerEntraineur(p))}>Financer le diplôme suivant</button>}
           </li>
-          <li className={f.comptesDeposes === p.pyramid.year - 1 || !p.historique.length ? 'v2-fait' : ''}>
+          <li className={f.comptesDeposes === p.pyramid.year - 1 || !saisonsAuClub(p).length ? 'v2-fait' : ''}>
             <strong>Comptes de l’ASBL</strong>
-            <small className="v2-muted">{!p.historique.length ? 'Première saison : rien à déposer.' : f.comptesDeposes === p.pyramid.year - 1 ? 'Déposés.' : 'À déposer avant le 31 décembre, sinon amende.'}</small>
-            {p.historique.length > 0 && f.comptesDeposes !== p.pyramid.year - 1 && <button className="v2-mini" onClick={() => act(deposerComptes(p))}>Déposer les comptes</button>}
+            <small className="v2-muted">{!saisonsAuClub(p).length ? 'Première saison : rien à déposer.' : f.comptesDeposes === p.pyramid.year - 1 ? 'Déposés.' : 'À déposer avant le 31 décembre, sinon amende.'}</small>
+            {saisonsAuClub(p).length > 0 && f.comptesDeposes !== p.pyramid.year - 1 && <button className="v2-mini" onClick={() => act(deposerComptes(p))}>Déposer les comptes</button>}
           </li>
         </ul>
       </Card>

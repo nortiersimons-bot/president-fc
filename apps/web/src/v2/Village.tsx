@@ -1,6 +1,6 @@
 /** Les gens du village et les histoires qui durent. */
 import {
-  assurerVillage, choisirHistoire, decisionsJourMatch, deciderJourMatch, histoireDuJour, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, type Partie,
+  assurerVillage, choisirHistoire, decisionsJourMatch, deciderJourMatch, histoireDuJour, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, titreHabitant, estPrenomFeminin, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { Jauge } from './ClubVie.tsx';
@@ -32,7 +32,7 @@ export function ParoleAccueil({ p }: { p: Partie }) {
   const h = v.habitants[der.role];
   return (
     <Card title="Au village">
-      <p className="v2-avec-visage"><Visage p={p} id={`village-${der.role}`} nom={h.nom} moral={h.relation} genre={der.role === 'doyen' ? 'supporter' : 'staff'} /><span><strong>{h.nom}</strong> <small className="v2-muted">{TITRES_VILLAGE[der.role].titre.toLowerCase()}</small><br />{der.texte}</span></p>
+      <p className="v2-avec-visage"><Visage p={p} id={`village-${der.role}`} nom={h.nom} moral={h.relation} genre={der.role === 'doyen' ? 'supporter' : 'staff'} /><span><strong>{h.nom}</strong> <small className="v2-muted">{titreHabitant(h).toLowerCase()}</small><br />{der.texte}</span></p>
     </Card>
   );
 }
@@ -47,7 +47,7 @@ export function VillageVue({ p, onChange }: Props) {
       {ROLES_VILLAGE.map((role) => {
         const h = v.habitants[role];
         return (
-          <Card key={role} title={TITRES_VILLAGE[role].titre}>
+          <Card key={role} title={titreHabitant(h)}>
             <p className="v2-avec-visage"><Visage p={p} id={`village-${role}`} nom={h.nom} moral={h.relation} genre={role === 'doyen' ? 'supporter' : 'staff'} taille={48} /><span><strong>{h.nom}</strong><br /><small className="v2-muted">{TITRES_VILLAGE[role].texte}</small></span></p>
             <Jauge value={h.relation} label="Relation" />
             {h.souvenirs.length > 0 && (
@@ -55,7 +55,7 @@ export function VillageVue({ p, onChange }: Props) {
                 {h.souvenirs.slice(-3).reverse().map((s, i) => <li key={i} className={s.delta < 0 ? 'v2-neg' : ''}><time>{dateCourte(s.date)}</time>{s.texte}</li>)}
               </ul>
             )}
-            <button className="v2-ghost" onClick={() => onChange(rendreVisite(p, role).texte)}>Passer le voir</button>
+            <button className="v2-ghost" onClick={() => onChange(rendreVisite(p, role).texte)}>{estPrenomFeminin(h.nom) ? 'Passer la voir' : 'Passer le voir'}</button>
           </Card>
         );
       })}

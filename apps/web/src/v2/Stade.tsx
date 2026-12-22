@@ -254,7 +254,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
           <div key={pr.installation} className="v2-offre">
             <p>
               <strong>{FICHES[pr.installation].niveaux[pr.niveauVise]}</strong> :{' '}
-              {pr.etape === 'dossier' ? `dossier à l’examen, réponse vers le ${dateCourte(pr.fin)}.` : `travaux en cours jusqu’au ${dateCourte(pr.fin)}.`}
+              {pr.etape === 'dossier' ? `dossier à l’examen, réponse vers le ${dateCourte(pr.fin)}` : `travaux en cours jusqu’au ${dateCourte(pr.fin)}`}
             </p>
             {pr.etape === 'dossier' && <div className="v2-actions"><button className="v2-ghost" onClick={() => act(abandonnerProjet(p, pr.installation))}>Retirer le dossier</button></div>}
           </div>
@@ -315,7 +315,7 @@ function CapaciteCarte({ p, onChange }: { p: Partie; onChange: (t?: string) => v
         <div><small>Remplissage</small><strong>{moyenne === null ? '—' : `${Math.min(100, Math.round((moyenne / total) * 100))} %`}</strong></div>
       </div>
       {pl.complets > 0 && <p className="v2-muted">Guichets fermés {pl.complets} fois : des supporters restent dehors.</p>}
-      {pl.chantiers.map((c, i) => <p key={i}><strong>Chantier :</strong> {c.places.toLocaleString('fr-BE')} places {c.type}, ouverture le {dateCourte(c.fin)}.</p>)}
+      {pl.chantiers.map((c, i) => <p key={i}><strong>Chantier :</strong> {c.places.toLocaleString('fr-BE')} places {c.type}, ouverture le {dateCourte(c.fin)}</p>)}
       <details className="v2-agrandir">
         <summary>Agrandir le stade</summary>
         <ul>

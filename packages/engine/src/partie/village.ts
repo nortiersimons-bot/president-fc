@@ -4,6 +4,7 @@
  * que le président a fait : chaque souvenir pèse sur leur relation et colore ce qu'ils disent le lundi.
  */
 import { Rng } from '../rng.ts';
+import { estPrenomFeminin } from '../portrait.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie } from './vie.ts';
@@ -20,6 +21,15 @@ export const TITRES_VILLAGE: Record<RoleVillage, { titre: string; texte: string 
   doyen: { titre: 'Supporter de toujours', texte: 'Au bord du terrain depuis cinquante ans ; les autres supporters l’écoutent.' },
   cafetier: { titre: 'Patron du café d’en face', texte: 'Accueille l’après-match quand la buvette ferme ; sponsor ou concurrent selon les jours.' },
 };
+
+const TITRES_FEMININS: Record<RoleVillage, string> = {
+  echevin: 'Échevine des sports', journaliste: 'Correspondante du journal local', ancien: 'Ancienne présidente', doyen: 'Supportrice de toujours', cafetier: 'Patronne du café d’en face',
+};
+
+/** Titre de l'habitant, accordé à son prénom. */
+export function titreHabitant(h: Habitant): string {
+  return estPrenomFeminin(h.nom) ? TITRES_FEMININS[h.role] : TITRES_VILLAGE[h.role].titre;
+}
 
 export interface Souvenir { date: string; texte: string; delta: number }
 export interface Habitant { role: RoleVillage; nom: string; relation: number; souvenirs: Souvenir[]; dernierMot?: string }

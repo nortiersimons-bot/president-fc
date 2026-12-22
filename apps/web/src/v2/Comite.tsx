@@ -115,7 +115,7 @@ export function ComiteVue({ p, onChange }: Props) {
       <ReunionVue p={p} onChange={onChange} />
       <Card title={`Conseil d’administration · ${c.administrateurs.length + 1}`}>
         <ul className="v2-ca">
-          <li><Visage p={p} id="president" nom={p.president.nom} genre="owner" taille={40} /><strong>{p.president.nom}</strong><small className="v2-muted">{p.president.titre.toLowerCase()}</small></li>
+          <li><Visage p={p} id="president" nom={p.president.nom} femme={p.president.titre === 'Présidente'} genre="owner" taille={40} /><strong>{p.president.nom}</strong><small className="v2-muted">{p.president.titre.toLowerCase()}</small></li>
           {c.administrateurs.map((m) => (
             <li key={m.id}>
               <Visage p={p} id={m.id} nom={m.nom} moral={m.satisfaction} taille={40} />

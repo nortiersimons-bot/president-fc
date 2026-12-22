@@ -6,6 +6,7 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
+import { saisonsAuClub } from './carriere.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 import { assurerEncadrement } from './encadrement.ts';
@@ -98,7 +99,7 @@ export function federationJour(p: Partie): void {
   if (p.date.slice(8) === '01' && !p.bacASable && !diplomeOk(p)) {
     amende(p, `Entraîneur sans ${diplomeRequis(p)}`, 60);
   }
-  if (p.date.slice(5) === '12-31' && f.comptesDeposes !== p.pyramid.year - 1 && p.historique.length > 0) {
+  if (p.date.slice(5) === '12-31' && f.comptesDeposes !== p.pyramid.year - 1 && saisonsAuClub(p).length > 0) {
     amende(p, 'Comptes de l’ASBL déposés en retard', 80);
     f.comptesDeposes = p.pyramid.year - 1;
     p.nouvelles.push({ date: p.date, type: 'club', texte: 'Les comptes de l’ASBL n’ont pas été déposés à temps : amende.' });
@@ -177,7 +178,7 @@ export function formerFormateur(p: Partie): Resultat {
 export function deposerComptes(p: Partie): Resultat {
   const f = assurerFederation(p);
   const an = p.pyramid.year - 1;
-  if (!p.historique.length) return { ok: false, texte: 'Pas encore de saison clôturée.' };
+  if (!saisonsAuClub(p).length) return { ok: false, texte: 'Pas encore de saison clôturée.' };
   if (f.comptesDeposes === an) return { ok: false, texte: 'Les comptes sont déjà déposés.' };
   mouvement(p, 'frais fixes', -ech(p, 25));
   f.comptesDeposes = an;

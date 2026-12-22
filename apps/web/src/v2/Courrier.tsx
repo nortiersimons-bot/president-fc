@@ -32,7 +32,7 @@ export function GazetteVue({ p }: { p: Partie }) {
   if (!g) return null;
   return (
     <section className="v2-gazette" aria-label="La gazette du lundi">
-      <small>La gazette locale · lundi {dateCourte(g.date)}</small>
+      <small>La gazette locale · {dateCourte(g.date)}</small>
       <h2>{g.une.titre}</h2>
       <p>{g.une.texte}</p>
       {g.breves.length > 0 && <ul>{g.breves.map((b, i) => <li key={i}>{b}</li>)}</ul>}
