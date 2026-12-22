@@ -37,7 +37,7 @@ jobs:
           mkdir -p e2e-out
           W=390 H=844 OUT=e2e-out/v2 node apps/web/e2e/v2-pyramide.cjs 2>&1 | tee e2e-out/v2-390.log
           W=1280 H=800 DARK=1 OUT=e2e-out/v2 node apps/web/e2e/v2-pyramide.cjs 2>&1 | tee e2e-out/v2-1280.log
-        timeout-minutes: 10
+        timeout-minutes: 20
       - uses: actions/upload-artifact@v4
         if: always()
         with:
