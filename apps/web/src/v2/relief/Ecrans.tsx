@@ -41,7 +41,7 @@ const LIEU_ALERTE: Record<string, [Endroit, string, string]> = {
 const LIEU_INST: Record<Installation, Endroit> = { terrain: 'pelouse', eclairage: 'eclairage', vestiaires: 'vestiaire', tribune: 'tribune', buvette: 'buvette' };
 const ICONE_INST: Record<Installation, string> = { terrain: 'ballon', eclairage: 'lampe', vestiaires: 'maillot', tribune: 'public', buvette: 'biere' };
 
-export function TeteAccueil({ p, go, repli }: { p: Partie; go: (m: Menu) => void; repli: ReactNode }) {
+export function TeteAccueil({ p, go, repli, onBalade }: { onBalade: () => void; p: Partie; go: (m: Menu) => void; repli: ReactNode }) {
   const e = etatClub(p), v = assurerVie(p), s = assurerSupporters(p);
   const [lieu, setLieu] = useState<string>('club');
   const reperes: Repere<MondeClub>[] = [], pris = new Set<Endroit>();
@@ -72,6 +72,7 @@ export function TeteAccueil({ p, go, repli }: { p: Partie; go: (m: Menu) => void
         <button onClick={() => { demanderOnglet('supporters'); go('club'); }}><small>Supporters</small><strong>{Math.round(s.humeur)} %</strong>{barre(s.humeur)}</button>
       </div>
       <div className="relief-lieux">
+        <button className="or" onClick={onBalade}><Icone n="pied" />À pied</button>
         <button onClick={() => { demanderOnglet('stade'); go('club'); }}><Icone n="chantier" />Bâtir</button>
         <button onClick={() => { demanderOnglet('vestiaire'); go('effectif'); }}><Icone n="maillot" />Vestiaire</button>
         <button onClick={() => { demanderOnglet('carte'); go('club'); }}><Icone n="carte" />Région</button>

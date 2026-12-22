@@ -19,6 +19,8 @@ export interface Montage {
   marge?: () => [number, number];
   /** La caméra suit quelque chose (ballon). */
   suivre?: (rig: Rig, dt: number) => void;
+  /** Un doigt posé sans glisser : le point du sol touché. */
+  toucher?: (x: number, z: number) => void;
 }
 export interface Prise { voler: (v: Vue, d?: number) => void; changer: (m: Partial<Montage>) => void; demonter: () => void }
 
@@ -77,19 +79,31 @@ function mesurer() {
 }
 function gestes(c: HTMLCanvasElement) {
   const doigts = new Map<number, { x: number; y: number }>();
-  let ecart = 0;
-  c.addEventListener('pointerdown', (e) => { doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (e.pointerType === 'mouse') c.setPointerCapture(e.pointerId); ecart = 0; });
+  let ecart = 0, tape: { x: number; y: number; t: number } | null = null;
+  c.addEventListener('pointerdown', (e) => { tape = doigts.size ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (e.pointerType === 'mouse') c.setPointerCapture(e.pointerId); ecart = 0; });
   c.addEventListener('pointermove', (e) => {
     const d = doigts.get(e.pointerId), g = rig!; if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
-    if (doigts.size === 1) { g.az -= dx * .006; if (e.pointerType === 'mouse') g.el = clamp(g.el + dy * .004, .2, 1.25); }
+    if (doigts.size === 1) { g.az -= dx * .006; tourne = performance.now(); if (e.pointerType === 'mouse' && !actif?.toucher) g.el = clamp(g.el + dy * .004, .2, 1.25); }
     else { const [a, b] = [...doigts.values()]; const n = Math.hypot(a!.x - b!.x, a!.y - b!.y); if (ecart) zoomer(ecart / n); ecart = n; }
     bouger();
   });
   const fin = (e: PointerEvent) => { doigts.delete(e.pointerId); ecart = 0; };
-  c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin); c.addEventListener('lostpointercapture', fin);
+  c.addEventListener('pointerup', (e) => {
+    if (tape && doigts.size === 1 && e.timeStamp - tape.t < 450 && Math.hypot(e.clientX - tape.x, e.clientY - tape.y) < 9) toucherSol(e.clientX, e.clientY);
+    tape = null; fin(e);
+  }); c.addEventListener('pointercancel', fin); c.addEventListener('lostpointercapture', fin);
   // La molette fait défiler la page ; avec Ctrl (ou un pincement sur pavé tactile), elle rapproche.
   c.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoomer(Math.exp(e.deltaY * .01)); bouger(); }, { passive: false });
+}
+/** Dernier geste qui a tourné la vue (ms). */
+let tourne = -1e9;
+export const depuisGeste = () => (performance.now() - tourne) / 1000;
+function toucherSol(cx: number, cy: number) {
+  if (!actif?.toucher || !renderer) return;
+  const b = renderer.domElement.getBoundingClientRect(), rayon = new T.Raycaster(), sol = new T.Vector3();
+  rayon.setFromCamera(new T.Vector2(((cx - b.left) / b.width) * 2 - 1, 1 - ((cy - b.top) / b.height) * 2), rig!.cam);
+  if (rayon.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), sol) && sol.distanceTo(rig!.t) < 400) actif.toucher(sol.x, sol.z);
 }
 function zoomer(k: number) { if (!actif || !rig) return; const v = actif.vue, w = rig.cam.aspect < 1 ? v.p : v.l; rig.w = clamp(rig.w * k, w * .35, w * 1.5); }
 const bouger = () => { repos = 0; reveiller(); };

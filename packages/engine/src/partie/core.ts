@@ -513,7 +513,7 @@ function dailyRecovery(p: Partie): void {
  * Bouton Continuer : avance jusqu'au prochain rendez-vous (une semaine au plus).
  * Le jour d'un match du club, le match est joué (résultat direct) et l'avance s'arrête.
  */
-export function continuer(p: Partie): Avance {
+export function continuer(p: Partie, joursMax = Infinity): Avance {
   bind();
   if (p.comite?.fin) return { jours: 0, arret: 'fin' };
   // Le rapport des responsables couvre toute l'avance, même si elle saute plusieurs lundis.
@@ -535,7 +535,7 @@ export function continuer(p: Partie): Avance {
   let jours = 0;
   // Hors saison (aucun match dans les deux semaines), on file jusqu'au prochain rendez-vous.
   const horsSaison = !next || next.date > addDays(p.date, 14);
-  const limite = horsSaison ? 120 : 7;
+  const limite = Math.min(joursMax, horsSaison ? 120 : 7);
   while (jours < limite) {
     const end = lastRoundDate(p.pyramid);
     if (p.date >= end && !prochainMatch(p) && p.date >= `${p.pyramid.year + 1}-06-30`) {
@@ -602,6 +602,18 @@ export function continuer(p: Partie): Avance {
 }
 
 /** Joue tout ce qui tombe aujourd'hui. `sansClub` : ne joue pas le match du club du joueur (il attend le Continuer). */
+/** Laisse passer un seul jour, sans jamais jouer le match du président à sa place : un jour de match, on s'arrête là. */
+export function vivreUnJour(p: Partie): Avance {
+  if (prochainRendezVous(p)?.date === p.date) return { jours: 0, arret: 'jour-de-match' };
+  // Le rapport du lundi doit raconter toute la semaine, pas seulement le dernier jour.
+  const debut = weekday(p.date) === 1 ? p.date : p.responsables?.debutAvance ?? p.date;
+  const rapide = p.responsables?.avanceRapide;
+  if (p.responsables) { p.responsables.debutAvance = debut; p.responsables.avanceRapide = true; }
+  const a = continuer(p, 1);
+  if (p.responsables) { if (rapide) p.responsables.avanceRapide = rapide; else delete p.responsables.avanceRapide; }
+  return a;
+}
+
 function jouerJournee(p: Partie, sansClub = false): MatchJoue | undefined {
   playLightUntil(p.pyramid, p.date, p.seed, new Set([p.seriesId]));
   const n = prochainMatch(p);

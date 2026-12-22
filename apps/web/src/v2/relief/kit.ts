@@ -128,7 +128,7 @@ export function crowd(places: T.Vector3[], club: [string, string], r: () => numb
   return { g, total: spots.length, fill };
 }
 
-export interface Perso { x: number; y: number; z: number; h: number; v: number; ph: number; on: boolean; up: number; tx?: number; tz?: number; wait: number; leg: number; path: [number, number][]; dive: number }
+export interface Perso { x: number; y: number; z: number; h: number; v: number; ph: number; on: boolean; up: number; tx?: number; tz?: number; wait: number; leg: number; path: [number, number][]; dive: number; /** Échelle de la personne (1 : adulte). */ taille?: number }
 export interface Tenue { shirt?: string; shorts?: string; skin?: string; hair?: string; socks?: string }
 
 /** Personnages animés (joueurs, bénévoles, public qui marche). */
@@ -138,7 +138,9 @@ export class People {
   private torso; private hips; private head; private hair; private legs; private arms;
   private b = new T.Matrix4(); private m = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler();
   private v = new T.Vector3(); private s = new T.Vector3(); private one = new T.Vector3(1, 1, 1);
-  constructor(n: number, private r: () => number, private S = 1.9) {
+  private yeux: T.InstancedMesh | null = null;
+  /** `visage` : des yeux, pour les gens vus de près. */
+  constructor(n: number, private r: () => number, private S = 1.9, visage = false) {
     this.a = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, h: 0, v: 0, ph: r() * 6, on: false, up: 0, wait: 0, leg: 0, path: [], dive: 0 }));
     const M = (g: T.BufferGeometry, k = n) => {
       const o = new T.InstancedMesh(g, new T.MeshStandardMaterial({ roughness: .85 }), k);
@@ -154,6 +156,7 @@ export class People {
     this.legs = M(limb(.17, .78), n * 2);
     this.arms = M(limb(.13, .58), n * 2);
     this.g.add(this.torso, this.hips, this.head, this.hair, this.legs, this.arms);
+    if (visage) { this.yeux = M(new T.BoxGeometry(.045, .06, .03), n * 2); for (let i = 0; i < n * 2; i++) this.yeux.setColorAt(i, new T.Color('#1d1a18')); this.yeux.castShadow = false; this.g.add(this.yeux); }
   }
   dress(i: number, t: Tenue = {}): Perso {
     const shirt = t.shirt ?? '#667', shorts = t.shorts ?? '#334', c = new T.Color();
@@ -170,31 +173,34 @@ export class People {
   }
   update(t: number) {
     this.a.forEach((p, i) => {
-      const S = p.on ? this.S : 0, sw = Math.min(p.v / 5, 1.1) * .85, w = Math.sin(t * (5 + p.v * .75) + p.ph) * sw;
+      const S = p.on ? this.S * (p.taille ?? 1) : 0, sw = Math.min(p.v / 5, 1.1) * .85, w = Math.sin(t * (5 + p.v * .75) + p.ph) * sw;
       const bob = Math.abs(w) * .06 + (p.up ? Math.abs(Math.sin(t * 7 + p.ph)) * .5 : 0);
       this.b.compose(this.v.set(p.x, p.y, p.z), this.q.setFromEuler(this.e.set(0, p.h, 0)), this.s.set(S, S, S));
       this.put(this.torso, i, 0, 1.24 + bob, 0, p.v * .02); this.put(this.hips, i, 0, .85 + bob, 0);
       this.put(this.head, i, 0, 1.74 + bob, .02); this.put(this.hair, i, 0, 1.76 + bob, 0);
+      if (this.yeux) { this.put(this.yeux, i * 2, -.07, 1.73 + bob, .2); this.put(this.yeux, i * 2 + 1, .07, 1.73 + bob, .2); }
       this.put(this.legs, i * 2, -.13, .8 + bob, 0, w); this.put(this.legs, i * 2 + 1, .13, .8 + bob, 0, -w);
       this.put(this.arms, i * 2, -.33, 1.5 + bob, 0, p.up ? 2.9 : -w); this.put(this.arms, i * 2 + 1, .33, 1.5 + bob, 0, p.up ? 2.9 : w);
     });
     for (const o of this.tous()) o.instanceMatrix.needsUpdate = true;
+    if (this.yeux) this.yeux.instanceMatrix.needsUpdate = true;
   }
 }
 
 /** Point de vue : cible, azimut, élévation, largeur visible (m) en portrait et en paysage. */
-export interface Vue { t: V3; az: number; el: number; p: number; l: number }
+export interface Vue { t: V3; az: number; el: number; p: number; l: number; /** Ouverture de l'objectif (degrés) : large pour se promener, serrée pour la maquette. */ f?: number }
 
 /** Caméra de maquette. */
 export class Rig {
-  t = new T.Vector3(); az = .6; el = .7; w = 150; off: [number, number] = [0, 0]; dist = 200;
+  t = new T.Vector3(); az = .6; el = .7; w = 150; off: [number, number] = [0, 0]; dist = 200; f = 26;
   private goal: { a: { t: T.Vector3; az: number; el: number; w: number }; b: { t: T.Vector3; az: number; el: number; w: number }; k: number; d: number } | null = null;
   constructor(public cam: T.PerspectiveCamera) {}
   get vole() { return !!this.goal; }
   width(v: Vue) { return this.cam.aspect < 1 ? v.p : v.l; }
-  set(v: Vue) { this.t.set(...v.t); this.az = v.az; this.el = v.el; this.w = this.width(v); this.goal = null; }
+  set(v: Vue) { this.t.set(...v.t); this.az = v.az; this.el = v.el; this.w = this.width(v); this.f = v.f ?? 26; this.goal = null; }
   fly(v: Vue, d = 1.4) {
     if (!d) { this.set(v); return; }
+    this.f = v.f ?? 26;
     this.goal = { a: { t: this.t.clone(), az: this.az, el: this.el, w: this.w }, b: { t: new T.Vector3(...v.t), az: v.az, el: v.el, w: this.width(v) }, k: 0, d };
   }
   update(dt: number, W: number, H: number, pad: [number, number]) {
@@ -205,7 +211,7 @@ export class Rig {
     }
     this.off[0] = lerp(this.off[0], pad[0], Math.min(1, dt * 6)); this.off[1] = lerp(this.off[1], pad[1], Math.min(1, dt * 6));
     const c = this.cam;
-    c.aspect = W / H;
+    c.aspect = W / H; c.fov = this.f;
     const d = this.dist = this.w / 2 / (Math.tan((c.fov * Math.PI) / 360) * c.aspect), ce = Math.cos(this.el);
     c.position.set(this.t.x + Math.sin(this.az) * ce * d, this.t.y + Math.sin(this.el) * d, this.t.z + Math.cos(this.az) * ce * d);
     c.lookAt(this.t);

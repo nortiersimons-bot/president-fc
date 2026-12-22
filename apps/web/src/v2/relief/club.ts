@@ -1,5 +1,6 @@
 /** Le club en relief : terrain, tribunes, bâtiments, chantiers et gens qui vivent, selon l'état réel de la partie. */
 import { Builder, C, choix, clair, clamp, crowd, crowdU, glow, goTo, hasard, lamp, lerp, liberer, melange, People, smooth, T, textPlane, type Foule, type Perso, type V3, type Vue } from './kit.ts';
+import { creerBalade, type Balade, type Obstacle } from './balade.ts';
 import type { EtatClub } from './etat.ts';
 import { creerMatch, type MatchRelief } from './match.ts';
 
@@ -153,6 +154,8 @@ export type Endroit = 'pelouse' | 'buvette' | 'vestiaire' | 'bureau' | 'tribune'
 export interface MondeClub {
   scene: T.Scene;
   match: MatchRelief;
+  /** Le président à pied dans son club. */
+  balade: Balade;
   /** Points des repères (m). */
   at: Record<Endroit, V3>;
   vues: Record<string, Vue>;
@@ -202,9 +205,11 @@ export function creerClub(e0: EtatClub): MondeClub {
   /* Main courante */
   const rl = new Builder();
   for (const s of [-1, 1]) {
-    rl.add('box', '#f1ede0', 0, 1.5, s * 37, 114, .18, .18).add('box', '#f1ede0', s * 57, 1.5, 0, .18, .18, 74);
+    rl.add('box', '#f1ede0', 0, 1.5, s * 37, 114, .18, .18);
+    // Côté bâtiments, un passage vers la pelouse.
+    if (s < 0) rl.add('box', '#f1ede0', -57, 1.5, 0, .18, .18, 74); else rl.add('box', '#f1ede0', 57, 1.5, -17.2, .18, .18, 39.6).add('box', '#f1ede0', 57, 1.5, 24.2, .18, .18, 25.6);
     for (let x = -57; x <= 57; x += 4.75) rl.block('#d9d4c4', x, 0, s * 37, .16, 1.5, .16);
-    for (let z = -37; z <= 37; z += 4.6) rl.block('#d9d4c4', s * 57, 0, z, .16, 1.5, .16);
+    for (let z = -37; z <= 37; z += 4.6) if (s < 0 || z < 3 || z > 11) rl.block('#d9d4c4', s * 57, 0, z, .16, 1.5, .16);
   }
   if (e.equipements.includes('filets')) for (const s of [-1, 1]) { for (let z = -24; z <= 24; z += 8) rl.block(C.steel, s * 58.6, 0, z, .3, 9, .3); }
   if (e.equipements.includes('abris')) for (const s of [-1, 1]) rl.block('#7fa6b8', s * 13, 0, 35.2, 9, 2.4, .2).block('#5d7f93', s * 13, 2.4, 34.4, 9.4, .2, 2).block(c1, s * 13, .5, 34.6, 8.4, .4, .7);
@@ -382,8 +387,8 @@ export function creerClub(e0: EtatClub): MondeClub {
     if (p.tx === undefined || goTo(p, p.tx, p.tz!, v, dt)) { if (p.tx !== undefined && pause) p.wait = 1 + r() * pause; [p.tx, p.tz] = lieu(); }
   };
   const vie = (dt: number, h: number) => {
-    const jour = h > 7.5 && h < 23, seance = !enMatch && e.entrainement && h > 17 && h < 21;
-    jeunes.forEach((p, i) => { p.on = seance; if (seance) errer(p, dt, () => [TX + (r() - .5) * 48, 4 + (r() - .5) * 64], 6 + (i % 3), 0); });
+    const jour = h > 7.5 && h < 23, soir = !enMatch && e.entrainement && h > 17 && h < 21, ecole = balade.actif && balade.ecole && h > 13.3 && h < 16.8, seance = soir || ecole;
+    jeunes.forEach((p, i) => { p.on = seance; p.taille = ecole ? .66 : 1; if (seance) errer(p, dt, () => [TX + (r() - .5) * 48, 4 + (r() - .5) * 64], 6 + (i % 3), 0); });
     file.forEach((p, i) => { p.on = jour && i < attente; if (!p.on) return; const k = Math.floor(i / 2); goTo(p, BX + (i % 2 - .5) * 2.4 + k * .7, -18.6 + k * 1.8, 5, dt); if (!p.v) p.h = Math.PI; });
     flaneurs.forEach((p, i) => { p.on = jour && (enMatch || i < 6); if (p.on) errer(p, dt, () => { const w = choix(chemins, r); return [w[0] + r() * 3, w[1] + r() * 3]; }, 4, 5); });
     arrivants.forEach((p) => {
@@ -416,10 +421,25 @@ export function creerClub(e0: EtatClub): MondeClub {
     flood.intensity = nuit * (e.inst.eclairage.niveau || grand ? 3.4 : 1.1);
   };
 
+  /* À pied : ce qu'on contourne, et où se tiennent les gens */
+  const murs: Obstacle[] = [
+    { x: 0, z: -37, w: 114, d: .4, h: 1 }, { x: 0, z: 37, w: 114, d: .4, h: 1 }, { x: -57, z: 0, w: .4, d: 74, h: 1 }, { x: 57, z: -17.2, w: .4, d: 39.6, h: 1 }, { x: 57, z: 24.2, w: .4, d: 25.6, h: 1 },
+    { x: BX, z: nb === 2 ? -31.5 : -30, w: nb === 2 ? 27 : nb ? 22 : 11, d: nb === 2 ? 16 : 13, h: hb }, { x: BX + 1, z: 8, w: dv[0], d: dv[1], h: hv },
+    grand ? { x: BX - 2, z: 34, w: 24, d: 18, h: 13 } : { x: BX - 1, z: 27, w: 10, d: 7, h: 4 },
+    { x: 42, z: PZ + 5, w: 112, d: 5.6, h: 2 }, { x: 42, z: PZ - 7.2, w: 112, d: 5.6, h: 2 },
+    ...(e.friteuse ? [{ x: BX - 16, z: -25, w: 8, d: 5, h: 4 }] : []),
+    ...(e.equipements.includes('abris') ? [-13, 13].map((x) => ({ x, z: 34.8, w: 9.4, d: 2.4, h: 2.6 })) : []),
+    ...blocs.map((x): Obstacle => { const c = COTES[x.cote], f = x.rangs * 1.15 + 1, long = x.long + 1, h = x.rangs * .62 + (x.toit ? 7 : 1); return x.cote === 'N' ? { x: 0, z: c.z - f / 2 + .6, w: long, d: f, h } : x.cote === 'S' ? { x: 0, z: c.z + f / 2 - .6, w: long, d: f, h } : x.cote === 'O' ? { x: c.x - f / 2 + .6, z: 0, w: f, d: long, h } : { x: c.x + f / 2 - .6, z: 0, w: f, d: long, h }; }),
+  ];
+  const balade = creerBalade(scene, murs, {
+    pelouse: grand ? [[BX - 15, 21]] : [[47, 9]], buvette: [[BX - 8, -16], [BX - 11, -13]], vestiaire: [[BX - 14, 3], [BX - 14.5, 7], [BX - 13.5, 11], [BX - 17, 5]],
+    bureau: [grand ? [BX - 2, 46] : [BX - 2, 33.5]], tribune: [grand ? [BX - 20, -6] : [60.5, -9]], jeunes: [[TX + 25, 30], [TX + 22, -20]], parking: [[BX - 14, PZ - 13], [BX - 20, PZ - 12]], village: [[BX - 34, -65 - (grand ? 12 : 0)], [BX - 26, -65 - (grand ? 12 : 0)]],
+  }, [BX - 8, PZ - 14], [TX - 32, BX + 22, -68 - (grand ? 12 : 0), PZ + 16], hasard(e.graine + 9));
+
   const match = creerMatch(scene, hasard(e.graine + 5));
   const nez = grand ? 1.32 : 1;
   const api: MondeClub = {
-    scene, match, heure: e.heure,
+    scene, match, balade, heure: e.heure,
     at: {
       pelouse: [0, 3, 6], buvette: [BX, hb + 5, -26], vestiaire: [BX + 1, hv + 4, 8], bureau: [BX - 1, grand ? 17 : 8, 27], tribune: prendre.has('N') ? [-6, hautN + 3, -42] : [0, 5, -39],
       eclairage: [-58, grand ? 48 : ne === 0 ? 14 : ne === 1 ? 22 : 33, 43], jeunes: [TX, 4, 4], parking: [36, 4, PZ], panneaux: [-32, 4, -36], village: [18, 46, -80 + VZ],
@@ -428,9 +448,9 @@ export function creerClub(e0: EtatClub): MondeClub {
       club: { t: [grand ? 14 : 8, 0, -6], az: .5, el: .6, p: 168 * nez, l: 250 * nez }, batir: { t: [2, 0, -4], az: .42, el: .78, p: 205 * nez, l: 290 * nez },
       pelouse: { t: [0, 0, 0], az: .3, el: .66, p: 120, l: 170 }, buvette: { t: [BX, 3, -15], az: .38, el: .42, p: 46, l: 78 }, vestiaires: { t: [BX, 3, 10], az: .5, el: .42, p: 48, l: 80 },
       tribune: { t: [0, 4, -36], az: .3, el: .42, p: grand ? 130 : 78, l: grand ? 190 : 120 }, eclairage: { t: [-30, 6, 10], az: .5, el: .4, p: 110, l: 170 },
-      match: { t: [0, 0, 0], az: 0, el: .56, p: 56, l: 112 }, but: { t: [40, 2, 0], az: -.35, el: .3, p: 40, l: 70 },
+      match: { t: [0, 0, 0], az: 0, el: .56, p: 56, l: 112 }, but: { t: [40, 2, 0], az: -.35, el: .3, p: 40, l: 70 }, pied: { t: [BX - 8, 2, PZ - 14], az: .5, el: .27, p: 19, l: 40, f: 50 },
     },
-    regler(n) { const peinture = n.meteo !== e.meteo; e = n; attente = clamp(Math.round(e.affluence / 60), 2, 8); if (!enMatch) api.heure = e.heure; if (peinture) peindre(); mp.color.set(e.meteo === 'neige' ? '#ffffff' : '#dfe8f0'); pluie.visible = e.meteo === 'pluie' || e.meteo === 'neige'; sol.emissiveIntensity = e.meteo === 'neige' ? .42 : 0; api.jourDeMatch(e.match || enMatch); },
+    regler(n) { const peinture = n.meteo !== e.meteo; e = n; attente = clamp(Math.round(e.affluence / 60), 2, 8); if (!enMatch && !balade.actif) api.heure = e.heure; if (peinture) peindre(); mp.color.set(e.meteo === 'neige' ? '#ffffff' : '#dfe8f0'); pluie.visible = e.meteo === 'pluie' || e.meteo === 'neige'; sol.emissiveIntensity = e.meteo === 'neige' ? .42 : 0; api.jourDeMatch(e.match || enMatch); },
     passerJour() { saut = 24; },
     remplir(f) { for (const x of foules) x.fill(x.total * f); },
     jourDeMatch(v) { pleinM.visible = v; },
@@ -440,7 +460,7 @@ export function creerClub(e0: EtatClub): MondeClub {
       if (saut > 0) { const d = Math.min(saut, dt * 17); saut -= d; }
       crowdU.uT.value = t;
       const h = api.heure + 24 - saut;
-      lumiere(h); vie(dt, ((h % 24) + 24) % 24);
+      lumiere(h); vie(dt, ((h % 24) + 24) % 24); balade.update(dt, t, api.heure);
       if (tonte !== null) {
         tonte = Math.min(1, tonte + dt / 9);
         const s = tonte * 18, i = Math.min(17, Math.floor(s)), haut = i % 2 === 1;

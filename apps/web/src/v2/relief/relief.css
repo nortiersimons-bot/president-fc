@@ -140,3 +140,29 @@ button.relief-pin:focus-visible, .relief-lieux button:focus-visible, .relief-hud
 .v2-banc-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .v2-banc-choix label { display: grid; gap: .2rem; font-size: .85rem; } .v2-banc-choix select { min-height: 46px; width: 100%; min-width: 0; }
 .v2-contrats li:has(.relief-nego) { display: block; } .v2-contrats .relief-nego { margin-top: .6rem; }
 .relief-essai { height: 280px; border-radius: 18px; }
+
+/* Promenade à pied */
+.relief-balade { position: fixed; inset: 0; z-index: 55; background: #12211b; outline: none; }
+.relief-balade .relief-vue { touch-action: none; }
+.relief-balade .relief-hud { top: calc(.6rem + env(safe-area-inset-top)); }
+.relief-balade .relief-hud > * { flex: 0 1 auto; } .relief-balade .relief-hud > div:first-child { flex: 1 1 0; }
+.relief-hud .allure { display: flex; padding: 0; overflow: hidden; }
+.relief-hud .allure button { min-width: 46px; min-height: 48px; border: 0; background: none; color: #f7f3e8 !important; display: grid; place-items: center; }
+.relief-hud .allure button[aria-pressed=true] { background: var(--or); color: #12211b !important; }
+.relief-hud .sortir { font: 700 1.1rem/1 'Barlow Condensed', var(--font); min-height: 48px; justify-content: center; }
+.relief-mot { position: absolute; z-index: 2; left: .6rem; right: .6rem; top: calc(4.6rem + env(safe-area-inset-top)); margin: auto; max-width: 460px; background: #f7f3e8; color: #12211b; border-radius: 13px; padding: .6rem .85rem; font-weight: 600; text-align: center; animation: relief-voile .3s; }
+.relief-gens { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; gap: .45rem; overflow-x: auto; padding: .6rem .6rem calc(.7rem + env(safe-area-inset-bottom)); scrollbar-width: none; background: linear-gradient(transparent, #0c1712b0); }
+.relief-gens button { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 56px; max-width: 235px; padding: .4rem .8rem .4rem .5rem; border: 2px solid transparent; border-radius: 15px; background: var(--verre); color: #f7f3e8 !important; text-align: left; }
+.relief-gens button > span { min-width: 0; } .relief-gens strong { display: block; font: 700 1.12rem/1.1 'Barlow Condensed', var(--font); } .relief-gens small { display: block; color: #b9c4bb; font-size: .8rem; line-height: 1.2; }
+.relief-gens button.attend, .relief-gens button[aria-pressed=true] { border-color: var(--or); }
+.relief-gens button.or { background: var(--or); color: #12211b !important; } .relief-gens button.or small { color: #12211b; }
+.relief-gens p { margin: 0; background: var(--verre); border-radius: 13px; padding: .7rem .9rem; color: #f7f3e8; }
+.relief-parole { bottom: calc(.5rem + env(safe-area-inset-bottom)); max-height: 60dvh; overflow-y: auto; }
+.relief-parole .dit { background: #f7f3e8; color: #12211b; border-radius: 14px; padding: .65rem .85rem; font-size: 1.05rem; font-weight: 600; line-height: 1.35; }
+.relief-parole .choix { display: grid; gap: .4rem; }
+.relief-parole .choix button { min-height: 48px; border: 0; border-radius: 12px; background: #ffffff1f; color: #fff; padding: .5rem .8rem; text-align: left; font-weight: 600; }
+.relief-parole .choix button.go { background: var(--or); color: #12211b; text-align: center; }
+.relief-gens button:focus-visible, .relief-parole button:focus-visible { outline: 3px solid #ffc72c; outline-offset: 2px; }
+.relief-lieux button.or { background: var(--or); color: #12211b !important; border-color: transparent; }
+@media (max-width: 430px) { .relief-lieux { gap: .3rem; } .relief-lieux button { padding: 0 .2rem; gap: .25rem; } }
+.relief-balade .relief-hud > div:first-child small { white-space: normal; line-height: 1.15; }

@@ -179,3 +179,4 @@ export * from './partie/gestes.ts';
 export { estFusionne, retirerClub } from './pyramid/moves.ts';
 export * from './partie/direct.ts';
 export * from './partie/recherches.ts';
+export * from './partie/promenade.ts';
