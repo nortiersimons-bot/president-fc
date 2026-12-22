@@ -27,7 +27,7 @@ import { BlessuresLongues } from './Quotidien.tsx';
 import { FicheAdversaireVue } from './Carte.tsx';
 import { GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue, ScenarioCarte } from './Defis.tsx';
-import { DemandesResponsables, RapportLundi } from './Responsables.tsx';
+import { DemandesResponsables, IncidentResponsable, RapportLundi } from './Responsables.tsx';
 import { GuideAccueil } from './Guide.tsx';
 import { AideBouton, PourquoiAffluence } from './Aide.tsx';
 import { MiseAJour } from './MiseAJour.tsx';
@@ -397,6 +397,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             <OffresAccueil p={p} onChange={onChange} />
             <ComiteAttente p={p} onChange={onChange} />
             <DecisionsAccueil p={p} onChange={onChange} />
+            <IncidentResponsable p={p} onChange={onChange} />
             <DemandesResponsables p={p} onChange={onChange} />
             <PreparationSaison p={p} go={go} />
           </FileDecisions>

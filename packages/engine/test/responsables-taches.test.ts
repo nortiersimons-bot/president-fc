@@ -1,6 +1,7 @@
 /** Ce que chaque responsable promet doit vraiment se faire, à chaque niveau de délégation. */
 import { describe, expect, it } from 'vitest';
 import {
+  consigneDe, coutFormation, formerResponsable, incidentEnAttente, prospecter, reagirIncident, reglerConsigne, reglerPlafond,
   addDays, assurerBuvette, assurerCourrier, assurerResponsables, assurerVie, chercherResponsable, continuer, createPyramid, dossierDepose, journalPole, nommer, nouvellePartie, POLES_ORDRE, previsionBuvette,
   refuserDemande, reglerBudget, reglerDelegation, responsableDe, responsablesJour, situationPole, polesOuverts, takeoverCandidates, validerDemande, type Delegation, type Partie, type Pole,
 } from '../src/index.ts';
@@ -184,5 +185,91 @@ describe('sponsors et suivi', () => {
     r.semaine = [{ pole: 'buvette', texte: 'deux' }]; responsablesJour(p);
     const t = r.rapport!.lignes.map((l) => l.texte);
     expect(t).toContain('un'); expect(t).toContain('deux');
+  });
+});
+
+describe('consignes, dépannage, formation, erreurs', () => {
+  it('la consigne change ce que le responsable fait', () => {
+    const p = partie(6);
+    lundiAvantDomicile(p);
+    // Tous les produits ensemble : la pils se compte en fûts entiers.
+    const total = () => Object.values(previsionBuvette(p).besoin).reduce((a, x) => a + x, 0);
+    const base = total();
+    reglerConsigne(p, 'buvette', 'large');
+    expect(total()).toBeGreaterThan(base);
+    reglerConsigne(p, 'buvette', 'inconnue');
+    expect(consigneDe(p, 'buvette')).toBe('large');
+    seulement(p, 'sponsors', 'seul');
+    reglerConsigne(p, 'sponsors', 'proches');
+    p.date = `${p.pyramid.year}-09-01`; lundi(p);
+    responsablesJour(p);
+    expect(['panneau', 'buvette']).toContain(Object.keys(assurerVie(p).demarchages ?? {})[0]);
+  });
+
+  it('poste vacant : le comité assure l’urgent, puis se plaint ; pas si le président garde la main', () => {
+    for (const d of ['propose', 'moi'] as Delegation[]) {
+      const p = partie(9);
+      const r = assurerResponsables(p);
+      r.membres = r.membres.filter((m) => m.pole !== 'buvette');
+      seulement(p, 'buvette', d);
+      reglerBudget(p, 'buvette', 50_000);
+      lundiAvantDomicile(p);
+      assurerBuvette(p).stock.pils = 0;
+      responsablesJour(p);
+      expect(assurerBuvette(p).stock.pils > 0).toBe(d === 'propose');
+      for (let i = 0; i < 8; i++) { p.date = addDays(p.date, 7); assurerBuvette(p).hygiene = 30; responsablesJour(p); }
+      expect(journalPole(p, 'buvette', 50).some((l) => l.texte.includes('râler'))).toBe(d === 'propose');
+    }
+  });
+
+  it('formation : payée, quatre semaines, une par saison ; l’expérience fait aussi progresser', () => {
+    const p = partie(9);
+    seulement(p, 'buvette', 'seul');
+    const m = responsableDe(p, 'buvette')!;
+    m.competence = 5;
+    const caisse = assurerVie(p).caisse;
+    expect(formerResponsable(p, m.id).ok).toBe(true);
+    expect(assurerVie(p).caisse).toBe(caisse - coutFormation(p));
+    expect(formerResponsable(p, m.id).ok).toBe(false);
+    lundi(p);
+    for (let i = 0; i < 5; i++) { p.date = addDays(p.date, 7); responsablesJour(p); }
+    expect(m.competence).toBe(6);
+    expect(formerResponsable(p, m.id).ok).toBe(false);
+    m.xp = 200; p.date = addDays(p.date, 7); responsablesJour(p);
+    expect(m.competence).toBe(7);
+  });
+
+  it('erreur grave : recadrer, couvrir ou réparer', () => {
+    const pose = () => {
+      const p = partie(6);
+      const m = responsableDe(p, 'sponsors')!;
+      assurerResponsables(p).incident = { id: 'i1', pole: 'sponsors', membre: m.id, date: p.date, texte: 'Erreur', reparation: 120 };
+      return { p, m, avant: m.motivation };
+    };
+    const a = pose(); reagirIncident(a.p, 'recadrer');
+    expect(a.m.motivation).toBeLessThan(a.avant); expect(a.m.attentif! > a.p.date).toBe(true); expect(incidentEnAttente(a.p)).toBeNull();
+    const b = pose(); reagirIncident(b.p, 'couvrir');
+    expect(b.m.motivation).toBeGreaterThan(b.avant);
+    const c = pose(); const caisse = assurerVie(c.p).caisse; reagirIncident(c.p, 'reparer');
+    expect(assurerVie(c.p).caisse).toBe(caisse - 120);
+    expect(reagirIncident(c.p, 'reparer').ok).toBe(false);
+  });
+
+  it('directeur sportif : il signe seul sous la limite, il demande au-delà ou sans limite', () => {
+    const essai = (plafond: { indemnite: number; salaire: number } | null) => {
+      const p = partie(6, true);
+      seulement(p, 'ds', 'seul');
+      p.date = `${p.pyramid.year}-07-06`; lundi(p);
+      reglerPlafond(p, plafond);
+      const noyau = () => p.squads[p.clubId]!.length;
+      p.squads[p.clubId] = p.squads[p.clubId]!.slice(0, 16);
+      const n = noyau();
+      let demandes = 0;
+      for (let i = 0; i < 7; i++) { responsablesJour(p); demandes += assurerResponsables(p).demandes.filter((d) => d.action === 'signerJoueur').length; prospecter(p); p.date = addDays(p.date, 7); }
+      return { signes: noyau() - n, demandes };
+    };
+    const libre = essai({ indemnite: 1_000_000, salaire: 1_000_000 }), sans = essai(null);
+    expect(libre.signes).toBeGreaterThan(0); expect(libre.demandes).toBe(0);
+    expect(sans.signes).toBe(0); expect(sans.demandes).toBeGreaterThan(0);
   });
 });
