@@ -184,13 +184,13 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await noOverflow(), 'Club › Bénévoles sans défilement horizontal');
     await shot('club-benevoles', true);
     await p.getByRole('radio', { name: 'Direction' }).click(); await p.getByRole('tab', { name: 'Responsables' }).click();
-    check(await p.locator('.v2-deleg').count() === 4, 'responsables : quatre pôles en P4');
-    check(await p.locator('.v2-situation-pole').count() === 4, 'responsables : chaque pôle dit où il en est');
+    check(await p.locator('.v2-deleg').count() === 5, 'responsables : cinq pôles en P4');
+    check(await p.locator('.v2-situation-pole').count() === 5, 'responsables : chaque pôle dit où il en est');
     if (await p.getByRole('button', { name: 'Chercher un responsable' }).count()) {
       await p.getByRole('button', { name: 'Chercher un responsable' }).first().click(); // un poste vacant est déjà déplié
       await p.getByRole('button', { name: 'Nommer' }).first().click();
       check(await p.getByText(/devient /).count() >= 1, 'responsable nommé');
-    } else console.log('  (les quatre pôles ont déjà un responsable)');
+    } else console.log('  (les cinq pôles ont déjà un responsable)');
     const pole = p.locator('.v2-pli').first();
     if (!(await pole.evaluate((e) => e.open))) await pole.locator('summary').first().click();
     await p.locator('.v2-deleg').first().getByRole('radio', { name: 'Il gère seul' }).click();

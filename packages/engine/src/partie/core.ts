@@ -31,7 +31,8 @@ import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, facteurBlessures, facteurJeu, stadeJour, terrainImpraticable } from './stade.ts';
-import { mercatoFinSaison, mercatoJour, qualifie } from './mercato.ts';
+import { reglageAnalyste, reglageMedecin, reglagePrepa } from './consignes.ts';
+import { mercatoFinSaison, mercatoJour, qualifie, tempsDeJeu } from './mercato.ts';
 import { clausesEte, marcheFinSaison, marcheJour } from './marche.ts';
 import { sectionsFinSaison, sectionsJour } from './sections.ts';
 import { communeJour, realiserFusion } from './commune.ts';
@@ -205,7 +206,7 @@ function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new 
 function coachDuMatch(p: Partie, id: string) {
   const c = p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 };
   if (id !== p.clubId) return c;
-  const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0) + effetStaff(p, 'analyste') * 1.2;
+  const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0) + effetStaff(p, 'analyste') * reglageAnalyste(p);
   // La caméra de match donne des images à l'entraîneur (en pro, tout le monde en a).
   const video = p.stade?.equipements?.camera && !enPro(p) ? 0.4 : 0;
   return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus + video)) };
@@ -469,13 +470,14 @@ function afterMatch(p: Partie, r: import('../match/types.ts').MatchResult): void
 function dailyRecovery(p: Partie): void {
   const medecin = effetStaff(p, 'medecin');
   const prepa = effetStaff(p, 'prepa');
+  const { recup } = reglagePrepa(p);
   const rng = medecin > 0 ? Rng.fromSeed(`soins:${p.seed}:${p.date}`) : null;
   const club = new Set(p.squads[p.clubId] ?? []);
   for (const pl of Object.values(p.players)) {
     if (pl.injuryDays > 0) pl.injuryDays--;
     // Le médecin du club : un jour gagné de temps en temps sur la guérison.
-    if (rng && pl.injuryDays > 0 && club.has(pl.id) && rng.chance(medecin * 0.4)) pl.injuryDays--;
-    pl.fatigue = Math.max(0, pl.fatigue - 9 - (club.has(pl.id) ? Math.round(prepa * 3) : 0));
+    if (rng && pl.injuryDays > 0 && club.has(pl.id) && rng.chance(medecin * reglageMedecin(p, tempsDeJeu(p, pl.id) >= 0.5))) pl.injuryDays--;
+    pl.fatigue = Math.max(0, pl.fatigue - 9 - (club.has(pl.id) ? Math.round(prepa * recup) : 0));
   }
 }
 

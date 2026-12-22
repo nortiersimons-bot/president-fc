@@ -2,12 +2,12 @@
 import { useState } from 'react';
 import { Visage } from './Visage.tsx';
 import {
-  assurerResponsables, budgetConseille, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, journalPole, nommer, POLES, motsPole, POLES_ORDRE, polesOuverts, refuserDemande,
+  assurerResponsables, CONSIGNES, consigneDe, coutFormation, depanneur, estPro, formerResponsable, incidentEnAttente, reagirIncident, reglerConsigne, reglerPlafond, budgetConseille, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, journalPole, nommer, POLES, motsPole, POLES_ORDRE, polesOuverts, refuserDemande,
   reglerBudget, reglerDelegation, remercier, responsableDe, situationPole, validerDemande,
   type Delegation, type Demande, type FamillePole, type LigneRapport, type Partie, type Pole, type Responsable,
 } from '@president-fc/engine';
 import { Card, dateCourte, Pli } from './ui.tsx';
-import { euros, Jauge } from './ClubVie.tsx';
+import { euros, Jauge, Pas } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
 
@@ -19,6 +19,39 @@ function LigneFaite({ l, nom, date }: { l: LigneRapport; nom?: string; date?: st
       <small>{l.rate ? 'Essayé sans succès : ' : ''}{l.texte}</small>
       {(date || (l.cout ?? 0) > 0) && <small className="v2-muted">{[date && dateCourte(date), (l.cout ?? 0) > 0 && `${euros(l.cout!)} dépensés`].filter(Boolean).join(' · ')}</small>}
     </li>
+  );
+}
+
+/** Une erreur grave : le président réagit, et les autres regardent comment. */
+export function IncidentResponsable({ p, onChange }: Props) {
+  const i = incidentEnAttente(p);
+  if (!i) return null;
+  const agir = (c: 'recadrer' | 'couvrir' | 'reparer') => onChange(reagirIncident(p, c).texte);
+  return (
+    <section className="v2-situation" aria-label="Erreur d’un responsable">
+      <small>{motsPole(p, i.pole).titre} · erreur</small>
+      <p className="v2-avec-visage"><Visage p={p} id={i.auteur.comite ?? i.auteur.id} nom={i.auteur.nom} moral={i.auteur.motivation} /><span><strong>{i.auteur.nom}</strong><br />{i.texte}</span></p>
+      <div className="v2-choix">
+        <button className="v2-ghost" onClick={() => agir('recadrer')}><strong>Le recadrer</strong><small>Il fera plus attention pendant trois mois, mais il perd en motivation{i.auteur.caractere === 'susceptible' ? ' (il est susceptible)' : ''}.</small></button>
+        <button className="v2-ghost" onClick={() => agir('couvrir')}><strong>Le couvrir</strong><small>Il vous en est reconnaissant. Les autres responsables apprécient moins.</small></button>
+        {i.reparation !== undefined && <button className="v2-ghost" onClick={() => agir('reparer')}><strong>Réparer les dégâts</strong><small>{euros(i.reparation)}, et l’affaire est oubliée.</small></button>}
+      </div>
+    </section>
+  );
+}
+
+/** Jusqu'où le directeur sportif peut signer sans vous demander. */
+function Plafonds({ p, onChange }: Props) {
+  const l = p.responsables!.poles.ds.plafond, pro = estPro(p);
+  const pas = pro ? 25_000 : 250, pasSalaire = 500;
+  const regler = (indemnite: number, salaire: number) => { reglerPlafond(p, { indemnite, salaire }); onChange(); };
+  if (!l) return <div className="v2-actions"><p className="v2-muted">Aucune limite fixée : il demande votre accord pour chaque signature.</p><button className="v2-ghost" onClick={() => regler(pro ? 50_000 : 0, pro ? 5_000 : 0)}>Le laisser signer sous une limite</button></div>;
+  return (
+    <>
+      <Pas label="Indemnité maximale" aide="Par joueur" valeur={l.indemnite} unite="€" pas={pas} onSet={(n) => regler(n, l.salaire)} />
+      {pro && <Pas label="Salaire maximal" aide="Par mois" valeur={l.salaire} unite="€" pas={pasSalaire} onSet={(n) => regler(l.indemnite, n)} />}
+      <button className="v2-ghost" onClick={() => { reglerPlafond(p, null); onChange(); }}>Redemander mon accord à chaque fois</button>
+    </>
   );
 }
 
@@ -113,9 +146,11 @@ function Fiche({ p, m, onChange }: Props & { m: Responsable }) {
         </small></span>
       </p>
       <Jauge value={m.motivation} label="Motivation" />
+      {m.finFormation && <p className="v2-small">En formation jusqu’au {dateCourte(m.finFormation)} : compétence {m.competence + 1}/10 à son retour.</p>}
       {m.depart && <p className="v2-neg">Part le {m.depart.split('-').reverse().join('/')} si rien ne change. Félicitez-le pour le retenir, ou nommez un successeur ci-dessous.</p>}
       <div className="v2-actions">
         <button className="v2-ghost" onClick={() => onChange(feliciter(p, m.id).texte)}>Féliciter</button>
+        {!m.finFormation && m.competence < 10 && m.forme !== p.pyramid.year && <button className="v2-ghost" onClick={() => onChange(formerResponsable(p, m.id).texte)}>Le former ({euros(coutFormation(p))})</button>}
         <button className="v2-ghost" onClick={() => onChange(remercier(p, m.id).texte)}>Le remercier</button>
       </div>
     </>
@@ -139,6 +174,7 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
       {ouverts.map((pole) => {
         const m = responsableDe(p, pole);
         const e = r.poles[pole];
+        const aide = depanneur(p, pole);
         const conseil = budgetConseille(p, pole);
         const attend = r.demandes.filter((d) => d.pole === pole).length;
         const cands = r.candidats.filter((c) => c.pole === pole);
@@ -150,12 +186,21 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
             {pole === 'prets' && (r.pretes?.length ?? 0) > 0 && (
               <p className="v2-small">En prêt : {r.pretes!.map((x) => { const j = p.players[x.playerId]; return `${j ? `${j.firstName} ${j.lastName}` : '?'} (${p.pyramid.clubs[x.club]?.short ?? '?'})`; }).join(', ')}.</p>
             )}
-            {m ? <Fiche p={p} m={m} onChange={onChange} /> : <p><strong className="v2-neg">Poste vacant.</strong> {pole === 'buvette' ? 'Le stock de la buvette ne se refait plus tout seul.' : famille === 'sportif' ? 'Personne à ce poste : pas d’effet sur l’équipe.' : 'C’est à vous de tout faire.'}</p>}
+            {m ? <Fiche p={p} m={m} onChange={onChange} /> : <p><strong className="v2-neg">Poste vacant.</strong> {famille === 'sportif' ? 'Personne à ce poste : pas d’effet sur l’équipe.' : aide ? `${aide.nom}, du comité, assure le minimum en attendant. Moins bien, et pas éternellement.` : 'C’est à vous de tout faire.'}</p>}
             <div className="v2-seg v2-deleg" role="radiogroup" aria-label={`Délégation : ${motsPole(p, pole).nom}`}>
               {(Object.keys(DELEGATIONS) as Delegation[]).map((d) => (
                 <button key={d} role="radio" aria-checked={e.delegation === d} className={e.delegation === d ? 'on' : ''} onClick={() => { reglerDelegation(p, pole, d); onChange(); }}>{DELEGATIONS[d]}</button>
               ))}
             </div>
+            {(m || aide) && e.delegation !== 'moi' && (
+              <label className="v2-consigne">Votre consigne
+                <select className="v2-input" value={consigneDe(p, pole)} onChange={(ev) => { reglerConsigne(p, pole, ev.target.value); onChange(); }}>
+                  {CONSIGNES[pole].map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                </select>
+                <small className="v2-muted">{CONSIGNES[pole].find((c) => c.id === consigneDe(p, pole))!.texte}</small>
+              </label>
+            )}
+            {pole === 'ds' && m && e.delegation === 'seul' && <Plafonds p={p} onChange={onChange} />}
             <div className="v2-actions v2-budget">
               <span>Enveloppe : <strong>{euros(e.budget)}</strong> · engagé {euros(e.depense)}</span>
               <button className="v2-ghost" aria-label={`Réduire l’enveloppe ${motsPole(p, pole).nom}`} onClick={() => { reglerBudget(p, pole, e.budget - Math.max(50, e.budget * 0.1)); onChange(); }}>−</button>

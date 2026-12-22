@@ -24,7 +24,7 @@ const lundiAvantDomicile = (p: Parameters<typeof previsionBuvette>[0]) => {
 
 describe('responsables', () => {
   it('les pôles s’ouvrent en montant', () => {
-    expect(polesOuverts(partie(9)).length).toBe(4);
+    expect(polesOuverts(partie(9)).length).toBe(5);
     expect(polesOuverts(partie(1)).filter((x) => familleDe(x) === 'club').length).toBe(9);
     expect(polesOuverts(partie(1)).filter((x) => familleDe(x) === 'sportif').length).toBe(8);
     expect(polesOuverts(partie(9)).some((x) => familleDe(x) === 'sportif')).toBe(false);

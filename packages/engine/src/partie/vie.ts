@@ -105,6 +105,7 @@ export interface Vie {
   honneur?: number;
   /** Dernier démarchage par emplacement, dernier appel par poste, dernier événement par type. */
   demarchages?: Partial<Record<Emplacement, string>>;
+  /** Démarches faites dans la saison : les entreprises se lassent. */ demarches?: { annee: number; n: number };
   appels?: Partial<Record<Role, string>>;
   evenements?: Partial<Record<Evenement, string>>;
   /** Date d'une publication « appel aux bénévoles ». */
@@ -457,6 +458,8 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   if (dem[emplacement] && addDays(dem[emplacement]!, 7) > p.date) return { ok: false, texte: 'Vous avez déjà démarché pour cet emplacement cette semaine.' };
   dem[emplacement] = p.date;
   v.derniers.sponsor = p.date;
+  const lasses = v.demarches?.annee === p.pyramid.year ? v.demarches.n : 0;
+  v.demarches = { annee: p.pyramid.year, n: lasses + 1 };
   const rng = rngOf(p, `sponsor:${emplacement}`);
   const e = ECHELLE[niveau(p)]!;
   const l = niveau(p);
@@ -465,7 +468,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   // Les commerçants suivent les résultats, et chaque contrat signé dans la saison rend le suivant plus difficile.
   const signes = v.sponsors.filter((s) => s.depuis === p.pyramid.year).length;
   const gros = EMPLACEMENTS[emplacement].valeur >= 2.5 ? 0.75 : 1;
-  if (!rng.chance(clamp((0.65 * popularite * gros * attraitSportif(p)) / (1 + 0.3 * signes) - saturation * 0.25, 0.02, 0.8))) {
+  if (!rng.chance(clamp((0.65 * popularite * gros * attraitSportif(p)) / (1 + 0.3 * signes) / (1 + (LASSITUDE[l] ?? 0) * lasses) - saturation * 0.25, 0.02, 0.8))) {
     v.nextId++;
     return { ok: false, texte: 'Personne n’a voulu s’engager cette fois-ci.' };
   }
@@ -480,6 +483,9 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   v.nextId++;
   return { ok: true, texte: `${v.offre.nom} propose ${montant.toLocaleString('fr-BE')} € par saison (${nomEmplacement(p, emplacement).toLowerCase()}).` };
 }
+
+/** Combien chaque démarche de la saison rend la suivante plus difficile : nul en provinciale, fort en nationale. */
+const LASSITUDE: Record<number, number> = { 1: 0.15, 2: 0.15, 3: 0.8, 4: 0.8, 5: 0.4 };
 
 /** Demander plus : le sponsor accepte, propose un compromis ou s'en va. */
 export function negocierSponsor(p: Partie, demande: number): Resultat {

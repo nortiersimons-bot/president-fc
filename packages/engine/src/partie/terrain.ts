@@ -6,6 +6,7 @@
  * (forme, fraîcheur, moral, automatismes), la progression des joueurs reste lente.
  */
 import { effetStaff } from './responsables.ts';
+import { reglagePrepa } from './consignes.ts';
 import { Rng } from '../rng.ts';
 import { FORMATIONS, isAvailable, matchReadiness, selectLineup } from '../match/lineup.ts';
 import type { Formation, Lineup, LineupSlot, MatchResult } from '../match/types.ts';
@@ -193,7 +194,7 @@ export function entrainementDuJour(p: Partie, absents: ReadonlySet<string>): str
       case 'physique':
         j.fatigue = clamp(j.fatigue + 9, 0, 100);
         progresse(j, ['stamina', 'pace', 'strength'], rng, 0.02, bonusEntrainement(p, false));
-        if (j.fatigue > 70 && rng.chance(0.01 * effetKine(p).prevention * (1 - 0.5 * effetStaff(p, 'prepa')))) j.injuryDays = Math.max(j.injuryDays, rng.int(3, 14));
+        if (j.fatigue > 70 && rng.chance(0.01 * effetKine(p).prevention * (1 - reglagePrepa(p).prevention * effetStaff(p, 'prepa')))) j.injuryDays = Math.max(j.injuryDays, rng.int(3, 14));
         break;
       case 'technique':
         j.fatigue = clamp(j.fatigue + 4, 0, 100);
