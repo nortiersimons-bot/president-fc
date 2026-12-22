@@ -30,7 +30,7 @@ export type IdBrasseur = 'regional' | 'groupe' | 'artisan';
 export const BRASSEURS: Record<IdBrasseur, { nom: string; pils: number; prime: number; ans: number; volume: number; texte: string }> = {
   regional: { nom: 'Brasserie régionale', pils: 0.72, prime: 0, ans: 3, volume: 0, texte: 'Prix correct, une tireuse neuve offerte, pas de volume imposé.' },
   groupe: { nom: 'Grand groupe brassicole', pils: 0.8, prime: 1_500, ans: 5, volume: 4_000, texte: 'Une prime à la signature, mais cinq ans d’exclusivité et un volume minimum par saison.' },
-  artisan: { nom: 'Brasserie artisanale', pils: 0.85, prime: 0, ans: 3, volume: 0, texte: 'Pils plus chère à l’achat, mais une bière du club à moitié prix et une pils que les gens aiment.' },
+  artisan: { nom: 'Brasserie artisanale', pils: 0.85, prime: 0, ans: 3, volume: 0, texte: 'Pils plus chère à l’achat, mais une bière du club lancée à moitié prix, moins chère à l’achat, et une pils que les gens aiment.' },
 };
 
 export interface Buvette {

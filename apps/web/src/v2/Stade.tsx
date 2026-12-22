@@ -3,7 +3,7 @@
  * et son palmarès. Onglet « Stade » du menu Club : chantiers, devis, remise en état.
  */
 import {
-  abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, enPro, motsInstallation, INSTALLATIONS, LEVEL_LABELS,
+  abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, dossierRefuse, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, enPro, motsInstallation, INSTALLATIONS, LEVEL_LABELS,
   lancerProjet, meteoDu, projetsEnCours, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { BatirRelief } from './relief/Ecrans.tsx';
@@ -311,6 +311,7 @@ function CapaciteCarte({ p, onChange }: { p: Partie; onChange: (t?: string) => v
   const recents = (p.courbes?.match ?? []).slice(-5);
   const moyenne = recents.length ? Math.round(recents.reduce((a, m) => a + m.affluence, 0) / recents.length) : null;
   const blocs = blocsProposes(p);
+  const subsidiable = blocs.some((b) => b.subside > 0);
   return (
     <Card title={`${pl.nom ?? 'Capacité'} · ${total.toLocaleString('fr-BE')} places`}>
       <div className="v2-kpis v2-kpis-3">
@@ -319,14 +320,18 @@ function CapaciteCarte({ p, onChange }: { p: Partie; onChange: (t?: string) => v
         <div><small>Remplissage</small><strong>{moyenne === null ? '—' : `${Math.min(100, Math.round((moyenne / total) * 100))} %`}</strong></div>
       </div>
       {pl.complets > 0 && <p className="v2-muted">Guichets fermés {pl.complets} fois : des supporters restent dehors.</p>}
-      {pl.chantiers.map((c, i) => <p key={i}><strong>Chantier :</strong> {c.places.toLocaleString('fr-BE')} places {c.type}, ouverture le {dateCourte(c.fin)}</p>)}
+      {pl.chantiers.map((c, i) => c.etape === 'dossier'
+        ? <p key={i}><strong>Dossier déposé :</strong> {c.places.toLocaleString('fr-BE')} places {c.type}, {c.accorde ? `subside accordé, le chantier attend ${euros(c.cout - (c.subside ?? 0))} en caisse` : `réponse de la Région vers le ${dateCourte(c.fin)}`}</p>
+        : <p key={i}><strong>Chantier :</strong> {c.places.toLocaleString('fr-BE')} places {c.type}, ouverture le {dateCourte(c.fin)}</p>)}
       <details className="v2-agrandir">
         <summary>Agrandir le stade</summary>
+        {niveau(p) >= 5 && <p className="v2-muted">{subsidiable ? 'Avec un subside, la Région paie la moitié, mais elle répond après quatre mois et peut refuser. Sans subside, vous payez tout et les travaux commencent de suite.' : 'Pas de subside possible pour l’instant : il faut une commune bien disposée ou un bail de trente ans, et six ans depuis le dernier subside.'}</p>}
         <ul>
           {blocs.map((b) => (
             <li key={`${b.type}${b.places}`}>
-              <span>+{b.places.toLocaleString('fr-BE')} places {b.type}<small className="v2-muted"> · {euros(b.cout)} · {b.jours} jours</small></span>
-              <button className="v2-mini" disabled={pl.chantiers.some((c) => c.type === b.type)} onClick={() => onChange(agrandir(p, b.type, b.places).texte)}>Lancer</button>
+              <span>+{b.places.toLocaleString('fr-BE')} places {b.type}<small className="v2-muted"> · {b.jours} jours de travaux</small></span>
+              {b.subside > 0 && !dossierRefuse(p, b.type) && <button className="v2-mini" disabled={pl.chantiers.some((c) => c.type === b.type)} onClick={() => onChange(agrandir(p, b.type, b.places, true).texte)}>Avec subside · {euros(b.cout - b.subside)}</button>}
+              <button className="v2-mini" disabled={pl.chantiers.some((c) => c.type === b.type)} onClick={() => onChange(agrandir(p, b.type, b.places).texte)}>{b.subside > 0 ? 'Tout payer' : 'Lancer'} · {euros(b.cout)}</button>
             </li>
           ))}
         </ul>

@@ -13,6 +13,9 @@ import { assurerVestiaire } from './vestiaire.ts';
 import { assurerCarriere } from './carriere.ts';
 import { contratDe } from './pro.ts';
 import { ageDe } from './mercato.ts';
+import { matchRecent } from './rythme.ts';
+import { nosRivaux } from './rivalites.ts';
+import { assurerQuotidien } from './quotidien.ts';
 import { membre } from './encadrement.ts';
 import { enMilliers, somme } from './grandclub.ts';
 import type { ModeleSituation } from './situations.ts';
@@ -34,6 +37,14 @@ const nomDuPresident = (p: Partie, d: number) => { const k = assurerCarriere(p);
 const forme = (p: Partie, d: number) => { for (const j of effectif(p)) j.form = Math.max(-5, Math.min(5, j.form + d)); };
 const moral = (j: Player | undefined, d: number) => { if (j) j.morale = clamp(j.morale + d); };
 const aJoueEnEurope = (p: Partie) => !!p.europe && !p.europe.fini && p.europe.matchs.some((m) => m.date > p.date && m.date <= addDays(p.date, 12));
+
+/** Le résultat du vote s'applique, que l'on réponde ou non. */
+function partageTV(p: Partie, objet: string): number {
+  const petit = niveau(p) === 2 || p.pyramid.clubs[p.clubId]!.strength < 12.6;
+  const gain = enMilliers(p, /\[egal\]$/.test(objet) === petit ? 350 : -200);
+  mouvement(p, 'droits TV', gain);
+  return gain;
+}
 
 export function situationsPro(programmer: Programmer): Record<string, ModeleSituation> {
   return {
@@ -94,14 +105,12 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
         return { de: 'La ligue professionnelle', objet: `Résultat du vote [${pour ? 'egal' : 'merite'}]`, texte: pour ? 'Les parts égales passent, d’une voix. Les grands clubs demandent un fonds de compensation et cherchent des alliés.' : 'Le partage selon le classement l’emporte. Les petits clubs parlent de saisir la justice et cherchent des alliés.', choix: ['Accepter le résultat', 'Rejoindre la contestation'] };
       },
       repondre: (p, c, rng, l) => {
-        const egal = /\[egal\]$/.test(l.objet);
-        const petit = niveau(p) === 2 || p.pyramid.clubs[p.clubId]!.strength < 12.6;
-        const gain = enMilliers(p, egal === petit ? 350 : -200);
-        mouvement(p, 'droits TV', gain);
+        const gain = partageTV(p, l.objet);
         if (c === 0) return gain > 0 ? `Le nouveau partage vous rapporte ${somme(gain)} cette saison.` : `Le nouveau partage vous coûte ${somme(-gain)} cette saison.`;
         if (rng.chance(0.35)) { mouvement(p, 'droits TV', enMilliers(p, 220)); return `La ligue recule et crée un fonds : ${somme(enMilliers(p, 220))} de plus.`; }
         nomDuPresident(p, -3); return 'La contestation s’enlise. À la ligue, on vous regarde de travers.';
       },
+      silence: (p, l) => { const gain = partageTV(p, l.objet); return gain > 0 ? `le nouveau partage vous rapporte ${somme(gain)} cette saison.` : `le nouveau partage vous coûte ${somme(-gain)} cette saison.`; },
     },
     proUltras: {
       possible: enSaison,
@@ -188,18 +197,18 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       },
     },
     proPolice: {
-      possible: enSaison,
+      possible: (p) => enSaison(p) && nosRivaux(p).some((r) => r.derby),
       delai: 220,
       ecrire: (p) => ({ de: 'Le cabinet du bourgmestre', objet: 'Qui paie la police les jours de match ?', texte: `La ville estime que les matchs à risque lui coûtent trop cher. Elle demande au club ${somme(enMilliers(p, 160))} par saison, et parle d’avancer les coups d’envoi.`, choix: ['Payer', 'Proposer plus de stewards à la place', 'Refuser : la sécurité publique, c’est la ville'] }),
       repondre: (p, c) => {
         if (c === 0) { mouvement(p, 'personnel', -enMilliers(p, 160)); ville(p, 8); return 'Le bourgmestre remercie le club devant les caméras.'; }
         if (c === 1) { mouvement(p, 'personnel', -enMilliers(p, 70)); ville(p, 3); return 'Accord à l’essai pour une saison.'; }
-        ville(p, -10); public_(p, -2); return 'Le prochain match à risque se jouera à midi, sans supporters visiteurs.';
+        ville(p, -10); public_(p, -2); assurerQuotidien(p).midi = true; return 'Le prochain derby à domicile se jouera à midi, sans supporters visiteurs.';
       },
-      silence: (p) => { ville(p, -6); return 'la ville a tranché sans vous.'; },
+      silence: (p) => { ville(p, -6); assurerQuotidien(p).midi = true; return 'la ville a tranché sans vous : le prochain derby à domicile se jouera à midi, sans visiteurs.'; },
     },
     proFumigenes: {
-      possible: (p) => enSaison(p) && p.matchs.length > 3,
+      possible: (p) => enSaison(p) && !!matchRecent(p),
       delai: 120,
       ecrire: (p) => ({ de: 'La commission de discipline', objet: 'Fumigènes en tribune', texte: `Match interrompu quatre minutes. L’amende prévue est de ${somme(enMilliers(p, 25))}, avec menace de fermer la tribune en cas de récidive.`, choix: ['Payer et identifier les auteurs', 'Payer, sans poursuivre personne', 'Aller en appel'] }),
       repondre: (p, c, rng) => {
@@ -269,7 +278,7 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       },
     },
     proVedette: {
-      possible: (p) => effectif(p).length > 15,
+      possible: (p) => enSaison(p) && !!matchRecent(p) && effectif(p).length > 15,
       delai: 130,
       ecrire: (p, rng) => {
         const j = rng.pick(effectif(p).filter((x) => ageDe(x, p.date) < 31));

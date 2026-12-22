@@ -12,7 +12,7 @@ import { addDays } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
-import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, type Candidat } from './mercato.ts';
+import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, promettre, type Candidat } from './mercato.ts';
 import { INTERDIT, interditDeRecruter } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -138,7 +138,7 @@ export function chancesPret(p: Partie, playerId: string): number {
 
 /** Demander à son club de nous le prêter pour la saison : pas d'indemnité, il repart le 30 juin. */
 export function emprunter(p: Partie, playerId: string): Resultat {
-  if (!fenetreOuverte(p)) return { ok: false, texte: 'Les prêts se font pendant la période des transferts (juin à août).' };
+  if (!fenetreOuverte(p)) return { ok: false, texte: 'Les prêts se font pendant la période des transferts.' };
   const m = assurerMercato(p);
   const mk = assurerMarche(p);
   const c = m.candidats.find((x) => x.playerId === playerId);
@@ -159,7 +159,7 @@ export function emprunter(p: Partie, playerId: string): Resultat {
   eff.push(playerId);
   p.squads[p.clubId] = eff;
   m.candidats = m.candidats.filter((x) => x.playerId !== playerId);
-  m.promesses[playerId] = 'rotation';
+  promettre(p, playerId, 'rotation');
   mk.empruntes.push({ playerId, club: c.origine, retour: `${p.pyramid.year + 1}-06-30` });
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${nomDe(j)} arrive en prêt de ${p.pyramid.clubs[c.origine]?.name ?? 'un club voisin'}.` });
   return { ok: true, texte: `${nomDe(j)} est prêté au club jusqu’au 30 juin.` };
@@ -264,7 +264,7 @@ function offresPros(p: Partie): void {
 }
 
 /** Chaque été : les joueurs partis avec une clause sont parfois revendus. */
-function clausesEte(p: Partie): void {
+export function clausesEte(p: Partie): void {
   const mk = assurerMarche(p);
   const rng = Rng.fromSeed(`clauses:${p.seed}:${p.pyramid.year}`);
   const garde: Clause[] = [];
@@ -367,7 +367,6 @@ export function marcheJour(p: Partie): boolean {
     mk.deadline.urgents = [];
   }
   offresPros(p);
-  if (p.date.slice(5) === '07-01') clausesEte(p);
   if (dernierJour(p)) { preparerDeadline(p); return true; }
   return false;
 }

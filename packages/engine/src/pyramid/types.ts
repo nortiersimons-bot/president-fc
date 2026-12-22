@@ -64,6 +64,8 @@ export interface PyramidClub {
   wing: Exclude<Wing, 'PRO'>;
   lat?: number;
   lon?: number;
+  /** Disparu dans une fusion : il ne joue plus. */
+  fusionne?: boolean;
 }
 
 export interface PyramidSeries {

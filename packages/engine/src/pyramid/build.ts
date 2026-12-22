@@ -5,6 +5,7 @@ import { Rng } from '../rng.ts';
 import { BELGIAN_D1, BELGIAN_D2, levelFromSkill, type RealClub } from '../world/belgium.ts';
 import { CLUB_COLORS } from '../world/names.ts';
 import { SERIES_2026 } from './data2026.ts';
+import { placerClubsPro } from './positionsPro.ts';
 import type { ClubSeed, Province, Pyramid, PyramidClub, PyramidSeries, Wing } from './types.ts';
 import { PROVINCE_WING } from './types.ts';
 
@@ -69,7 +70,9 @@ export function createPyramid(seed: string, year = 2026): Pyramid {
     series[s.id] = { id: s.id, level: s.level, name: s.name, wing: s.wing, ...(s.province ? { province: s.province } : {}), clubIds: s.clubs.map((c) => c.id) };
     for (const c of s.clubs) clubs[c.id] = amateurClub(c, s.level, s.wing as 'VV' | 'FFA', s.province, rng);
   }
-  return { year, series, clubs, rounds: {}, reservoir: {} };
+  const pyr: Pyramid = { year, series, clubs, rounds: {}, reservoir: {} };
+  placerClubsPro(pyr);
+  return pyr;
 }
 
 function amateurClub(c: ClubSeed, level: number, wing: 'VV' | 'FFA', province: Province | undefined, rng: Rng): PyramidClub {

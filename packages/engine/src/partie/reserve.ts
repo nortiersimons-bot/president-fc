@@ -1,7 +1,8 @@
 /**
  * Équipe réserve : elle joue la veille des matchs de l'équipe première, contre la réserve du même adversaire.
  * Elle donne du temps de jeu aux remplaçants (moins de démissions, meilleure progression) et remet les revenants
- * dans le rythme. Il faut onze joueurs disponibles et un délégué, sinon c'est forfait (amende).
+ * dans le rythme. Les joueurs qui ne sont pas titulaires y jouent ; les plus grands de l'école des jeunes complètent.
+ * Il faut au moins sept joueurs (règle fédérale pour commencer un match) et un délégué, sinon c'est forfait (amende).
  */
 import { effetStaff } from './responsables.ts';
 import { Rng } from '../rng.ts';
@@ -25,8 +26,8 @@ export interface Reserve {
   minutes: Record<string, number>;
 }
 
-/** Nombre de joueurs gardés pour l'équipe première (titulaires et banc). */
-export const NOYAU_A = 16;
+/** Moins de sept joueurs : le match ne peut pas commencer. */
+export const MINIMUM_RESERVE = 7;
 const AMENDE_FORFAIT = 75;
 const FRAIS_INSCRIPTION = 250;
 
@@ -46,12 +47,20 @@ export function inscrireReserve(p: Partie, active: boolean): Resultat {
   return { ok: true, texte: active ? `Réserve inscrite (${FRAIS_INSCRIPTION} € d’inscription).` : 'La réserve est retirée du championnat.' };
 }
 
-/** Joueurs qui joueraient en réserve : hors des seize premiers, disponibles. */
+/** Les grands de l'école des jeunes (U17, U19) qui peuvent dépanner en réserve. */
+export function renfortsJeunes(p: Partie): number {
+  const grands = (p.jeunes?.equipes ?? []).filter((e) => e.cat === 'U17' || e.cat === 'U19').reduce((n, e) => n + e.enfants, 0);
+  return Math.min(6, Math.floor(grands / 3));
+}
+
+/** Joueurs du noyau qui joueraient en réserve : disponibles et pas titulaires en équipe première. */
 export function joueursReserve(p: Partie): string[] {
   const dispo = (p.squads[p.clubId] ?? []).map((id) => p.players[id]!).filter((j) => j && isAvailable(j));
   const tri = [...dispo].sort((a, b) => playerAbility(b) - playerAbility(a));
-  const a = new Set(tri.slice(0, NOYAU_A).map((j) => j.id));
-  if (p.terrain?.titulaires.length) for (const id of p.terrain.titulaires) if (id) a.add(id);
+  const m = p.matchs.at(-1);
+  const choisis = p.mode === 'total' ? (p.terrain?.titulaires ?? []) : (m?.result.lineups[m.homeId === p.clubId ? 'home' : 'away'].starters.map((x) => x.playerId) ?? []);
+  const a = new Set(choisis.filter((id) => tri.some((j) => j.id === id)));
+  for (const j of tri) { if (a.size >= 11) break; a.add(j.id); }
   return tri.filter((j) => !a.has(j.id)).map((j) => j.id);
 }
 
@@ -91,15 +100,19 @@ export function reserveJour(p: Partie): string | null {
     const ids = joueursReserve(p);
     const v = assurerVie(p);
     const delegue = effetStaff(p, 'teamManager') > 0 || v.benevoles.some((b) => b.role === 'délégué' && b.motivation >= 25);
-    if (ids.length < 11 || !delegue) {
+    const onze = ids.slice(0, 11);
+    const jeunes = Math.min(11 - onze.length, renfortsJeunes(p));
+    const nombre = onze.length + jeunes;
+    if (nombre < MINIMUM_RESERVE || !delegue) {
       mouvement(p, 'arbitrage', -AMENDE_FORFAIT);
       enregistrer(r, dom ? p.clubId : adv, dom ? adv : p.clubId, dom ? 0 : 5, dom ? 5 : 0);
       r.matchs.push({ date: p.date, adversaire: adv, domicile: dom, pour: 0, contre: 5, forfait: true, joueurs: [] });
-      texte = `Réserve : forfait (${ids.length < 11 ? 'pas assez de joueurs' : 'pas de délégué'}), ${AMENDE_FORFAIT} € d’amende.`;
+      texte = `Réserve : forfait (${nombre < MINIMUM_RESERVE ? 'pas assez de joueurs' : 'pas de délégué'}), ${AMENDE_FORFAIT} € d’amende.`;
       continue;
     }
-    const onze = ids.slice(0, 11);
-    const force = onze.reduce((s, id) => s + playerAbility(p.players[id]!), 0) / 11;
+    // Les jeunes jouent plus haut que leur âge, et chaque absent se paie sur le terrain.
+    const niveauJeune = p.pyramid.clubs[p.clubId]!.strength - 2.5;
+    const force = (onze.reduce((s, id) => s + playerAbility(p.players[id]!), 0) + jeunes * niveauJeune) / nombre - (11 - nombre) * 0.6;
     const fAdv = p.pyramid.clubs[adv]!.strength - 1.5;
     const [gm, gadv] = dom ? score(rng, force, fAdv) : score(rng, fAdv, force).reverse() as [number, number];
     enregistrer(r, dom ? p.clubId : adv, dom ? adv : p.clubId, dom ? gm : gadv, dom ? gadv : gm);

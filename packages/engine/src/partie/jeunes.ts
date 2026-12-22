@@ -12,7 +12,7 @@ import { generatePlayer } from '../world/generate.ts';
 import { developPlayer } from '../world/progression.ts';
 import type { Position } from '../world/types.ts';
 import type { Partie } from './types.ts';
-import { ageDe, minutesSaison } from './mercato.ts';
+import { ageDe, EFFECTIF_MAX, minutesSaison } from './mercato.ts';
 import { assurerStade } from './stade.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Benevole, type Resultat } from './vie.ts';
 
@@ -66,6 +66,19 @@ export function assurerJeunes(p: Partie): Jeunes {
 
 export function totalEnfants(j: Jeunes): number {
   return j.equipes.reduce((a, e) => a + e.enfants, 0);
+}
+
+/** Inscrit de nouveaux enfants dans les équipes les moins remplies ; rend le nombre qui a trouvé une place. */
+export function inscrireEnfants(p: Partie, n: number): number {
+  const j = assurerJeunes(p);
+  let places = 0;
+  while (places < n) {
+    const e = [...j.equipes].sort((a, b) => a.enfants - b.enfants)[0];
+    if (!e || e.enfants >= 22) break;
+    e.enfants++;
+    places++;
+  }
+  return places;
 }
 
 /** L'équipe a-t-elle un formateur encore au club et motivé ? */
@@ -168,6 +181,7 @@ export function faireMonter(p: Partie, pepiteId: string): Resultat {
   const j = assurerJeunes(p);
   const pe = j.pepites.find((x) => x.id === pepiteId);
   if (!pe) return { ok: false, texte: 'Ce jeune n’est plus disponible.' };
+  if ((p.squads[p.clubId]?.length ?? 0) >= EFFECTIF_MAX) return { ok: false, texte: `L’effectif est complet (${EFFECTIF_MAX} joueurs). Libérez ou prêtez quelqu’un d’abord.` };
   const rng = Rng.fromSeed(`pepite:${p.seed}:${pe.id}`);
   const pid = `j-${p.nextPlayer++}`;
   const pl = generatePlayer(rng, pid, pe.poste, pe.note, p.date, p.clubId, [pe.age, pe.age]);
@@ -181,6 +195,36 @@ export function faireMonter(p: Partie, pepiteId: string): Resultat {
   j.montes = (j.montes ?? 0) + 1;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${pe.nom}, formé au club, monte dans le noyau A.` });
   return { ok: true, texte: `${pe.nom} (${pe.age} ans) rejoint l’équipe première.` };
+}
+
+/** Chaque équipe réunit deux années d'âge : l'été, la moitié des enfants passe dans la catégorie du dessus. */
+function grandir(p: Partie, j: Jeunes): void {
+  const rng = Rng.fromSeed(`grandir:${p.seed}:${p.pyramid.year}`);
+  const montent = new Map(j.equipes.map((e) => [e.cat, { n: Math.round(e.enfants / 2), qualite: e.qualite }]));
+  for (const cat of [...CATEGORIES].reverse()) {
+    const m = montent.get(cat);
+    if (!m) continue;
+    const e = j.equipes.find((x) => x.cat === cat)!;
+    e.enfants -= m.n;
+    const suivante = CATEGORIES[CATEGORIES.indexOf(cat) + 1];
+    if (!suivante) continue; // les plus grands passent chez les seniors ou arrêtent
+    let s = j.equipes.find((x) => x.cat === suivante);
+    if (s) {
+      const total = s.enfants + m.n;
+      s.qualite = total ? (s.qualite * s.enfants + m.qualite * m.n) / total : s.qualite;
+      s.enfants = Math.min(22, total);
+    } else if (m.n >= 5) {
+      const f = formateursLibres(p)[0];
+      s = { cat: suivante, enfants: m.n, formateur: f?.id ?? null, qualite: m.qualite };
+      j.equipes.push(s);
+      mouvement(p, 'jeunes', -400);
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `Les enfants ont grandi : le club aligne une équipe de ${suivante}. ${f ? `${f.nom} l’encadre.` : 'Il lui faut un formateur, sinon les enfants iront voir ailleurs.'}` });
+    }
+  }
+  // Les nouveaux petits de la rentrée, dans la première catégorie du club.
+  j.equipes.sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat));
+  const petits = j.equipes[0];
+  if (petits) petits.enfants = Math.min(22, petits.enfants + rng.int(4, 8) + (formateurActif(p, petits) ? 2 : 0));
 }
 
 /** Début de saison : cotisations des jeunes, frais, pépites issues des U17-U19, progression des joueurs. */
@@ -212,6 +256,7 @@ export function jeunesNouvelleSaison(p: Partie, premiere: boolean): void {
       });
     }
   }
+  grandir(p, j);
   if (j.pepites.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `L’école des jeunes propose ${j.pepites.length} jeune${j.pepites.length > 1 ? 's' : ''} pour le noyau A.` });
 }
 

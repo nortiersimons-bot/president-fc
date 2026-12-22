@@ -42,8 +42,8 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
           <>
             <p><strong>{s.clubSupporters.nom}</strong> · {s.clubSupporters.membres.toLocaleString('fr-BE')} membres · responsable {s.clubSupporters.responsable} (depuis le {dateCourte(s.clubSupporters.depuis)})</p>
             <div className="v2-actions">
-              <button className="v2-ghost" onClick={() => act(organiserCar(p))}>{selonClub(p, 'Payer la moitié du car', 'Payer la moitié des cars')}</button>
-              <button className="v2-ghost" onClick={() => act(financerTifo(p))}>Financer une animation</button>
+              <button className="v2-ghost" disabled={s.prevus?.car !== undefined} onClick={() => act(organiserCar(p))}>{s.prevus?.car !== undefined ? 'Car réservé pour le prochain déplacement' : selonClub(p, 'Payer la moitié du car', 'Payer la moitié des cars')}</button>
+              <button className="v2-ghost" disabled={s.prevus?.tifo !== undefined} onClick={() => act(financerTifo(p))}>{s.prevus?.tifo !== undefined ? 'Animation prête pour le prochain match à domicile' : 'Financer une animation'}</button>
             </div>
           </>
         ) : (

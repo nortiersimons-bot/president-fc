@@ -9,7 +9,8 @@ import { preparerSoiree, tenirPromesse } from './soiree.ts';
 import { apresMatchDomicile, avantCoupEnvoi, preparerJourMatch } from './jourdematch.ts';
 import { mondeFinSaison, mondeJour } from './monde.ts';
 import { placesJour } from './places.ts';
-import { businessJour } from './business.ts';
+import { enPro } from './grandclub.ts';
+import { businessJour, vendreSaison } from './business.ts';
 import { dettesJour } from './dettes.ts';
 import { apresMatchEurope, europeNouvelleSaison, libelleEurope, prochainMatchEurope, qualificationEurope, type MatchEurope } from './europe.ts';
 import { histoiresJour } from './histoires.ts';
@@ -22,23 +23,26 @@ import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position, World } from '../world/types.ts';
 import { createPyramid, seriesOf } from '../pyramid/build.ts';
-import { applySeasonMoves, upCount } from '../pyramid/moves.ts';
+import { placerClubsPro } from '../pyramid/positionsPro.ts';
+import { applySeasonMoves, retirerClub, upCount } from '../pyramid/moves.ts';
 import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
 import type { Pyramid } from '../pyramid/types.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
-import { assurerStade, stadeJour, terrainImpraticable } from './stade.ts';
+import { assurerStade, facteurBlessures, facteurJeu, stadeJour, terrainImpraticable } from './stade.ts';
+import { ordresMoteur } from './direct.ts';
+import { equipeJour, faveurs, moralApresMatch, renouvelerAdversaires, reparerEffectifs } from './equipe.ts';
 import { reglageAnalyste, reglageMedecin, reglagePrepa } from './consignes.ts';
 import { mercatoFinSaison, mercatoJour, qualifie, tempsDeJeu } from './mercato.ts';
-import { marcheFinSaison, marcheJour } from './marche.ts';
+import { clausesEte, marcheFinSaison, marcheJour } from './marche.ts';
 import { sectionsFinSaison, sectionsJour } from './sections.ts';
-import { communeJour } from './commune.ts';
+import { communeJour, realiserFusion } from './commune.ts';
 import { assurerPresidence, presidenceFinSaison, presidenceJour } from './presidence.ts';
 import { quotidienApresMatch, quotidienJour } from './quotidien.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
-import { assurerEncadrement, encadrementJour } from './encadrement.ts';
+import { assurerEncadrement, encadrementJour, staffFinSaison } from './encadrement.ts';
 import { assurerComite, comiteJour, comiteNouvelleSaison } from './comite.ts';
 import { assurerCarriere, carriereFinSaison, carriereJour } from './carriere.ts';
 import { assurerBuvette, buvetteJour, buvetteNouvelleSaison } from './buvette.ts';
@@ -198,6 +202,7 @@ function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new 
     reputation: 20, stadiumCapacity: 500, divisionId: p.seriesId, playerIds: (p.squads[id] ?? []).filter((x) => !absents.has(x)),
     coach: coachDuMatch(p, id),
     staffIds: { COACH: null, DS: null, DAF: null, SCOUT: null, DG: null, COM: null },
+    ...(id === p.clubId ? { favours: faveurs(p) } : {}),
   } as Club;
 }
 
@@ -205,7 +210,18 @@ function coachDuMatch(p: Partie, id: string) {
   const c = p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 };
   if (id !== p.clubId) return c;
   const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0) + effetStaff(p, 'analyste') * reglageAnalyste(p);
-  return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus)) };
+  // La caméra de match donne des images à l'entraîneur (en pro, tout le monde en a).
+  const video = p.stade?.equipements?.camera && !enPro(p) ? 0.4 : 0;
+  return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus + video)) };
+}
+
+/**
+ * Ce que vaut un point d'entraîneur le jour du match, en points de niveau des joueurs. Compétence, automatismes,
+ * ambiance et analyse vidéo passent par là : quelques points au classement sur une saison, jamais plus qu'un bon effectif.
+ */
+const POIDS_BANC = 0.12;
+function banc(p: Partie, homeId: string, awayId: string): { home: number; away: number } {
+  return { home: coachDuMatch(p, homeId).tactics * POIDS_BANC, away: coachDuMatch(p, awayId).tactics * POIDS_BANC };
 }
 
 /** Prochain match du club (non joué), avec sa journée. */
@@ -234,7 +250,7 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
         return;
       }
       const result = simulateMatch({
-        seed, home: clubForMatch(p, m[0]), away: clubForMatch(p, m[1]), players: p.players, competitionKind: 'league', detail: false,
+        seed, home: clubForMatch(p, m[0]), away: clubForMatch(p, m[1]), players: p.players, competitionKind: 'league', detail: false, bench: banc(p, m[0], m[1]),
       });
       m[2] = result.homeGoals;
       m[3] = result.awayGoals;
@@ -404,7 +420,7 @@ export function jouerMatchClub(
     p.nouvelles.push({ date: p.date, type: 'club', texte: `Absents : ${noms.join(', ')}.` });
   }
   for (const id of p.squads[p.clubId] ?? []) if (!qualifie(p, id)) absents.add(id);
-  const compo = compositionDuMatch(p, absents);
+  const compo = compositionDuMatch(p, absents, o.kind);
   if (compo?.remplaces.length) {
     const noms = compo.remplaces.map((id) => p.players[id]).filter(Boolean).map((j) => `${j!.firstName} ${j!.lastName}`);
     p.nouvelles.push({ date: p.date, type: 'club', texte: `Indisponibles, remplacés dans votre composition : ${noms.join(', ')}.` });
@@ -419,16 +435,26 @@ export function jouerMatchClub(
     players: p.players,
     competitionKind: o.kind,
     detail: true,
+    bench: banc(p, homeId, awayId),
     ...(o.knockout ? { knockout: o.knockout } : {}),
+    ...(dom ? { injury: facteurBlessures(p), pitch: facteurJeu(p) } : {}),
     ...(compo ? (dom ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
-    ...(p.terrain?.miTemps ? { secondHalf: { side: dom ? 'home' as const : 'away' as const, ...effetMiTemps(p, p.terrain.miTemps) } } : {}),
+    // « Attaquer » et « fermer » passent par les ordres : une consigne donnée plus tard les remplace.
+    ...(p.terrain?.miTemps === 'secouer' ? { secondHalf: { side: dom ? 'home' as const : 'away' as const, ...effetMiTemps(p, 'secouer') } } : {}),
+    ...(p.terrain?.miTemps || p.terrain?.ordres?.length ? { orders: { side: dom ? 'home' as const : 'away' as const, ...ordresMoteur(p.terrain.ordres ?? [], p.terrain.miTemps) } } : {}),
   });
-  if (p.terrain) p.terrain.miTemps = null;
+  // Un coup de gueule laisse des traces : on ne peut pas s'en servir chaque semaine.
+  if (p.terrain?.miTemps === 'secouer') p.terrain.secoue = p.date;
+  if (p.terrain?.miTemps === 'secouer' && p.vestiaire) p.vestiaire.ambiance = Math.max(0, p.vestiaire.ambiance - 3);
+  const presse = !!p.terrain?.ordres?.some((o) => o.type === 'consigne' && o.consigne === 'presser');
+  if (p.terrain) { p.terrain.miTemps = null; delete p.terrain.ordres; }
   afterMatch(p, result);
+  if (presse) for (const l of result.players) { const j = p.players[l.playerId]; if (j && l.side === (dom ? 'home' : 'away')) j.fatigue = Math.min(100, j.fatigue + l.minutes * 0.08); }
   const mine: MatchJoue = { date: p.date, seriesId: o.seriesId, round: o.round, homeId, awayId, result };
   p.matchs.push(mine);
   const opp = p.pyramid.clubs[dom ? awayId : homeId]!;
   const [gf, ga] = dom ? [result.homeGoals, result.awayGoals] : [result.awayGoals, result.homeGoals];
+  moralApresMatch(p, gf, ga, new Set(result.players.filter((l) => l.minutes > 0).map((l) => l.playerId)));
   const tab = result.penalties ? (dom ? result.penalties.home > result.penalties.away : result.penalties.away > result.penalties.home) : null;
   const verdict = tab !== null ? (tab ? 'Qualifié aux tirs au but' : 'Éliminé aux tirs au but') : gf > ga ? 'Victoire' : gf < ga ? 'Défaite' : 'Match nul';
   p.nouvelles.push({ date: p.date, type: 'match', texte: `${verdict} ${gf}-${ga} ${dom ? 'contre' : 'à'} ${opp.short} (${o.label}).` });
@@ -472,7 +498,8 @@ function dailyRecovery(p: Partie): void {
     if (pl.injuryDays > 0) pl.injuryDays--;
     // Le médecin du club : un jour gagné de temps en temps sur la guérison.
     if (rng && pl.injuryDays > 0 && club.has(pl.id) && rng.chance(medecin * reglageMedecin(p, tempsDeJeu(p, pl.id) >= 0.5))) pl.injuryDays--;
-    pl.fatigue = Math.max(0, pl.fatigue - 9 - (club.has(pl.id) ? Math.round(prepa * recup) : 0));
+    // Les jambes lourdes récupèrent vite au début, plus lentement ensuite : une semaine après un match, il ne reste rien.
+    pl.fatigue = Math.max(0, pl.fatigue * 0.9 - 4 - (club.has(pl.id) ? prepa * recup * 0.7 : 0));
   }
 }
 
@@ -540,6 +567,7 @@ export function continuer(p: Partie): Avance {
     reserveJour(p);
     encadrementJour(p);
     vestiaireJour(p);
+    equipeJour(p);
     situationOubliee(p);
     const reunion = comiteJour(p);
     carriereJour(p);
@@ -597,6 +625,7 @@ export function finDeSaison(p: Partie): void {
   }
   // Les play-offs se jouent avec l'effectif de la saison, avant les départs et la progression de l'été.
   playOffsMontee(p, refuses);
+  const niveauxAvant = Object.fromEntries(Object.keys(p.squads).map((id) => [id, squadStrength(p, id)]));
   presidenceFinSaison(p, pos, table.length);
   const coupesGagnees = (p.coupes?.liste ?? []).filter((c) => c.vainqueur === p.clubId).map((c) => c.nom);
   progressionFinSaison(p);
@@ -612,6 +641,9 @@ export function finDeSaison(p: Partie): void {
   const avantIds = [...series.clubIds];
   mondeFinSaison(p);
   applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
+  // Le club absorbé par une fusion disparaît : un autre prend sa place.
+  const absorbe = p.commune?.fusion?.acceptee ? p.commune.fusion.clubId : null;
+  if (absorbe) { retirerClub(p.pyramid, absorbe, p.clubId); delete p.rivalites?.[absorbe]; }
   // Seul le niveau compte : un club relégué puis repêché a deux mouvements, mais il reste dans sa division.
   const niveauSuivant = seriesOf(p.pyramid, p.clubId)!.level;
   const mine = niveauSuivant < series.level ? { kind: 'montée' as const } : niveauSuivant > series.level ? { kind: 'descente' as const } : undefined;
@@ -662,8 +694,10 @@ export function finDeSaison(p: Partie): void {
   }
   // On garde les nouvelles des derniers mois ; l'histoire du club vit dans la mémoire et les bilans.
   if (p.nouvelles.length > 300) p.nouvelles = p.nouvelles.slice(-300);
+  staffFinSaison(p, mine?.kind ?? 'maintien');
   mercatoFinSaison(p);
   marcheFinSaison(p);
+  renouvelerAdversaires(p, niveauxAvant);
   sectionsFinSaison(p);
   prepareSeries(p);
   coupesNouvelleSaison(p);
@@ -677,6 +711,10 @@ export function finDeSaison(p: Partie): void {
   supportersNouvelleSaison(p, mine?.kind ?? 'maintien');
   comiteNouvelleSaison(p);
   jeunesNouvelleSaison(p, false);
+  // Le 1er juillet se règle ici : l'avance reprend le 2.
+  realiserFusion(p);
+  clausesEte(p);
+  vendreSaison(p);
   bilanSuite(p, bilan);
   p.bilansSaison = [...(p.bilansSaison ?? []), bilan].slice(-10);
   p.bilanAVoir = true;
@@ -698,7 +736,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;
-  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes;
+  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes; delete p.gestes; delete p.mecene;
   if (p.defis) p.defis.semaine = null;
   // Le président garde sa vie privée ; lettres, cagnottes, jumelage et votes étaient ceux de l'ancien club.
   if (p.presidence) {
@@ -757,7 +795,7 @@ export function changerMode(p: Partie, mode: ModeGestion): void {
  */
 export function apercuMatch(p: Partie): MatchJoue | null {
   const copie = (globalThis as unknown as { structuredClone: <T>(x: T) => T }).structuredClone(p);
-  if (copie.terrain) copie.terrain.miTemps = null;
+  if (copie.terrain) { copie.terrain.miTemps = null; delete copie.terrain.ordres; }
   return continuer(copie).match ?? null;
 }
 
@@ -768,5 +806,7 @@ export function validerPartie(data: unknown): Partie {
     throw new Error("Ce fichier n'est pas une partie de Président FC.");
   }
   reparerObjectifMontee(p);
+  placerClubsPro(p.pyramid);
+  reparerEffectifs(p);
   return p;
 }

@@ -10,7 +10,8 @@ import { generatePlayer } from '../world/generate.ts';
 import type { Position } from '../world/types.ts';
 import { arrive } from './benevoles.ts';
 import { EFFECTIF_MAX, distance } from './mercato.ts';
-import { assurerStade } from './stade.ts';
+import { totalEnfants } from './jeunes.ts';
+import { assurerStade, FICHES, projetsEnCours, type Installation } from './stade.ts';
 import { assurerSupporters } from './supporters.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -37,7 +38,13 @@ export interface Commune {
   energie: Partial<Record<MesureEnergie, string>>;
   cohabitation?: { qui: string; loyer: number; jusqua: string };
   demandeCohabitation?: { qui: string; loyer: number; expire: string };
-  election?: { annee: number; candidats: CandidatElection[]; soutien?: number; resultat?: number };
+  election?: { annee: number; candidats: CandidatElection[]; soutien?: number; resultat?: number; /** L'élu a-t-il tenu sa promesse ? (réglé au printemps suivant) */ tenue?: boolean };
+  /** Promesse tenue qui dure jusqu'aux élections suivantes. */
+  mandat?: { promesse: string; jusqua: number };
+  /** Hall omnisports de la commune : date d'ouverture. */
+  hall?: string;
+  /** Le terrain annexe est vendu : tout se passe sur le terrain principal. */
+  annexeVendue?: boolean;
   fusion?: { clubId: string; nom: string; expire: string; acceptee?: boolean };
   fusionsVues?: number;
 }
@@ -216,6 +223,52 @@ function jourElection(p: Partie): void {
   p.nouvelles.push({ date: p.date, type: 'club', texte: `Élections communales : ${txt}` });
 }
 
+/** L'élu tient-il parole ? Bien plus souvent quand le club l'a soutenu. */
+export function tenirPromesseElectorale(p: Partie, e: NonNullable<Commune['election']>): boolean {
+  return Rng.fromSeed(`promesse:${p.seed}:${e.annee}`).chance(e.soutien === e.resultat ? 0.66 : 0.25);
+}
+
+/** Ce que la promesse tenue change aux subsides de la commune, jusqu'aux élections suivantes. */
+export function facteurSubsideCommunal(p: Partie): number {
+  const m = p.commune?.mandat;
+  if (!m || p.date >= dateElection(m.jusqua)) return 1;
+  return m.promesse === 'doubler les subsides aux clubs' ? 2 : m.promesse.startsWith('des économies') ? 0.6 : 1;
+}
+
+/** La commune rénove à ses frais ; si l'installation est déjà au meilleur niveau, elle la remet à neuf. */
+function chantierCommunal(p: Partie, i: Installation): void {
+  const e = assurerStade(p).installations[i];
+  if (e.niveau >= 2) { e.etat = 100; return; }
+  const liste = projetsEnCours(p);
+  const k = liste.findIndex((x) => x.installation === i);
+  if (k >= 0 && liste[k]!.etape === 'travaux') { e.etat = 100; return; }
+  if (k >= 0) liste.splice(k, 1);
+  const cout = FICHES[i].couts.slice(e.niveau).reduce((a, x) => a + x, 0);
+  liste.push({ installation: i, niveauVise: 2, cout, subside: 0, partCommune: cout, partClub: 0, etape: 'travaux', fin: addDays(p.date, FICHES[i].durees[1]!) });
+}
+
+/** Le printemps qui suit l'élection : la promesse est tenue, ou oubliée. */
+function reglerPromesse(p: Partie): void {
+  const c = assurerCommune(p);
+  const e = c.election;
+  if (!e || e.resultat == null || e.tenue !== undefined || p.date < `${e.annee + 1}-03-01`) return;
+  const elu = e.candidats[e.resultat]!;
+  const promesse = elu.promesse;
+  const eco = promesse.startsWith('des économies');
+  e.tenue = tenirPromesseElectorale(p, e);
+  const dire = (texte: string) => p.nouvelles.push({ date: p.date, type: 'club', texte });
+  if (!e.tenue) { dire(eco ? `${elu.nom} n’applique pas sa promesse d’économies : le sport garde son budget.` : `${elu.nom} n’a pas tenu sa promesse : ${promesse}, ce ne sera pas pour cette fois.`); return; }
+  const tient = `${elu.nom} tient sa promesse`;
+  switch (promesse) {
+    case 'un nouveau synthétique': chantierCommunal(p, 'terrain'); dire(`${tient} : la commune s’occupe du terrain, à ses frais.`); return;
+    case 'la rénovation des vestiaires': chantierCommunal(p, 'vestiaires'); dire(`${tient} : la commune s’occupe des vestiaires, à ses frais.`); return;
+    case 'un hall omnisports': c.hall = `${e.annee + 2}-09-01`; dire(`${tient} : le hall omnisports est voté. Dès septembre ${e.annee + 2}, plus d’entraînement annulé l’hiver.`); return;
+    default:
+      c.mandat = { promesse, jusqua: e.annee + 6 };
+      dire(eco ? `${tient} : la commune coupe dans les subsides, sport compris.` : promesse.startsWith('la gratuité') ? `${tient} : le terrain est gratuit pour les jeunes, la commune rembourse chaque rentrée.` : `${tient} : les subsides aux clubs doublent jusqu’aux prochaines élections.`);
+  }
+}
+
 /* ---------------------------------------------------------------- fusion */
 
 export function repondreFusion(p: Partie, accepter: boolean): Resultat {
@@ -225,7 +278,7 @@ export function repondreFusion(p: Partie, accepter: boolean): Resultat {
   if (!accepter) { delete c.fusion; return { ok: true, texte: `Vous déclinez la fusion avec ${f.nom}.` }; }
   f.acceptee = true;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `Fusion avec ${f.nom} acceptée : elle prendra effet au 1er juillet.` });
-  return { ok: true, texte: `Accord de fusion avec ${f.nom}, à déposer à la fédération : effet au 1er juillet. Ses meilleurs joueurs, ses bénévoles et une partie de ses membres rejoignent le club.` };
+  return { ok: true, texte: `Accord de fusion avec ${f.nom}, à déposer à la fédération : effet au 1er juillet. Il quitte le championnat ; ses meilleurs joueurs, ses bénévoles et une partie de ses membres rejoignent le club.` };
 }
 
 function proposerFusion(p: Partie): void {
@@ -245,7 +298,8 @@ function proposerFusion(p: Partie): void {
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom}, à bout de souffle (plus assez de bénévoles), propose une fusion. Réponse avant mi-avril.` });
 }
 
-function realiserFusion(p: Partie): void {
+/** Le 1er juillet : les deux clubs n'en font plus qu'un (appelé par la fin de saison). */
+export function realiserFusion(p: Partie): void {
   const c = assurerCommune(p);
   const f = c.fusion;
   if (!f?.acceptee) { if (f && f.expire < p.date) delete c.fusion; return; }
@@ -278,6 +332,8 @@ export function communeJour(p: Partie): void {
   const mois = Number(p.date.slice(5, 7));
   if (p.date.slice(5) === '06-01') preparerElection(p);
   jourElection(p);
+  reglerPromesse(p);
+  if (p.date.slice(5) === '09-01' && c.mandat?.promesse.startsWith('la gratuité') && p.date < dateElection(c.mandat.jusqua) && p.jeunes) mouvement(p, 'subsides', totalEnfants(p.jeunes) * 25);
   proposerFusion(p);
   if (c.fusion && !c.fusion.acceptee && c.fusion.expire < p.date) { p.nouvelles.push({ date: p.date, type: 'club', texte: `${c.fusion.nom} retire sa proposition de fusion.` }); delete c.fusion; }
   // Cohabitation : la demande arrive en août ; le loyer tombe le 1er du mois, la pelouse s'use.
@@ -300,7 +356,6 @@ export function communeJour(p: Partie): void {
       t.etat = Math.max(0, t.etat - (c.drainage ? 1.5 : 2.5));
     }
   }
-  if (p.date.slice(5) === '07-01') realiserFusion(p);
 }
 
 /** Demandes en attente (pour l'accueil). */

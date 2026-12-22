@@ -18,7 +18,7 @@ function resultat(p: Partie, m: MatchJoue): { pour: number; contre: number } {
 }
 
 function serie(p: Partie, ok: (r: { pour: number; contre: number }) => boolean, n: number): boolean {
-  const l = p.matchs.filter((m) => !m.seriesId.startsWith('coupe:')).slice(-n);
+  const l = p.matchs.filter((m) => p.pyramid.series[m.seriesId]).slice(-n);
   return l.length >= n && l.every((m) => ok(resultat(p, m)));
 }
 

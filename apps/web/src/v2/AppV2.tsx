@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   avancerVite, reglerOrdres, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
-  bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, humeur,
+  bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
@@ -37,7 +37,7 @@ import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from
 import { demanderOnglet, prendreOnglet } from './nav.ts';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
-import { LiveMatch } from './LiveMatch.tsx';
+import { LiveMatch, type Pilote } from './LiveMatch.tsx';
 import { TeteAccueil, VestiaireRelief } from './relief/Ecrans.tsx';
 import { MomentEcran, useMoments } from './relief/Moments.tsx';
 import { precharger, reliefPossible } from './relief/Relief.tsx';
@@ -65,7 +65,7 @@ export function AppV2() {
   const [vite, setVite] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
   const [live, setLive] = useState<MatchJoue | null>(null);
-  const [miTemps, setMiTemps] = useState<((c: CauserieMiTemps) => MatchJoue) | null>(null);
+  const [pilote, setPilote] = useState<Pilote | null>(null);
   const [direct, setDirectState] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
   const setDirect = (v: boolean) => { setDirectState(v); try { localStorage.setItem('pfc2-direct', v ? 'oui' : 'non'); } catch { /* sans gravité */ } };
   const [msg, setMsg] = useState<string | null>(null);
@@ -151,12 +151,15 @@ export function AppV2() {
       if (n && n.date === partie.date) {
         const apercu = apercuMatch(partie);
         if (apercu) {
-          setMiTemps(() => (c: CauserieMiTemps) => {
-            choisirMiTemps(partie, c);
-            const reel = continuer(partie);
-            refresh();
-            void enregistrer(partie);
-            return reel.match ?? apercu;
+          setPilote({
+            rejouer: (jeu, c) => rejouerMatch(partie, jeu, c),
+            jouer: (jeu, c) => {
+              donnerOrdres(partie, jeu, c);
+              const reel = continuer(partie);
+              refresh();
+              void enregistrer(partie);
+              return reel.match ?? null;
+            },
           });
           setLive(apercu);
           setBusy(false);
@@ -164,7 +167,7 @@ export function AppV2() {
         }
       }
     }
-    setMiTemps(null);
+    setPilote(null);
     const av = continuer(partie);
     if (av.match) (direct ? setLive : setFeuille)(av.match);
     if (av.arret === 'nouvelle-saison' || av.arret === 'reunion' || av.arret === 'fin') setMenu('accueil');
@@ -295,7 +298,7 @@ export function AppV2() {
         </div>
       )}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
-      {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setMiTemps(null); }} />}
+      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
       {momentVu && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
       {!live && !feuille && !momentVu && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
       {!live && !feuille && !momentVu && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}

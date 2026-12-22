@@ -6,6 +6,7 @@
 import { Rng } from '../rng.ts';
 import { estPrenomFeminin } from '../portrait.ts';
 import { addDays, weekday } from '../world/dates.ts';
+import { effetGeste, motUsure } from './gestes.ts';
 import type { Partie } from './types.ts';
 import { enPro } from './grandclub.ts';
 import { assurerVie } from './vie.ts';
@@ -132,6 +133,9 @@ export function villageJour(p: Partie): void {
   if (weekday(p.date) !== 1) return;
   const vil = assurerVillage(p);
   for (const h of Object.values(vil.habitants)) h.relation += (50 - h.relation) * 0.01;
+  // Une commune oublie : les faveurs comme les fâcheries s'effacent peu à peu.
+  const commune = assurerVie(p).commune;
+  commune.relation = Math.round((commune.relation + (50 - commune.relation) * 0.03) * 100) / 100;
   vil.habitants.echevin.relation = assurerVie(p).commune.relation; // l'échevin, c'est la commune
   const rng = Rng.fromSeed(`parole:${p.seed}:${p.date}`);
   if (!rng.chance(0.6)) return;
@@ -151,6 +155,6 @@ export function rendreVisite(p: Partie, role: RoleVillage): { ok: boolean; texte
   const h = habitant(p, role);
   const derniere = h.souvenirs.filter((s) => s.texte.startsWith('Une visite')).at(-1);
   if (derniere && addDays(derniere.date, 30) > p.date) return { ok: false, texte: `Vous avez déjà vu ${h.nom} ce mois-ci.` };
-  souvenir(p, role, 'Une visite du président', 5);
-  return { ok: true, texte: `${h.nom} apprécie que vous soyez passé.` };
+  souvenir(p, role, 'Une visite du président', effetGeste(p, `visite:${role}`, 5));
+  return { ok: true, texte: `${h.nom} apprécie que vous soyez passé.${motUsure(p, `visite:${role}`)}` };
 }
