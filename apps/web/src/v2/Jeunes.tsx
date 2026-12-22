@@ -18,7 +18,7 @@ export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: stri
   return (
     <>
       <Card title={selonClub(p, `École des jeunes · ${enfants} enfants`, `Centre de formation · ${enfants} jeunes`)}>
-        <p className="v2-muted">{selonClub(p, 'Chaque équipe a besoin d’un formateur bénévole motivé. Sans lui, les enfants s’en vont.', 'Chaque équipe a besoin d’un entraîneur motivé. Sans lui, les jeunes signent ailleurs.')}</p>
+        <p className="v2-muted">{selonClub(p, 'Chaque équipe a besoin d’un formateur bénévole motivé. Sans lui, les enfants s’en vont. Chaque été, les plus grands passent dans la catégorie du dessus.', 'Chaque équipe a besoin d’un entraîneur motivé. Sans lui, les jeunes signent ailleurs. Chaque été, les plus grands passent dans la catégorie du dessus.')}</p>
         <Pas label="Cotisation des jeunes" aide={`Par enfant et par saison. Le club dépense environ ${FRAIS_ENFANT} € par enfant.`} valeur={j.cotisation} unite="€" pas={10}
           onSet={(x) => { reglerCotisationJeunes(p, x); onChange(); }} />
         <p className="v2-muted">Recette attendue à la rentrée : {euros(enfants * j.cotisation)}.</p>

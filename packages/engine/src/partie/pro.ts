@@ -24,6 +24,9 @@ import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.t
 
 export interface Contrat { salaire: number; fin: string }
 
+/** Ce qu'on met sur la table : salaire mensuel, durée en saisons, prime à la signature. */
+export interface TermesContrat { salaire: number; annees: number; prime: number }
+
 export interface OffreJoueur { id: string; playerId: string; club: string; montant: number; jusqua: string }
 
 export type Ton = 'calme' | 'ambition' | 'arbitre' | 'groupe';
@@ -151,12 +154,27 @@ export function prolonger(p: Partie, playerId: string, annees: number): Resultat
   return { ok: true, texte: `${nom} prolonge jusqu’en ${c.fin.slice(0, 4)} : ${demande.toLocaleString('fr-BE')} € par mois (agent : ${com.toLocaleString('fr-BE')} €).` };
 }
 
+/** Prolonger aux conditions négociées. */
+export function prolongerAux(p: Partie, playerId: string, t: TermesContrat): Resultat {
+  const c = contratDe(p, playerId);
+  const j = p.players[playerId];
+  if (!c || !j) return { ok: false, texte: 'Pas de contrat à prolonger.' };
+  const com = commissionAgent(t.salaire, t.annees);
+  if (!peutPayer(p, com + t.prime)) return { ok: false, texte: `Il faut ${(com + t.prime).toLocaleString('fr-BE')} € (prime et commission de l’agent).` };
+  mouvement(p, 'agents', -com);
+  if (t.prime > 0) mouvement(p, 'transferts', -t.prime);
+  c.salaire = t.salaire;
+  c.fin = `${Number(c.fin.slice(0, 4)) + t.annees}-06-30`;
+  j.morale = clamp(j.morale + 6);
+  return { ok: true, texte: `${j.firstName} ${j.lastName} prolonge jusqu’en ${c.fin.slice(0, 4)} : ${t.salaire.toLocaleString('fr-BE')} € par mois (agent : ${com.toLocaleString('fr-BE')} €).` };
+}
+
 /** Signature d'un joueur recruté au mercato (appelée par le mercato quand le club est pro). */
-export function signerContrat(p: Partie, playerId: string, annees = 2): { salaire: number; commission: number } | null {
+export function signerContrat(p: Partie, playerId: string, annees = 2, convenu?: number): { salaire: number; commission: number } | null {
   if (!estPro(p)) return null;
   const j = p.players[playerId];
   if (!j) return null;
-  const salaire = salaireDemande(p, j);
+  const salaire = convenu ?? salaireDemande(p, j);
   const commission = commissionAgent(salaire, annees);
   assurerPro(p).contrats[playerId] = { salaire, fin: finSaison(p, annees) };
   mouvement(p, 'agents', -commission);
@@ -321,7 +339,7 @@ export function proJour(p: Partie): void {
     const force = p.pyramid.clubs[p.clubId]!.strength;
     for (const id of p.squads[p.clubId] ?? []) {
       const j = p.players[id];
-      if (!j || pr.offres.some((o) => o.playerId === id)) continue;
+      if (!j || pr.offres.some((o) => o.playerId === id) || p.marche?.empruntes.some((x) => x.playerId === id)) continue;
       const ecart = playerAbility(j) - force;
       if (ecart < 0.3 || !rng.chance(Math.min(0.25, 0.04 + ecart * 0.08))) continue;
       const montant = Math.round((valeurJoueur(p, j) * (0.75 + rng.next() * 0.5)) / 5_000) * 5_000;
@@ -340,7 +358,7 @@ export function proFinSaison(p: Partie): string[] {
   for (const id of [...(p.squads[p.clubId] ?? [])]) {
     const c = pr.contrats[id];
     const j = p.players[id];
-    if (!c || !j || c.fin > fin) continue;
+    if (!c || !j || c.fin > fin || p.marche?.empruntes.some((x) => x.playerId === id)) continue;
     p.squads[p.clubId] = (p.squads[p.clubId] ?? []).filter((x) => x !== id);
     if (p.terrain) p.terrain.titulaires = p.terrain.titulaires.map((t) => (t === id ? '' : t));
     delete pr.contrats[id];

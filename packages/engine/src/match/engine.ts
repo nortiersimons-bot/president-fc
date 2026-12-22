@@ -141,6 +141,18 @@ export interface MatchInput {
   injury?: { home: number; away: number };
   /** Qualité du terrain (1 : bonne) : un mauvais terrain gêne le jeu des deux équipes. */
   pitch?: number;
+  /** Apport du banc (entraîneur, automatismes, ambiance) de chaque côté, en points de niveau. Seul l'écart compte. */
+  bench?: Record<Side, number>;
+  /** Ordres en direct. Ils n'utilisent aucun tirage : ce qui précède un ordre reste identique. */
+  orders?: TeamOrders;
+}
+
+/** Ordres donnés pendant le match à une équipe : changements et rythme de jeu, par tranche de cinq minutes. */
+export interface TeamOrders {
+  side: Side;
+  subs: { minute: number; offId: string; onId: string }[];
+  /** Multiplicateurs du rythme de tirs (équipe, adversaire) à partir d'une minute, jusqu'à la phase suivante. */
+  phases: { from: number; own: number; opp: number }[];
 }
 
 export function simulateMatch(input: MatchInput): MatchResult {
@@ -193,7 +205,23 @@ export function simulateMatch(input: MatchInput): MatchResult {
     return true;
   };
 
+  /** Changement demandé par le banc, s'il est encore possible à cette minute. */
+  const orderedSub = (team: TeamState, minute: number, offId: string, onId: string): void => {
+    const off = activeOf(team).find((s) => s.playerId === offId);
+    const idx = team.bench.indexOf(onId);
+    if (!off || idx < 0 || team.subsUsed >= T.maxSubstitutions) return;
+    team.bench.splice(idx, 1);
+    off.minuteOff = minute;
+    const slot: OnPitch = { playerId: onId, position: off.position, minuteOn: minute, minuteOff: null, yellow: false, sentOff: false };
+    team.onPitch.push(slot);
+    team.history.push(slot);
+    team.subsUsed++;
+    events.push({ minute, type: 'sub', side: team.side, offId, onId, reason: 'tactical' });
+  };
+
   const tacticalSubs = (team: TeamState, minute: number, count: number) => {
+    // Dès le premier changement demandé, c'est le banc qui décide des suivants.
+    if (input.orders?.side === team.side && input.orders.subs.some((s) => s.minute <= minute)) return;
     // L'entraîneur remplace les joueurs les plus diminués (hors gardien).
     const candidates = activeOf(team)
       .filter((s) => s.position !== 'GK')
@@ -222,6 +250,10 @@ export function simulateMatch(input: MatchInput): MatchResult {
     }
     if (seg >= totalSegments) break;
     const minuteStart = seg * 5;
+    if (input.orders) {
+      const team = input.orders.side === 'home' ? home : away;
+      for (const s of input.orders.subs) if (s.minute === minuteStart) orderedSub(team, minuteStart, s.offId, s.onId);
+    }
     if (minuteStart === 95) { tacticalSubs(home, 95, 1); tacticalSubs(away, 95, 1); }
     if (minuteStart === 60) { tacticalSubs(home, 60, 2); tacticalSubs(away, 60, 2); }
     if (minuteStart === 70) { tacticalSubs(home, 70, 2); tacticalSubs(away, 70, 2); }
@@ -240,7 +272,8 @@ export function simulateMatch(input: MatchInput): MatchResult {
     ] as const) {
       const isHome = team.side === 'home';
       const venue = input.neutralVenue ? 1 : isHome ? T.homeShotFactor : T.awayShotFactor;
-      const diff = 0.6 * (own.attack - opp.defence) + 0.4 * (own.midfield - opp.midfield);
+      const diff = 0.6 * (own.attack - opp.defence) + 0.4 * (own.midfield - opp.midfield)
+        + (input.bench ? input.bench[team.side] - input.bench[otherTeam.side] : 0);
       const bias = team.club.coach.attackingBias;
       const oppBias = otherTeam.club.coach.attackingBias;
       let rate = perSegmentBase * (input.pitch ?? 1) * Math.exp(T.strengthSensitivity * diff) * venue * (1 + 0.12 * bias) * (1 + 0.08 * oppBias);
@@ -252,6 +285,10 @@ export function simulateMatch(input: MatchInput): MatchResult {
       if (minuteStart >= 65 && margin === 0) rate *= 0.74;
 
       if (input.secondHalf && minuteStart >= 45) rate *= team.side === input.secondHalf.side ? input.secondHalf.own : input.secondHalf.opp;
+      if (input.orders) {
+        const phase = [...input.orders.phases].reverse().find((x) => x.from <= minuteStart);
+        if (phase) rate *= team.side === input.orders.side ? phase.own : phase.opp;
+      }
       rates[team.side] = rate;
       const shots = rng.poisson(rate);
       for (let k = 0; k < shots; k++) {
