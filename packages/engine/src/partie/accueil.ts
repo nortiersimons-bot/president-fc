@@ -5,6 +5,7 @@ import { interditDeRecruter } from './dettes.ts';
 import { delegue } from './responsables.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
+import { enPro } from './grandclub.ts';
 import { SOIRS } from './terrain.ts';
 import { meteoDu, METEO, prochainMatchCoupe } from './coupes.ts';
 import { prochainMatchEurope } from './europe.ts';
@@ -69,7 +70,7 @@ export function alertes(p: Partie): Alerte[] {
   const effectif = p.squads[p.clubId]?.length ?? 0;
   if (effectif < EFFECTIF_MIN) out.push({ texte: `Effectif trop court : ${effectif} joueurs.`, menu: 'effectif', onglet: 'recrutement', grave: true });
   if (v) for (const x of postesDuMatch(p)) if (x.presents < x.besoin) out.push({ texte: `Jour de match : il manque du monde au poste « ${x.nom.toLowerCase()} ».`, menu: 'club', onglet: 'benevoles' });
-  const b = p.buvette;
+  const b = enPro(p) ? undefined : p.buvette;
   if (b?.derniere?.ruptures.length) out.push({ texte: 'La buvette a manqué de stock au dernier service.', menu: 'club', onglet: 'buvette' });
   if (b && b.friteuse && b.hygiene < 45) out.push({ texte: 'Hygiène de la cuisine à surveiller avant un contrôle.', menu: 'club', onglet: 'buvette' });
   if (b && !b.brasseur) out.push({ texte: 'Plus de contrat avec un brasseur : la pils coûte cher.', menu: 'club', onglet: 'buvette' });
@@ -82,7 +83,7 @@ export function alertes(p: Partie): Alerte[] {
   }
   const mois = Number(p.date.slice(5, 7));
   if (p.supporters && (mois === 7 || mois === 8) && !p.supporters.campagne?.vendus) out.push({ texte: 'Les cartes de saison se vendent dès lundi : vérifiez le prix.', menu: 'club', onglet: 'supporters' });
-  if (p.responsables && !delegue(p, 'buvette')) out.push({ texte: 'Personne ne gère la buvette : le stock ne se refait pas tout seul.', menu: 'club', onglet: 'responsables' });
+  if (l > 2 && p.responsables && !delegue(p, 'buvette')) out.push({ texte: 'Personne ne gère la buvette : le stock ne se refait pas tout seul.', menu: 'club', onglet: 'responsables' });
   for (const d of demandesCommune(p)) out.push({ texte: d, menu: 'club', onglet: 'commune' });
   for (const d of demandesPresidence(p)) out.push({ texte: d, menu: 'president' });
   for (const d of demandesQuotidien(p)) out.push({ texte: d.texte, menu: d.menu, onglet: d.onglet });

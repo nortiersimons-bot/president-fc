@@ -1,7 +1,7 @@
 /** Les décisions à prendre : qui demande, ce que chaque choix met en jeu, puis ce qui a vraiment changé. */
 import { useMemo, useState } from 'react';
 import {
-  assurerVie, choixAvecEnjeux, consignes, decisionsOuvertes, donnerConsigne, INDICATEURS, passerSoiree, responsableDe, ROUTINES, soireesLibres, SOIREES_LIBRES, trancherDecision,
+  assurerVie, choixAvecEnjeux, consignes, decisionsOuvertes, donnerConsigne, INDICATEURS, passerSoiree, responsableDe, ROUTINES, soireesLibres, soireesProposees, enPro, trancherDecision,
   type DecisionVue, type Effet, type Enjeu, type Indicateur, type Partie, type ResultatDecision, type Routine, type SoireeLibre,
 } from '@president-fc/engine';
 import { dateCourte, joursEntre, Pli } from './ui.tsx';
@@ -114,9 +114,9 @@ export function SoireesAccueil({ p, onChange }: Props) {
     <Pli title="Vos soirées" resume={libres ? `${libres} libre${libres > 1 ? 's' : ''} sur ${total} cette semaine` : 'Toutes prises cette semaine'}>
       {libres > 0 ? (
         <div className="v2-choix">
-          {(Object.keys(SOIREES_LIBRES) as SoireeLibre[]).map((k) => (
+          {(Object.keys(soireesProposees(p)) as SoireeLibre[]).map((k) => (
             <button key={k} className="v2-ghost" onClick={() => { const r = passerSoiree(p, k); onChange(`${r.texte}${r.effets.length ? ` (${r.effets.map((e) => `${REPERES[e.quoi]} ${valeur(e)}`).join(', ')})` : ''}`); }}>
-              <strong>{SOIREES_LIBRES[k].nom}</strong><small>{SOIREES_LIBRES[k].texte}</small>
+              <strong>{soireesProposees(p)[k].nom}</strong><small>{soireesProposees(p)[k].texte}</small>
             </button>
           ))}
         </div>
@@ -127,6 +127,7 @@ export function SoireesAccueil({ p, onChange }: Props) {
 
 /** Les questions de routine, réglées une fois pour la saison. */
 export function ConsignesVue({ p, onChange }: Props) {
+  if (enPro(p)) return null; // ces questions de routine n'existent pas dans un club professionnel
   const c = consignes(p).choix;
   const n = Object.keys(c).length;
   return (

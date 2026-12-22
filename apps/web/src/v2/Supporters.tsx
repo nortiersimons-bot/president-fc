@@ -2,7 +2,7 @@
 import { SecuriteVue } from './Quotidien.tsx';
 import { useState } from 'react';
 import {
-  ARTICLES, assurerSupporters, commanderArticle, fonderClubSupporters, financerTifo, organiserCar, prixAbonnementRef, reglerAbonnement,
+  ARTICLES, lotArticle, selonClub, assurerSupporters, commanderArticle, fonderClubSupporters, financerTifo, organiserCar, prixAbonnementRef, reglerAbonnement,
   reglerPrixArticle, rencontrerSupporters, tauxAbonnement, type Article, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
@@ -17,12 +17,12 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
   return (
     <>
       <SecuriteVue p={p} onChange={onChange} />
-      <Card title={`Fidèles · ${s.noyau}`}>
+      <Card title={`Fidèles · ${s.noyau.toLocaleString('fr-BE')}`}>
         <Jauge value={s.humeur} label="Humeur des supporters" large />
         <p className="v2-muted">Les victoires, des prix raisonnables et un peu d’attention font venir du monde. Le noyau grandit d’une saison à l’autre si l’humeur est bonne.</p>
         <button className="v2-ghost" onClick={() => act(rencontrerSupporters(p))}>Rencontrer les supporters</button>
       </Card>
-      <Card title={`Cartes de saison · ${s.abonnes} abonnés`}>
+      <Card title={`Cartes de saison · ${s.abonnes.toLocaleString('fr-BE')} abonnés`}>
         {campagneEnCours ? (
           <p>Campagne en cours : {s.campagne!.vendus} cartes vendues à {euros(s.prixAbonnement)}.</p>
         ) : (
@@ -33,12 +33,12 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
           </>
         )}
       </Card>
-      <Card title="Club de supporters">
+      <Card title={selonClub(p, 'Club de supporters', 'Clubs de supporters')}>
         {s.clubSupporters ? (
           <>
-            <p><strong>{s.clubSupporters.nom}</strong> · {s.clubSupporters.membres} membres · responsable {s.clubSupporters.responsable} (depuis le {dateCourte(s.clubSupporters.depuis)})</p>
+            <p><strong>{s.clubSupporters.nom}</strong> · {s.clubSupporters.membres.toLocaleString('fr-BE')} membres · responsable {s.clubSupporters.responsable} (depuis le {dateCourte(s.clubSupporters.depuis)})</p>
             <div className="v2-actions">
-              <button className="v2-ghost" onClick={() => act(organiserCar(p))}>Payer la moitié du car</button>
+              <button className="v2-ghost" onClick={() => act(organiserCar(p))}>{selonClub(p, 'Payer la moitié du car', 'Payer la moitié des cars')}</button>
               <button className="v2-ghost" onClick={() => act(financerTifo(p))}>Financer une animation</button>
             </div>
           </>
@@ -56,10 +56,10 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
             <li key={a}>
               <div className="hd">
                 <strong>{ARTICLES[a].nom}</strong>
-                <small className="v2-muted">en stock : {s.boutique.stock[a]} · achat {euros(ARTICLES[a].cout)} pièce</small>
+                <small className="v2-muted">en stock : {s.boutique.stock[a].toLocaleString('fr-BE')} · achat {euros(ARTICLES[a].cout)} pièce</small>
               </div>
               <Pas label="Prix" aide="" valeur={s.boutique.prix[a]} unite="€" pas={1} onSet={(x) => { reglerPrixArticle(p, a, x); onChange(); }} />
-              <button className="v2-ghost" onClick={() => act(commanderArticle(p, a))}>Commander {ARTICLES[a].lot}</button>
+              <button className="v2-ghost" onClick={() => act(commanderArticle(p, a))}>Commander {lotArticle(p, a).toLocaleString('fr-BE')}</button>
             </li>
           ))}
         </ul>

@@ -19,6 +19,7 @@ import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 import { bonusEquipements } from './licence.ts';
+import { enPro, facteurTravaux, INSTALLATIONS_PRO, type MotsInstallation } from './grandclub.ts';
 
 export type Installation = 'terrain' | 'eclairage' | 'vestiaires' | 'tribune' | 'buvette';
 export const INSTALLATIONS: Installation[] = ['terrain', 'eclairage', 'vestiaires', 'tribune', 'buvette'];
@@ -74,6 +75,11 @@ export const FICHES: Record<Installation, Fiche> = {
   },
 };
 
+/** Nom, niveaux et effet d'une installation, avec les mots d'un club de village ou d'un grand club. */
+export function motsInstallation(p: Partie, i: Installation): MotsInstallation {
+  return enPro(p) ? INSTALLATIONS_PRO[i] : FICHES[i];
+}
+
 export interface EtatInstallation { niveau: number; etat: number; dernierSubside?: number }
 
 export interface Projet {
@@ -125,6 +131,7 @@ export function assurerStade(p: Partie): Stade {
     installations[i] = { niveau: Math.max(0, Math.min(2, base + ecart)), etat: rng.int(55, 85) };
   }
   p.stade = { installations, projet: null, entretiens: {} };
+  if (enPro(p)) p.stade.equipements = { abris: p.date, sono: p.date, tableau: p.date, parking: p.date, filets: p.date, camera: p.date };
   return p.stade;
 }
 
@@ -175,11 +182,11 @@ export function stadeJour(p: Partie): void {
     for (const i of INSTALLATIONS) {
       const e = s.installations[i];
       let u = FICHES[i].usure;
-      if (i === 'terrain') u *= (hiver && e.niveau < 2 ? 1.8 : 1) * (e.niveau === 2 ? 0.4 : 1) * (benevolesTerrain >= 2 ? 0.7 : 1.15) * facteurUsureTerrain(p);
+      if (i === 'terrain') u *= (hiver && e.niveau < 2 ? 1.8 : 1) * (e.niveau === 2 ? 0.4 : 1) * (benevolesTerrain >= 2 || enPro(p) ? 0.7 : 1.15) * facteurUsureTerrain(p);
       e.etat = clamp(e.etat - u);
     }
     // Le synthétique se loue aux clubs voisins, écoles et entreprises.
-    if (s.installations.terrain.niveau === 2) mouvement(p, 'locations', 180 + 40 * Math.max(0, 9 - niveau(p)));
+    if (s.installations.terrain.niveau === 2 && !enPro(p)) mouvement(p, 'locations', 180 + 40 * Math.max(0, 9 - niveau(p)));
     // Vestiaires : humeur du groupe.
     const d = s.installations.vestiaires.niveau - niveauAttendu(niveau(p));
     if (d !== 0) for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.morale = clamp(j.morale + d * 0.4); }
@@ -208,7 +215,7 @@ function avancerProjet(p: Partie, s: Stade, pr: Projet): void {
     if (pr.subside > 0 && !rng.chance(0.7 + relation / 400)) {
       retirer(s, pr);
       (s.refusees ??= {})[pr.installation] = p.pyramid.year;
-      p.nouvelles.push({ date: p.date, type: 'club', texte: `Le dossier « ${fiche.niveaux[pr.niveauVise]} » est refusé par la Région. Vous pourrez le représenter la saison prochaine.` });
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `Le dossier « ${motsInstallation(p, pr.installation).niveaux[pr.niveauVise]} » est refusé par la Région. Vous pourrez le représenter la saison prochaine.` });
       return;
     }
     if (!p.bacASable && !peutPayer(p, pr.partClub)) {
@@ -220,7 +227,7 @@ function avancerProjet(p: Partie, s: Stade, pr: Projet): void {
     mouvement(p, 'travaux', -pr.partClub);
     pr.etape = 'travaux';
     pr.fin = addDays(p.date, fiche.durees[pr.niveauVise - 1]!);
-    p.nouvelles.push({ date: p.date, type: 'club', texte: `Début des travaux : ${fiche.niveaux[pr.niveauVise]}.` });
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Début des travaux : ${motsInstallation(p, pr.installation).niveaux[pr.niveauVise]}.` });
     return;
   }
   const e = s.installations[pr.installation];
@@ -231,7 +238,7 @@ function avancerProjet(p: Partie, s: Stade, pr: Projet): void {
   const v = assurerVie(p);
   v.commune.relation = clamp(v.commune.relation + 3);
   v.comite.confiance = clamp(v.comite.confiance + 6);
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `Inauguration : ${fiche.niveaux[pr.niveauVise]}. L’échevin coupe le ruban.` });
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Inauguration : ${motsInstallation(p, pr.installation).niveaux[pr.niveauVise]}. L’échevin coupe le ruban.` });
 }
 
 /** Financement prévu pour amener une installation au niveau suivant. */
@@ -240,7 +247,7 @@ export function devis(p: Partie, i: Installation): Projet | null {
   const e = s.installations[i];
   if (e.niveau >= 2) return null;
   const fiche = FICHES[i];
-  const cout = fiche.couts[e.niveau]!;
+  const cout = fiche.couts[e.niveau]! * facteurTravaux(p);
   const relation = assurerVie(p).commune.relation;
   // La commune porte le dossier si elle est en bons termes avec le club (elle est souvent propriétaire) ; sinon, le club
   // ne peut le porter seul qu'avec un droit réel sur le terrain (bail emphytéotique).
@@ -268,7 +275,7 @@ export function lancerProjet(p: Partie, i: Installation): Resultat {
   projetsEnCours(p).push(d);
   const v = assurerVie(p);
   v.derniers.commune = p.date;
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `Dossier déposé : ${FICHES[i].niveaux[d.niveauVise]} (${d.cout.toLocaleString('fr-BE')} €).` });
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Dossier déposé : ${motsInstallation(p, i).niveaux[d.niveauVise]} (${d.cout.toLocaleString('fr-BE')} €).` });
   return { ok: true, texte: d.subside > 0 ? 'Dossier déposé. La réponse de la Région arrive dans quatre mois environ.' : 'Commande passée : le chantier démarre.' };
 }
 
@@ -292,12 +299,13 @@ export function remettreEnEtat(p: Partie, i: Installation): Resultat {
   if (e.etat >= 95) return { ok: false, texte: 'C’est déjà en parfait état.' };
   const v = assurerVie(p);
   const dispo = v.benevoles.filter((b) => b.motivation >= 30).length;
-  if (dispo < 3) return { ok: false, texte: 'Il faut au moins trois bénévoles motivés.' };
-  const cout = Math.round((FICHES[i].entretien * (100 - e.etat)) / 100 / 10) * 10;
+  if (dispo < 3 && !enPro(p)) return { ok: false, texte: 'Il faut au moins trois bénévoles motivés.' };
+  const cout = Math.round((FICHES[i].entretien * (100 - e.etat) * facteurTravaux(p)) / 100 / 10) * 10;
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € en caisse.` };
   mouvement(p, 'travaux', -cout);
-  e.etat = clamp(e.etat + 40 + Math.min(dispo, 12) * 3);
+  e.etat = clamp(e.etat + 40 + (enPro(p) ? 30 : Math.min(dispo, 12) * 3));
   s.entretiens[i] = p.date;
+  if (enPro(p)) return { ok: true, texte: `${motsInstallation(p, i).nom} : l’équipe technique a tout remis en état (${cout.toLocaleString('fr-BE')} €).` };
   for (const b of v.benevoles) b.motivation = clamp(b.motivation - 3);
   return { ok: true, texte: `${FICHES[i].nom} remis en état par les bénévoles (${cout} € de matériel).` };
 }

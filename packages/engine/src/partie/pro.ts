@@ -225,13 +225,24 @@ export const TONS: Record<Ton, string> = {
   groupe: 'Défendre le groupe',
 };
 
+const QUESTIONS_FORTES = {
+  large: ['Quelle démonstration ! Faut-il commencer à parler de titre ?', 'Un score pareil, ça change une saison ?', 'Vos adversaires vont-ils se mettre à vous craindre ?'],
+  lourde: ['Comment expliquez-vous un naufrage pareil ?', 'Avez-vous honte de ce que vos supporters ont vu ?', 'Une telle défaite laisse des traces. Que dites-vous au vestiaire ?'],
+};
+
 /** Après un match, la presse attend le président (niveaux pros). */
 export function proApresMatch(p: Partie, buts: number, contre: number): void {
   if (!estPro(p)) return;
   const pr = assurerPro(p);
   const contexte = buts > contre ? 'victoire' : buts === contre ? 'nul' : 'defaite';
   const rng = Rng.fromSeed(`presse:${p.seed}:${p.date}`);
-  pr.conference = { date: p.date, contexte, question: rng.pick(QUESTIONS[contexte]), jusqua: addJours(p.date, 2) };
+  // D'habitude, l'entraîneur parle. On réclame le président quand le score fait du bruit ou qu'une série s'installe.
+  const ecart = buts - contre;
+  const signes = p.matchs.slice(-3).map((m) => Math.sign(m.homeId === p.clubId ? m.result.homeGoals - m.result.awayGoals : m.result.awayGoals - m.result.homeGoals));
+  const serie = signes.length === 3 && signes[0] !== 0 && signes.every((x) => x === signes[0]);
+  if (Math.abs(ecart) < 3 && !(serie && rng.chance(0.4)) && !rng.chance(0.15)) return;
+  const question = Math.abs(ecart) >= 3 ? rng.pick(ecart > 0 ? QUESTIONS_FORTES.large : QUESTIONS_FORTES.lourde) : rng.pick(QUESTIONS[contexte]);
+  pr.conference = { date: p.date, contexte, question, jusqua: addJours(p.date, 2) };
 }
 
 export function repondrePresse(p: Partie, ton: Ton): Resultat {

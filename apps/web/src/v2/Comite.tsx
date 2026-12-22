@@ -2,7 +2,7 @@
 import { Visage } from './Visage.tsx';
 import {
   assurerComite, assurerVie, CARACTERES, negocierObjectif, nomObjectif, objectifSelon, prendrePosition, voter, pointage, DELAI_REUNION,
-  type AmbitionComite, type Partie,
+  type AmbitionComite, type Partie, enPro,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
@@ -120,7 +120,7 @@ export function ComiteVue({ p, onChange }: Props) {
             <li key={m.id}>
               <Visage p={p} id={m.id} nom={m.nom} moral={m.satisfaction} taille={40} />
               <strong>{m.nom}</strong>
-              <small className="v2-muted">{m.fonction} · {CARACTERES[m.caractere].toLowerCase()}</small>
+              <small className="v2-muted">{enPro(p) && m.fonction === 'responsable buvette' ? 'responsable des salons' : m.fonction} · {CARACTERES[m.caractere].toLowerCase()}</small>
               <Jauge value={m.satisfaction} label="Satisfaction" />
             </li>
           ))}

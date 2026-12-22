@@ -13,6 +13,8 @@ import { adversairesAmicaux, programmerAmical } from './coupes.ts';
 import { arrive } from './benevoles.ts';
 import { souvenir } from './village.ts';
 import { situations } from './situations.ts';
+import { situationsPro } from './situationsPro.ts';
+import { enPro } from './grandclub.ts';
 import { noterSujet, semaineChargee } from './rythme.ts';
 
 export interface Lettre { id: number; modele: string; date: string; de: string; objet: string; texte: string; choix: string[]; reponse?: number; resultat?: string; /** Décision passée dont cette lettre est la suite. */ origine?: Origine }
@@ -32,7 +34,7 @@ function echelle(p: Partie): number {
 
 export function assurerCourrier(p: Partie): Courrier {
   if (p.courrier) return p.courrier;
-  p.courrier = { lettres: [], nextId: 1, vus: {}, reseau: { abonnes: Math.round(ECHELLE[niveau(p)]!.spect * 2.2), publications: [] } };
+  p.courrier = { lettres: [], nextId: 1, vus: {}, reseau: { abonnes: Math.round(ECHELLE[niveau(p)]!.spect * (niveau(p) === 1 ? 18 : niveau(p) === 2 ? 8 : 2.2)), publications: [] } };
   return p.courrier;
 }
 
@@ -181,7 +183,7 @@ const MODELES: Record<string, Modele> = {
     possible: (p) => (p.vie?.sponsors.length ?? 0) > 0,
     ecrire: (p, rng) => {
       const s = rng.pick(p.vie!.sponsors);
-      return { de: s.nom, objet: `Inauguration [${s.id}]`, texte: 'Nous inaugurons notre nouveau magasin samedi. Votre présence nous ferait plaisir.', choix: ['Y aller', 'S’excuser'] };
+      return { de: s.nom, objet: `Inauguration [${s.id}]`, texte: enPro(p) ? rng.pick(['Nous inaugurons notre nouveau siège jeudi soir. Votre présence, avec un ou deux joueurs, nous ferait plaisir.', 'Nous recevons nos plus gros clients vendredi. Un mot du président du club, et la soirée est réussie.', 'Nos deux mille employés fêtent les trente ans de l’entreprise. Ils rêvent de vous poser des questions.']) : 'Nous inaugurons notre nouveau magasin samedi. Votre présence nous ferait plaisir.', choix: ['Y aller', 'S’excuser'] };
     },
     repondre: (p, c, _rng, l) => {
       const id = /\[(.+)\]$/.exec(l.objet)?.[1];
@@ -271,6 +273,11 @@ const MODELES: Record<string, Modele> = {
   },
 };
 Object.assign(MODELES, situations(programmer));
+const PRO = situationsPro(programmer);
+Object.assign(MODELES, PRO);
+/** Sujets communs aux petits et aux grands clubs. */
+const COMMUNS = new Set(['capitainePresse', 'matchTruque', 'presidentRival', 'sponsor']);
+const auNiveau = (p: Partie, k: string) => (enPro(p) ? k in PRO || COMMUNS.has(k) : !(k in PRO));
 
 /** Mardi et vendredi : il peut arriver du courrier. Les lettres sans réponse expirent après trois semaines, avec leurs conséquences. */
 export function courrierJour(p: Partie): void {
@@ -293,7 +300,7 @@ export function courrierJour(p: Partie): void {
   if (j !== 2 && j !== 5) return;
   const rng = Rng.fromSeed(`courrier:${p.seed}:${p.date}`);
   if (!rng.chance(p.realisme ? 0.6 : 0.4) || nonLues(p).length >= 3 || semaineChargee(p)) return;
-  const ids = Object.keys(MODELES).filter((k) => !MODELES[k]!.suite && MODELES[k]!.possible(p) && (!c.vus[k] || addDays(c.vus[k]!, MODELES[k]!.delai ?? 75) <= p.date));
+  const ids = Object.keys(MODELES).filter((k) => auNiveau(p, k) && !MODELES[k]!.suite && MODELES[k]!.possible(p) && (!c.vus[k] || addDays(c.vus[k]!, MODELES[k]!.delai ?? 75) <= p.date));
   if (!ids.length) return;
   const k = rng.pick(ids);
   const e = MODELES[k]!.ecrire(p, rng);

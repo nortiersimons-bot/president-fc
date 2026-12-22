@@ -8,6 +8,7 @@ import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { assurerCourrier } from './courrier.ts';
 import type { Partie } from './types.ts';
+import { enMilliers, enPro } from './grandclub.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export type TypeSection = 'dames' | 'veterans' | 'walking' | 'adapte' | 'futsal' | 'esport';
@@ -68,6 +69,14 @@ export const SECTIONS: Record<TypeSection, FicheSection> = {
   },
 };
 
+/** Une équipe féminine de grand club joue au plus haut niveau, avec un vrai budget. */
+export function ficheSection(p: Partie, type: TypeSection): FicheSection {
+  const f = SECTIONS[type];
+  if (!enPro(p)) return f;
+  if (type === 'dames') return { ...f, nom: 'Équipe féminine', texte: 'Une équipe professionnelle ou presque, un public nouveau, une image forte. La ville et les partenaires suivent.', creation: enMilliers(p, 250), parMois: enMilliers(p, 35), cotisation: 0, buvette: 0, subside: 0 };
+  return { ...f, creation: enMilliers(p, 12), parMois: enMilliers(p, 2.5), cotisation: 0 };
+}
+
 export const TYPES_SECTIONS = Object.keys(SECTIONS) as TypeSection[];
 
 export interface Section {
@@ -104,7 +113,7 @@ export function empechement(p: Partie, type: TypeSection): string | null {
 }
 
 export function creerSection(p: Partie, type: TypeSection): Resultat {
-  const f = SECTIONS[type];
+  const f = ficheSection(p, type);
   const e = empechement(p, type);
   if (e) return { ok: false, texte: e };
   if (!peutPayer(p, f.creation)) return { ok: false, texte: `Il faut ${f.creation.toLocaleString('fr-BE')} € pour l’affiliation et les équipements.` };
@@ -166,7 +175,7 @@ export function sectionsJour(p: Partie): void {
   if (mois >= 6 && mois <= 8) return;
   const rng = Rng.fromSeed(`sections:${p.seed}:${p.date}`);
   for (const s of ss.liste) {
-    const f = SECTIONS[s.type];
+    const f = ficheSection(p, s.type);
     const complet = Math.min(1, s.joueurs / f.effectif);
     mouvement(p, s.type === 'futsal' ? 'locations' : 'arbitrage', -f.parMois);
     if (f.buvette) mouvement(p, 'buvette', Math.round(f.buvette * complet));
@@ -189,7 +198,7 @@ export function sectionsFinSaison(p: Partie): void {
   if (!ss?.liste.length) return;
   const rng = Rng.fromSeed(`sections-fin:${p.seed}:${p.pyramid.year}`);
   for (const s of ss.liste) {
-    const f = SECTIONS[s.type];
+    const f = ficheSection(p, s.type);
     const taille = s.type === 'esport' ? 16 : s.type === 'walking' ? 8 : 12;
     const force = Math.min(1, s.joueurs / f.effectif) * 0.6 + s.ambiance / 250 - s.division * 0.12;
     const rang = Math.max(1, Math.min(taille, Math.round(taille * (1 - force) + rng.normal(0, 2.2))));

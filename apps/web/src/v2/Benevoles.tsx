@@ -1,12 +1,17 @@
 /** Bénévoles : postes du jour de match, profils, formations, défraiement, mise à l'honneur, appels. */
 import { Visage } from './Visage.tsx';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  anciennete, modeJourMatch, reglerJobistes, tarifJobiste, appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, nomProfil, remercierBenevoles, ROLES,
+  anciennete, enPro, modeJourMatch, reglerJobistes, tarifJobiste, appelBenevoles, assurerVie, changerRole, defrayer, detail, former, honorer, postesDuMatch, PROFILS, nomProfil, remercierBenevoles, ROLES,
   type Partie, type Resultat, type Role,
 } from '@president-fc/engine';
-import { Card } from './ui.tsx';
+import { Card, Pli } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
+
+/** Dans un club professionnel, les bénévoles sont un appoint : leur liste est repliée. */
+function Liste({ pro, n, children }: { pro: boolean; n: number; children: ReactNode }) {
+  return pro ? <Pli title="Les bénévoles d’appoint" resume={`${n} fidèles qui aident encore`}>{children}</Pli> : <Card title={`Bénévoles · ${n}`}>{children}</Card>;
+}
 
 export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const v = assurerVie(p);
@@ -20,7 +25,7 @@ export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string
           'bénévoles': `Ce sont les bénévoles qui font tourner le club. En renfort, vous pouvez engager des jobistes (${tarifJobiste(p)} € par match chacun).`,
           'mixte': `À ce niveau, les bénévoles ne suffisent plus toujours : engagez des jobistes là où il manque du monde (${tarifJobiste(p)} € par match chacun).`,
           'salariés': `Des employés du club et des jobistes engagés pour le match (${tarifJobiste(p)} € chacun) comblent ce que les bénévoles ne couvrent pas.`,
-          'prestataires': 'Le bar est tenu par un traiteur, qui reverse 25 % de son chiffre au club. Accueil et sécurité sont assurés par des stewards payés. Les bénévoles font l’appoint.',
+          'prestataires': 'Le bar est tenu par un traiteur, qui reverse 25 % de son chiffre au club. Accueil et sécurité sont assurés par des stewards payés.',
         } as const)[modeJourMatch(p)]}</p>
         <ul className="v2-ca">
           {postesDuMatch(p).map((x) => (
@@ -39,7 +44,7 @@ export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string
           ))}
         </ul>
       </Card>
-      <Card title={`Bénévoles · ${v.benevoles.length}`}>
+      <Liste pro={enPro(p)} n={v.benevoles.length}>
         <p className="v2-muted">Les gros horaires usent, la trêve d’été recharge. Sous un certain seuil, certains arrêtent. Touchez un nom pour le détail.</p>
         <ul className="v2-ca">
           {v.benevoles.map((b) => {
@@ -75,7 +80,7 @@ export function BenevolesVue({ p, onChange }: { p: Partie; onChange: (t?: string
           <button className="v2-ghost" onClick={() => act(appelBenevoles(p, roleAppel))}>Lancer un appel</button>
           <button className="v2-ghost" onClick={() => act(remercierBenevoles(p))}>Souper des bénévoles ({euros(v.benevoles.length * 25)})</button>
         </div>
-      </Card>
+      </Liste>
     </>
   );
 }

@@ -6,6 +6,7 @@
  * Chaque réponse a un effet sur le moteur (caisse, ambiance, moral, humeur, réputation, commune, comité).
  */
 import type { Rng } from '../rng.ts';
+import { enPro } from './grandclub.ts';
 import type { Partie } from './types.ts';
 import type { Player } from '../world/types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau } from './vie.ts';
@@ -114,7 +115,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       delai: 900,
       ecrire: (p, rng) => {
         const j = rng.pick(effectif(p));
-        return { de: `${nom(j)}, en privé`, objet: `On m’a proposé de l’argent ${tag(j)}`, texte: 'Un inconnu m’a abordé après l’entraînement : 2 000 € si on perd par deux buts d’écart dimanche. Je n’ai rien répondu. Je ne sais pas quoi faire.', choix: ['Dénoncer à la fédération et à la police', 'Écarter le joueur discrètement', 'Lui dire d’oublier ça'] };
+        return { de: `${nom(j)}, en privé`, objet: `On m’a proposé de l’argent ${tag(j)}`, texte: `Un inconnu m’a abordé après l’entraînement : ${enPro(p) ? '80 000' : '2 000'} € si on perd le prochain match par deux buts d’écart. Je n’ai rien répondu. Je ne sais pas quoi faire.`, choix: ['Dénoncer à la fédération et à la police', 'Écarter le joueur discrètement', 'Lui dire d’oublier ça'] };
       },
       repondre: (p, c, _r, l) => {
         const j = joueurDe(p, l.objet); const k = assurerCarriere(p);

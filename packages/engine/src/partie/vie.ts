@@ -28,6 +28,7 @@ import { competence } from './carriere.ts';
 import { vendre } from './buvette.ts';
 import { coutRenforts, facteurCaisse, postesDuMatch, presenceBar } from './benevoles.ts';
 import { bonusReseau } from './courrier.ts';
+import { enPro, evenementPro, nomEmplacementPro, type FicheEvenement } from './grandclub.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 import { facteurEnergie } from './commune.ts';
 import { absentsExamens } from './quotidien.ts';
@@ -175,6 +176,19 @@ export function assurerVie(p: Partie): Vie {
   const nb = l >= 6 ? rng.int(2, 4) : l >= 3 ? rng.int(6, 9) : rng.int(12, 18);
   for (let i = 0; i < nb; i++) {
     p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * facteurSponsorPro(p) * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
+  }
+  if (l <= 2) {
+    // Un club professionnel a déjà ses grands partenaires : même total, mais le maillot vaut bien plus qu'un écran.
+    const s = p.vie.sponsors;
+    const total = s.reduce((a, x) => a + x.montant, 0);
+    const places: [Emplacement, number, number][] = [['poitrine', 7, 2], ['tribune', 4, 1], ['dos', 3, 1], ['short', 2, 0]];
+    places.forEach(([emp], i) => { if (s[i]) s[i]!.emplacement = emp; });
+    const poids = s.map((_, i) => places[i]?.[1] ?? 0.6 + rng.next() * 0.8);
+    const somme = poids.reduce((a, x) => a + x, 0);
+    s.forEach((x, i) => { x.montant = Math.round((total * poids[i]!) / somme / 1_000) * 1_000; x.jusqua = p.pyramid.year + (places[i]?.[2] ?? 0); });
+    // Deux entreprises du même nom sur le même stade : on les distingue.
+    const vus = new Set<string>();
+    for (const x of s) { while (vus.has(x.nom)) x.nom = `${rng.pick(ENTREPRISES)} ${rng.pick(NOMS)}`; vus.add(x.nom); }
   }
   return p.vie;
 }
@@ -406,6 +420,11 @@ export function valeurEmplacement(p: Partie, e: Emplacement): number {
   return EMPLACEMENTS.panneau.valeur * (10 / panneauxMax(p)) * (l <= 2 ? 0.5 : 1);
 }
 
+/** Nom d'un emplacement à l'échelle du club. */
+export function nomEmplacement(p: Partie, e: Emplacement): string {
+  return (enPro(p) ? nomEmplacementPro(e) : undefined) ?? EMPLACEMENTS[e].nom;
+}
+
 /** Emplacements encore libres. */
 export function emplacementsLibres(p: Partie): Emplacement[] {
   const v = assurerVie(p);
@@ -452,7 +471,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));
   v.offre = { nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 };
   v.nextId++;
-  return { ok: true, texte: `${v.offre.nom} propose ${montant} € par saison (${EMPLACEMENTS[emplacement].nom.toLowerCase()}).` };
+  return { ok: true, texte: `${v.offre.nom} propose ${montant.toLocaleString('fr-BE')} € par saison (${nomEmplacement(p, emplacement).toLowerCase()}).` };
 }
 
 /** Demander plus : le sponsor accepte, propose un compromis ou s'en va. */
@@ -560,7 +579,7 @@ export function changerRole(p: Partie, id: string, role: Role): void {
 }
 
 export type Evenement = 'souper' | 'tournoi' | 'tombola' | 'car' | 'stage' | 'entreprises' | 'salle' | 'fete' | 'portes' | 'gala' | 'diables' | 'finale' | 'ecole';
-export const EVENEMENTS: Record<Evenement, { nom: string; cout: number; benevoles: number; texte: string; mois?: number[]; quand?: string; rendement?: number }> = {
+export const EVENEMENTS: Record<Evenement, FicheEvenement> = {
   souper: { nom: 'Souper du club', cout: 900, benevoles: 6, texte: 'Boulettes ou moules à la salle, 150 couverts à remplir.' },
   tournoi: { nom: 'Tournoi de jeunes', cout: 500, benevoles: 8, texte: 'Une journée de matchs, la buvette tourne.' },
   tombola: { nom: 'Tombola', cout: 200, benevoles: 3, texte: 'Lots offerts par les commerçants, billets vendus au match.' },
@@ -576,25 +595,31 @@ export const EVENEMENTS: Record<Evenement, { nom: string; cout: number; benevole
   ecole: { nom: 'Foot à l’école du village', cout: 150, benevoles: 2, texte: 'Les formateurs animent les cours de gym de l’école. Les enfants viennent ensuite au club.', rendement: 0.3 },
 };
 
+/** L'événement tel qu'il existe à ce niveau (null s'il n'a pas de sens pour le club). */
+export function ficheEvenement(p: Partie, ev: Evenement): FicheEvenement | null {
+  return enPro(p) ? evenementPro(p, ev) : EVENEMENTS[ev];
+}
+
 /** Organiser un événement (une fois par mois). Il faut assez de bénévoles motivés. */
 export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   const v = assurerVie(p);
-  const d = EVENEMENTS[ev];
+  const d = ficheEvenement(p, ev);
+  if (!d) return { ok: false, texte: 'Ce n’est pas un événement pour un club de ce niveau.' };
   const evs = (v.evenements ??= {});
-  if (evs[ev] && addDays(evs[ev]!, 45) > p.date) return { ok: false, texte: `La dernière ${EVENEMENTS[ev].nom.toLowerCase()} date de moins de six semaines.` };
+  if (evs[ev] && addDays(evs[ev]!, 45) > p.date) return { ok: false, texte: `${d.nom} : la dernière fois date de moins de six semaines.` };
   const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
   if (d.mois && !d.mois.includes(Number(p.date.slice(5, 7)))) return { ok: false, texte: `${d.nom} : seulement ${d.quand}.` };
-  if (ev === 'gala' && !(p.memoire && Object.values(p.memoire.joueurs).filter((a) => a.parti !== undefined).length >= 5)) return { ok: false, texte: 'Il faut au moins cinq anciens joueurs du club pour un match de gala.' };
+  if (ev === 'gala' && !enPro(p) && !(p.memoire && Object.values(p.memoire.joueurs).filter((a) => a.parti !== undefined).length >= 5)) return { ok: false, texte: 'Il faut au moins cinq anciens joueurs du club pour un match de gala.' };
   if (ev === 'finale' && niveau(p) < 5) return { ok: false, texte: 'Les finales provinciales se jouent chez les clubs provinciaux.' };
   if (ev === 'finale' && evs.finale && evs.finale.slice(0, 4) === p.date.slice(0, 4)) return { ok: false, texte: 'Une seule finale par saison.' };
   if (dispo < d.benevoles) return { ok: false, texte: `Il faut ${d.benevoles} bénévoles motivés, vous en avez ${dispo}.` };
-  if (!peutPayer(p, d.cout)) return { ok: false, texte: `Il faut ${d.cout} € en caisse.` };
+  if (!peutPayer(p, d.cout)) return { ok: false, texte: `Il faut ${d.cout.toLocaleString('fr-BE')} € en caisse.` };
   v.derniers.evenement = p.date;
   evs[ev] = p.date;
   const rng = rngOf(p, `evenement:${ev}`);
   const e = ECHELLE[Math.max(6, niveau(p))]!;
   const echelle = e.spect / 45;
-  const recette = Math.round(d.cout * (d.rendement ?? 1) * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
+  const recette = enPro(p) ? Math.round(d.cout * (d.rendement ?? 1) * (0.8 + rng.next() * 0.4)) : Math.round(d.cout * (d.rendement ?? 1) * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
   mouvement(p, ev === 'entreprises' ? 'locations' : 'événements', recette - d.cout);
   if (ev === 'car') { const sp = p.supporters; if (sp) sp.humeur = clamp(sp.humeur + 4); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 3); } }
   if (ev === 'fete') for (const b of v.benevoles) b.motivation = clamp(b.motivation + 15);
@@ -608,7 +633,7 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   v.commune.relation = clamp(v.commune.relation + 2);
   if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur + 3);
   const net = recette - d.cout;
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `${d.nom} : ${net >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(net)} €.` });
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${d.nom} : ${net >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(net).toLocaleString('fr-BE')} €.` });
   return { ok: true, texte: `${d.nom} réussi : ${recette} € de recettes pour ${d.cout} € de frais.` };
 }
 

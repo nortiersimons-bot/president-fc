@@ -1,6 +1,6 @@
 /** Les gens du village et les histoires qui durent. */
 import {
-  assurerVillage, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, titreHabitant, estPrenomFeminin, type Partie,
+  assurerVillage, nosRivaux, rendreVisite, ROLES_VILLAGE, selonClub, texteHabitant, titreHabitant, estPrenomFeminin, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { Jauge } from './ClubVie.tsx';
@@ -15,8 +15,8 @@ export function ParoleAccueil({ p }: { p: Partie }) {
   if (!v || !der || der.date < new Date(Date.parse(p.date) - 7 * 864e5).toISOString().slice(0, 10)) return null;
   const h = v.habitants[der.role];
   return (
-    <Card title="Au village">
-      <p className="v2-avec-visage"><Visage p={p} id={`village-${der.role}`} nom={h.nom} moral={h.relation} genre={der.role === 'doyen' ? 'supporter' : 'staff'} /><span><strong>{h.nom}</strong> <small className="v2-muted">{titreHabitant(h).toLowerCase()}</small><br />{der.texte}</span></p>
+    <Card title={selonClub(p, 'Au village', 'En ville')}>
+      <p className="v2-avec-visage"><Visage p={p} id={`village-${der.role}`} nom={h.nom} moral={h.relation} genre={der.role === 'doyen' ? 'supporter' : 'staff'} /><span><strong>{h.nom}</strong> <small className="v2-muted">{titreHabitant(h, p).toLowerCase()}</small><br />{der.texte}</span></p>
     </Card>
   );
 }
@@ -25,14 +25,14 @@ export function VillageVue({ p, onChange }: Props) {
   const v = assurerVillage(p);
   return (
     <>
-      <Card title="Les gens du village">
+      <Card title={selonClub(p, 'Les gens du village', 'Ceux qui comptent en ville')}>
         <p className="v2-muted">Ils reviennent, ils jugent, et ils se souviennent de ce que vous avez fait. Une visite de temps en temps entretient la relation.</p>
       </Card>
       {ROLES_VILLAGE.map((role) => {
         const h = v.habitants[role];
         return (
-          <Card key={role} title={titreHabitant(h)}>
-            <p className="v2-avec-visage"><Visage p={p} id={`village-${role}`} nom={h.nom} moral={h.relation} genre={role === 'doyen' ? 'supporter' : 'staff'} taille={48} /><span><strong>{h.nom}</strong><br /><small className="v2-muted">{TITRES_VILLAGE[role].texte}</small></span></p>
+          <Card key={role} title={titreHabitant(h, p)}>
+            <p className="v2-avec-visage"><Visage p={p} id={`village-${role}`} nom={h.nom} moral={h.relation} genre={role === 'doyen' ? 'supporter' : 'staff'} taille={48} /><span><strong>{h.nom}</strong><br /><small className="v2-muted">{texteHabitant(p, role)}</small></span></p>
             <Jauge value={h.relation} label="Relation" />
             {h.souvenirs.length > 0 && (
               <ul className="v2-news">
@@ -49,7 +49,7 @@ export function VillageVue({ p, onChange }: Props) {
             {nosRivaux(p).map((r) => <li key={r.id}><strong>{p.pyramid.clubs[r.id]?.short}</strong>{r.derby ? ' · derby' : ''}{r.histoire >= 10 ? ' · vieille histoire (matchs chauds, transferts)' : ''}<Jauge value={r.niveau} label="Rivalité" /></li>)}
           </ul>
         )}
-        <p className="v2-muted">Un derby remplit le stade et pèse sur l’humeur du village. Les matchs chauds et les transferts entre voisins nourrissent la rivalité.</p>
+        <p className="v2-muted">Un derby remplit le stade et pèse sur l’humeur {selonClub(p, 'du village', 'de la ville')}. Les matchs chauds et les transferts entre voisins nourrissent la rivalité.</p>
       </Card>
       {v.paroles.length > 0 && (
         <Card title="Ce qui se dit">

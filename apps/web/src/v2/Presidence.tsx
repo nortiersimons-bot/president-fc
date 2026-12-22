@@ -1,7 +1,7 @@
 /** La présidence hors du terrain : vie du président, lettre aux membres, cagnotte, jumelage, télé, maillot voté, société anonyme. */
 import { useState } from 'react';
 import {
-  apportsPossibles, assurerPresidence, ecrireLettre, lancerCagnotte, lancerVoteMaillot, passerEnSA, peutPasserEnSA, prendreVacances, PROJETS_CAGNOTTE,
+  apportsPossibles, enPro, selonClub, assurerPresidence, ecrireLettre, lancerCagnotte, lancerVoteMaillot, passerEnSA, peutPasserEnSA, prendreVacances, PROJETS_CAGNOTTE,
   proposerJumelage, reglerSoirees, type Partie, type ProjetCagnotte, type Resultat, type TonLettre,
 } from '@president-fc/engine';
 import { Card, Pli } from './ui.tsx';
@@ -21,7 +21,7 @@ export function PresidenceVue({ p, onChange, partie }: { p: Partie; onChange: (t
       {partie === 'vous' && (<>
       <Card title="Votre vie à côté du club">
         <p>Soirées au club par semaine : <strong>{pr.soirees}</strong> · à la maison : {pr.tension >= 65 ? 'ça chauffe' : pr.tension >= 40 ? 'on vous attend plus souvent' : 'tout va bien'}.</p>
-        <p className="v2-muted">Plus vous êtes au club, plus les bénévoles et le vestiaire suivent. Mais vous avez un travail et une famille.</p>
+        <p className="v2-muted">Plus vous êtes au club, plus {selonClub(p, 'les bénévoles', 'le personnel')} et le vestiaire suivent. Mais vous avez un travail et une famille.</p>
         <div className="v2-seg" role="radiogroup" aria-label="Soirées au club">
           {[0, 1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={pr.soirees === n} className={pr.soirees === n ? 'on' : ''} onClick={() => act(reglerSoirees(p, n))}>{n}</button>)}
         </div>
@@ -30,14 +30,14 @@ export function PresidenceVue({ p, onChange, partie }: { p: Partie; onChange: (t
       </Card>
       </>)}
       {partie === 'membres' && (<>
-      <Card title="Lettre aux membres">
+      <Card title={selonClub(p, 'Lettre aux membres', 'Lettre aux abonnés')}>
         {pr.lettres[mois] ? <p className="v2-muted">La lettre de ce mois est partie (ton {pr.lettres[mois]}).</p> : (
           <div className="v2-actions">
             {(['transparent', 'optimiste', 'exigeant'] as TonLettre[]).map((t) => <button key={t} className="v2-ghost" onClick={() => act(ecrireLettre(p, t))}>Ton {t}</button>)}
           </div>
         )}
       </Card>
-      <Pli title="Cagnotte participative" resume={enCours.length ? `${enCours.length} en cours` : 'Financer un projet avec les supporters'}>
+      {!enPro(p) && <Pli title="Cagnotte participative" resume={enCours.length ? `${enCours.length} en cours` : 'Financer un projet avec les supporters'}>
         {enCours.map((c) => <p key={c.projet}>{PROJETS_CAGNOTTE[c.projet].nom} : {euros(c.recolte)} sur {euros(PROJETS_CAGNOTTE[c.projet].objectif)} (jusqu’au {c.fin.split('-').reverse().join('/')}).</p>)}
         <div className="v2-actions">
           <select className="v2-ghost" value={projet} onChange={(e) => setProjet(e.target.value as ProjetCagnotte)} aria-label="Projet">
@@ -45,7 +45,7 @@ export function PresidenceVue({ p, onChange, partie }: { p: Partie; onChange: (t
           </select>
           <button className="v2-ghost" onClick={() => act(lancerCagnotte(p, projet))}>Ouvrir la cagnotte</button>
         </div>
-      </Pli>
+      </Pli>}
       <Pli title="Jumelage" resume={pr.jumelage ? pr.jumelage.club : 'Un club ami à l’étranger'}>
         {pr.jumelage ? <p>Jumelé avec {pr.jumelage.club} ({pr.jumelage.pays}) depuis {pr.jumelage.depuis} : tournoi de jeunes chaque été.</p>
           : <><p className="v2-muted">Un club ami à l’étranger, un tournoi de jeunes en échange chaque été.</p><button className="v2-ghost" onClick={() => act(proposerJumelage(p))}>Chercher un club jumeau</button></>}

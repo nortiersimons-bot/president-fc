@@ -9,6 +9,7 @@ import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer } from './vie.ts';
 import { assurerSupporters } from './supporters.ts';
 import { assurerJeunes } from './jeunes.ts';
+import { enPro } from './grandclub.ts';
 import { titreHabitant, habitant, souvenir } from './village.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { noterSujet, semaineChargee } from './rythme.ts';
@@ -50,7 +51,7 @@ const MODELES: Record<ModeleHistoire, Modele> = {
     etapes: {
       debut: {
         titre: (p, h) => `La longue blessure de ${nomJ(p, h.vars.joueur!)}`,
-        texte: (p, h) => `${nomJ(p, h.vars.joueur!)} en a pour plus d’un mois. Le kiné propose une rééducation dans un centre privé (${arrondi(350 * echelle(p))} €) ; sinon, ce sera le suivi habituel.`,
+        texte: (p, h) => `${nomJ(p, h.vars.joueur!)} en a pour plus d’un mois. Le kiné propose une rééducation dans un centre privé (${arrondi(350 * echelle(p)).toLocaleString('fr-BE')} €) ; sinon, ce sera le suivi habituel.`,
         choix: [
           { libelle: 'Payer le centre privé', si: (p) => peutPayer(p, arrondi(350 * echelle(p))), effet: (p, h) => { mouvement(p, 'staff', -arrondi(350 * echelle(p))); const j = p.players[String(h.vars.joueur)]; if (j) { j.injuryDays = Math.max(1, Math.round(j.injuryDays * 0.65)); j.morale = clamp(j.morale + 8); } h.vars.soin = 1; return 'Il part en rééducation intensive : retour plus rapide.'; }, suite: { etape: 'retour', dans: 21 } },
           { libelle: 'Le suivi habituel', effet: (_p, h) => { h.vars.soin = 0; return 'Il suivra les séances du kiné du club.'; }, suite: { etape: 'retour', dans: 28 } },
@@ -68,22 +69,22 @@ const MODELES: Record<ModeleHistoire, Modele> = {
   },
   sponsor: {
     depart: (p, rng) => {
-      const s = (p.vie?.sponsors ?? []).filter((x) => x.montant >= 200);
+      const s = (p.vie?.sponsors ?? []).filter((x) => x.montant >= 200 && (!enPro(p) || x.emplacement === 'panneau'));
       return s.length && rng.chance(0.08) ? { sponsor: rng.pick(s).id } : null;
     },
     etapes: {
       debut: {
         titre: (p, h) => `${nomSponsor(p, h)} en difficulté`,
-        texte: (p, h) => `Le commerce de ${nomSponsor(p, h)} va mal. Le patron vous demande de ne payer que la moitié cette saison (${montantSponsor(p, h)} € au lieu du double), sans quoi il devra arrêter.`,
+        texte: (p, h) => enPro(p) ? `${nomSponsor(p, h)} traverse une mauvaise passe et ferme deux sites. La direction demande de ne payer que la moitié cette saison (${montantSponsor(p, h)} € au lieu du double), sinon elle devra rompre.` : `Le commerce de ${nomSponsor(p, h)} va mal. Le patron vous demande de ne payer que la moitié cette saison (${montantSponsor(p, h)} € au lieu du double), sans quoi il devra arrêter.`,
         choix: [
           { libelle: 'Accepter la moitié', effet: (p, h) => { const s = sponsorDe(p, h); if (s) s.montant = Math.round(s.montant / 2); souvenir(p, 'cafetier', 'Le club a soutenu un commerçant en difficulté', 6); return 'Il vous remercie : le contrat continue à moitié prix.'; }, suite: { etape: 'suite', dans: 42 } },
-          { libelle: 'Organiser une soirée chez lui', effet: (p, h) => { h.vars.soiree = 1; souvenir(p, 'cafetier', 'Le club a organisé une soirée pour aider un commerçant', 4); return 'Les joueurs et les supporters iront chez lui samedi soir.'; }, suite: { etape: 'suite', dans: 14 } },
-          { libelle: 'Refuser', effet: (p, h) => { const v = assurerVie(p); v.sponsors = v.sponsors.filter((x) => x.id !== h.vars.sponsor); souvenir(p, 'cafetier', 'Le club a lâché un commerçant du village', -8); return 'Il arrête son contrat. Le village en parle.'; } },
+          { libelle: 'Organiser une soirée pour lui', effet: (p, h) => { h.vars.soiree = 1; souvenir(p, 'cafetier', 'Le club a organisé une soirée pour aider un partenaire', 4); return enPro(p) ? 'Une vente aux enchères de maillots portés, dans vos salons, au profit de ses employés.' : 'Les joueurs et les supporters iront chez lui samedi soir.'; }, suite: { etape: 'suite', dans: 14 } },
+          { libelle: 'Refuser', effet: (p, h) => { const v = assurerVie(p); v.sponsors = v.sponsors.filter((x) => x.id !== h.vars.sponsor); souvenir(p, 'cafetier', 'Le club a lâché un partenaire en difficulté', -8); return enPro(p) ? 'Le contrat est rompu. Les autres partenaires ont suivi l’affaire de près.' : 'Il arrête son contrat. Le village en parle.'; } },
         ],
       },
       suite: {
         titre: (p, h) => `Des nouvelles de ${nomSponsor(p, h)}`,
-        texte: (p, h) => h.vars.soiree ? 'La soirée a fait salle comble. Le patron veut vous voir.' : 'Le commerce tient le coup. Le patron passe au club.',
+        texte: (p, h) => h.vars.soiree ? 'La soirée a fait salle comble. Le patron veut vous voir.' : 'L’affaire tient le coup. Le patron passe au club.',
         choix: [
           { libelle: 'Le recevoir', effet: (p, h) => { const s = sponsorDe(p, h); if (!s) return 'Il n’est plus partenaire.'; if (h.vars.soiree) { s.fidele = true; return 'Remis à flot, il reste au prix plein et sera fidèle au club.'; } s.fidele = true; s.montant = Math.round(s.montant * 1.6); return 'Il remonte son soutien et promet de ne jamais lâcher le club.'; } },
         ],
@@ -127,7 +128,7 @@ const MODELES: Record<ModeleHistoire, Modele> = {
     etapes: {
       debut: {
         titre: () => 'Le fils de l’échevin veut jouer',
-        texte: (p) => `${habitant(p, 'echevin').nom}, ${titreHabitant(habitant(p, 'echevin')).replace('É', 'é').replace(/^/, 'l’')}, vous glisse que son fils de 19 ans « mériterait sa chance en équipe première ». Il n’a jamais joué plus haut qu’en réserve.`,
+        texte: (p) => `${habitant(p, 'echevin').nom}, ${titreHabitant(habitant(p, 'echevin'), p).replace('É', 'é').replace(/^/, 'l’')}, vous glisse que son fils de 19 ans « mériterait sa chance en équipe première ». Il n’a jamais joué plus haut qu’en réserve.`,
         choix: [
           { libelle: 'L’inviter à l’essai', effet: () => 'Il viendra à l’entraînement de mardi.', suite: { etape: 'essai', dans: 7 } },
           { libelle: 'L’engager directement', effet: (p, h) => { engagerFils(p, h); souvenir(p, 'echevin', 'Le président a engagé son fils', 12); return 'Le fils de l’échevin rejoint le noyau A. Les joueurs se regardent.'; }, suite: { etape: 'grogne', dans: 28 } },
@@ -180,7 +181,7 @@ const MODELES: Record<ModeleHistoire, Modele> = {
     etapes: {
       debut: {
         titre: (p) => `${habitant(p, 'ancien').nom} sort du bois`,
-        texte: (p) => `Après quatre défaites, l’ancien président, ${habitant(p, 'ancien').nom}, critique votre gestion à la buvette et au café d’en face.`,
+        texte: (p) => `Après quatre défaites, l’ancien président, ${habitant(p, 'ancien').nom}, critique votre gestion ${enPro(p) ? 'dans la presse et au salon d’honneur' : 'à la buvette et au café d’en face'}.`,
         choix: [
           { libelle: 'L’ignorer', effet: (p) => { souvenir(p, 'ancien', 'Le président l’a ignoré', -4); return 'Il continue de parler.'; }, suite: { etape: 'comite', dans: 14 } },
           { libelle: 'L’inviter à déjeuner', effet: (p) => { souvenir(p, 'ancien', 'Le président est venu lui demander conseil', 10); return 'Un long déjeuner : il a des idées, et un carnet d’adresses.'; }, suite: { etape: 'conseil', dans: 14 } },

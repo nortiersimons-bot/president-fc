@@ -7,6 +7,7 @@ import { Rng } from '../rng.ts';
 import { estPrenomFeminin } from '../portrait.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
+import { enPro } from './grandclub.ts';
 import { assurerVie } from './vie.ts';
 import { assurerSupporters } from './supporters.ts';
 import { seriesTable } from '../pyramid/season.ts';
@@ -26,8 +27,20 @@ const TITRES_FEMININS: Record<RoleVillage, string> = {
   echevin: 'Échevine des sports', journaliste: 'Correspondante du journal local', ancien: 'Ancienne présidente', doyen: 'Supportrice de toujours', cafetier: 'Patronne du café d’en face',
 };
 
-/** Titre de l'habitant, accordé à son prénom. */
-export function titreHabitant(h: Habitant): string {
+/** Les mêmes rôles autour d'un club professionnel. */
+const TITRES_PRO: Partial<Record<RoleVillage, { titre: string; feminin: string; texte: string }>> = {
+  echevin: { titre: 'Échevin des sports', feminin: 'Échevine des sports', texte: 'Tient les permis, les abords du stade et une partie des subsides.' },
+  journaliste: { titre: 'Journaliste attitré du club', feminin: 'Journaliste attitrée du club', texte: 'Couvre le club tous les jours ; ses articles font l’humeur des supporters.' },
+  ancien: { titre: 'Ancien président', feminin: 'Ancienne présidente', texte: 'A dirigé le club pendant des années ; son avis pèse encore au conseil d’administration.' },
+  doyen: { titre: 'Porte-parole des supporters', feminin: 'Porte-parole des supporters', texte: 'Parle au nom des clubs de supporters ; quand il se fâche, la tribune suit.' },
+  cafetier: { titre: 'Patron du café des supporters', feminin: 'Patronne du café des supporters', texte: 'Son établissement est plein les soirs de match ; il entend tout avant vous.' },
+};
+export const texteHabitant = (p: Partie, role: RoleVillage): string => (enPro(p) ? TITRES_PRO[role]?.texte : undefined) ?? TITRES_VILLAGE[role].texte;
+
+/** Titre de l'habitant, accordé à son prénom et à la taille du club. */
+export function titreHabitant(h: Habitant, p?: Partie): string {
+  const pro = p && enPro(p) ? TITRES_PRO[h.role] : undefined;
+  if (pro) return estPrenomFeminin(h.nom) ? pro.feminin : pro.titre;
   return estPrenomFeminin(h.nom) ? TITRES_FEMININS[h.role] : TITRES_VILLAGE[h.role].titre;
 }
 
@@ -93,7 +106,7 @@ function parole(p: Partie, h: Habitant, rng: Rng): string | null {
     case 'echevin':
       return ton === 'mauvais' && rng.chance(0.5) ? `« La commune attend un peu plus de collaboration. »${rappel}` : ton === 'bon' && rng.chance(0.3) ? '« Si vous avez besoin du terrain annexe, demandez. »' : null;
     case 'cafetier':
-      return ton === 'bon' && rng.chance(0.3) ? '« Les joueurs sont les bienvenus après le match, la première tournée est pour moi. »' : ton === 'mauvais' && rng.chance(0.3) ? '« Votre buvette me prend mes clients. »' : null;
+      return ton === 'bon' && rng.chance(0.3) ? '« Les joueurs sont les bienvenus après le match, la première tournée est pour moi. »' : ton === 'mauvais' && rng.chance(0.3) ? enPro(p) ? '« Vos salons me prennent mes clients. »' : '« Votre buvette me prend mes clients. »' : null;
   }
 }
 
@@ -108,7 +121,7 @@ function generale(p: Partie, h: Habitant, rng: Rng): string | null {
     doyen: haut ? ['« Si on monte, je paie ma tournée au café. »', `« ${pos}e ! Je n’ose pas y croire. »`] : bas ? ['« Il va falloir se battre jusqu’au bout. »', '« On a déjà connu la descente, on n’a pas envie de recommencer. »'] : ['« Une saison tranquille, ça repose aussi. »'],
     journaliste: haut ? ['« Les lecteurs veulent un portrait du buteur. »'] : bas ? ['« La rédaction me demande un papier sur le maintien. »'] : ['« Je cherche une belle histoire au club pour le supplément du week-end. »'],
     ancien: haut ? [ton === 'mauvais' ? '« Ils ont de la chance, c’est tout. »' : '« Je reconnais que c’est du bon travail. »'] : bas ? ['« De mon temps, on ne traînait pas en bas du classement. »'] : ['« Le comité devrait penser aux installations. »'],
-    echevin: ['« La commune suit le club de près. »', '« Le terrain doit être libéré pour la fête de quartier en juin, n’oubliez pas. »'],
+    echevin: ['« La commune suit le club de près. »', enPro(p) ? '« Les riverains m’écrivent après chaque match. Pensez aux parkings. »' : '« Le terrain doit être libéré pour la fête de quartier en juin, n’oubliez pas. »'],
     cafetier: [haut ? '« Depuis que vous gagnez, le café ne désemplit pas le dimanche soir. »' : '« Le dimanche soir, c’est calme au café. »'],
   };
   return rng.chance(0.7) ? rng.pick(lignes[h.role]) : null;

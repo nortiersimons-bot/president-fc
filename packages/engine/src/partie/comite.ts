@@ -10,6 +10,7 @@
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
+import { enMilliers, enPro } from './grandclub.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, organiserEvenement, peutPayer, totalBilan, type Resultat, type Vie } from './vie.ts';
 import { assurerVestiaire } from './vestiaire.ts';
 import { assurerEncadrement, membre, renvoyer } from './encadrement.ts';
@@ -26,7 +27,7 @@ export const CARACTERES: Record<Caractere, string> = {
 
 export interface Administrateur { id: string; nom: string; fonction: Fonction; caractere: Caractere; satisfaction: number; depuis: string }
 
-export type SujetId = 'biere' | 'souper' | 'tombola' | 'maillots' | 'entraineur' | 'cotisation' | 'jeunes' | 'benevoles' | 'primes' | 'vendredi' | 'stage' | 'voyage' | 'economies' | 'hommage' | 'familles' | 'defiance';
+export type SujetId = 'biere' | 'souper' | 'tombola' | 'maillots' | 'entraineur' | 'cotisation' | 'jeunes' | 'benevoles' | 'primes' | 'vendredi' | 'stage' | 'voyage' | 'economies' | 'hommage' | 'familles' | 'stageHiver' | 'donnees' | 'places' | 'centre' | 'fondation' | 'loges' | 'defiance';
 export type PositionVote = 'pour' | 'contre';
 
 export interface Point { sujet: SujetId; titre: string; texte: string; porteur: string; cout: number; position?: PositionVote }
@@ -75,7 +76,12 @@ export function assurerComite(p: Partie): Comite {
   if (p.comite) return p.comite;
   const rng = Rng.fromSeed(`comite:${p.seed}:${p.clubId}`);
   const c: Comite = { administrateurs: [], ambition: 'proposé', negociation: null, reunion: null, decisions: [], nextId: 1 };
-  for (let i = 0; i < taille(p); i++) c.administrateurs.push(nouvelAdmin(p, c, rng, FONCTIONS[i]!));
+  for (let i = 0; i < taille(p); i++) {
+    const a = nouvelAdmin(p, c, rng, FONCTIONS[i]!);
+    // Deux administrateurs ne portent pas le même nom.
+    while (c.administrateurs.some((x) => x.nom === a.nom)) a.nom = `${rng.pick(PRENOMS)} ${rng.pick(NOMS)}`;
+    c.administrateurs.push(a);
+  }
   p.comite = c;
   return c;
 }
@@ -289,7 +295,75 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
       return 'Réduction pour les familles : un peu moins de cotisations, une belle image au village.';
     },
   },
+  stageHiver: {
+    titre: () => 'Partir en stage au soleil pendant la trêve', texte: 'Une semaine de travail au calme. Les voisins du classement y vont tous.',
+    cout: (p) => enMilliers(p, 140), possible: (p) => ['10', '11'].includes(p.date.slice(5, 7)),
+    avis: { ambitieux: 1, prudent: -1, traditionnel: 0 }, porteur: ['ambitieux'],
+    appliquer: (p) => {
+      mouvement(p, 'personnel', -SUJETS.stageHiver.cout(p));
+      for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.min(5, j.form + 0.8); }
+      const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 5);
+      return 'Stage réservé : le groupe rentrera affûté.';
+    },
+  },
+  donnees: {
+    titre: () => 'Créer une cellule d’analyse de données', texte: 'Trois ingénieurs pour préparer les matchs et suivre les recrues. L’entraîneur est curieux, le trésorier moins.',
+    cout: (p) => enMilliers(p, 260), possible: () => true,
+    avis: { ambitieux: 1, traditionnel: -1, prudent: -1, jeunes: 1 }, porteur: ['ambitieux'],
+    appliquer: (p) => {
+      mouvement(p, 'personnel', -SUJETS.donnees.cout(p));
+      const a = p.responsables?.membres.find((m) => m.pole === 'analyste'); if (a) a.competence = Math.min(10, a.competence + 2);
+      const r = p.responsables?.membres.find((m) => m.pole === 'recruteur'); if (r) r.competence = Math.min(10, r.competence + 1);
+      return 'La cellule s’installe : analyse vidéo et recrutement y gagnent.';
+    },
+  },
+  places: {
+    titre: () => 'Augmenter le prix des places', texte: 'Deux euros de plus par billet. La direction financière a fait ses calculs ; les supporters feront les leurs.',
+    cout: () => 0, possible: (p) => assurerVie(p).prixEntree + 2 <= ECHELLE[niveau(p)]!.entree * 1.35,
+    avis: { prudent: 1, traditionnel: -1, ambitieux: 1, jeunes: -1 }, porteur: ['prudent', 'ambitieux'],
+    appliquer: (p) => {
+      const v = assurerVie(p); v.prixEntree += 2;
+      if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur - 6);
+      return `La place passe à ${v.prixEntree} €. La tribune debout prépare une banderole.`;
+    },
+  },
+  centre: {
+    titre: () => 'Investir dans le centre de formation', texte: 'De nouveaux terrains et deux entraîneurs de plus pour les jeunes. Rien à montrer avant trois ans, disent les pressés.',
+    cout: (p) => enMilliers(p, 380), possible: (p) => assurerJeunes(p).equipes.length > 0,
+    avis: { jeunes: 1, prudent: -1, ambitieux: 0, traditionnel: 1 }, porteur: ['jeunes'],
+    appliquer: (p) => {
+      mouvement(p, 'jeunes', -SUJETS.centre.cout(p));
+      for (const e of assurerJeunes(p).equipes) e.qualite = Math.min(100, e.qualite + 8);
+      return 'Le centre de formation change de dimension. Rendez-vous dans quelques saisons.';
+    },
+  },
+  fondation: {
+    titre: () => 'Doubler le budget de la fondation', texte: 'Écoles, hôpitaux, quartiers : la fondation ne gagne pas de matchs, mais elle remplit le stade de demain.',
+    cout: (p) => enMilliers(p, 110), possible: () => true,
+    avis: { traditionnel: 1, jeunes: 1, prudent: -1 }, porteur: ['traditionnel', 'jeunes'],
+    appliquer: (p) => {
+      mouvement(p, 'événements', -SUJETS.fondation.cout(p));
+      const v = assurerVie(p); v.commune.relation = clamp(v.commune.relation + 6);
+      if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur + 3);
+      return 'La fondation double ses actions : la ville et le public apprécient.';
+    },
+  },
+  loges: {
+    titre: () => 'Refaire les salons des partenaires', texte: 'La moquette date d’un autre siècle. Les partenaires comparent avec les clubs voisins.',
+    cout: (p) => enMilliers(p, 220), possible: () => true,
+    avis: { ambitieux: 1, prudent: 0, traditionnel: -1 }, porteur: ['ambitieux', 'prudent'],
+    appliquer: (p) => {
+      mouvement(p, 'travaux', -SUJETS.loges.cout(p));
+      for (const s of assurerVie(p).sponsors.slice(0, 5)) s.fidele = true;
+      return 'Salons refaits : les cinq plus gros partenaires promettent de renouveler.';
+    },
+  },
 };
+
+/** Ce dont débat le conseil d'administration d'un club professionnel ; les autres sujets sont ceux d'un petit club. */
+const SUJETS_PRO = new Set<string>(['entraineur', 'economies', 'primes', 'stageHiver', 'donnees', 'places', 'centre', 'fondation', 'loges']);
+const SEULEMENT_PRO = new Set<string>(['stageHiver', 'donnees', 'places', 'centre', 'fondation', 'loges']);
+const sujetPossible = (p: Partie, id: keyof typeof SUJETS) => (enPro(p) ? SUJETS_PRO.has(id) : !SEULEMENT_PRO.has(id)) && SUJETS[id].possible(p);
 
 function prochaineCategorie(p: Partie) {
   const j = assurerJeunes(p);
@@ -349,13 +423,13 @@ export function comiteJour(p: Partie): boolean {
   for (const r of c.reportes ?? []) {
     if (choisis.length >= 1 || r.sujet === 'defiance' || r.date > addDays(p.date, -60)) continue;
     const id = r.sujet as keyof typeof SUJETS;
-    if (SUJETS[id].possible(p) && c.administrateurs.some((m) => m.id === r.porteur)) choisis.push(id);
+    if (sujetPossible(p, id) && c.administrateurs.some((m) => m.id === r.porteur)) choisis.push(id);
   }
   c.reportes = (c.reportes ?? []).filter((r) => !choisis.includes(r.sujet as keyof typeof SUJETS) && r.date > addDays(p.date, -300));
   const nb = urgence ? choisis.length : 3;
   for (const id of rng.shuffle(Object.keys(SUJETS) as (keyof typeof SUJETS)[])) {
     if (choisis.length >= nb) break;
-    if (!choisis.includes(id) && SUJETS[id].possible(p) && !recents.has(id) && id !== 'entraineur' && id !== 'economies') choisis.push(id);
+    if (!choisis.includes(id) && sujetPossible(p, id) && !recents.has(id) && id !== 'entraineur' && id !== 'economies') choisis.push(id);
   }
   for (const id of choisis) {
     const s = SUJETS[id];

@@ -1,7 +1,7 @@
 /** Responsables du club : pôles, délégation, enveloppes, nominations, rapport du lundi. */
 import { Visage } from './Visage.tsx';
 import {
-  assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, nommer, POLES, POLES_ORDRE, polesOuverts, refuserDemande,
+  assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, nommer, POLES, motsPole, POLES_ORDRE, polesOuverts, refuserDemande,
   reglerBudget, reglerDelegation, remercier, responsableDe, validerDemande, type Delegation, type FamillePole, type Partie, type Pole, type Responsable,
 } from '@president-fc/engine';
 import { Card, Pli } from './ui.tsx';
@@ -19,11 +19,11 @@ export function RapportLundi({ p, onChange }: Props) {
       <small>Rapport des responsables{r.rapport ? ` · lundi ${r.rapport.date.slice(8)}/${r.rapport.date.slice(5, 7)}` : ''}</small>
       {!!r.rapport?.lignes.length && (
         <>
-          {graves.length > 0 && <ul className="v2-ca">{graves.map((l, i) => <li key={i}><strong className="v2-neg">{POLES[l.pole].nom}</strong><small>{l.texte}</small></li>)}</ul>}
+          {graves.length > 0 && <ul className="v2-ca">{graves.map((l, i) => <li key={i}><strong className="v2-neg">{motsPole(p, l.pole).nom}</strong><small>{l.texte}</small></li>)}</ul>}
           {faits.length > 0 && (
             <details>
-              <summary>Fait cette semaine : {[...new Set(faits.map((l) => POLES[l.pole].nom.toLowerCase()))].join(', ')}</summary>
-              <ul className="v2-ca">{faits.map((l, i) => <li key={i}><strong>{POLES[l.pole].nom}</strong><small>{l.texte}</small></li>)}</ul>
+              <summary>Fait cette semaine : {[...new Set(faits.map((l) => motsPole(p, l.pole).nom.toLowerCase()))].join(', ')}</summary>
+              <ul className="v2-ca">{faits.map((l, i) => <li key={i}><strong>{motsPole(p, l.pole).nom}</strong><small>{l.texte}</small></li>)}</ul>
             </details>
           )}
         </>
@@ -88,22 +88,22 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
         const e = r.poles[pole];
         const cands = r.candidats.filter((c) => c.pole === pole);
         return (
-          <Pli key={pole} title={POLES[pole].titre} ouvert={!m || !!m.depart || cands.length > 0} resume={<>{m ? m.nom : 'Poste vacant'} · {DELEGATIONS[e.delegation].toLowerCase()}{m?.depart ? ' · veut partir' : ''}</>}>
-            <p className="v2-muted">{POLES[pole].taches}</p>
+          <Pli key={pole} title={motsPole(p, pole).titre} ouvert={!m || !!m.depart || cands.length > 0} resume={<>{m ? m.nom : 'Poste vacant'} · {DELEGATIONS[e.delegation].toLowerCase()}{m?.depart ? ' · veut partir' : ''}</>}>
+            <p className="v2-muted">{motsPole(p, pole).taches}</p>
             {POLES[pole].effet && <p className="v2-small">Effet : {POLES[pole].effet}</p>}
             {pole === 'prets' && (r.pretes?.length ?? 0) > 0 && (
               <p className="v2-small">En prêt : {r.pretes!.map((x) => { const j = p.players[x.playerId]; return `${j ? `${j.firstName} ${j.lastName}` : '?'} (${p.pyramid.clubs[x.club]?.short ?? '?'})`; }).join(', ')}.</p>
             )}
             {m ? <Fiche p={p} m={m} onChange={onChange} /> : <p><strong className="v2-neg">Poste vacant.</strong> {pole === 'buvette' ? 'Le stock de la buvette ne se refait plus tout seul.' : famille === 'sportif' ? 'Personne à ce poste : pas d’effet sur l’équipe.' : 'C’est à vous de tout faire.'}</p>}
-            <div className="v2-seg v2-deleg" role="radiogroup" aria-label={`Délégation : ${POLES[pole].nom}`}>
+            <div className="v2-seg v2-deleg" role="radiogroup" aria-label={`Délégation : ${motsPole(p, pole).nom}`}>
               {(Object.keys(DELEGATIONS) as Delegation[]).map((d) => (
                 <button key={d} role="radio" aria-checked={e.delegation === d} className={e.delegation === d ? 'on' : ''} onClick={() => { reglerDelegation(p, pole, d); onChange(); }}>{DELEGATIONS[d]}</button>
               ))}
             </div>
             <div className="v2-actions v2-budget">
               <span>Enveloppe : <strong>{euros(e.budget)}</strong> · engagé {euros(e.depense)}</span>
-              <button className="v2-ghost" aria-label={`Réduire l’enveloppe ${POLES[pole].nom}`} onClick={() => { reglerBudget(p, pole, e.budget - Math.max(50, e.budget * 0.1)); onChange(); }}>−</button>
-              <button className="v2-ghost" aria-label={`Augmenter l’enveloppe ${POLES[pole].nom}`} onClick={() => { reglerBudget(p, pole, e.budget + Math.max(50, e.budget * 0.1)); onChange(); }}>+</button>
+              <button className="v2-ghost" aria-label={`Réduire l’enveloppe ${motsPole(p, pole).nom}`} onClick={() => { reglerBudget(p, pole, e.budget - Math.max(50, e.budget * 0.1)); onChange(); }}>−</button>
+              <button className="v2-ghost" aria-label={`Augmenter l’enveloppe ${motsPole(p, pole).nom}`} onClick={() => { reglerBudget(p, pole, e.budget + Math.max(50, e.budget * 0.1)); onChange(); }}>+</button>
             </div>
             {cands.length > 0 ? (
               <ul className="v2-ca">
@@ -123,7 +123,7 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
       })}
       {fermes.length > 0 && (
         <Card title="Plus tard">
-          <p className="v2-muted">En montant, de nouveaux {famille === 'sportif' ? 'postes' : 'pôles'} s’ouvrent : {fermes.map((x) => POLES[x].nom.toLowerCase()).join(', ')}.</p>
+          <p className="v2-muted">En montant, de nouveaux {famille === 'sportif' ? 'postes' : 'pôles'} s’ouvrent : {fermes.map((x) => motsPole(p, x).nom.toLowerCase()).join(', ')}.</p>
         </Card>
       )}
     </>

@@ -6,7 +6,7 @@ import {
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
-  type Partie, type Position, type Resultat, type RoleJoueur,
+  type Partie, type Position, type Resultat, type RoleJoueur, selonClub,
 } from '@president-fc/engine';
 import { Card, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
@@ -61,12 +61,12 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
             ? 'Ouverte jusqu’au 31 août : vous pouvez faire venir des joueurs d’autres clubs.'
             : 'Fermée : seuls les joueurs sans club peuvent signer. Les démissions se déclarent en avril, les transferts rouvrent en juin.'}
         </p>
-        <p className="v2-muted">Effectif : {effectif.length} joueurs · prime par point du club : {euros(v.defraiement)} (réglable dans Club › Buvette).</p>
+        <p className="v2-muted">Effectif : {effectif.length} joueurs · prime par point du club : {euros(v.defraiement)} (réglable dans Club › {selonClub(p, 'Buvette', 'Billets et bars')}).</p>
         <div className="v2-actions">
           <select className="v2-ghost" value={poste} onChange={(e) => setPoste(e.target.value as Position | '')} aria-label="Poste recherché">
             {RECHERCHE.map((x) => <option key={x} value={x}>{x ? POSTES[x] : 'Tous les postes'}</option>)}
           </select>
-          <button className="v2-primary" onClick={() => act(prospecter(p, poste || undefined))}>Faire le tour des terrains</button>
+          <button className="v2-primary" onClick={() => act(prospecter(p, poste || undefined))}>{selonClub(p, 'Faire le tour des terrains', 'Envoyer les recruteurs')}</button>
         </div>
       </Card>
       {m.departs.length > 0 && (
@@ -87,7 +87,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
         </Card>
       )}
       <Card title={`Joueurs repérés · ${m.candidats.length}`}>
-        {m.candidats.length === 0 && <p className="v2-muted">Personne pour l’instant. Faites le tour des terrains.</p>}
+        {m.candidats.length === 0 && <p className="v2-muted">Personne pour l’instant. {selonClub(p, 'Faites le tour des terrains.', 'Envoyez vos recruteurs.')}</p>}
         <ul className="v2-cands">
           {m.candidats.map((c) => {
             const j = p.players[c.playerId];

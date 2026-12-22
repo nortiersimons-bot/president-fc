@@ -124,6 +124,7 @@ export * from './pyramid/moves.ts';
 export * from './partie/types.ts';
 export * from './partie/core.ts';
 export * from './partie/vie.ts';
+export * from './partie/grandclub.ts';
 export * from './partie/terrain.ts';
 export * from './partie/stade.ts';
 export * from './partie/mercato.ts';

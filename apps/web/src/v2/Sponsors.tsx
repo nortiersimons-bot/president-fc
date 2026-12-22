@@ -3,7 +3,7 @@ import { NatureVue } from './Quotidien.tsx';
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  assurerVie, demarcherSponsor, emplacementsLibres, EMPLACEMENTS, ouvrirNegoSponsor, panneauxMax, repondreSponsor,
+  assurerVie, demarcherSponsor, emplacementsLibres, nomEmplacement, enPro, ouvrirNegoSponsor, panneauxMax, repondreSponsor,
   type Emplacement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
@@ -23,7 +23,7 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
     <Card title={`Sponsors · ${euros(total)} par saison`}>
       {o && (
         <div className="v2-offre">
-          <p><strong>{o.nom}</strong> propose <strong>{euros(o.montant)}</strong> par saison pour : {EMPLACEMENTS[o.emplacement ?? 'panneau'].nom.toLowerCase()}.</p>
+          <p><strong>{o.nom}</strong> propose <strong>{euros(o.montant)}</strong> par saison pour : {nomEmplacement(p, o.emplacement ?? 'panneau').toLowerCase()}.</p>
           {ouvrirNegoSponsor(p) && <NegoCarte p={p} cle={ouvrirNegoSponsor(p)!.cle} onChange={onChange} aide="Demandez plus si vous pensez qu’il peut suivre. « Accepter » fixe le montant, puis signez pour une à trois saisons." />}
           <div className="v2-actions">
             <button className="v2-ghost" onClick={() => act(repondreSponsor(p, false))}>Refuser</button>
@@ -43,7 +43,7 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
         {[...v.sponsors].sort((a, b) => b.montant - a.montant).map((s) => (
           <li key={s.id}>
             <strong>{s.nom} · {euros(s.montant)}</strong>
-            <small className="v2-muted">{EMPLACEMENTS[s.emplacement ?? 'panneau'].nom}{s.jusqua && s.jusqua > p.pyramid.year ? ` · contrat jusqu’en ${s.jusqua + 1}` : ' · à renouveler en fin de saison'}</small>
+            <small className="v2-muted">{nomEmplacement(p, s.emplacement ?? 'panneau')}{s.jusqua && s.jusqua > p.pyramid.year ? ` · contrat jusqu’en ${s.jusqua + 1}` : ' · à renouveler en fin de saison'}</small>
           </li>
         ))}
       </ul>
@@ -52,9 +52,9 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
       {libres.length > 0 ? (
         <div className="v2-actions">
           <select className="v2-ghost" value={libres.includes(cible) ? cible : libres[0]} onChange={(e) => setCible(e.target.value as Emplacement)} aria-label="Emplacement à vendre">
-            {libres.map((e) => <option key={e} value={e}>{EMPLACEMENTS[e].nom}</option>)}
+            {libres.map((e) => <option key={e} value={e}>{nomEmplacement(p, e)}</option>)}
           </select>
-          <button className="v2-ghost" onClick={() => act(demarcherSponsor(p, libres.includes(cible) ? cible : libres[0]))}>Faire le tour des commerçants</button>
+          <button className="v2-ghost" onClick={() => act(demarcherSponsor(p, libres.includes(cible) ? cible : libres[0]))}>{enPro(p) ? 'Rencontrer des entreprises' : 'Faire le tour des commerçants'}</button>
         </div>
       ) : <p className="v2-muted">Tout est vendu.</p>}
     </Card>

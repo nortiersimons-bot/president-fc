@@ -1,6 +1,6 @@
 /** Commune et terrain : bail, drainage, énergie, cohabitation, élections communales, fusion. */
 import {
-  assurerCommune, assurerVie, COUT_EMPHYTEOSE, coutDrainage, coutMesure, dateElection, demanderEmphyteose, drainer, economieAnnuelle, investirEnergie,
+  assurerCommune, enPro, assurerVie, COUT_EMPHYTEOSE, coutDrainage, coutMesure, dateElection, demanderEmphyteose, drainer, economieAnnuelle, investirEnergie,
   MESURES, MESURES_ENERGIE, repondreCohabitation, repondreFusion, soutenirCandidat, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
@@ -50,12 +50,12 @@ export function CommuneVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
           {e.soutien == null ? <button className="v2-ghost" onClick={() => act(soutenirCandidat(p, -1))}>Rester neutre</button> : e.soutien < 0 && <p className="v2-muted">Le club reste neutre.</p>}
         </Card>
       )}
-      <Card title="Le terrain">
+      <Card title={enPro(p) ? 'Le site du stade' : 'Le terrain'}>
         <p>Relation avec la commune : {v.commune.relation}/100.</p>
         {c.bail.type === 'emphyteose'
           ? <p>Bail emphytéotique jusqu’en {c.bail.fin} : le club peut porter seul ses dossiers de subsides.</p>
           : <>
-              <p className="v2-muted">Le club occupe le terrain communal par une simple convention. Sans bail emphytéotique, il ne peut pas porter seul un dossier de subside quand la commune ne suit pas.</p>
+              <p className="v2-muted">{enPro(p) ? 'Le club occupe le site de la ville' : 'Le club occupe le terrain communal'} par une simple convention. Sans bail emphytéotique, il ne peut pas porter seul un dossier de subside quand la commune ne suit pas.</p>
               <button className="v2-ghost" onClick={() => act(demanderEmphyteose(p))}>Demander un bail de 30 ans ({euros(COUT_EMPHYTEOSE)} de notaire)</button>
             </>}
         {c.cohabitation && <p>Partagé cette saison avec {c.cohabitation.qui} ({euros(c.cohabitation.loyer)} par mois).</p>}
@@ -63,7 +63,7 @@ export function CommuneVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
           ? <p>Terrain drainé en {c.drainage} : beaucoup moins de matchs remis l’hiver.</p>
           : <div className="v2-actions"><button className="v2-ghost" onClick={() => act(drainer(p))}>Drainer le terrain ({euros(dr.cout - dr.subside)}{dr.subside ? ' après subside' : ''})</button></div>)}
       </Card>
-      <Card title="Économies d’énergie">
+      {!enPro(p) && <Card title="Économies d’énergie">
         <ul className="v2-cands">
           {MESURES_ENERGIE.map((m) => {
             const f = MESURES[m];
@@ -76,7 +76,7 @@ export function CommuneVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
             );
           })}
         </ul>
-      </Card>
+      </Card>}
     </>
   );
 }

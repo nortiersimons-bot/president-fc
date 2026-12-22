@@ -1,7 +1,7 @@
 /** École des jeunes : catégories, formateurs, cotisation, journées, pépites à faire monter. */
 import { useState } from 'react';
 import {
-  assurerJeunes, assurerVie, CATEGORIES, changerFormateur, faireMonter, FRAIS_ENFANT, organiserStage, ouvrirCategorie, portesOuvertes,
+  assurerJeunes, selonClub, assurerVie, CATEGORIES, changerFormateur, faireMonter, FRAIS_ENFANT, organiserStage, ouvrirCategorie, portesOuvertes,
   reglerCotisationJeunes, totalEnfants, type CategorieJeunes, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, POSTES } from './ui.tsx';
@@ -17,8 +17,8 @@ export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: stri
   const enfants = totalEnfants(j);
   return (
     <>
-      <Card title={`École des jeunes · ${enfants} enfants`}>
-        <p className="v2-muted">Chaque équipe a besoin d’un formateur bénévole motivé. Sans lui, les enfants s’en vont.</p>
+      <Card title={selonClub(p, `École des jeunes · ${enfants} enfants`, `Centre de formation · ${enfants} jeunes`)}>
+        <p className="v2-muted">{selonClub(p, 'Chaque équipe a besoin d’un formateur bénévole motivé. Sans lui, les enfants s’en vont.', 'Chaque équipe a besoin d’un entraîneur motivé. Sans lui, les jeunes signent ailleurs.')}</p>
         <Pas label="Cotisation des jeunes" aide={`Par enfant et par saison. Le club dépense environ ${FRAIS_ENFANT} € par enfant.`} valeur={j.cotisation} unite="€" pas={10}
           onSet={(x) => { reglerCotisationJeunes(p, x); onChange(); }} />
         <p className="v2-muted">Recette attendue à la rentrée : {euros(enfants * j.cotisation)}.</p>
@@ -58,7 +58,7 @@ export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: stri
       })}
       {manquantes.length > 0 && (
         <Card title="Ouvrir une catégorie">
-          <p className="v2-muted">Il faut un formateur libre (Club › Bénévoles, poste « formateur ») et 400 € d’équipement.</p>
+          <p className="v2-muted">Il faut un formateur libre (Club › {selonClub(p, 'Bénévoles', 'Jour de match')}, poste « formateur ») et 400 € d’équipement.</p>
           <div className="v2-actions">
             <select className="v2-ghost" aria-label="Catégorie à ouvrir" value={nouvelle} onChange={(e) => setNouvelle(e.target.value as CategorieJeunes | '')}>
               <option value="">Choisir</option>

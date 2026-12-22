@@ -9,7 +9,7 @@ import type { Partie, SaisonPassee } from './types.ts';
 export type Competence = 'negociation' | 'reseau' | 'gestion' | 'communication';
 export const COMPETENCES: Record<Competence, { nom: string; effet: string }> = {
   negociation: { nom: 'Négociation', effet: 'Les joueurs disent plus souvent oui ; les commerçants mettent un peu plus.' },
-  reseau: { nom: 'Réseau', effet: 'Plus de joueurs repérés à chaque tour des terrains ; l’échevin vous écoute mieux.' },
+  reseau: { nom: 'Réseau', effet: 'Plus de joueurs repérés à chaque recherche ; l’échevin vous écoute mieux.' },
   gestion: { nom: 'Gestion', effet: 'Les frais fixes du club baissent (assurances, énergie, fournisseurs).' },
   communication: { nom: 'Communication', effet: 'Le comité pardonne mieux les mauvaises nouvelles ; les bénévoles s’usent moins vite.' },
 };

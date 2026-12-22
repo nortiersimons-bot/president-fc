@@ -3,7 +3,7 @@
  * et son palmarès. Onglet « Stade » du menu Club : chantiers, devis, remise en état.
  */
 import {
-  abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, FICHES, INSTALLATIONS, LEVEL_LABELS,
+  abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, enPro, motsInstallation, INSTALLATIONS, LEVEL_LABELS,
   lancerProjet, meteoDu, projetsEnCours, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, contrast, dateCourte } from './ui.tsx';
@@ -28,7 +28,7 @@ export function StadeDessin({ p, compact }: { p: Partie; compact?: boolean }) {
   const soir = !!rdv && rdv.date === p.date && rdv.homeId === p.clubId && I.eclairage.niveau >= 1 && ['10', '11', '12', '01', '02', '03'].includes(p.date.slice(5, 7));
   const gris = meteo.type === 'pluie' || meteo.type === 'nuages' || meteo.type === 'neige' || meteo.type === 'froid';
   const ciel: [string, string] = soir ? ['#0f1a33', '#2a3a5c'] : gris ? ['#a7b1ba', '#dde3e8'] : ['#9fd0f0', '#e4f2fb'];
-  const label = `Le stade (${METEO[meteo.type].nom.toLowerCase()}${soir ? ', soir de match' : ''}) : ${INSTALLATIONS.map((i) => FICHES[i].niveaux[I[i].niveau]).join(', ').toLowerCase()}.`;
+  const label = `Le stade (${METEO[meteo.type].nom.toLowerCase()}${soir ? ', soir de match' : ''}) : ${INSTALLATIONS.map((i) => motsInstallation(p, i).niveaux[I[i].niveau]).join(', ').toLowerCase()}.`;
   return (
     <svg className={`v2-stade ${compact ? 'compact' : ''}`} viewBox="0 0 400 220" role="img" aria-label={label}>
       <defs>
@@ -253,7 +253,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
         {projets.map((pr) => (
           <div key={pr.installation} className="v2-offre">
             <p>
-              <strong>{FICHES[pr.installation].niveaux[pr.niveauVise]}</strong> :{' '}
+              <strong>{motsInstallation(p, pr.installation).niveaux[pr.niveauVise]}</strong> :{' '}
               {pr.etape === 'dossier' ? `dossier à l’examen, réponse vers le ${dateCourte(pr.fin)}` : `travaux en cours jusqu’au ${dateCourte(pr.fin)}`}
             </p>
             {pr.etape === 'dossier' && <div className="v2-actions"><button className="v2-ghost" onClick={() => act(abandonnerProjet(p, pr.installation))}>Retirer le dossier</button></div>}
@@ -262,7 +262,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
       </Card>
       <CapaciteCarte p={p} onChange={onChange} />
       {INSTALLATIONS.map((i) => {
-        const f = FICHES[i];
+        const f = motsInstallation(p, i);
         const e = s.installations[i];
         const d = devis(p, i);
         return (
@@ -280,12 +280,12 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
             )}
             <div className="v2-actions">
               {d && <button className="v2-ghost" disabled={projets.some((x) => x.installation === i)} onClick={() => act(lancerProjet(p, i))}>Monter le dossier</button>}
-              <button className="v2-ghost" onClick={() => act(remettreEnEtat(p, i))}>Remise en état par les bénévoles</button>
+              <button className="v2-ghost" onClick={() => act(remettreEnEtat(p, i))}>{enPro(p) ? 'Faire remettre en état par l’équipe technique' : 'Remise en état par les bénévoles'}</button>
             </div>
           </Card>
         );
       })}
-      <Card title="Équipements">
+      {(!enPro(p) || (Object.keys(EQUIPEMENTS) as Equipement[]).some((e) => !s.equipements?.[e])) && <Card title="Équipements">
         <ul className="v2-ca">
           {(Object.keys(EQUIPEMENTS) as Equipement[]).map((e) => (
             <li key={e}>
@@ -295,7 +295,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
             </li>
           ))}
         </ul>
-      </Card>
+      </Card>}
     </>
   );
 }

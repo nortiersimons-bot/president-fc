@@ -20,6 +20,7 @@ import { repondrePresse, TONS, type Ton } from './pro.ts';
 import { suivreConseil } from './mercato.ts';
 import { responsableDe } from './responsables.ts';
 import { assurerVillage } from './village.ts';
+import { enPro } from './grandclub.ts';
 
 export type Indicateur = 'caisse' | 'vestiaire' | 'joueur' | 'supporters' | 'comite' | 'commune' | 'benevoles' | 'reputation' | 'terrain' | 'maison';
 export const INDICATEURS: Record<Indicateur, string> = {
@@ -79,6 +80,15 @@ export const SOIREES_LIBRES: Record<SoireeLibre, { nom: string; texte: string }>
   maison: { nom: 'Rentrer tôt', texte: 'Une vraie soirée en famille.' },
 };
 
+const SOIREES_PRO: Record<SoireeLibre, { nom: string; texte: string }> = {
+  vestiaire: { nom: 'Dîner avec les cadres du vestiaire', texte: 'Le capitaine et trois anciens, sans l’entraîneur.' },
+  tribune: { nom: 'Soirée avec les clubs de supporters', texte: 'Questions sans filtre, réponses sans micro.' },
+  benevoles: { nom: 'Voir les équipes de l’ombre', texte: 'Jardiniers, stewards, billetterie : ceux qu’on ne filme jamais.' },
+  maison: SOIREES_LIBRES.maison,
+};
+/** Ce que le président peut faire d'une soirée, selon la taille du club. */
+export const soireesProposees = (p: Partie): Record<SoireeLibre, { nom: string; texte: string }> => (enPro(p) ? SOIREES_PRO : SOIREES_LIBRES);
+
 /** Utiliser une soirée libre, sans attendre qu'on vienne vous chercher. */
 export function passerSoiree(p: Partie, quoi: SoireeLibre): { ok: boolean; texte: string; effets: Effet[] } {
   if (soireesLibres(p).libres <= 0) return { ok: false, texte: 'Plus de soirée libre cette semaine.', effets: [] };
@@ -86,9 +96,9 @@ export function passerSoiree(p: Partie, quoi: SoireeLibre): { ok: boolean; texte
   prendreSoiree(p);
   const cl = (x: number) => Math.max(0, Math.min(100, x));
   let texte = '';
-  if (quoi === 'vestiaire') { const v = assurerVestiaire(p); v.ambiance = cl(v.ambiance + 2); texte = 'Vous restez jusqu’au dernier étirement. Les joueurs aiment voir le président sous la pluie.'; }
-  if (quoi === 'tribune') { const s = assurerSupporters(p); s.humeur = cl(s.humeur + 2); texte = 'Trois tournées, quatre compositions idéales et quelques vérités bonnes à entendre.'; }
-  if (quoi === 'benevoles') { for (const b of assurerVie(p).benevoles) b.motivation = cl(b.motivation + 2); texte = 'Le président derrière le comptoir : les bénévoles en parlent encore.'; }
+  if (quoi === 'vestiaire') { const v = assurerVestiaire(p); v.ambiance = cl(v.ambiance + 2); texte = enPro(p) ? 'On a parlé primes, enfants et avenir. Rien ne sortira de cette table.' : 'Vous restez jusqu’au dernier étirement. Les joueurs aiment voir le président sous la pluie.'; }
+  if (quoi === 'tribune') { const s = assurerSupporters(p); s.humeur = cl(s.humeur + 2); texte = enPro(p) ? 'Deux heures de questions, dont trois vraiment gênantes. Ils ont applaudi à la fin.' : 'Trois tournées, quatre compositions idéales et quelques vérités bonnes à entendre.'; }
+  if (quoi === 'benevoles') { for (const b of assurerVie(p).benevoles) b.motivation = cl(b.motivation + 2); texte = enPro(p) ? 'Le chef jardinier vous a montré sa pelouse comme on présente un enfant.' : 'Le président derrière le comptoir : les bénévoles en parlent encore.'; }
   if (quoi === 'maison') { const pr = assurerPresidence(p); pr.tension = cl(pr.tension - 6); texte = 'Le téléphone reste dans la voiture. Ça fait du bien à tout le monde.'; }
   return { ok: true, texte, effets: differences(p, avant, mesures(p)) };
 }
@@ -99,6 +109,7 @@ const EN_PERSONNE: Record<string, number[]> = {
   'lettre:voisin': [0], 'lettre:parent': [0], 'lettre:journal': [0], 'lettre:sponsor': [0], 'lettre:caritatif': [0], 'lettre:anciens': [0],
   'lettre:adjoint': [0], 'lettre:presidentRival': [1], 'lettre:conflitBenevoles': [2], 'lettre:ancienPro': [0],
   'histoire:sponsor': [1], 'histoire:fusion': [0], tele: [0],
+  'lettre:proAgentPresse': [0], 'lettre:proUltras': [0], 'lettre:proGreve': [0],
 };
 
 /* ---------------------------------------------------------------- mesurer */
@@ -182,8 +193,9 @@ function personneDuMatch(p: Partie, cle: CleDecision): PersonneDecision {
   if (cle === 'invite') {
     const i = p.jourMatch?.decisions.find((d) => d.cle === 'invite')?.invite;
     if (i === 'echevin') return { id: 'village-echevin', nom: assurerVillage(p).habitants.echevin.nom, genre: 'staff' };
-    return { id: `invite-${i}`, nom: i === 'ancien' ? 'Une légende du club' : i === 'voisin' ? 'Le président d’en face' : 'Un commerçant', genre: i === 'ancien' ? 'supporter' : 'partner' };
+    return { id: `invite-${i}`, nom: i === 'ancien' ? 'Une légende du club' : i === 'voisin' ? 'Le président d’en face' : enPro(p) ? 'Un chef d’entreprise' : 'Un commerçant', genre: i === 'ancien' ? 'supporter' : 'partner' };
   }
+  if (cle === 'tribune' && enPro(p)) return { id: 'securite', nom: responsableDe(p, 'benevoles')?.nom ?? 'Le responsable de la sécurité', genre: 'staff' };
   if (cle === 'arbitre') return { id: `arbitre-${p.date}`, nom: 'L’arbitre', genre: 'partner' };
   if (cle === 'grand') return { id: 'village-doyen', nom: assurerVillage(p).habitants.doyen.nom, genre: 'supporter' };
   if (cle === 'tribune') return { id: 'securite', nom: 'Le délégué du club', genre: 'staff' };

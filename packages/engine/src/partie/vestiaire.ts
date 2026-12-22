@@ -4,6 +4,7 @@
 import { absentsExamens } from './quotidien.ts';
 import { effetStaff } from './responsables.ts';
 import { Rng } from '../rng.ts';
+import { enMilliers, enPro, somme } from './grandclub.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Partie } from './types.ts';
@@ -118,7 +119,7 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
     ],
   },
   mariage: {
-    titre: (p, s) => `${nom(p, s.joueurs[0]!)} demande congé dimanche`,
+    titre: (p, s) => `${nom(p, s.joueurs[0]!)} demande congé pour le prochain match`,
     texte: (_p, s) => varier(s, ['Il est témoin à un mariage le jour du prochain match.', 'Sa fille est baptisée le jour du prochain match. Il est venu vous le demander lui-même.', 'Il a des places pour le concert de sa vie, le jour du prochain match. Il préfère vous le dire franchement.']),
     choix: [
       { label: 'Accepter', effet: (p, s) => { const d = prochainMatchDate(p); if (d) (assurerVestiaire(p).conges[d] ??= []).push(s.joueurs[0]!); moral(p, s.joueurs[0]!, 8); return 'Il sera absent, mais il vous en remercie.'; } },
@@ -143,6 +144,47 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
     ],
   },
 };
+
+/** Les mêmes tensions dans un vestiaire professionnel, avec d'autres mots et d'autres sommes. */
+const SITUATIONS_PRO: Partial<Record<TypeSituation, Fiche>> = {
+  retards: {
+    titre: (p, s) => `${nom(p, s.joueurs[0]!)} arrive toujours en retard`,
+    texte: (_p, s) => varier(s, ['Troisième retard à la causerie ce mois-ci. Le règlement intérieur prévoit une amende, encore faut-il l’appliquer.', 'Le petit-déjeuner du groupe est à neuf heures. Il est arrivé à dix, casque sur les oreilles.']),
+    choix: [
+      { label: 'Appliquer le règlement : amende', effet: (p, s) => { const k = enMilliers(p, 5); moral(p, s.joueurs[0]!, -6); amb(p, 3); mouvement(p, 'événements', k); return `Amende de ${somme(k)}, versée à la fondation du club.`; } },
+      { label: 'Une remarque en privé', effet: (p, s) => { moral(p, s.joueurs[0]!, -2); amb(p, 1); return 'Il promet de changer de réveil.'; } },
+      { label: 'Fermer les yeux', effet: (p) => { amb(p, -4); return 'Le règlement intérieur ne vaut plus grand-chose.'; } },
+    ],
+  },
+  fete: {
+    titre: () => 'Le groupe demande deux jours de repos',
+    texte: (_p, s) => varier(s, ['Après la victoire, le capitaine vient plaider la cause des joueurs. L’entraîneur, lui, voulait une séance dès demain.', 'Belle victoire, longue série de matchs : le groupe voudrait voir sa famille. L’entraîneur vous laisse arbitrer.']),
+    choix: [
+      { label: 'Accorder les deux jours', effet: (p) => { amb(p, 8); for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.max(-5, j.form - 0.4); } return 'Le vestiaire applaudit. Il faudra relancer la machine jeudi.'; } },
+      { label: 'Un seul jour', effet: (p) => { amb(p, 2); return 'Un compromis : personne n’est ravi, personne n’est fâché.'; } },
+      { label: 'Séance demain matin', effet: (p) => { amb(p, -5); for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.min(5, j.form + 0.4); } return 'Neuf heures sur la pelouse. Les visages sont fermés, les jambes sont là.'; } },
+    ],
+  },
+  douches: {
+    titre: () => 'Les joueurs se plaignent des installations',
+    texte: () => 'Bains froids en panne, salle de musculation trop petite : le capitaine a fait la liste. Il a joué dans des clubs mieux équipés.',
+    choix: [
+      { label: 'Moderniser l’espace de soins', effet: (p) => { const k = enMilliers(p, 85); if (!peutPayer(p, k)) return 'La caisse ne le permet pas.'; mouvement(p, 'travaux', -k); const e = assurerStade(p).installations.vestiaires; e.etat = clamp(e.etat + 25); amb(p, 5); return `Travaux lancés dans la semaine (${somme(k)}). Le capitaine n’en revient pas.`; } },
+      { label: 'Réparer l’essentiel', effet: (p) => { mouvement(p, 'travaux', -enMilliers(p, 12)); amb(p, 1); return 'Les bains fonctionnent. Pour le reste, on verra cet été.'; } },
+      { label: 'Leur répondre qu’on gagne sur la pelouse', effet: (p) => { amb(p, -7); return 'La phrase a fait le tour du vestiaire. Pas comme vous l’espériez.'; } },
+    ],
+  },
+  jeune: {
+    titre: (p, s) => `L’entourage de ${nom(p, s.joueurs[0]!)} s’impatiente`,
+    texte: () => 'Son père et son conseiller demandent un rendez-vous : un club étranger lui promet du temps de jeu tout de suite.',
+    choix: [
+      { label: 'Promettre des minutes', effet: (p, s) => { assurerMercato(p).promesses[s.joueurs[0]!] = 'rotation'; moral(p, s.joueurs[0]!, 10); amb(p, -2); return 'L’entourage repart satisfait. Certains anciens grincent des dents.'; } },
+      { label: 'C’est l’entraîneur qui décide', effet: (p, s) => { moral(p, s.joueurs[0]!, -5); amb(p, 2); return 'Le conseiller prend note. Le vestiaire apprécie.'; } },
+    ],
+  },
+};
+
+const ficheDe = (p: Partie, t: TypeSituation): Fiche => (enPro(p) ? SITUATIONS_PRO[t] : undefined) ?? SITUATIONS[t];
 
 function prochainMatchDate(p: Partie): string | null {
   for (const r of p.pyramid.rounds[p.seriesId] ?? []) {
@@ -190,7 +232,7 @@ export function vestiaireJour(p: Partie): void {
 export function ficheSituation(p: Partie): { titre: string; texte: string; choix: string[] } | null {
   const s = p.vestiaire?.situation;
   if (!s) return null;
-  const f = SITUATIONS[s.type];
+  const f = ficheDe(p, s.type);
   return { titre: f.titre(p, s), texte: f.texte(p, s), choix: f.choix.map((c) => c.label) };
 }
 
@@ -199,11 +241,11 @@ export function trancher(p: Partie, index: number): string | null {
   const v = assurerVestiaire(p);
   const s = v.situation;
   if (!s) return null;
-  const c = SITUATIONS[s.type].choix[index];
+  const c = ficheDe(p, s.type).choix[index];
   if (!c) return null;
   v.situation = null;
   const texte = c.effet(p, s);
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `${SITUATIONS[s.type].titre(p, s)} : ${texte}` });
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${ficheDe(p, s.type).titre(p, s)} : ${texte}` });
   return texte;
 }
 

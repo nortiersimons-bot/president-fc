@@ -310,8 +310,9 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await noOverflow(), 'Club › Pro sans défilement horizontal');
     await shot('club-pro', true);
     await p.locator('.v2-nav button', { hasText: 'Accueil' }).click();
+    // La presse ne réclame le président que lorsque le match fait du bruit : il faut parfois en jouer plusieurs.
     let presse = false;
-    for (let i = 0; i < 12 && !presse; i++) {
+    for (let i = 0; i < 40 && !presse; i++) {
       await p.locator('.v2-go').click();
       await p.waitForFunction(() => !!document.querySelector('.v2-live-wrap') || !document.querySelector('.v2-go')?.hasAttribute('disabled'));
       await passerDirect();

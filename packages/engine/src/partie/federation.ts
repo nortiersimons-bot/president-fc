@@ -35,7 +35,7 @@ const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 const ech = (p: Partie, base: number) => Math.round((base * Math.sqrt(Math.max(1, ECHELLE[niveau(p)]!.spect / 45))) / 5) * 5;
 
 export function assurerFederation(p: Partie): Federation {
-  return (p.federation ??= { arbitres: niveau(p) >= 6 ? 1 : 2, fairplay: 0, matchsComptes: 0, amendes: [], formateursDiplomes: 1, impayes: 0, vus: [] });
+  return (p.federation ??= { arbitres: niveau(p) >= 6 ? 1 : niveau(p) <= 2 ? 3 : 2, fairplay: 0, matchsComptes: 0, amendes: [], formateursDiplomes: niveau(p) <= 2 ? 6 : 1, impayes: 0, vus: [] });
 }
 
 /** Diplôme exigé pour l'entraîneur principal à ce niveau. */

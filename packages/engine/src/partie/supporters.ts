@@ -7,6 +7,7 @@
  * jours de match.
  */
 import { souvenir } from './village.ts';
+import { enPro } from './grandclub.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
@@ -20,6 +21,11 @@ export const ARTICLES: Record<Article, { nom: string; cout: number; ref: number;
   maillot: { nom: 'Maillot réplique', cout: 24, ref: 45, part: 0.004, lot: 10 },
   mug: { nom: 'Mug', cout: 3, ref: 8, part: 0.01, lot: 24 },
 };
+
+/** Quantité d'une commande : quelques cartons en amateur, des palettes chez les pros. */
+export function lotArticle(p: Partie, a: Article): number {
+  return ARTICLES[a].lot * (niveau(p) === 1 ? 40 : niveau(p) === 2 ? 10 : 1);
+}
 
 export interface Supporters {
   /** Noyau de fidèles. */
@@ -59,6 +65,13 @@ export function assurerSupporters(p: Partie): Supporters {
     },
     derniers: {},
   };
+  if (enPro(p)) {
+    // Les supporters d'un club professionnel sont organisés depuis longtemps, et la boutique est garnie.
+    const rng = Rng.fromSeed(`supporters:${p.seed}:${p.clubId}`);
+    const s = p.supporters;
+    s.clubSupporters = { nom: `Fédération des supporters de ${p.pyramid.clubs[p.clubId]!.short}`, responsable: `${rng.pick(PRENOMS)} ${rng.pick(NOMS)}`, membres: Math.round(s.noyau * 0.3), depuis: p.date };
+    for (const a of Object.keys(ARTICLES) as Article[]) s.boutique.stock[a] = lotArticle(p, a);
+  }
   return p.supporters;
 }
 
@@ -97,11 +110,12 @@ export function reglerPrixArticle(p: Partie, a: Article, prix: number): void {
 export function commanderArticle(p: Partie, a: Article): Resultat {
   const s = assurerSupporters(p);
   const d = ARTICLES[a];
-  const cout = d.cout * d.lot + (a === 'maillot' ? 120 : 40); // frais de marquage aux couleurs du club
-  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} €.` };
+  const lot = lotArticle(p, a);
+  const cout = d.cout * lot + (a === 'maillot' ? 120 : 40); // frais de marquage aux couleurs du club
+  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout.toLocaleString('fr-BE')} €.` };
   mouvement(p, 'boutique', -cout);
-  s.boutique.stock[a] += d.lot;
-  return { ok: true, texte: `${d.lot} × ${d.nom.toLowerCase()} aux couleurs du club pour ${cout} €.` };
+  s.boutique.stock[a] += lot;
+  return { ok: true, texte: `${lot.toLocaleString('fr-BE')} × ${d.nom.toLowerCase()} aux couleurs du club pour ${cout.toLocaleString('fr-BE')} €.` };
 }
 
 /** Chaque jour : campagne d'abonnements le lundi en juillet et en août. */

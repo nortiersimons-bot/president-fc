@@ -2,7 +2,7 @@
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
+  assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
   organiserEvenement, reglerPrix, RECETTES, saisonsAuClub, totalBilan, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
@@ -39,16 +39,19 @@ const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
   { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel'], ['commune', 'Commune']] },
   { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village'], ['carte', 'Carte'], ['histoire', 'Histoire']] },
 ];
+/** Dans un club professionnel, certains onglets changent de nom. */
+const NOMS_PRO: Partial<Record<Onglet, string>> = { buvette: 'Billets et bars', benevoles: 'Jour de match', village: 'La ville', comite: 'Conseil', commune: 'Ville' };
 const TOUS: Onglet[] = FAMILLES.flatMap((f) => f.onglets.map(([o]) => o));
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
   const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', TOUS));
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
-  const visible = (o: Onglet) => (o !== 'pro' || niveau(p) <= 3) && (o !== 'sportif' || niveau(p) <= 7);
-  const horsSaison = (k: Evenement) => !!EVENEMENTS[k].mois && !EVENEMENTS[k].mois!.includes(Number(p.date.slice(5, 7)));
+  const visible = (o: Onglet) => (o !== 'materiel' || !enPro(p)) && (o !== 'pro' || niveau(p) <= 3) && (o !== 'sportif' || niveau(p) <= 7);
+  const evenements = (Object.keys(EVENEMENTS) as Evenement[]).filter((k) => ficheEvenement(p, k));
+  const horsSaison = (k: Evenement) => !!ficheEvenement(p, k)!.mois && !ficheEvenement(p, k)!.mois!.includes(Number(p.date.slice(5, 7)));
   const carteEvenement = (k: Evenement) => {
-    const ev = EVENEMENTS[k];
+    const ev = ficheEvenement(p, k)!;
     return (
       <button key={k} className="v2-choice-btn" disabled={horsSaison(k)} onClick={() => act(organiserEvenement(p, k))}>
         <strong>{ev.nom}</strong>
@@ -58,7 +61,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
     );
   };
   const famille = FAMILLES.find((f) => f.onglets.some(([o]) => o === onglet))!;
-  const sous = famille.onglets.filter(([o]) => visible(o));
+  const sous = famille.onglets.filter(([o]) => visible(o)).map(([o, n]) => [o, (enPro(p) && NOMS_PRO[o]) || n] as const);
   return (
     <div className="v2-stack">
       <div className="v2-familles" role="radiogroup" aria-label="Familles">
@@ -108,11 +111,11 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
           </Card>
           <Card title="Événements">
             <div className="v2-events-grid">
-              {(Object.keys(EVENEMENTS) as Evenement[]).filter((k) => !horsSaison(k)).map(carteEvenement)}
+              {evenements.filter((k) => !horsSaison(k)).map(carteEvenement)}
             </div>
             <details>
               <summary>Plus tard dans l’année</summary>
-              <div className="v2-events-grid">{(Object.keys(EVENEMENTS) as Evenement[]).filter(horsSaison).map(carteEvenement)}</div>
+              <div className="v2-events-grid">{evenements.filter(horsSaison).map(carteEvenement)}</div>
             </details>
           </Card>
         </>
@@ -138,6 +141,8 @@ export const LIBELLES: Record<Categorie, string> = {
   'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)', europe: 'Primes UEFA (coupes d’Europe)', hospitalité: 'Sièges business et loges', emprunts: 'Prêts reçus et remboursés', 'train de vie': 'Dépenses d’un club riche',
 };
 
+const LIBELLES_PRO: Partial<Record<Categorie, string>> = { buvette: 'Bars et traiteur', cotisations: 'Cotisations des jeunes', jeunes: 'Centre de formation', staff: 'Staff sportif', 'bénévoles': 'Équipes d’appoint', supporters: 'Supporters (cars, animations)' };
+
 /** Quand la caisse est dans le rouge : ce qui menace, et ce que le président peut faire tout de suite. */
 function Rouge({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const v = assurerVie(p);
@@ -161,7 +166,7 @@ function Rouge({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
         </button>
         <button className="v2-choice-btn" disabled={d?.saisonAppel === an} onClick={() => act(appelAuxMembres(p))}>
           <strong>Organiser une soirée de soutien</strong>
-          <small>{d?.saisonAppel === an ? 'Déjà fait cette saison' : 'Les membres donnent plus quand les supporters sont contents'}</small>
+          <small>{d?.saisonAppel === an ? 'Déjà fait cette saison' : selonClub(p, 'Les membres donnent', 'Les supporters et les partenaires donnent') + ' plus quand les supporters sont contents'}</small>
         </button>
         <button className="v2-choice-btn" disabled={d?.saisonPlan === an} onClick={() => act(etalerDettes(p))}>
           <strong>Étaler les dettes</strong>
@@ -191,7 +196,7 @@ function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) 
           <ul className="v2-bilan">
             {lignes.map(([k, x]) => (
               <li key={k}>
-                <span>{LIBELLES[k]}</span>
+                <span>{(enPro(p) && LIBELLES_PRO[k]) || LIBELLES[k]}</span>
                 <span className="bar"><i className={RECETTES.includes(k) ? 'ok' : 'bad'} style={{ width: `${(Math.abs(x) / max) * 100}%` }} /></span>
                 <strong className={x < 0 ? 'neg' : ''}>{x >= 0 ? '+' : ''}{euros(x)}</strong>
               </li>
@@ -253,12 +258,12 @@ function Buvette({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
       {modeJourMatch(p) === 'prestataires' ? (
         <Card title="Catering et hospitalités">
           <p>Les bars du stade sont confiés à un traiteur. Il gère le personnel, les stocks et l’hygiène, et reverse {Math.round(REDEVANCE_TRAITEUR * 100)} % de son chiffre au club.</p>
-          {p.buvette?.derniere && <p className="v2-muted">Dernier match : {euros(p.buvette.derniere.recette)} de redevance pour {p.buvette.derniere.visiteurs} spectateurs.</p>}
+          {p.buvette?.derniere && <p className="v2-muted">Dernier match : {euros(p.buvette.derniere.recette)} de redevance pour {p.buvette.derniere.visiteurs.toLocaleString('fr-BE')} spectateurs.</p>}
         </Card>
       ) : <BuvetteVue p={p} onChange={onChange} />}
       <Card title="Entrées">
         <Pas label="Prix d’entrée" aide={`Habituel : ${e.entree} €. Plus cher, moins de monde.`} valeur={v.prixEntree} unite="€" pas={1} onSet={set('prixEntree')} />
-        {v.derniereAffluence > 0 && <p className="v2-muted">Dernier match à domicile : {v.derniereAffluence} spectateurs.</p>}
+        {v.derniereAffluence > 0 && <p className="v2-muted">Dernier match à domicile : {v.derniereAffluence.toLocaleString('fr-BE')} spectateurs.</p>}
       </Card>
       <Card title="Joueurs">
         <Pas label="Prime par point" aide={niveau(p) >= 3 ? `Par joueur aligné, à chaque point gagné. Règle du football amateur : ${euros(e.defraiementMax)} par point et ${euros(4500)} par saison au plus. Mieux payés, ils manquent moins pour le travail.` : 'Par joueur aligné, à chaque point gagné.'} valeur={v.defraiement} unite="€" pas={niveau(p) >= 3 ? 5 : 100} onSet={set('defraiement')} />

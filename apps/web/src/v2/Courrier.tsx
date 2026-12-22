@@ -1,6 +1,6 @@
 /** Courrier du club, gazette du lundi, réseaux sociaux. */
 import {
-  assurerCourrier, gazette, publier, PUBLICATIONS, type Partie, type Publication, type Resultat,
+  assurerCourrier, enPro, gazette, publier, PUBLICATIONS, type Partie, type Publication, type Resultat,
 } from '@president-fc/engine';
 import { Card, dateCourte, Pli } from './ui.tsx';
 
@@ -34,7 +34,7 @@ export function ReseauVue({ p, onChange }: Props) {
       <Card title={`Réseaux du club · ${c.reseau.abonnes.toLocaleString('fr-BE')} abonnés`}>
         <p className="v2-muted">Une publication tous les deux jours au plus.</p>
         <div className="v2-choix">
-          {(Object.keys(PUBLICATIONS) as Publication[]).map((t) => (
+          {(Object.keys(PUBLICATIONS) as Publication[]).filter((t) => t !== 'benevoles' || !enPro(p)).map((t) => (
             <button key={t} className="v2-ghost" onClick={() => act(publier(p, t))}>
               <strong>{PUBLICATIONS[t].nom}</strong><small>{PUBLICATIONS[t].effet}</small>
             </button>

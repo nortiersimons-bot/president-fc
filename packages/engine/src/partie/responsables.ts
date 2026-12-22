@@ -14,7 +14,7 @@ import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { modeJourMatch, postesDuMatch } from './benevoles.ts';
-import { affluencePrevue, appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, emplacementsLibres, EVENEMENTS, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
+import { affluencePrevue, appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, emplacementsLibres, ficheEvenement, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
 import { assurerBuvette, coutAchat, commander, grandNettoyage, PRODUITS, type Produit } from './buvette.ts';
 import { nonLues, publier, repondre, type Publication } from './courrier.ts';
 import { assurerJeunes, changerFormateur, formateursLibres, organiserStage, portesOuvertes } from './jeunes.ts';
@@ -26,6 +26,7 @@ import { ageDe, fenetreOuverte, posteLePlusFaible, prospecter, tempsDeJeu } from
 import { faireMonter } from './jeunes.ts';
 import { progresse } from './terrain.ts';
 import type { Position } from '../world/types.ts';
+import { enPro } from './grandclub.ts';
 
 export type PoleClub = 'benevoles' | 'buvette' | 'communication' | 'secretariat' | 'jeunes' | 'sponsors' | 'materiel' | 'evenements' | 'supporters';
 /** Le staff sportif : mêmes règles (délégation, enveloppe, rapport du lundi), effets sur le terrain. */
@@ -122,6 +123,23 @@ const PRENOMS = ['Marie-Claire', 'Jean-Pierre', 'Fabienne', 'Thierry', 'Anne', '
 const NOMS = ['Gérard', 'Massart', 'Dethier', 'Lacroix', 'Mathy', 'Verhaegen', 'Poncelet', 'Lallemand', 'Dubois', 'Henrard', 'Cornet', 'Lemoine', 'Wéry', 'Gilson', 'Bodart', 'Fiévez'];
 const CARACTERES_LISTE: CaractereResp[] = ['rigoureux', 'fonceur', 'prudent', 'susceptible', 'debrouillard'];
 
+/** Les mêmes métiers dans un grand club : d'autres mots, d'autres tâches. */
+const POLES_PRO: Partial<Record<Pole, { nom?: string; titre?: string; taches?: string }>> = {
+  benevoles: { nom: 'Jour de match', titre: 'Responsable des opérations', taches: 'Organise stewards, accueil et équipes d’appoint les jours de match.' },
+  buvette: { nom: 'Bars et salons', titre: 'Responsable de l’hospitalité', taches: 'Suit le traiteur, les bars du stade et les salons.' },
+  communication: { titre: 'Directeur de la communication', taches: 'Tient la presse, les réseaux et l’image du club.' },
+  secretariat: { titre: 'Secrétaire général', taches: 'Suit la ligue, la fédération et le dossier de licence.' },
+  jeunes: { nom: 'Centre de formation', titre: 'Directeur du centre de formation', taches: 'Recrute les entraîneurs des jeunes et suit les générations.' },
+  sponsors: { nom: 'Partenaires', titre: 'Directeur commercial', taches: 'Vend le maillot, les écrans et les noms de tribune aux entreprises.' },
+  materiel: { nom: 'Logistique', titre: 'Chef matériel', taches: 'Équipements, déplacements et maillots : rien ne manque jamais.' },
+  evenements: { taches: 'Gala des partenaires, tournois, stade ouvert aux familles.' },
+  recruteur: { titre: 'Chef des recruteurs', taches: 'Dirige les recruteurs, en Belgique et à l’étranger.' },
+};
+export function motsPole(p: Partie, pole: Pole): { nom: string; titre: string; taches: string } {
+  const f = POLES[pole];
+  return { nom: f.nom, titre: f.titre, taches: f.taches, ...(enPro(p) ? POLES_PRO[pole] : {}) };
+}
+
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 
 export function polesOuverts(p: Partie): Pole[] {
@@ -143,7 +161,7 @@ function echelle(p: Partie): number {
 /** Enveloppe de saison proposée par défaut pour un pôle. */
 export function budgetConseille(p: Partie, pole: Pole): number {
   if (pole === 'buvette') return Math.round((2_000 + ECHELLE[niveau(p)]!.spect * 25) / 100) * 100;
-  return Math.round((POLES[pole].budget * echelle(p)) / 50) * 50;
+  return Math.round((POLES[pole].budget * echelle(p) * (niveau(p) === 1 ? 12 : niveau(p) === 2 ? 4 : 1)) / 50) * 50;
 }
 
 function nouveau(p: Partie, r: Responsables, rng: Rng, pole: Pole, base = 5): Responsable {
@@ -174,8 +192,9 @@ export function assurerResponsables(p: Partie): Responsables {
   // Au départ : la buvette et le secrétariat sont tenus, les autres pôles le sont une fois sur deux.
   const admins = p.comite?.administrateurs ?? [];
   for (const pole of polesOuverts(p)) {
-    if (pole !== 'buvette' && pole !== 'secretariat' && !rng.chance(familleDe(pole) === 'sportif' ? 0.35 : 0.5)) continue;
-    const m = nouveau(p, r, rng, pole);
+    if (!enPro(p) && pole !== 'buvette' && pole !== 'secretariat' && !rng.chance(familleDe(pole) === 'sportif' ? 0.35 : 0.5)) continue;
+    // Un club professionnel a déjà toute son équipe, et elle connaît son métier.
+    const m = nouveau(p, r, rng, pole, enPro(p) ? 7 : 5);
     const fonction = pole === 'buvette' ? 'responsable buvette' : pole === 'secretariat' ? 'secrétaire' : pole === 'jeunes' ? 'responsable des jeunes' : null;
     const a = fonction && niveau(p) >= 6 ? admins.find((x) => x.fonction === fonction) : undefined;
     if (a) { m.nom = a.nom; m.comite = a.id; }
@@ -411,8 +430,8 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       if (v.derniers.evenement && addDays(v.derniers.evenement, 60) > p.date) break;
       if (mois === 6 || mois === 7) break;
       const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
-      const ev = (['souper', 'tournoi', 'tombola'] as Evenement[]).find((e) => EVENEMENTS[e].benevoles <= dispo);
-      if (ev) out.push({ action: 'evenement', arg: ev, texte: `Organiser : ${EVENEMENTS[ev].nom.toLowerCase()}`, cout: EVENEMENTS[ev].cout });
+      const fiche = (['souper', 'tournoi', 'tombola'] as Evenement[]).map((e) => ({ e, f: ficheEvenement(p, e) })).find((x) => x.f && x.f.benevoles <= dispo);
+      if (fiche?.f) out.push({ action: 'evenement', arg: fiche.e, texte: `Organiser : ${fiche.f.nom.toLowerCase()}`, cout: fiche.f.cout });
       break;
     }
     case 'teamManager': {

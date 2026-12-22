@@ -4,6 +4,7 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
+import { enPro } from './grandclub.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { affluencePrevue, assurerVie, ECHELLE, mouvement, niveau } from './vie.ts';
 import { depenseParVisiteur } from './buvette.ts';
@@ -67,7 +68,7 @@ function nouveauDefi(p: Partie): DefiSemaine | null {
   const avant = p.defis?.semaine?.type;
   let types: TypeHebdo[] = ['publier'];
   if (matchSemaine) types.push('victoire', 'zero');
-  if (domicile) types.push('buvette', 'public');
+  if (domicile) types.push(...(enPro(p) ? [] : ['buvette' as const]), 'public');
   // Pas deux fois de suite le même défi.
   if (types.length > 1) types = types.filter((t) => t !== avant);
   const type = rng.pick(types);
@@ -85,7 +86,7 @@ function nouveauDefi(p: Partie): DefiSemaine | null {
     victoire: 'Gagner le match de la semaine.',
     zero: 'Ne pas encaisser de but cette semaine.',
     buvette: `Faire ${cible.toLocaleString('fr-BE')} € de ventes à la buvette cette semaine.`,
-    public: `Attirer ${cible} spectateurs au match à domicile.`,
+    public: `Attirer ${cible.toLocaleString('fr-BE')} spectateurs au match à domicile.`,
     publier: 'Publier deux fois sur les réseaux du club.',
   };
   return { type, debut: p.date, fin, texte: textes[type], prime: prime(p, rng), base, cible };

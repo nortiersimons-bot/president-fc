@@ -8,6 +8,7 @@
 import { Rng } from '../rng.ts';
 import { weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
+import { enMilliers, enPro } from './grandclub.ts';
 import { mouvement, peutPayer, type Resultat } from './vie.ts';
 
 export type Objet = 'ballons' | 'chasubles' | 'maillots' | 'trousse' | 'filets' | 'tondeuse' | 'traceuse';
@@ -52,6 +53,13 @@ export function facteurUsureTerrain(p: Partie): number {
 /** Chaque lundi : usure et pertes ; les jours de match : filets, maillots. */
 export function materielJour(p: Partie): void {
   const m = assurerMateriel(p);
+  if (enPro(p)) {
+    // L'équipe logistique remplace tout avant que ça manque : une ligne au budget, pas un souci de président.
+    m.ballons = Math.max(m.ballons, 60);
+    for (const o of Object.keys(m.etat) as (keyof Materiel['etat'])[]) m.etat[o] = Math.max(m.etat[o], 85);
+    if (weekday(p.date) === 1) mouvement(p, 'matériel', -enMilliers(p, 1.5));
+    return;
+  }
   const rng = Rng.fromSeed(`materiel:${p.seed}:${p.date}`);
   if (weekday(p.date) === 1) {
     const enSaison = (p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addJours(p.date, 21));
