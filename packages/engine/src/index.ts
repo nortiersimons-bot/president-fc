@@ -173,3 +173,4 @@ export * from './partie/fiche.ts';
 export * from './partie/accueil.ts';
 export * from './partie/rythme.ts';
 export * from './partie/decisions.ts';
+export * from './partie/ordres.ts';

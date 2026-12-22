@@ -1,0 +1,84 @@
+/** Ce que le monde en relief doit savoir de la partie : des données simples, sans rien de la bibliothèque de dessin. */
+import {
+  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, weekday,
+  type Installation, type Meteo, type Partie,
+} from '@president-fc/engine';
+import { joursEntre } from '../ui.tsx';
+
+export interface EtatClub {
+  graine: number;
+  couleurs: [string, string];
+  village: boolean;
+  /** Places dessinées : assises et debout (réduites pour les très grands stades). */
+  assises: number;
+  debout: number;
+  inst: Record<Installation, { niveau: number; etat: number }>;
+  /** Dossiers et travaux : ce qui est visé et l'avancement (0 à 1). */
+  chantiers: { ou: Installation | 'places'; etape: 'dossier' | 'travaux'; part: number }[];
+  equipements: string[];
+  friteuse: boolean;
+  /** Vrais partenaires du club, sur les panneaux. */
+  panneaux: string[];
+  nomTribune: string | null;
+  nomBuvette: string | null;
+  meteo: Meteo;
+  hiver: boolean;
+  /** Entraînement ce soir. */
+  entrainement: boolean;
+  /** Match à domicile aujourd'hui. */
+  match: boolean;
+  /** Affluence du dernier match, ramenée aux places dessinées (0 à 1). */
+  remplissage: number;
+  affluence: number;
+  heure: number;
+}
+
+export function graineDe(s: string): number {
+  let h = 7;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 2147483646;
+  return h + 1;
+}
+
+/** Un stade de 30 000 places reste dessinable sur un téléphone : on garde l'allure, pas chaque siège. */
+export function placesDessinees(n: number): number {
+  return Math.round(n <= 2500 ? n : Math.min(8500, 2500 + (n - 2500) * 0.35));
+}
+
+export function etatClub(p: Partie): EtatClub {
+  const s = assurerStade(p), v = assurerVie(p), pl = assurerPlaces(p), l = niveau(p);
+  const c = p.pyramid.clubs[p.clubId]!;
+  const inst = {} as EtatClub['inst'];
+  for (const i of INSTALLATIONS) inst[i] = { niveau: s.installations[i].niveau, etat: Math.round(s.installations[i].etat / 5) * 5 };
+  const chantiers: EtatClub['chantiers'] = projetsEnCours(p).map((x) => ({
+    ou: x.installation, etape: x.etape,
+    // La durée exacte n'est pas gardée dans la sauvegarde : on compte sur quatre mois de travaux.
+    part: x.etape === 'dossier' ? 0 : Math.min(0.95, Math.max(0.08, 1 - joursEntre(p.date, x.fin) / 120)),
+  }));
+  for (const x of pl.chantiers) chantiers.push({ ou: 'places', etape: 'travaux', part: Math.min(0.95, Math.max(0.08, 1 - joursEntre(p.date, x.fin) / 200)) });
+  const rdv = prochainRendezVous(p);
+  const match = !!rdv && rdv.date === p.date && rdv.homeId === p.clubId;
+  const mois = Number(p.date.slice(5, 7)), jour = weekday(p.date);
+  const entrainement = !match && (mois >= 8 || mois <= 5) && SOIRS.some((x) => x.jour === jour);
+  const nom = (e: string) => v.sponsors.find((x) => (x.emplacement ?? 'panneau') === e)?.nom ?? null;
+  const total = Math.max(1, pl.assises + pl.debout);
+  return {
+    graine: graineDe(p.clubId),
+    couleurs: [...c.colors] as [string, string],
+    village: l > 2,
+    assises: placesDessinees(pl.assises), debout: placesDessinees(pl.debout),
+    inst, chantiers,
+    equipements: Object.entries(s.equipements ?? {}).filter(([, x]) => x).map(([k]) => k),
+    friteuse: !!p.buvette?.friteuse,
+    panneaux: v.sponsors.filter((x) => (x.emplacement ?? 'panneau') === 'panneau').map((x) => x.nom).slice(0, 14),
+    nomTribune: nom('tribune'), nomBuvette: nom('buvette'),
+    meteo: meteoDu(p, p.date).type, hiver: mois === 12 || mois <= 2,
+    entrainement, match,
+    remplissage: Math.min(1, (v.derniereAffluence || 0) / total), affluence: v.derniereAffluence || 0,
+    heure: entrainement ? 18.6 : match ? 14.2 : [9.5, 10.5, 16.2, 15, 11.5, 16.8, 13][jour % 7]!,
+  };
+}
+
+/** Ce qui oblige à reconstruire le décor (le reste change sans rien reconstruire). */
+export function empreinte(e: EtatClub): string {
+  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette]);
+}

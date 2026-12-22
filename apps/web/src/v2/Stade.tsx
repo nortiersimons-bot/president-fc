@@ -6,6 +6,8 @@ import {
   abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, enPro, motsInstallation, INSTALLATIONS, LEVEL_LABELS,
   lancerProjet, meteoDu, projetsEnCours, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
+import { BatirRelief } from './relief/Ecrans.tsx';
+import { reliefPossible } from './relief/Relief.tsx';
 import { Card, contrast, dateCourte } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
 
@@ -238,8 +240,10 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
   const projets = projetsEnCours(p);
   const l = niveau(p);
   const ex = l > 1 && l <= 6 ? exigences(p, l - 1) : [];
+  const relief = reliefPossible();
   return (
     <>
+      {relief && <BatirRelief p={p} onChange={onChange} repli={<StadeDessin p={p} />} />}
       {ex.length > 0 && (
         <Card title={`Pour monter en ${LEVEL_LABELS[l - 1]}`}>
           <ul className="v2-exig">
@@ -249,7 +253,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
         </Card>
       )}
       <Card title="Le stade">
-        <StadeDessin p={p} />
+        {!relief && <StadeDessin p={p} />}
         {projets.map((pr) => (
           <div key={pr.installation} className="v2-offre">
             <p>

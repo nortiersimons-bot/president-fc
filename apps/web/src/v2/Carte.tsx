@@ -1,6 +1,7 @@
 /** Fiche de l'adversaire et carte des distances des clubs de la province. */
 import { useState } from 'react';
 import { carteProvince, ficheAdversaire, LEVEL_LABELS, type Partie } from '@president-fc/engine';
+import { RegionRelief } from './relief/Ecrans.tsx';
 import { Card } from './ui.tsx';
 
 export function FicheAdversaireVue({ p, advId }: { p: Partie; advId: string }) {
@@ -16,7 +17,11 @@ export function FicheAdversaireVue({ p, advId }: { p: Partie; advId: string }) {
   );
 }
 
-export function CarteVue({ p }: { p: Partie }) {
+export function CarteVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  return <RegionRelief p={p} onChange={onChange} repli={<CarteDessin p={p} />} />;
+}
+
+function CarteDessin({ p }: { p: Partie }) {
   const tous = carteProvince(p);
   const clubs = tous.filter((c): c is typeof c & { km: number } => c.km !== null);
   const [sel, setSel] = useState<string | null>(null);

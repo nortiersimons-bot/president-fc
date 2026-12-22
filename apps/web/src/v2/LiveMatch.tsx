@@ -1,12 +1,15 @@
 /**
- * Match en direct, vu d'en haut en 2D : les joueurs, le ballon, le chrono, les buts et les cartons.
+ * Match en direct : le stade en relief (ou un terrain vu d'en haut en 2D), le chrono, les buts, les cartons et les ordres du président.
  * Le match est déjà calculé par le moteur ; le direct le raconte minute par minute (on peut accélérer ou sauter).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FORMATIONS, MI_TEMPS, type CauserieMiTemps, type MatchJoue, type Partie } from '@president-fc/engine';
+import { FORMATIONS, MI_TEMPS, ordresPossibles, type CauserieMiTemps, type MatchJoue, type OrdreMatch, type Partie } from '@president-fc/engine';
 import { contrast } from './ui.tsx';
 import { animationsReduites } from './reglages.ts';
 import { commentaires, tempsForts } from './commentaire.ts';
+import { Elan, MatchEnRelief, type Camera } from './relief/Match.tsx';
+import type { MatchRelief } from './relief/match.ts';
+import { Icone, reliefPossible } from './relief/Relief.tsx';
 import { clameur, occasion, reglerSon, sifflet, sonActif } from './son.ts';
 
 /** Places de base (en % du terrain, l'équipe attaque vers le haut) dans l'ordre des postes de la formation. */
@@ -35,8 +38,9 @@ export function tenues(h: [string, string], a: [string, string]): { home: [strin
 
 const L = 105, W = 68; // dimensions du terrain (m)
 const VITESSES = [1, 2, 4] as const;
+const ICONE_ORDRE: Record<OrdreMatch, string> = { comptoir: 'biere', chants: 'chant', tombola: 'billet' };
 
-export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJoue; onFin: (m: MatchJoue) => void; miTemps?: (c: CauserieMiTemps) => MatchJoue }) {
+export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJoue; onFin: (m: MatchJoue, ordres: OrdreMatch[]) => void; miTemps?: (c: CauserieMiTemps) => MatchJoue }) {
   const [m, setM] = useState(m0);
   const [consigne, setConsigne] = useState<CauserieMiTemps | null>(null);
   const attente = !!miTemps && !consigne;
@@ -59,6 +63,18 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
   const nomCourt = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : ''; };
   const lignes = useMemo(() => commentaires(r.events, r.pressure, nomCourt, { home: home.short, away: away.short }, fin), [r]);
   const nous: 'home' | 'away' = m.homeId === p.clubId ? 'home' : 'away';
+
+  // Le match en relief : il retient le chrono le temps que le ballon entre, puis pendant la fête.
+  const [relief, setRelief] = useState(reliefPossible);
+  const scene = useRef<MatchRelief | null>(null), chrono = useRef(0), bas = useRef<HTMLDivElement>(null);
+  const [camera, setCamera] = useState<Camera>('ballon');
+  const [ordres, setOrdres] = useState<OrdreMatch[]>([]);
+  const possibles = useMemo(() => ordresPossibles(p, m0), [m0]);
+  const [flash, setFlash] = useState<{ cle: number; nom: string; couleur: string } | null>(null);
+  useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 3300); return () => clearTimeout(t); }, [flash]);
+  useEffect(() => { chrono.current = minute; }, [minute]);
+  const arrete = pause || minute >= butee;
+  useEffect(() => { scene.current?.figer(arrete); });
 
   // Sons : sifflets et réactions du public quand le chrono passe sur un fait (pas pendant les temps forts rejoués).
   const vu = useRef(0);
@@ -102,13 +118,20 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
       if (t0.current === null) t0.current = t;
       const dt = (t - (last.current || t)) / 1000;
       last.current = t;
-      // 90 minutes en 45 secondes à vitesse 1.
-      setMinute((x) => Math.min(butee, x + dt * 2 * vitesse));
+      if (!relief) setMinute((x) => Math.min(butee, x + dt * 2 * vitesse)); // 90 minutes en 45 secondes à vitesse 1
+      else if (scene.current) {
+        // En relief, une minute par seconde ; l'écran n'est redessiné que quand quelque chose change.
+        const x = chrono.current, y = Math.min(butee, scene.current.avancer(x, Math.min(.25, dt) * vitesse, vitesse));
+        chrono.current = y;
+        const but = r.events.find((e) => e.type === 'goal' && e.minute > x && e.minute <= y);
+        if (but && but.type === 'goal') setFlash({ cle: but.minute, nom: nomCourt(but.playerId), couleur: kit[but.side][0] });
+        if (but || y >= butee || Math.floor(y) !== Math.floor(x) || r.events.some((e) => e.minute > x && e.minute <= y)) setMinute(y);
+      }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(raf); last.current = 0; };
-  }, [pause, vitesse, butee, minute >= butee]);
+  }, [pause, vitesse, butee, minute >= butee, relief]);
 
   const passes = r.events.filter((e) => e.minute <= minute);
   const score = { h: passes.filter((e) => e.type === 'goal' && e.side === 'home').length, a: passes.filter((e) => e.type === 'goal' && e.side === 'away').length };
@@ -149,7 +172,7 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
   }, [r]);
   void FORMATIONS;
 
-  const fil = revoir !== null && cible ? lignes.filter((l) => l.minute === cible.minute && l.type === cible.type) : lignes.filter((l) => l.minute <= minute).reverse().slice(0, 6);
+  const fil = revoir !== null && cible ? lignes.filter((l) => l.minute === cible.minute && l.type === cible.type) : lignes.filter((l) => l.minute <= minute).reverse().slice(0, relief ? 2 : 6);
   const tirs = (side: 'home' | 'away') => passes.filter((e) => (e.type === 'goal' || e.type === 'shot') && e.side === side);
   const cadres = (side: 'home' | 'away') => tirs(side).filter((e) => e.type === 'goal' || (e.type === 'shot' && e.onTarget)).length;
   const tranches = r.pressure?.slice(0, Math.max(1, Math.floor(minute / 5) + 1)) ?? [];
@@ -158,15 +181,70 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
   const auVestiaire = attente && minute >= 45;
   const choisir = (c: CauserieMiTemps) => { setConsigne(c); if (miTemps) setM(miTemps(c)); };
 
+  const boutonSon = <button className="v2-ghost" aria-pressed={son} onClick={() => { reglerSon(!son); setSon(!son); }} aria-label={son ? 'Couper le son' : 'Activer le son'}>{son ? '🔊' : '🔇'}</button>;
+  const contenu = (
+    <>
+        {(!relief || termine || auVestiaire) && <dl className="v2-live-stats">
+          <div><dd>{tirs('home').length} ({cadres('home')})</dd><dt>Tirs (cadrés)</dt><dd>{tirs('away').length} ({cadres('away')})</dd></div>
+          <div><dd>{posDom} %</dd><dt>Domination</dt><dd>{100 - posDom} %</dd></div>
+        </dl>}
+        {revoir !== null && <p className="v2-live-tf" aria-live="polite">Temps fort {revoir + 1} sur {forts.length}</p>}
+        <ul className="v2-live-fil" aria-live="polite">
+          {fil.map((l, i) => (
+            <li key={`${l.minute}-${i}`} className={`${l.side}${l.fort ? ' fort' : ''}${l.type === 'ambiance' ? ' amb' : ''}`}>
+              <span className="mn">{l.minute}'</span>
+              {l.fort ? <strong>{l.texte}</strong> : <span>{l.texte}</span>}
+            </li>
+          ))}
+        </ul>
+        {auVestiaire && (
+          <div className="v2-mitemps" role="group" aria-label="Mi-temps">
+            <strong>Mi-temps : que dites-vous au vestiaire ?</strong>
+            <div className="v2-choice">
+              {(Object.keys(MI_TEMPS) as CauserieMiTemps[]).map((c) => (
+                <button key={c} onClick={() => choisir(c)}><strong>{MI_TEMPS[c].nom}</strong><small>{MI_TEMPS[c].texte}</small></button>
+              ))}
+            </div>
+          </div>
+        )}
+        {relief && !termine && !auVestiaire && revoir === null && possibles.length > 0 && (
+          <div className="relief-ordres" role="group" aria-label="Vos ordres">
+            {possibles.map((o) => { const fait = ordres.includes(o.id); return <button key={o.id} className={fait ? 'fait' : ''} disabled={fait || !o.possible} onClick={() => { setOrdres([...ordres, o.id]); if (o.id === 'chants') { scene.current?.chanter(); clameur(true); } }}><Icone n={ICONE_ORDRE[o.id]} />{o.nom}<small>{fait ? 'C’est lancé' : o.detail}</small></button>; })}
+          </div>
+        )}
+        <div className="v2-actions">
+          {relief && !termine && !auVestiaire && (
+            <div className="v2-seg" role="radiogroup" aria-label="Caméra">
+              {([['ballon', 'Ballon'], ['tribune', 'Large'], ['stade', 'Stade']] as const).map(([c, t]) => <button key={c} role="radio" aria-checked={camera === c} className={camera === c ? 'on' : ''} onClick={() => setCamera(c)}>{t}</button>)}
+            </div>
+          )}
+          {!termine && !auVestiaire && (
+            <>
+              <button className="v2-ghost" aria-label={pause ? 'Reprendre' : 'Pause'} onClick={() => setPause((x) => !x)}>{relief ? (pause ? '▶' : '❚❚') : pause ? 'Reprendre' : 'Pause'}</button>
+              {boutonSon}
+              <div className="v2-seg" role="radiogroup" aria-label="Vitesse">
+                {VITESSES.map((v) => <button key={v} role="radio" aria-checked={vitesse === v} className={vitesse === v ? 'on' : ''} onClick={() => setVitesse(v)}>×{v}</button>)}
+              </div>
+            </>
+          )}
+          {(termine || auVestiaire) && boutonSon}
+          {termine && forts.length > 0 && <button className="v2-ghost" onClick={lancerRevoir}>Revoir les temps forts</button>}
+          {revoir !== null && <button className="v2-ghost" onClick={() => { setRevoir(null); setMinute(fin); }}>Passer</button>}
+          {!auVestiaire && revoir === null && <button className="v2-primary" onClick={() => (termine ? onFin(m, ordres) : setMinute(butee))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
+        </div>
+    </>
+  );
   return (
     <div className="v2-modal v2-live-wrap" role="dialog" aria-modal="true" aria-label="Match en direct">
-      <div className="v2-live">
+      <div className={`v2-live ${relief ? 'en-relief' : ''}`}>
+        {relief && <MatchEnRelief p={p} m={m} base={BASE} kit={kit} minute={() => chrono.current} camera={termine || auVestiaire ? 'stade' : camera} prise={scene} perdu={() => setRelief(false)} marge={() => (innerWidth < 900 ? [0, Math.max(0, (bas.current?.offsetHeight ?? 0) - 90)] : [auVestiaire || termine ? -380 : 0, 0])} />}
         <div className="v2-live-score">
           <span className="t" style={{ background: kit.home[0], color: contrast(kit.home[0]) }}>{home.short}</span>
           <span className="s" aria-live="polite">{score.h} – {score.a}</span>
           <span className="t" style={{ background: kit.away[0], color: contrast(kit.away[0]) }}>{away.short}</span>
           <span className="clock">{termine ? 'Fin' : auVestiaire ? 'Mi-temps' : `${Math.floor(minute)}'`}</span>
         </div>
+        {relief ? <Elan m={m} minute={minute} fin={fin} couleurs={[kit.home[0], kit.away[0]]} /> : <>
         <svg viewBox={`-3 -3 ${L + 6} ${W + 6}`} className="v2-live-pitch" role="img" aria-label="Terrain">
           {Array.from({ length: 10 }, (_, i) => <rect key={i} x={(i * L) / 10} y={0} width={L / 10} height={W} fill={i % 2 ? 'var(--pitch)' : 'var(--pitch-stripe)'} />)}
           <g fill="none" stroke="rgb(255 255 255 / .55)" strokeWidth=".4">
@@ -200,43 +278,9 @@ export function LiveMatch({ p, m: m0, onFin, miTemps }: { p: Partie; m: MatchJou
           {celebre && <text x={L / 2} y={W / 2 + 3} textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff" stroke="#000" strokeWidth=".3" className="v2-but">BUT !</text>}
         </svg>
         <div className="v2-live-bar" aria-hidden="true"><i style={{ width: `${(minute / fin) * 100}%` }} /></div>
-        <dl className="v2-live-stats">
-          <div><dd>{tirs('home').length} ({cadres('home')})</dd><dt>Tirs (cadrés)</dt><dd>{tirs('away').length} ({cadres('away')})</dd></div>
-          <div><dd>{posDom} %</dd><dt>Domination</dt><dd>{100 - posDom} %</dd></div>
-        </dl>
-        {revoir !== null && <p className="v2-live-tf" aria-live="polite">Temps fort {revoir + 1} sur {forts.length}</p>}
-        <ul className="v2-live-fil" aria-live="polite">
-          {fil.map((l, i) => (
-            <li key={`${l.minute}-${i}`} className={`${l.side}${l.fort ? ' fort' : ''}${l.type === 'ambiance' ? ' amb' : ''}`}>
-              <span className="mn">{l.minute}'</span>
-              {l.fort ? <strong>{l.texte}</strong> : <span>{l.texte}</span>}
-            </li>
-          ))}
-        </ul>
-        {auVestiaire && (
-          <div className="v2-mitemps" role="group" aria-label="Mi-temps">
-            <strong>Mi-temps : que dites-vous au vestiaire ?</strong>
-            <div className="v2-choice">
-              {(Object.keys(MI_TEMPS) as CauserieMiTemps[]).map((c) => (
-                <button key={c} onClick={() => choisir(c)}><strong>{MI_TEMPS[c].nom}</strong><small>{MI_TEMPS[c].texte}</small></button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="v2-actions">
-          {!termine && !auVestiaire && (
-            <>
-              <button className="v2-ghost" onClick={() => setPause((x) => !x)}>{pause ? 'Reprendre' : 'Pause'}</button>
-              <div className="v2-seg" role="radiogroup" aria-label="Vitesse">
-                {VITESSES.map((v) => <button key={v} role="radio" aria-checked={vitesse === v} className={vitesse === v ? 'on' : ''} onClick={() => setVitesse(v)}>×{v}</button>)}
-              </div>
-            </>
-          )}
-          <button className="v2-ghost" aria-pressed={son} onClick={() => { reglerSon(!son); setSon(!son); }} aria-label={son ? 'Couper le son' : 'Activer le son'}>{son ? '🔊' : '🔇'}</button>
-          {termine && forts.length > 0 && <button className="v2-ghost" onClick={lancerRevoir}>Revoir les temps forts</button>}
-          {revoir !== null && <button className="v2-ghost" onClick={() => { setRevoir(null); setMinute(fin); }}>Passer</button>}
-          {!auVestiaire && revoir === null && <button className="v2-primary" onClick={() => (termine ? onFin(m) : setMinute(butee))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
-        </div>
+        </>}
+        {relief && flash && <div className="relief-flash" aria-hidden="true" key={flash.cle}><div style={{ '--c': flash.couleur } as React.CSSProperties}>BUT !<small>{flash.nom}</small></div></div>}
+        {relief ? <div className="relief-bas" ref={bas}>{contenu}</div> : contenu}
       </div>
     </div>
   );

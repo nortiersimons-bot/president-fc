@@ -138,7 +138,8 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('club-buvette', true);
     // Stade illustré : installations, devis, dossier de travaux.
     await p.getByRole('radio', { name: 'Stade' }).click(); await p.getByRole('tab', { name: 'Installations' }).click();
-    check(await p.locator('svg.v2-stade').count() === 1, 'stade illustré');
+    // Le stade est en relief ; le dessin prend sa place sur un appareil sans 3D.
+    check(await p.locator('.relief-cadre, svg.v2-stade').count() === 1, 'stade affiché');
     check(await p.locator('.v2-devis').count() >= 3, 'devis des installations');
     await p.getByRole('button', { name: 'Monter le dossier' }).first().click();
     check(await p.locator('.v2-toast').count() === 1, 'dossier de travaux : réponse affichée');

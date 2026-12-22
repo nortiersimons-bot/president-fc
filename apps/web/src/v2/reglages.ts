@@ -1,13 +1,13 @@
 /** Réglages d'affichage (appareil) : taille du texte, contraste renforcé, animations réduites. */
-export interface Reglages { texte: 1 | 1.15 | 1.3; contraste: boolean; calme: boolean }
+export interface Reglages { texte: 1 | 1.15 | 1.3; contraste: boolean; calme: boolean; /** Monde en relief : selon l'appareil, allégé ou remplacé par des dessins. */ relief: 'auto' | 'leger' | 'non' }
 const CLE = 'pfc2-affichage';
 
 export function lireReglages(): Reglages {
   try {
     const r = JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<Reglages>;
-    return { texte: r.texte ?? 1, contraste: !!r.contraste, calme: !!r.calme };
+    return { texte: r.texte ?? 1, contraste: !!r.contraste, calme: !!r.calme, relief: r.relief ?? 'auto' };
   } catch {
-    return { texte: 1, contraste: false, calme: false };
+    return { texte: 1, contraste: false, calme: false, relief: 'auto' };
   }
 }
 

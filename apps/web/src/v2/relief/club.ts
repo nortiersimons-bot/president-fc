@@ -1,0 +1,463 @@
+/** Le club en relief : terrain, tribunes, bâtiments, chantiers et gens qui vivent, selon l'état réel de la partie. */
+import { Builder, C, choix, clair, clamp, crowd, crowdU, glow, goTo, hasard, lamp, lerp, liberer, melange, People, smooth, T, textPlane, type Foule, type Perso, type V3, type Vue } from './kit.ts';
+import type { EtatClub } from './etat.ts';
+import { creerMatch, type MatchRelief } from './match.ts';
+
+export const L = 50, Wd = 32; // demi-longueur et demi-largeur du terrain
+type Hasard = () => number;
+
+/* ---------- Pelouse ---------- */
+interface Pelouse { mesh: T.Mesh; peindre: (o: { niveau: number; etat: number; neige: boolean; tonte: number }) => void }
+function pelouse(r: Hasard): Pelouse {
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 720;
+  const x = c.getContext('2d')!, k = 10;
+  const bruit = Array.from({ length: 4200 }, () => [r() * 1080, r() * 720, 1 + r() * 3, r()] as const);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+  const mesh = new T.Mesh(new T.PlaneGeometry(108, 72).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: tex, roughness: .95 }));
+  mesh.position.y = .2; mesh.receiveShadow = true;
+  const peindre: Pelouse['peindre'] = ({ niveau, etat, neige, tonte }) => {
+    const synthe = niveau === 2, u = synthe ? 0 : 1 - etat / 100;
+    const fond = synthe ? '#3f9a55' : melange(niveau ? '#5c9b43' : '#6f9a48', '#93925a', u * .8);
+    const [b1, b2] = synthe ? ['#46a55d', '#3a9050'] : [melange('#5c9b43', '#8a9550', u), melange('#4a8638', '#7a8a44', u)];
+    x.fillStyle = fond; x.fillRect(0, 0, 1080, 720);
+    if (!synthe) for (const [a, b, q, d] of bruit) { if (d > u * 1.3 + .12) continue; x.fillStyle = d < .3 ? '#6c8a3c' : d < .6 ? '#8a9c50' : '#93925a'; x.fillRect(a, b, q * 2.2, q); }
+    const n = 18, fait = tonte * n;
+    x.globalAlpha = synthe ? 1 : 1 - u * .75;
+    for (let i = 0; i < n; i++) { const p = clamp(fait - i); if (p <= 0) break; x.fillStyle = i % 2 ? b1 : b2; const h = 720 * p; x.fillRect(i * 60, i % 2 ? 720 - h : 0, 60.5, h); }
+    if (!synthe && u > .22) { // devant les buts et au milieu, la terre
+      x.globalAlpha = Math.min(.85, u * 1.1);
+      for (const [a, b, q, s] of [[95, 360, 46, 1.2], [985, 360, 46, 1.2], [540, 360, 60, .7], [300, 520, 26, .8], [760, 210, 24, .8]] as const)
+        for (let i = 0; i < 60 * u; i++) { const an = i * 2.4, d = q * Math.sqrt(i / 60); x.fillStyle = i % 3 ? '#8f7747' : '#7d673c'; x.beginPath(); x.ellipse(a + Math.cos(an) * d, b + Math.sin(an) * d * s, 7, 4, an, 0, 7); x.fill(); }
+    }
+    if (neige) { x.globalAlpha = .72; x.fillStyle = '#eef3f6'; x.fillRect(0, 0, 1080, 720); }
+    x.globalAlpha = 1;
+    x.strokeStyle = neige ? '#c2453b' : '#f6f3e6'; x.lineWidth = 3.4;
+    const R = (a: number, b: number, w: number, h: number) => x.strokeRect(540 + a * k, 360 + b * k, w * k, h * k);
+    const A = (a: number, b: number, q: number, s = 0, e = 7) => { x.beginPath(); x.arc(540 + a * k, 360 + b * k, q * k, s, e); x.stroke(); };
+    R(-L, -Wd, 2 * L, 2 * Wd); x.beginPath(); x.moveTo(540, 360 - Wd * k); x.lineTo(540, 360 + Wd * k); x.stroke(); A(0, 0, 9.15);
+    for (const s of [-1, 1]) {
+      R(s < 0 ? -L : L - 16.5, -20, 16.5, 40); R(s < 0 ? -L : L - 5.5, -9, 5.5, 18); A(s * (L - 11), 0, .3);
+      if (s < 0) A(-L + 11, 0, 9.15, -.93, .93); else A(L - 11, 0, 9.15, Math.PI - .93, Math.PI + .93);
+    }
+    tex.needsUpdate = true;
+  };
+  return { mesh, peindre };
+}
+function buts(): T.Group {
+  const b = new Builder(), g = new T.Group();
+  const net = new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .28, side: T.DoubleSide, wireframe: true });
+  for (const s of [-1, 1]) {
+    const X = s * L;
+    b.block('#fff', X, 0, -4.6, .28, 3.4, .28).block('#fff', X, 0, 4.6, .28, 3.4, .28).add('box', '#fff', X, 3.4, 0, .28, .28, 9.5);
+    const back = new T.Mesh(new T.PlaneGeometry(9.2, 3.4, 18, 7), net);
+    back.position.set(X + s * 2.6, 1.7, 0); back.rotation.y = Math.PI / 2;
+    const top = new T.Mesh(new T.PlaneGeometry(2.6, 9.2, 5, 18).rotateX(-Math.PI / 2), net);
+    top.position.set(X + s * 1.3, 3.4, 0);
+    g.add(back, top);
+  }
+  g.add(b.mesh());
+  return g;
+}
+
+/* ---------- Tribunes ---------- */
+type Cote = 'N' | 'O' | 'E' | 'S';
+const COTES: Record<Cote, { x: number; z: number; ry: number; long: number; rangs: number }> = {
+  N: { x: 0, z: -41, ry: 0, long: 112, rangs: 24 }, O: { x: -61, z: 0, ry: Math.PI / 2, long: 74, rangs: 22 },
+  E: { x: 61, z: 0, ry: -Math.PI / 2, long: 74, rangs: 22 }, S: { x: 0, z: 41, ry: Math.PI, long: 112, rangs: 15 },
+};
+interface Bloc { cote: Cote; long: number; rangs: number; toit: boolean; assis: boolean }
+function dimension(cote: Cote, places: number, toit: boolean, assis: boolean): Bloc {
+  const { long: lm, rangs: rm } = COTES[cote];
+  let long = clamp(Math.sqrt(places / .83) * 2.6, 22, lm);
+  let rangs = Math.ceil(places / (.83 * (long - 2)));
+  if (rangs > rm) { rangs = rm; long = Math.min(lm, places / (.83 * rm) + 2); }
+  return { cote, long: Math.round(long), rangs: Math.max(3, rangs), toit, assis };
+}
+/** Répartit les places autour du terrain : d'abord la tribune principale, puis les autres côtés. */
+export function planTribunes(assises: number, debout: number): { blocs: Bloc[]; rail: number } {
+  const blocs: Bloc[] = [];
+  if (assises > 2200) {
+    const t = assises + debout;
+    blocs.push(dimension('N', t * .34, true, true), dimension('O', t * .22, true, true), dimension('E', t * .22, true, true), dimension('S', t * .22, true, true));
+    return { blocs, rail: 0 };
+  }
+  if (assises > 900) blocs.push(dimension('N', assises * .72, true, true), dimension('O', assises * .28, true, true));
+  else if (assises > 0) blocs.push(dimension('N', assises, true, true));
+  if (debout > 350) blocs.push(dimension(assises > 900 ? 'S' : 'O', Math.min(800, debout * .6), false, false));
+  return { blocs, rail: Math.min(150, debout) };
+}
+function tribune(b: Bloc, club: [string, string], r: Hasard, usure = 0): { g: T.Group; foule: Foule; haut: number; fond: number } {
+  const { x: cx, z: cz, ry } = COTES[b.cote], len = b.long, rows = b.rangs;
+  const B = new Builder().at(cx, 0, cz, ry), spots: T.Vector3[] = [], M = B.m.clone(), rise = b.assis ? .62 : .42, run = 1.15, first = b.assis ? 1 : .5;
+  const beton = melange(C.concrete, '#7d7768', usure);
+  for (let i = 0; i < rows; i++) {
+    const h = first + i * rise;
+    B.block(i % 2 ? beton : melange(beton, '#8b8678', .4), 0, 0, -(i * run), len, h, run);
+    if (b.assis) B.block(melange(i % 5 === 4 ? club[1] : club[0], '#8b8678', usure * .5), 0, h, -(i * run) - .2, len - 1.2, .28, .5);
+    else if (i % 4 === 3) B.add('box', '#d9d4c4', 0, h + 1, -(i * run) + .4, len - 1, .1, .1);
+    for (let x = -len / 2 + 1.2; x < len / 2 - .8; x += 1.05) if (Math.abs(((x + 240) % 12) - 6) > .8) spots.push(new T.Vector3(x, h + .15, -i * run - .1).applyMatrix4(M));
+  }
+  const H = first + rows * rise, D = rows * run;
+  B.block(C.concrete2, 0, 0, -D - .1, len, H + 1.4, .6);
+  for (const s of [-1, 1]) B.block(C.brick, s * (len / 2 + .2), 0, -D / 2, .5, H * .75, D);
+  let haut = H + 2;
+  if (b.toit) {
+    const rh = H + 5.2;
+    for (let x = -len / 2 + 1; x <= len / 2; x += Math.max(6, len / 6)) B.block(C.steel, x, 0, -D + .3, .4, rh, .4);
+    B.add('box', C.roof, 0, rh + .5, -D / 2 + 1.2, len + 2, .5, D + 3.5, 0, -.1);
+    B.add('box', club[0], 0, rh + .7, 3.1, len + 2, 1.5, .3).block('#8d959b', 0, H, -D - .15, len, rh - H, .25);
+    haut = rh + 2;
+  }
+  const g = new T.Group(), foule = crowd(spots, club, r);
+  g.add(B.mesh(), foule.g);
+  return { g, foule, haut, fond: D };
+}
+
+/* ---------- Bâtiments ---------- */
+const MURS = [C.brick, C.brick2, '#c9b79a', '#d8d2c2', '#9d5b45'], TOITS = [C.roof2, C.roof, '#5b3a33', '#6b4a3a'];
+function maison(b: Builder, w: Builder, r: Hasard, x: number, z: number, ry: number, s = 1) {
+  const mur = choix(MURS, r), W = 9 * s, D = 8 * s, H = 5.4 * s;
+  b.at(x, 0, z, ry); w.at(x, 0, z, ry);
+  b.block(mur, 0, 0, 0, W, H, D).add('prism', choix(TOITS, r), 0, H, 0, W + .8, 3.6 * s, D + 1.2).block(mur, W * .28, H, 0, 1, 4.4 * s, 1).block('#4a3528', -W * .1, 0, D / 2 + .05, 1.3, 2.5, .15);
+  for (const [px, py] of [[-.32, 1.3], [.2, 1.3], [-.32, 3.6], [.02, 3.6], [.34, 3.6]] as const) w.block('#fff', px * W, py * s, D / 2 + .06, 1.2 * s, 1.3 * s, .14);
+  for (const pz of [-.2, .22]) w.block('#fff', W / 2 + .06, 2.6 * s, pz * D, .14, 1.4 * s, 1.2 * s);
+  b.at(); w.at();
+}
+function immeuble(b: Builder, w: Builder, r: Hasard, x: number, z: number, s = 1) {
+  const W = 13 * s, D = 11 * s, n = 4 + Math.floor(r() * 5), H = n * 3.1;
+  b.block(choix(['#c9c4b8', '#b9a48f', '#a7adb0', '#d8d2c2', C.brick], r), x, 0, z, W, H, D).block(C.roof, x, H, z, W + .6, .6, D + .6);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (r() < .85) w.block('#fff', x - W / 2 + (k + .5) * (W / 4), 1.1 + i * 3.1, z + D / 2 + .06, 1.7 * s, 1.5, .14);
+}
+function batiment(b: Builder, w: Builder, x: number, z: number, W: number, D: number, H: number, mur: string) {
+  b.at(x, 0, z); w.at(x, 0, z);
+  b.block(mur, 0, 0, 0, W, H, D).block(C.roof, 0, H, 0, W + 1.4, .7, D + 1.4).block('#e7e0cf', 0, 0, 0, W + .1, .9, D + .1);
+  const n = Math.round(W / 3.4);
+  for (let y = 1.5; y < H - 1.6; y += 4) {
+    for (let i = 0; i < n; i++) w.block('#fff', -W / 2 + ((i + .5) * W) / n, y, D / 2 + .06, (W / n) * .62, Math.min(2.4, H * .42), .16);
+    for (let i = 0; i < 3; i++) w.block('#fff', -W / 2 - .06, y, -D / 2 + ((i + .5) * D) / 3, .16, Math.min(2.4, H * .42), (D / 3) * .6);
+  }
+  b.at(); w.at();
+}
+function projecteur(b: Builder, l: Builder, x: number, z: number, h: number, n: number) {
+  b.block(C.steel, x, 0, z, n > 3 ? .9 : .5, h, n > 3 ? .9 : .5);
+  const rangs = n > 3 ? [0, 1.4] : [0];
+  for (const y of rangs) {
+    b.block('#6d757c', x, h + y, z, n + .4, .4, .5);
+    for (let i = 0; i < n; i++) l.add('box', '#fff', x + (i - (n - 1) / 2) * 1.05, h + .55 + y, z - Math.sign(z) * .4, .85, .8, .5);
+  }
+}
+
+export type Endroit = 'pelouse' | 'buvette' | 'vestiaire' | 'bureau' | 'tribune' | 'eclairage' | 'jeunes' | 'parking' | 'panneaux' | 'village';
+export interface MondeClub {
+  scene: T.Scene;
+  match: MatchRelief;
+  /** Points des repères (m). */
+  at: Record<Endroit, V3>;
+  vues: Record<string, Vue>;
+  regler: (e: EtatClub) => void;
+  heure: number;
+  /** Fait passer une journée en accéléré (retour à l'heure normale ensuite). */
+  passerJour: () => void;
+  remplir: (f: number) => void;
+  jourDeMatch: (v: boolean) => void;
+  /** Efface (ou remet) la tribune qui cacherait le terrain à la caméra du match. */
+  ouvrir: (v: boolean) => void;
+  tondre: () => void;
+  update: (dt: number, t: number) => void;
+  liberer: () => void;
+}
+
+export function creerClub(e0: EtatClub): MondeClub {
+  let e = e0;
+  const r = hasard(e.graine), [c1, c2] = e.couleurs, scene = new T.Scene();
+  const { blocs, rail } = planTribunes(e.assises, e.debout), grand = blocs.some((b) => b.cote === 'E'), BX = grand ? 124 : 79;
+  const prendre = new Set(blocs.map((b) => b.cote));
+
+  /* Lumières */
+  const hemi = new T.HemisphereLight('#dfeaf2', '#7a7a4e', 1.1), sun = new T.DirectionalLight('#fff1d6', 2.6);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 112, bottom: -112, near: 10, far: 420 });
+  sun.shadow.bias = -.0006; sun.shadow.normalBias = .25;
+  const flood = new T.SpotLight('#f4f7ff', 0, 210, 1, .75, 0);
+  flood.position.set(0, 105, 20);
+  scene.add(hemi, sun, sun.target, flood, flood.target);
+  const brume = scene.fog = new T.Fog('#cfdbe0', 250, 700);
+
+  /* Paysage */
+  const sol = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, emissive: '#dfe7ec', emissiveIntensity: 0 });
+  const gnd = new Builder();
+  gnd.add('box', e.village ? '#86a052' : '#8f9a72', 0, -.5, 0, 900, 1, 900);
+  if (e.village) for (const [x, z, w, d, c] of [[-190, -190, 150, 120, '#c4ad5c'], [-20, -210, 170, 110, '#93a94f'], [180, -190, 170, 130, '#a08a52'], [-230, -20, 130, 160, '#a9b25a'], [240, 0, 150, 170, '#bfae62'], [-200, 170, 160, 140, '#7d984a'], [0, 190, 190, 120, '#b8a758'], [210, 190, 160, 150, '#8aa552']] as const) gnd.block(c, x, -.4, z, w, .45, d, .04);
+  gnd.block(C.road, 0, 0, -72 - (grand ? 12 : 0), 900, .1, 9).block(C.road, grand ? 150 : 104, 0, 60, 8, .12, 264);
+  for (let x = -440; x < 440; x += 12) gnd.block('#e8e2cd', x, .1, -72 - (grand ? 12 : 0), 4, .04, .35);
+  const parc = e.equipements.includes('parking') ? '#74777a' : '#a08c66';
+  gnd.block(C.path, BX - 1, 0, 0, 30, .09, 118).block(parc, 40, 0, prendre.has('S') ? 74 : 55, 116, .1, 26).block(C.path, 0, 0, -40, 130, .07, 8);
+  const PZ = prendre.has('S') ? 74 : 55;
+  if (parc === '#74777a') for (let x = -14; x < 96; x += 4.6) gnd.block('#e8e2cd', x, .1, PZ + 5, .2, .03, 9).block('#e8e2cd', x, .1, PZ - 7, .2, .03, 8);
+  gnd.block('#6f9a48', 0, 0, 0, 118, .05, 80);
+  scene.add(gnd.mesh(sol, false));
+
+  /* Main courante */
+  const rl = new Builder();
+  for (const s of [-1, 1]) {
+    rl.add('box', '#f1ede0', 0, 1.5, s * 37, 114, .18, .18).add('box', '#f1ede0', s * 57, 1.5, 0, .18, .18, 74);
+    for (let x = -57; x <= 57; x += 4.75) rl.block('#d9d4c4', x, 0, s * 37, .16, 1.5, .16);
+    for (let z = -37; z <= 37; z += 4.6) rl.block('#d9d4c4', s * 57, 0, z, .16, 1.5, .16);
+  }
+  if (e.equipements.includes('filets')) for (const s of [-1, 1]) { for (let z = -24; z <= 24; z += 8) rl.block(C.steel, s * 58.6, 0, z, .3, 9, .3); }
+  if (e.equipements.includes('abris')) for (const s of [-1, 1]) rl.block('#7fa6b8', s * 13, 0, 35.2, 9, 2.4, .2).block('#5d7f93', s * 13, 2.4, 34.4, 9.4, .2, 2).block(c1, s * 13, .5, 34.6, 8.4, .4, .7);
+  scene.add(rl.mesh());
+  if (e.equipements.includes('filets')) {
+    const net = new T.MeshBasicMaterial({ color: '#e8ecee', transparent: true, opacity: .22, wireframe: true, side: T.DoubleSide });
+    for (const s of [-1, 1]) { const f = new T.Mesh(new T.PlaneGeometry(48, 8.6, 40, 8), net); f.position.set(s * 58.6, 4.6, 0); f.rotation.y = Math.PI / 2; scene.add(f); }
+  }
+  const herbe = pelouse(r);
+  scene.add(herbe.mesh, buts());
+
+  /* Panneaux des vrais partenaires, le long de la touche */
+  e.panneaux.forEach((n, i) => {
+    const l = 14, k = i % 7, p = textPlane(n.toUpperCase(), l, 1.5, i % 2 ? { bg: '#f0ead8', fg: '#1d2a22' } : { bg: c1, fg: clair(c1) ? '#1d2a22' : '#fff' });
+    p.position.set(-48 + k * 16, .95, i < 7 ? -36.2 : 36.2);
+    if (i >= 7) p.rotation.y = Math.PI;
+    scene.add(p);
+  });
+
+  /* Arbres */
+  const tr = new Builder();
+  const arbre = (x: number, z: number, s0 = 1) => {
+    const s = s0 * (.8 + r() * .6), c = choix(C.leaf, r);
+    tr.block('#6a4c33', x, 0, z, .8 * s, 3 * s, .8 * s);
+    if (r() < .25) tr.add('cone', '#3c5f38', x, 6.4 * s, z, 6 * s, 11 * s, 6 * s, r() * 3);
+    else tr.add('ball', c, x, 5.6 * s, z, 6.4 * s, 6.4 * s, 6.4 * s, r() * 3).add('rock', choix(C.leaf, r), x + 1.8 * s, 4.4 * s, z + 1 * s, 4 * s, 4 * s, 4 * s, r() * 3);
+  };
+  if (!grand) for (let i = 0; i < 26; i++) arbre(-160 + i * 9 + r() * 4, -60 + r() * 3 + (Math.abs(-160 + i * 9) < 60 ? -4 : 0), .75);
+  for (let i = 0; i < 18; i++) arbre(-142 + r() * 6, -46 + i * 8);
+  if (!grand) for (let i = 0; i < 16; i++) arbre(118 + r() * 8, -50 + i * 11);
+  for (let i = 0; i < 26; i++) arbre(-130 + i * 10 + r() * 4, (grand ? 104 : 84) + r() * 10, .8);
+  for (let i = 0; i < (e.village ? 70 : 24); i++) { const a = r() * 6.28, d = 190 + r() * 190; arbre(Math.cos(a) * d, Math.sin(a) * d * .9, 1.3); }
+  scene.add(tr.mesh(sol));
+
+  /* Village ou ville derrière la route */
+  const vb = new Builder(), vw = new Builder(), VZ = grand ? -14 : 0;
+  for (let i = 0; i < 17; i++) {
+    const x = -165 + i * 21 + r() * 5;
+    if (Math.abs(x - 18) > 17) { if (e.village) maison(vb, vw, r, x, -88 - r() * 4 + VZ, (r() - .5) * .16, 1 + r() * .3); else immeuble(vb, vw, r, x, -92 + VZ, .95 + r() * .3); }
+    if (e.village) maison(vb, vw, r, x + 9, -116 - r() * 9 + VZ, (r() - .5) * .5, .95 + r() * .3); else immeuble(vb, vw, r, x + 9, -120 + VZ, 1.1 + r() * .4);
+  }
+  vb.at(0, 0, VZ).block('#b9ad98', 18, 0, -96, 14, 13, 26).add('prism', C.roof, 18, 13, -96, 27, 9, 15, Math.PI / 2).block('#b9ad98', 18, 0, -80, 9, 25, 9).add('cone', '#3f4653', 18, 34, -80, 14, 18, 14, Math.PI / 4).add('box', '#e9d9a0', 18, 20, -75.3, 3.4, 3.4, .3).at();
+  if (!grand) for (let i = 0; i < 5; i++) maison(vb, vw, r, 134, -20 + i * 24, -Math.PI / 2, 1.05);
+  scene.add(vb.mesh(), vw.mesh(glow, false));
+
+  /* Terrain d'entraînement */
+  const TX = grand ? -128 : -98, tg = new Builder();
+  tg.block('#7f9b4a', TX, .02, 4, 62, .1, 78);
+  for (const s of [-1, 1]) tg.block('#eee9d8', TX, .1, 4 + s * 36, 56, .04, .4).block('#eee9d8', TX + s * 28, .1, 4, .4, .04, 72.4).block('#fff', TX - 3.6, 0, 4 + s * 36, .25, 2.6, .25).block('#fff', TX + 3.6, 0, 4 + s * 36, .25, 2.6, .25).add('box', '#fff', TX, 2.6, 4 + s * 36, 7.4, .25, .25);
+  tg.block('#eee9d8', TX, .1, 4, 56, .04, .4);
+  const tgm = tg.mesh(sol); tgm.castShadow = false; scene.add(tgm);
+
+  /* Tribunes et public debout */
+  const foules: Foule[] = [];
+  /** La tribune côté caméra : on l'efface quand on regarde le match de près. */
+  const devant: T.Object3D[] = [];
+  let hautN = 4, fondN = 0;
+  const uT = 1 - e.inst.tribune.etat / 100;
+  for (const b of blocs) {
+    const t = tribune(b, e.couleurs, r, uT * .6);
+    scene.add(t.g); foules.push(t.foule);
+    if (b.cote === 'S') devant.push(t.g);
+    if (b.cote === 'N') { hautN = t.haut; fondN = t.fond; }
+  }
+  if (rail) {
+    const sp: T.Vector3[] = [];
+    if (!prendre.has('S')) for (let x = -52; x < 52; x += 1.15) sp.push(new T.Vector3(x, .4, 38.6 + r() * 1.4));
+    for (let z = -34; z < 34; z += 1.4) sp.push(new T.Vector3(58.8 + r(), .4, z));
+    if (!prendre.has('N')) for (let x = -52; x < 52; x += 1.4) sp.push(new T.Vector3(x, .4, -38.6 - r() * 1.4));
+    sp.sort(() => r() - .5);
+    const f = crowd(sp.slice(0, rail), e.couleurs, r, 1.6);
+    scene.add(f.g); foules.push(f);
+  }
+  if (e.nomTribune && blocs.length) {
+    const n = textPlane(e.nomTribune.toUpperCase(), 24, 2.2, { bg: '#f5b81f', fg: '#1b2a22' });
+    n.position.set(0, hautN - .9, -37.5); scene.add(n);
+  }
+
+  /* Buvette, vestiaires, secrétariat, éclairage */
+  const b = new Builder(), w = new Builder(), l = new Builder(), sale = (c: string, i: keyof EtatClub['inst']) => melange(c, '#857d6c', (1 - e.inst[i].etat / 100) * .6);
+  const nb = e.inst.buvette.niveau, nv = e.inst.vestiaires.niveau;
+  let hb = 5;
+  if (nb === 0) { b.block(sale('#a5865a', 'buvette'), BX, 0, -26.5, 11, 3.4, 6).add('prism', '#6f7378', BX, 3.4, -26.5, 12.4, 1.8, 7.4); w.block('#fff', BX, 1.3, -23.44, 7, 1.4, .12); }
+  else if (nb === 1) batiment(b, w, BX, -30, 22, 13, 5, sale(C.brick, 'buvette'));
+  else { hb = 9; batiment(b, w, BX, -31.5, 27, 16, 9, sale('#e4ddcc', 'buvette')); b.block(c1, BX, 4.6, -23.3, 27.2, .8, .3).block(C.wood, BX, 4.4, -21.8, 27, .3, 3.6); for (let x = -13; x <= 13; x += 2.6) b.block('#e9e6dc', BX + x, 4.7, -20.1, .14, 1.2, .14); b.add('box', '#e9e6dc', BX, 5.9, -20.1, 27, .14, .14); }
+  if (nb < 2) { const lw = nb ? 15 : 9; b.block('#c98d3a', BX, 3.4, -22.2, lw, .3, 3.4); for (const s of [-1, 1]) b.block(C.steel, BX + s * (lw / 2 - .3), 0, -20.8, .22, 3.5, .22); }
+  b.block(C.wood, BX, 0, -21.6, nb ? 13 : 8, 1.5, .8);
+  const ens = textPlane((e.nomBuvette ?? (nb === 2 ? 'Club-house' : 'Buvette')).toUpperCase(), nb ? 11 : 7, 1.7, { bg: c1, fg: clair(c1) ? '#1d2a22' : '#fff' });
+  ens.position.set(BX, nb === 2 ? 8 : 4.7, nb === 2 ? -23.2 : -20.4); scene.add(ens);
+  if (nb >= 1) for (let i = 0; i < nb * 2; i++) { const x = BX + 9.5, z = -15 + i * 5.6; b.block(C.wood, x, 0, z, 2.6, 1, 1.4).block('#444', x, 0, z, .16, 3.8, .16).add('cone', i % 2 ? c2 : c1, x, 4.2, z, 5, 1.3, 5, .78); }
+  if (e.friteuse) { const x = BX - 16, f = textPlane('FRITES', 5, 1.1, { bg: '#c92b2b', fg: '#ffe28a' }); b.block('#f0d65a', x, .8, -25, 7.5, 3.4, 4).block('#fff', x, 4.2, -22.6, 7.5, .2, 2).block('#222', x - 2.4, 0, -25, 1, 1, 4.2).block('#222', x + 2.4, 0, -25, 1, 1, 4.2); w.block('#fff', x, 2, -22.96, 5.6, 1.3, .1); f.position.set(x, 4.9, -22.7); scene.add(f); }
+  const dv: [number, number, number, string] = nv === 0 ? [17, 9, 3.6, '#b9b2a0'] : nv === 1 ? [18, 10, 4.6, '#d5b996'] : [23, 14, 7, '#ece8dc'];
+  batiment(b, w, BX + 1, 8, dv[0], dv[1], dv[2], sale(dv[3], 'vestiaires'));
+  if (nv === 2) b.block(c1, BX + 1, 6, 15.1, 23.2, .8, .2);
+  const hv = dv[2];
+  // Secrétariat et bureau du président.
+  if (grand) batiment(b, w, BX - 2, 34, 24, 18, 13, '#cfd3d3'); else batiment(b, w, BX - 1, 27, 10, 7, 3.8, '#d8d2c2');
+  const mx = BX + (grand ? 14 : 7); b.block('#e9e6dc', mx, 0, 32, .25, 11, .25).block(c1, mx + 1.8, 9.2, 32, 3.4, 1.8, .12).block(c2, mx + 1.8, 8.4, 32, 3.4, .8, .12);
+  const ne = e.inst.eclairage.niveau;
+  if (grand) for (const x of [-72, 72]) for (const z of [-62, 62]) { b.block(C.steel, x, 0, z, 1.6, 40, 1.6); l.block('#fff', x, 38, z - Math.sign(z), 9, 6, 1.2); }
+  else if (ne === 0) for (const s of [-1, 1]) projecteur(b, l, s * 34, 41, 10, 1);
+  else { const zN = prendre.has('N') ? -Math.min(41 + fondN + 2, 56) : -41, zS = prendre.has('S') ? 58 : 42; for (const [x, z] of [[-58, zN], [58, zN], [-58, zS], [58, zS]] as const) projecteur(b, l, x, z, ne === 1 ? 17 : 27, ne === 1 ? 3 : 5); }
+  if (e.equipements.includes('tableau')) { const z = 30, x = prendre.has('E') ? 59 : 62; b.block('#1d2a22', x, 4, z, 1, 6, 11).block(C.steel, x, 0, z - 4, .5, 4, .5).block(C.steel, x, 0, z + 4, .5, 4, .5); }
+  scene.add(b.mesh(), w.mesh(glow, false), l.mesh(lamp, false));
+
+  /* Chantiers */
+  const Y = '#f08a1c';
+  const echafaud = (x: number, z: number, W0: number, D0: number, h: number) => {
+    const s = new Builder(), W = W0 + 2.4, D = D0 + 2.4;
+    for (let y = 0; y <= h; y += 2.6) for (const k of [-1, 1]) s.add('box', Y, x, y, z + (k * D) / 2, W, .34, .34).add('box', Y, x + (k * W) / 2, y, z, .34, .34, D);
+    for (let a = -W / 2; a <= W / 2 + .1; a += W / Math.max(2, Math.round(W / 5))) for (const k of [-1, 1]) s.block(Y, x + a, 0, z + (k * D) / 2, .34, h + 1.5, .34);
+    for (let a = -D / 2; a <= D / 2 + .1; a += D / Math.max(2, Math.round(D / 5))) for (const k of [-1, 1]) s.block(Y, x + (k * W) / 2, 0, z + a, .34, h + 1.5, .34);
+    const cr = h + 14, X = x + W / 2 + 3, Z = z - D / 2 - 2;
+    s.block('#e6b62e', X, 0, Z, 1, cr, 1).add('box', '#e6b62e', X - 9, cr, Z, 30, .9, .9).block('#6b7077', X + 4, cr - 2.4, Z, 3, 2.4, 1.6).block('#333', X - 16, cr - 9, Z, .1, 9, .1).block(C.wood, X - 16, cr - 10, Z, 2.4, 1, 1.6);
+    scene.add(s.mesh());
+  };
+  const lot = (x: number, z: number, W: number, D: number) => {
+    const m = new T.Mesh(new T.PlaneGeometry(W + 3, D + 3).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .5, depthWrite: false }));
+    m.position.set(x, .26, z); m.renderOrder = 2; scene.add(m);
+    const p = textPlane('PROJET', 7, 1.8, { bg: '#ffd23f', fg: '#1b2a22' }); p.position.set(x, 3, z + D / 2 + 1.8); scene.add(p);
+    const q = new Builder(); for (const s of [-1, 1]) q.block(C.wood, x + s * 3, 0, z + D / 2 + 1.7, .3, 3.6, .2); scene.add(q.mesh());
+  };
+  for (const ch of e.chantiers) {
+    const zone: [number, number, number, number, number] = ch.ou === 'buvette' ? [BX, -30, 23, 14, 7] : ch.ou === 'vestiaires' ? [BX + 1, 8, 20, 12, 6]
+      : ch.ou === 'eclairage' ? [58, 43, 4, 4, 18] : ch.ou === 'terrain' ? [0, 0, 100, 66, 0]
+        : prendre.has('N') ? [-66, 0, 10, 40, 7] : [0, -45, 40, 9, 7];
+    if (ch.etape === 'dossier') { lot(zone[0], zone[1], zone[2], zone[3]); continue; }
+    if (ch.ou === 'terrain') {
+      const k = new Builder(), fait = ch.part * 100;
+      k.block('#8a6f48', -50 + (100 - fait) / 2 + fait, .1, 0, 100 - fait, .16, 66).block('#e6b62e', -50 + fait, 1, 10, 5, 2.6, 3.4).block('#333', -50 + fait, .2, 10, 6, 1.2, 4).block('#2b3640', -50 + fait + .6, 3.6, 10, 2.6, 2, 2.8).add('box', '#e6b62e', -44 + fait, 3.4, 10, 7, .6, .6, 0, 0, .4);
+      for (let i = 0; i < 7; i++) k.add('rock', '#7a5f3a', -40 + r() * 80, .8, -28 + r() * 56, 5, 2.4, 4, r() * 3);
+      scene.add(k.mesh());
+      continue;
+    }
+    echafaud(zone[0], zone[1], zone[2], zone[3], zone[4]);
+    if (ch.ou === 'tribune' || ch.ou === 'places') {
+      const t = tribune({ cote: prendre.has('N') ? 'O' : 'N', long: 38, rangs: 6, toit: ch.part > .6, assis: true }, e.couleurs, r);
+      t.g.scale.y = Math.max(.12, smooth(ch.part)); scene.add(t.g);
+    }
+  }
+
+  /* Voitures */
+  const auto = (q: Builder, x: number, z: number, ry: number, c: string) => q.at(x, 0, z, ry).block(c, 0, .5, 0, 2.6, 1.3, 5.4).block('#2b3640', 0, 1.8, -.2, 2.2, 1, 2.8).block('#222', 0, 0, 1.7, 2.7, .8, 1).block('#222', 0, 0, -1.7, 2.7, .8, 1).at();
+  const TEINTES = ['#b9c0c6', '#2f4866', '#8e2a2a', '#e9e6dc', '#3c4147', '#5c7a4c', '#c98d3a'], peu = new Builder(), plein = new Builder();
+  for (let i = 0; i < 24; i++) for (const z of [PZ + 5, PZ - 7.2]) if (r() < .82) auto(r() < .16 ? peu : plein, -11.7 + i * 4.6, z, 0, choix(TEINTES, r));
+  const pleinM = plein.mesh(); pleinM.visible = false; scene.add(peu.mesh(), pleinM);
+  const roule: { m: T.Mesh; sens: number }[] = [];
+  for (let i = 0; i < 5; i++) { const q = new Builder(); auto(q, 0, 0, Math.PI / 2, choix(TEINTES, r)); const m = q.mesh(); m.position.set(-200 + i * 90, 0, (i % 2 ? -70 : -74.2) - (grand ? 12 : 0)); scene.add(m); roule.push({ m, sens: i % 2 ? 1 : -1 }); }
+
+  /* Tondeuse */
+  const mb = new Builder();
+  mb.block(c1, 0, .7, 0, 2.6, 1.4, 4).block('#222', 0, 0, 1.4, 3.2, 1.3, 1.3).block('#222', 0, 0, -1.4, 3, .9, 1).block('#3d4a55', 0, 2.1, .5, 1.6, 1.4, 1.2).add('ball', C.skin[0]!, 0, 4.1, .5, 1, 1, 1);
+  const tondeuse = mb.mesh(); tondeuse.visible = false; scene.add(tondeuse);
+  let tonte: number | null = null, dernierePeinture = 0;
+  const peindre = (k = 1) => herbe.peindre({ ...e.inst.terrain, neige: e.meteo === 'neige', tonte: k });
+
+  /* Pluie et neige */
+  const N = 900, pos = new Float32Array(N * 6);
+  for (let i = 0; i < N; i++) { const x = (r() - .5) * 260, y = r() * 90, z = (r() - .5) * 220; pos.set([x, y, z, x + .4, y + 2.4, z], i * 6); }
+  const gp = new T.BufferGeometry(); gp.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const pluie = new T.Group(), mp = new T.LineBasicMaterial({ color: '#dfe8f0', transparent: true, opacity: .5 });
+  const p1 = new T.LineSegments(gp, mp), p2 = new T.LineSegments(gp, mp); p2.position.y = 90; pluie.add(p1, p2); p1.frustumCulled = p2.frustumCulled = false; scene.add(pluie);
+
+  /* ---------- Gens ---------- */
+  const NG = 74, gens = new People(NG, r); scene.add(gens.g);
+  for (let i = 0; i < NG; i++) gens.dress(i, i < 14 ? { shirt: i < 7 ? c1 : '#e8d23c', shorts: '#fff' } : { shirt: r() < .4 ? c1 : choix(['#e8e2d0', '#41566b', '#5a6b4a', '#8a6b45', '#2c343c'], r), shorts: choix(['#2c3440', '#4a4338', '#39424c'], r) });
+  const jeunes = gens.a.slice(0, 14), file = gens.a.slice(14, 36), flaneurs = gens.a.slice(36, 46), arrivants = gens.a.slice(46);
+  const chemins: [number, number][] = [[BX - 1, -14], [BX - 9, 0], [66, 22], [64, 44], [40, 43], [0, 43], [-30, 43], [BX + 11, 26], [BX + 11, -10], [62, -39], [-60, 43]];
+  jeunes.forEach((p) => { p.x = TX + (r() - .5) * 48; p.z = 4 + (r() - .5) * 64; });
+  file.forEach((p, i) => { p.x = BX + (i % 2 - .5) * 2.4; p.z = -16 + i; });
+  flaneurs.forEach((p, i) => { [p.x, p.z] = chemins[i % chemins.length]!; });
+  let enMatch = false, attente = 3;
+  const errer = (p: Perso, dt: number, lieu: () => [number, number], v: number, pause: number) => {
+    if (p.wait > 0) { p.wait -= dt; p.v = 0; return; }
+    if (p.tx === undefined || goTo(p, p.tx, p.tz!, v, dt)) { if (p.tx !== undefined && pause) p.wait = 1 + r() * pause; [p.tx, p.tz] = lieu(); }
+  };
+  const vie = (dt: number, h: number) => {
+    const jour = h > 7.5 && h < 23, seance = !enMatch && e.entrainement && h > 17 && h < 21;
+    jeunes.forEach((p, i) => { p.on = seance; if (seance) errer(p, dt, () => [TX + (r() - .5) * 48, 4 + (r() - .5) * 64], 6 + (i % 3), 0); });
+    file.forEach((p, i) => { p.on = jour && i < attente; if (!p.on) return; const k = Math.floor(i / 2); goTo(p, BX + (i % 2 - .5) * 2.4 + k * .7, -18.6 + k * 1.8, 5, dt); if (!p.v) p.h = Math.PI; });
+    flaneurs.forEach((p, i) => { p.on = jour && (enMatch || i < 6); if (p.on) errer(p, dt, () => { const w = choix(chemins, r); return [w[0] + r() * 3, w[1] + r() * 3]; }, 4, 5); });
+    arrivants.forEach((p) => {
+      p.on = enMatch && !grand; if (!p.on) return;
+      if (!p.leg) { p.x = 6 + r() * 80; p.z = PZ; p.leg = 1; p.path = r() < .5 ? [[64, 43], [63, 36], [63, -34], [26 - r() * 40, -39]] : [[64, 43], [30 - r() * 70, 42.6]]; p.wait = r() * 10; }
+      if (p.wait > 0) { p.wait -= dt; p.v = 0; return; }
+      const q = p.path[p.leg - 1]; if (!q) { p.leg = 0; return; }
+      if (goTo(p, q[0], q[1], 6.5, dt)) p.leg++;
+    });
+    for (const x of roule) { x.m.position.x += x.sens * 22 * dt; if (Math.abs(x.m.position.x) > 230) x.m.position.x = -230 * x.sens; }
+  };
+
+  /* ---------- Heure et météo ---------- */
+  const K: [number, string, number, number, string][] = [[5, '#26344c', .7, .15, '#8fa3d0'], [7.5, '#e3c7a8', .9, 1.7, '#ffc58a'], [11, '#cfe0e8', 1.15, 2.7, '#fff3dc'], [16, '#d4e0df', 1.1, 2.6, '#ffedc8'], [19, '#e8b98a', .85, 1.8, '#ff9f55'], [20.4, '#46527a', .85, .4, '#9fb0e2'], [24, '#26345a', .72, .32, '#8fa3d8'], [29, '#26344c', .7, .15, '#8fa3d0']];
+  const ca = new T.Color(), cb = new T.Color(), gris = new T.Color('#aeb8be'), fond = new T.Color(); scene.background = fond;
+  const lumiere = (h0: number) => {
+    let h = ((h0 % 24) + 24) % 24; if (h < 5) h += 24;
+    let i = 0; while (K[i + 1]![0] < h) i++;
+    const a = K[i]!, z = K[i + 1]!, k = (h - a[0]) / (z[0] - a[0]);
+    const couvert = e.meteo === 'pluie' || e.meteo === 'neige' ? .75 : e.meteo === 'nuages' || e.meteo === 'froid' ? .4 : 0;
+    const soleil = lerp(a[3], z[3], k);
+    fond.copy(ca.set(a[1]).lerp(cb.set(z[1]), k)).lerp(gris, couvert * clamp(soleil / 2));
+    brume.color.copy(fond);
+    hemi.color.set('#e6eef4').lerp(ca.set(a[1]), .25); hemi.intensity = lerp(a[2], z[2], k) * (1.5 + couvert * .35);
+    sun.intensity = soleil * (1 - couvert * .7); sun.color.copy(ca.set(a[4]).lerp(cb.set(z[4]), k));
+    const an = clamp((h - 6) / 14) * Math.PI;
+    sun.position.set(Math.cos(an) * 140, 50 + Math.sin(an) * 130, 70 + Math.sin(an) * 40);
+    const nuit = clamp(1.25 - soleil / 1.5 + couvert * .15);
+    glow.emissiveIntensity = nuit * 1.7; lamp.emissiveIntensity = nuit * 2.6; glow.color.set(nuit > .5 ? '#c99a58' : '#6d8796');
+    flood.intensity = nuit * (e.inst.eclairage.niveau || grand ? 3.4 : 1.1);
+  };
+
+  const match = creerMatch(scene, hasard(e.graine + 5));
+  const nez = grand ? 1.32 : 1;
+  const api: MondeClub = {
+    scene, match, heure: e.heure,
+    at: {
+      pelouse: [0, 3, 6], buvette: [BX, hb + 5, -26], vestiaire: [BX + 1, hv + 4, 8], bureau: [BX - 1, grand ? 17 : 8, 27], tribune: prendre.has('N') ? [-6, hautN + 3, -42] : [0, 5, -39],
+      eclairage: [-58, grand ? 48 : ne === 0 ? 14 : ne === 1 ? 22 : 33, 43], jeunes: [TX, 4, 4], parking: [36, 4, PZ], panneaux: [-32, 4, -36], village: [18, 46, -80 + VZ],
+    },
+    vues: {
+      club: { t: [grand ? 14 : 8, 0, -6], az: .5, el: .6, p: 168 * nez, l: 250 * nez }, batir: { t: [2, 0, -4], az: .42, el: .78, p: 205 * nez, l: 290 * nez },
+      pelouse: { t: [0, 0, 0], az: .3, el: .66, p: 120, l: 170 }, buvette: { t: [BX, 3, -15], az: .38, el: .42, p: 46, l: 78 }, vestiaires: { t: [BX, 3, 10], az: .5, el: .42, p: 48, l: 80 },
+      tribune: { t: [0, 4, -36], az: .3, el: .42, p: grand ? 130 : 78, l: grand ? 190 : 120 }, eclairage: { t: [-30, 6, 10], az: .5, el: .4, p: 110, l: 170 },
+      match: { t: [0, 0, 0], az: 0, el: .56, p: 56, l: 112 }, but: { t: [40, 2, 0], az: -.35, el: .3, p: 40, l: 70 },
+    },
+    regler(n) { const peinture = n.meteo !== e.meteo; e = n; attente = clamp(Math.round(e.affluence / 60), 2, 8); if (!enMatch) api.heure = e.heure; if (peinture) peindre(); mp.color.set(e.meteo === 'neige' ? '#ffffff' : '#dfe8f0'); pluie.visible = e.meteo === 'pluie' || e.meteo === 'neige'; sol.emissiveIntensity = e.meteo === 'neige' ? .42 : 0; api.jourDeMatch(e.match || enMatch); },
+    passerJour() { saut = 24; },
+    remplir(f) { for (const x of foules) x.fill(x.total * f); },
+    jourDeMatch(v) { pleinM.visible = v; },
+    ouvrir(v) { for (const x of devant) x.visible = !v; },
+    tondre() { if (e.inst.terrain.niveau < 2 && e.meteo !== 'neige') tonte = 0; },
+    update(dt, t) {
+      if (saut > 0) { const d = Math.min(saut, dt * 17); saut -= d; }
+      crowdU.uT.value = t;
+      const h = api.heure + 24 - saut;
+      lumiere(h); vie(dt, ((h % 24) + 24) % 24);
+      if (tonte !== null) {
+        tonte = Math.min(1, tonte + dt / 9);
+        const s = tonte * 18, i = Math.min(17, Math.floor(s)), haut = i % 2 === 1;
+        tondeuse.visible = tonte < 1; tondeuse.position.set(-51 + i * 6, 0, lerp(haut ? 36 : -36, haut ? -36 : 36, s - i)); tondeuse.rotation.y = haut ? Math.PI : 0;
+        if ((dernierePeinture += dt) > .09 || tonte >= 1) { dernierePeinture = 0; peindre(tonte); }
+        if (tonte >= 1) tonte = null;
+      }
+      if (pluie.visible) { const v = e.meteo === 'neige' ? 9 : 70; pluie.position.y = -((t * v) % 90); pluie.scale.y = 1; }
+      if (match.actif !== enMatch) { enMatch = match.actif; pleinM.visible = enMatch || e.match; attente = enMatch ? 14 : clamp(Math.round(e.affluence / 60), 2, 8); }
+      if (match.actif) match.update(dt, t);
+      crowdU.uJump.value = lerp(crowdU.uJump.value, match.actif ? match.ambiance : 0, Math.min(1, dt * 5));
+      gens.update(t);
+    },
+    liberer() { liberer(scene); },
+  };
+  let saut = 0;
+  peindre();
+  api.regler(e);
+  return api;
+}

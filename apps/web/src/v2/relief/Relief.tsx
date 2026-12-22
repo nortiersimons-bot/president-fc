@@ -1,0 +1,127 @@
+/** Une scène en relief dans la page, avec ses repères ; un dessin la remplace si l'appareil ne sait pas l'afficher. */
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { lireReglages } from '../reglages.ts';
+import type { V3, Vue } from './kit.ts';
+import type { Monde, Montage, Prise } from './moteur.ts';
+import './relief.css';
+
+export type Usine = typeof import('./usine.ts');
+export interface Repere<M> { id: string; at: (m: M) => V3 | null; ton?: 'alerte' | 'or' | 'nom' | 'moral'; label?: string; contenu: ReactNode; onClick?: () => void; on?: boolean }
+
+let sait: boolean | null = null;
+export function reliefPossible(): boolean {
+  if (lireReglages().relief === 'non') return false;
+  if (sait === null) {
+    try { const x = document.createElement('canvas').getContext('webgl2'); sait = !!x; x?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { sait = false; }
+  }
+  return sait;
+}
+let chargee: Usine | null = null, enCours: Promise<Usine> | null = null;
+const charger = () => (enCours ??= import('./usine.ts').then(async (u) => {
+  // Les textes peints dans la scène ont besoin de la police du jeu.
+  try { await Promise.race([document.fonts.load("700 40px 'Barlow Condensed'"), new Promise((r) => setTimeout(r, 1200))]); } catch { /* police de secours */ }
+  chargee = u;
+  return u;
+}).catch((e: unknown) => { enCours = null; throw e; }));
+/** Précharge le relief dès que le jeu est ouvert, sans bloquer l'écran. */
+export function precharger(): void { if (reliefPossible()) void charger().catch(() => {}); }
+
+/** Le monde du club est gardé d'un écran à l'autre : on ne le reconstruit que s'il change. */
+const garde = new Map<string, { cle: string; monde: Monde }>();
+
+export interface SceneProps<M extends Monde> {
+  /** Famille de monde (« club », « region »…) et ce qui oblige à le reconstruire. */
+  famille: string; cle: string;
+  creer: (u: Usine) => M;
+  regler?: (m: M) => void;
+  vue: (m: M) => Vue; cleVue: string;
+  reperes?: Repere<M>[];
+  label: string;
+  className?: string;
+  repli: ReactNode;
+  vif?: boolean;
+  marge?: () => [number, number];
+  suivre?: (m: M) => Montage['suivre'];
+  children?: ReactNode;
+}
+
+export function Scene<M extends Monde>(x: SceneProps<M>) {
+  const [possible, setPossible] = useState(reliefPossible);
+  const [monde, setMonde] = useState<M | null>(() => { const g = garde.get(x.famille); return chargee && g?.cle === x.cle ? (g.monde as M) : null; });
+  const hote = useRef<HTMLDivElement>(null), prise = useRef<Prise | null>(null), pins = useRef(new Map<string, HTMLElement>());
+  const dernier = useRef(x); dernier.current = x;
+  const mondeRef = useRef<M | null>(monde);
+
+  useEffect(() => {
+    if (!possible) return;
+    let mort = false;
+    const g = garde.get(x.famille);
+    if (chargee && g?.cle === x.cle) { mondeRef.current = g.monde as M; setMonde(g.monde as M); return; }
+    charger().then((u) => {
+      // On laisse la page s'afficher avant de construire le décor.
+      setTimeout(() => {
+        if (mort) return;
+        try {
+          const m = dernier.current.creer(u), ancien = garde.get(x.famille);
+          garde.set(x.famille, { cle: x.cle, monde: m });
+          mondeRef.current = m; prise.current?.changer({ monde: m });
+          setMonde(m); ancien?.monde.liberer();
+        } catch (e) { console.warn('Relief indisponible', e); setPossible(false); }
+      }, 0);
+    }).catch(() => { if (!mort) setPossible(false); });
+    return () => { mort = true; };
+  }, [possible, x.famille, x.cle]);
+
+  const pret = !!monde;
+  useLayoutEffect(() => {
+    const m = mondeRef.current;
+    if (!pret || !m || !chargee || !hote.current) return;
+    try {
+      dernier.current.regler?.(m);
+      prise.current = chargee.monter({
+        hote: hote.current, monde: m, vue: dernier.current.vue(m), vif: !!dernier.current.vif, marge: () => dernier.current.marge?.() ?? [0, 0],
+        pins: () => (dernier.current.reperes ?? []).flatMap((r) => { const el = pins.current.get(r.id); return el ? [{ el, at: () => r.at(mondeRef.current!) }] : []; }),
+        ...(dernier.current.suivre ? { suivre: (rig, dt) => dernier.current.suivre!(mondeRef.current!)?.(rig, dt) } : {}),
+      });
+    } catch (e) { console.warn('Relief indisponible', e); setPossible(false); }
+    return () => { prise.current?.demonter(); prise.current = null; };
+  }, [pret]);
+
+  // À chaque affichage : l'état de la partie passe dans le décor.
+  useEffect(() => { const m = mondeRef.current; if (m) { x.regler?.(m); prise.current?.changer({ vif: !!x.vif }); } });
+  const vueVue = useRef(x.cleVue);
+  useEffect(() => { const m = mondeRef.current; if (!m || vueVue.current === x.cleVue) return; vueVue.current = x.cleVue; prise.current?.voler(dernier.current.vue(m)); }, [x.cleVue, monde]);
+
+  if (!possible) return <>{x.repli}</>;
+  return (
+    <div className={`relief ${x.className ?? ''} ${pret ? 'pret' : ''}`} ref={hote} role="group" aria-label={x.label}>
+      {!pret && <p className="relief-attente" aria-hidden="true">…</p>}
+      {pret && (
+        <div className="relief-reperes">
+          {(x.reperes ?? []).map((r) => {
+            const cl = `relief-pin ${r.ton ?? ''} ${r.on ? 'on' : ''}`, ref = (el: HTMLElement | null) => { if (el) pins.current.set(r.id, el); else pins.current.delete(r.id); };
+            return r.onClick
+              ? <button key={r.id} ref={ref} className={cl} aria-label={r.label} aria-pressed={r.on} onClick={r.onClick}>{r.contenu}</button>
+              : <span key={r.id} ref={ref} className={cl} aria-hidden="true">{r.contenu}</span>;
+          })}
+        </div>
+      )}
+      {x.children}
+    </div>
+  );
+}
+
+const TRACES: Record<string, string> = {
+  biere: 'M6 8h9v11H6zM15 10h3v6h-3M8 8V5h5v3', chantier: 'M4 20h16M6 20V9l6-4 6 4v11M10 20v-6h4v6', maillot: 'M8 4h8l4 3-2 4h-2v9H8v-9H6L4 7z', bureau: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+  ballon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 5h-5L8 11z', public: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-4 2-6 5-6s5 2 5 6M13 15c4-2 8 0 8 5', lettre: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  carte: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14', chant: 'M4 10v4h4l6 5V5L8 10zM17 8c2 2 2 6 0 8', billet: 'M4 7h16v4a2 2 0 0 0 0 3v4H4v-4a2 2 0 0 0 0-3zM14 7v11', alerte: 'M12 4l9 16H3zM12 10v4M12 17v.5', coeur: 'M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z', lampe: 'M8 4h8v5H8zM12 9v11M9 20h6',
+};
+export function Icone({ n }: { n: string }) {
+  return <svg className="relief-i" viewBox="0 0 24 24" aria-hidden="true"><path d={TRACES[n] ?? TRACES.alerte!} /></svg>;
+}
+/** La boîte à outils du relief, une fois chargée (null avant, ou si l'appareil n'en veut pas). */
+export function useUsine(): Usine | null {
+  const [u, setU] = useState<Usine | null>(chargee);
+  useEffect(() => { if (u || !reliefPossible()) return; let mort = false; charger().then((x) => { if (!mort) setU(x); }).catch(() => {}); return () => { mort = true; }; }, [u]);
+  return u;
+}

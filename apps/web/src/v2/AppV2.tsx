@@ -2,6 +2,7 @@
  * Nouvelle interface de Président FC : cinq menus, une barre fixe avec le bouton Continuer,
  * un accueil centré sur le prochain match.
  */
+import './v2.css'; // avant les autres : les styles du relief viennent après
 import { Visage } from './Visage.tsx';
 import { CourbePlace } from './Courbe.tsx';
 import { ConsignesVue, DecisionsAccueil, SoireesAccueil } from './Decisions.tsx';
@@ -9,7 +10,7 @@ import { ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  avancerVite, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
+  avancerVite, reglerOrdres, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -37,8 +38,9 @@ import { demanderOnglet, prendreOnglet } from './nav.ts';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
+import { TeteAccueil, VestiaireRelief } from './relief/Ecrans.tsx';
+import { precharger, reliefPossible } from './relief/Relief.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
-import './v2.css';
 
 type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
 const MENUS: { id: Menu; label: string; icon: string }[] = [
@@ -78,7 +80,8 @@ export function AppV2() {
     return () => clearTimeout(t);
   }, [msg]);
 
-  useEffect(() => { appliquerReglages(); }, []);
+  useEffect(() => { appliquerReglages(); precharger(); }, []);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [ecran, menu]);
 
   useEffect(() => {
     (async () => {
@@ -289,7 +292,7 @@ export function AppV2() {
         </div>
       )}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
-      {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m) => { setFeuille(m); setLive(null); setMiTemps(null); }} />}
+      {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setMiTemps(null); }} />}
       {!live && !feuille && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
       {!live && !feuille && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -371,7 +374,8 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
       <p className="v2-next-foot">Le calendrier de la saison prochaine sera connu à la reprise. Continuez pour avancer.</p>
     </section>
   );
-  return (
+  const relief = reliefPossible();
+  const corps = (
     <div className="v2-accueil">
       <div className="v2-col">
         <GuideAccueil p={p} go={go} onChange={onChange} />
@@ -409,7 +413,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           <h2 className="v2-zone-titre">État du club</h2>
           <div className="v2-zone-corps">
             <Card title="Le club" action={<button className="v2-link" onClick={() => go('club')}>Gérer</button>}>
-              <StadeDessin p={p} compact />
+              {!relief && <StadeDessin p={p} compact />}
               <Resume p={p} />
             </Card>
             <Card title="Classement" action={<button className="v2-link" onClick={() => go('competition')}>Tout voir</button>}>
@@ -437,6 +441,13 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           </div>
         </section>
       </div>
+    </div>
+  );
+  if (!relief) return corps;
+  return (
+    <div className="relief-page">
+      <TeteAccueil p={p} go={go} repli={<StadeDessin p={p} compact />} />
+      <div className="relief-feuille">{corps}</div>
     </div>
   );
 }
@@ -483,13 +494,13 @@ const ORDRE = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
 function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const total = p.mode === 'total';
-  const [vue, setVue] = useState<'compo' | 'entrainement' | 'joueurs' | 'recrutement' | 'jeunes'>(() => prendreOnglet(total ? 'compo' : 'joueurs', ['recrutement', 'jeunes', 'joueurs', 'compo', 'entrainement']));
+  const [vue, setVue] = useState<'compo' | 'entrainement' | 'vestiaire' | 'joueurs' | 'recrutement' | 'jeunes'>(() => prendreOnglet(total ? 'compo' : 'joueurs', ['recrutement', 'jeunes', 'joueurs', 'vestiaire', 'compo', 'entrainement']));
   const v = !total && (vue === 'compo' || vue === 'entrainement') ? 'joueurs' : vue;
   if (total) {
     const t = assurerTerrain(p);
     if (t.titulaires.filter(Boolean).length === 0) compositionAuto(p);
   }
-  const onglets = (total ? [['compo', 'Composition'], ['entrainement', 'Entraînement'], ['joueurs', 'Joueurs'], ['recrutement', 'Recrutement'], ['jeunes', 'Jeunes']] : [['joueurs', 'Joueurs'], ['recrutement', 'Recrutement'], ['jeunes', 'Jeunes']]) as [typeof vue, string][];
+  const onglets = (total ? [['compo', 'Composition'], ['entrainement', 'Entraînement'], ['vestiaire', 'Vestiaire'], ['joueurs', 'Joueurs'], ['recrutement', 'Recrutement'], ['jeunes', 'Jeunes']] : [['joueurs', 'Joueurs'], ['vestiaire', 'Vestiaire'], ['recrutement', 'Recrutement'], ['jeunes', 'Jeunes']]) as [typeof vue, string][];
   return (
     <div className="v2-stack">
       <div className="v2-seg" role="tablist">
@@ -499,6 +510,7 @@ function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }
       </div>
       {v === 'compo' && <Composition p={p} onChange={onChange} />}
       {v === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
+      {v === 'vestiaire' && <VestiaireRelief p={p} onChange={onChange} repli={<Joueurs p={p} onChange={onChange} />} />}
       {v === 'joueurs' && <BlessuresLongues p={p} onChange={onChange} />}
       {v === 'joueurs' && <Joueurs p={p} onChange={onChange} />}
       {v === 'recrutement' && <Recrutement p={p} onChange={onChange} />}
@@ -806,6 +818,10 @@ function Affichage() {
         ))}
       </div>
       <label className="v2-toggle"><input type="checkbox" checked={r.contraste} onChange={(e) => maj({ contraste: e.target.checked })} /><span><strong>Contraste renforcé</strong><small>Textes secondaires plus foncés, bordures plus nettes.</small></span></label>
+      <p className="v2-muted">Monde en relief (stade, vestiaire, région, match)</p>
+      <div className="v2-seg" role="radiogroup" aria-label="Monde en relief">
+        {([['auto', 'Normal'], ['leger', 'Allégé'], ['non', 'Dessins']] as [Reglages['relief'], string][]).map(([t, l]) => <button key={t} role="radio" aria-checked={r.relief === t} className={r.relief === t ? 'on' : ''} onClick={() => maj({ relief: t })}>{l}</button>)}
+      </div>
       <label className="v2-toggle"><input type="checkbox" checked={r.calme} onChange={(e) => maj({ calme: e.target.checked })} /><span><strong>Réduire les animations</strong><small>Pas de mouvements ni d’effets, y compris pendant le direct.</small></span></label>
     </Card>
   );

@@ -157,6 +157,8 @@ export interface Partie {
   jourMatch?: import('./jourdematch.ts').JourMatch;
   /** Consignes du président pour les questions de routine des jours de match, valables pour la saison. */
   consignes?: import('./jourdematch.ts').Consignes;
+  /** Ordres donnés pendant le dernier match à domicile. */
+  ordres?: import('./ordres.ts').OrdresFaits;
   /** Dates des sujets posés au président ces derniers jours. */
   sujetsRecents?: string[];
   negociations?: Record<string, import('./negociation.ts').Discussion>;

@@ -1,0 +1,5 @@
+/** Tout ce qui dépend de la bibliothèque de dessin, chargé à la première scène en relief. */
+export { creerClub, type MondeClub } from './club.ts';
+export { creerRegion, creerVestiaire, PLACES_VESTIAIRE, type ClubRegion, type JoueurVestiaire, type MondeRegion, type MondeVestiaire } from './lieux.ts';
+export { etatMoteur, monter, type Monde, type Montage, type Prise } from './moteur.ts';
+export { regionDe } from './region.ts';

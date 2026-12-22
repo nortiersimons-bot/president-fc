@@ -1,0 +1,117 @@
+/* Monde en relief : la scène, ses repères posés sur le décor et les écrans construits autour. */
+.relief { position: relative; overflow: hidden; background: linear-gradient(#cfe0e8, #a9bf8a 55%, #86a052); isolation: isolate; contain: layout paint; color: #f7f3e8; --verre: rgb(15 29 23 / .88); --nuit: #12211b; --craie: #f7f3e8; --or: #ffc72c; }
+.relief-vue { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .35s; }
+.relief-vue:active { cursor: grabbing; }
+.relief.pret .relief-vue { opacity: 1; }
+.relief-attente { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 2rem; color: #12211b80; }
+.relief-reperes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.relief-pin { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .4rem; white-space: nowrap; will-change: transform; visibility: hidden; font: 700 1.06rem/1.1 'Barlow Condensed', var(--font) !important; color: #12211b !important; background: var(--craie); border: 0; border-radius: 22px; padding: .3rem .75rem .3rem .35rem; min-height: 44px; box-shadow: 0 5px 16px #0006; }
+button.relief-pin { pointer-events: auto; }
+.relief-pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--craie); }
+.relief-pin > .r { width: 32px; height: 32px; border-radius: 50%; background: var(--nuit); color: #fff; display: grid; place-items: center; overflow: hidden; flex: none; }
+.relief-pin.alerte > .r { background: #c62839; }
+.relief-pin.or { background: var(--or); } .relief-pin.or::after { border-top-color: var(--or); }
+.relief-pin.on { background: var(--or); } .relief-pin.on::after { border-top-color: var(--or); }
+.relief-pin.nom { background: var(--verre); color: #fff !important; min-height: 0; padding: .16rem .5rem; border-radius: 8px; font-size: .95rem !important; box-shadow: none; }
+.relief-pin.nom > span { border-bottom: 3px solid var(--c, #ffc72c); }
+.relief-pin.nom::after, .relief-pin.moral::after { display: none; }
+button.relief-pin.nom { min-height: 34px; }
+.relief-pin.moral { min-height: 36px; min-width: 36px; padding: 0; justify-content: center; background: none; box-shadow: none; }
+.relief-pin.moral > span { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 15px; padding: 0 .3rem; background: var(--nuit); color: #fff; border: 3px solid var(--c); }
+.relief-pin.moral.on > span { background: var(--or); color: var(--nuit); }
+.relief-i { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+
+/* Une scène en tête d'écran, le contenu glisse par-dessus */
+.relief-page { position: relative; }
+.relief-tete { position: sticky; top: calc(4.6rem + env(safe-area-inset-top)); z-index: 0; margin: -1rem -.9rem 0; height: calc(100dvh - 4.6rem - 72px - 8.5rem - env(safe-area-inset-bottom) - env(safe-area-inset-top)); min-height: 260px; max-height: 760px; }
+.relief-feuille { position: relative; z-index: 2; background: var(--bg); border-radius: 22px 22px 0 0; margin: -1.2rem -.9rem 0; padding: 1rem .9rem .2rem; box-shadow: 0 -10px 26px #0005; }
+.relief-feuille::before { content: ''; display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: -.35rem auto .7rem; }
+.relief-hud { position: absolute; left: .6rem; right: .6rem; top: .6rem; display: flex; gap: .4rem; pointer-events: none; z-index: 1; }
+.relief-hud > * { pointer-events: auto; background: var(--verre); border-radius: 12px; padding: .35rem .65rem; min-width: 0; flex: 1 1 0; color: #f7f3e8; text-align: left; border: 0; }
+.relief-hud small { display: block; font-size: .8rem; color: #b9c4bb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.relief-hud strong { font: 700 1.3rem/1.05 'Barlow Condensed', var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.relief-hud .barre { display: block; height: 5px; margin-top: .25rem; border-radius: 3px; background: #ffffff2b; overflow: hidden; }
+.relief-hud .barre i { display: block; height: 100%; background: #7fd67a; transition: width .7s; } .relief-hud .barre i.m { background: #ffc72c; } .relief-hud .barre i.b { background: #ff7d6b; }
+.relief-lieux { position: absolute; left: .6rem; right: .6rem; bottom: 1.9rem; display: flex; gap: .4rem; z-index: 1; }
+.relief-lieux button { flex: 1; min-height: 46px; background: var(--verre); border: 1px solid #ffffff24; border-radius: 13px; color: #f7f3e8 !important; display: flex; align-items: center; justify-content: center; gap: .4rem; font: 700 1.05rem/1 'Barlow Condensed', var(--font); padding: 0 .3rem; }
+
+/* Une scène dans une page (bâtir, vestiaire, région) */
+.relief-cadre { height: calc(100dvh - 19.5rem - env(safe-area-inset-bottom) - env(safe-area-inset-top)); min-height: 380px; max-height: 720px; border-radius: 18px; }
+.relief-vestiaire { height: calc(100dvh - 14.6rem - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
+/* La scène prend la place du bandeau du club. */
+.v2-stack:has(.relief-cadre) > .v2-identity { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.relief-panneau { position: absolute; left: .5rem; right: .5rem; bottom: .5rem; background: var(--verre); backdrop-filter: blur(8px); border-radius: 16px; padding: .7rem .8rem; display: grid; gap: .5rem; z-index: 2; animation: relief-entre .3s; }
+@keyframes relief-entre { from { transform: translateY(24px); opacity: .2; } }
+.relief .relief-panneau h3 { margin: 0; color: #fff; text-transform: none; font: 700 1.35rem/1.05 'Barlow Condensed', var(--font); }
+.relief-panneau p { margin: 0; color: #c8d1c9; font-size: var(--fs-sm); }
+.relief-panneau .tete { display: flex; gap: .6rem; align-items: center; } .relief-panneau .tete > div { flex: 1; min-width: 0; }
+.relief-panneau .x { width: 44px; height: 44px; border-radius: 50%; background: #ffffff1f; border: 0; display: grid; place-items: center; flex: none; font-size: 1.1rem; }
+.relief-panneau .faits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.relief-panneau .faits > div { background: #ffffff12; border-radius: 10px; padding: .35rem .5rem; font-size: .8rem; color: #b9c4bb; } .relief-panneau .faits strong { display: block; color: #fff; font: 700 1.2rem/1.1 'Barlow Condensed', var(--font); }
+.relief-panneau .boutons { display: flex; gap: .4rem; flex-wrap: wrap; }
+.relief-panneau .boutons button { flex: 1 1 auto; min-height: 46px; border: 0; border-radius: 12px; background: #ffffff1f; color: #fff; font: 700 1.08rem/1.05 'Barlow Condensed', var(--font); padding: .35rem .8rem; }
+.relief-panneau .boutons button.go { background: var(--or); color: #12211b; }
+
+.relief-vestiaire .relief-hud > * { flex: 0 1 auto; padding-right: 1rem; }
+
+/* Match */
+.v2-live.en-relief { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; padding: 0; display: block; overflow: hidden; position: relative; background: #12211b; color: #f7f3e8; }
+.v2-live-wrap:has(.en-relief) { padding: 0; }
+.relief-match { position: absolute; inset: 0; }
+.en-relief .v2-live-score { position: absolute; z-index: 3; top: calc(.5rem + env(safe-area-inset-top)); left: .5rem; right: .5rem; gap: 0; grid-template-columns: 1fr auto 1fr auto; background: #12211b; border-radius: 13px; overflow: hidden; }
+.en-relief .v2-live-score .t { border-radius: 0; padding: .7rem .4rem; }
+.en-relief .v2-live-score .s { padding: 0 .7rem; font-size: 2.1rem; }
+.en-relief .v2-live-score .clock { background: none; color: #ffc72c; font: 700 1.25rem 'Barlow Condensed', var(--font); }
+.relief-elan { position: absolute; z-index: 3; left: .5rem; right: .5rem; top: calc(4.2rem + env(safe-area-inset-top)); height: 46px; width: calc(100% - 1rem); background: rgb(15 29 23 / .8); border-radius: 11px; }
+.relief-bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-height: 62dvh; overflow-y: auto; padding: 1.4rem .6rem calc(.6rem + env(safe-area-inset-bottom)); display: grid; gap: .5rem; background: linear-gradient(transparent, #0c1712f2 26%); }
+.relief-bas .v2-live-fil { min-height: 0; gap: .2rem; text-shadow: 0 1px 3px #000; } .relief-bas .v2-live-fil .mn { color: #ffc72c; font-weight: 700; } .relief-bas .v2-live-fil li.amb { color: #c8d1c9; }
+.relief-bas .v2-actions { position: static; margin: 0; padding: 0; background: none; border: 0; gap: .45rem; }
+.relief-bas .v2-ghost, .relief-bas .v2-seg { background: rgb(15 29 23 / .88); border-color: #ffffff2e; color: #f7f3e8; } .relief-bas .v2-seg button { color: #c8d1c9 !important; } .relief-bas .v2-seg button.on { background: #f7f3e8; color: #12211b !important; }
+.relief-bas .v2-mitemps { background: rgb(15 29 23 / .94); border-radius: 16px; padding: .7rem; } .relief-bas .v2-choice button { background: #ffffff14; border-color: transparent; color: #fff; } .relief-bas .v2-choice button small { color: #c8d1c9; }
+.relief-bas .v2-live-stats { margin: 0; } .relief-bas .v2-live-stats dt { color: #c8d1c9; }
+.relief-bas .v2-actions > .v2-ghost { min-width: 48px; padding-inline: .7rem; } .relief-bas .v2-actions > .v2-seg { min-width: 146px; } .relief-bas .v2-actions > [aria-label="Caméra"] { min-width: 206px; } .relief-bas .v2-actions > .v2-primary { flex: 1 1 170px; }
+.relief-ordres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.relief-bas .relief-ordres button { min-height: 72px; background: rgb(15 29 23 / .88); border: 2px solid #ffffff26; border-radius: 15px; color: #f7f3e8; display: grid; justify-items: center; align-content: center; gap: .2rem; font: 700 1.02rem/1.05 'Barlow Condensed', var(--font); padding: .35rem; }
+.relief-ordres button small { font: 600 .85rem/1.05 'Barlow Condensed', var(--font); color: #b9c4bb; }
+.relief-ordres button.fait { border-color: #7fd67a; opacity: 1; } .relief-ordres button.fait small { color: #a6eba1; }
+.relief-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; display: grid; place-items: start center; padding-top: 8.2rem; text-align: center; }
+.relief-flash div { font: 800 min(32vw, 180px)/.85 'Barlow Condensed', var(--font); color: #fff; text-shadow: 0 6px 0 var(--c), 0 14px 40px #0009; animation: relief-but 3.2s forwards; }
+.relief-flash small { display: block; font-size: min(8.4vw, 42px); line-height: 1.2; text-shadow: 0 2px 8px #000a; margin-top: .6rem; }
+@keyframes relief-but { 0% { transform: scale(.3); opacity: 0; } 9% { transform: scale(1.08); opacity: 1; } 14% { transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Négociation face à face */
+.relief-nego { position: relative; border-radius: 18px; overflow: hidden; background: #12211b; color: #f7f3e8; margin: .6rem 0; }
+.relief-nego .scene { position: relative; height: 250px; background-size: cover; background-position: 58% 50%; display: grid; place-items: end center; }
+.relief-nego .scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0d191422, #0d191466 60%, #12211b); }
+.relief-nego .visage { position: relative; z-index: 1; height: 100%; display: grid; place-items: end center; } .relief-nego .visage img { height: 236px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0 22px #0009); } .relief-nego .visage svg { width: 190px; height: 190px; border-radius: 50%; margin-bottom: 24px; filter: drop-shadow(0 6px 22px #0009); }
+.relief-nego .dit { position: relative; z-index: 2; margin: -2.4rem .8rem 0; background: #f7f3e8; color: #12211b; border-radius: 15px; padding: .6rem .85rem; font-weight: 600; }
+.relief-nego .corps { padding: .7rem .8rem .9rem; display: grid; gap: .6rem; }
+.relief-nego .qui { display: flex; justify-content: space-between; gap: .6rem; align-items: center; } .relief-nego .qui strong { font: 700 1.3rem/1.05 'Barlow Condensed', var(--font); display: block; } .relief-nego .qui small { color: #b9c4bb; }
+.relief-nego .patience { display: flex; gap: 4px; justify-content: flex-end; margin-top: .3rem; } .relief-nego .patience i { width: 24px; height: 9px; border-radius: 5px; background: #ffffff2b; } .relief-nego .patience i.on { background: var(--c); }
+.relief-nego .montant { display: grid; gap: .1rem; } .relief-nego .montant > span { display: flex; justify-content: space-between; align-items: baseline; color: #b9c4bb; font-size: var(--fs-sm); } .relief-nego .montant output { font: 700 1.7rem/1 'Barlow Condensed', var(--font); color: #fff; }
+.relief-nego input[type=range] { width: 100%; height: 40px; margin: 0; accent-color: #ffc72c; }
+.relief-nego .bornes { display: flex; justify-content: space-between; color: #b9c4bb; font-size: .82rem; }
+.relief-nego .v2-actions { margin: 0; } .relief-nego .v2-ghost { background: #ffffff1c; border-color: transparent; color: #fff; }
+.relief-nego .v2-nego-fil li { color: #f7f3e8; } .relief-nego .v2-nego-fil li.eux { background: #ffffff1a; } .relief-nego details summary { color: #b9c4bb; min-height: 36px; cursor: pointer; }
+.relief-nego .v2-small { color: #c8d1c9; margin: 0; }
+
+@media (min-width: 900px) {
+  .v2-main:has(.relief-page) { max-width: none; padding: 0; }
+  .relief-page { display: grid; grid-template-columns: minmax(0, 1fr) min(480px, 40vw); align-items: start; }
+  .relief-tete { margin: 0; height: calc(100dvh - 4.6rem); max-height: none; }
+  .relief-feuille { margin: 0; padding: 1rem; border-radius: 0; box-shadow: -8px 0 26px #0004; min-height: calc(100dvh - 4.6rem); } .relief-feuille::before { display: none; }
+  .relief-page .v2-accueil { grid-template-columns: 1fr; }
+  .relief-hud > * { flex: 0 1 190px; } .relief-lieux { right: auto; bottom: 1rem; } .relief-lieux button { padding: 0 1.2rem; }
+  .relief-cadre, .relief-vestiaire { height: min(70dvh, 700px); }
+  .relief-panneau { left: auto; width: 370px; bottom: .8rem; right: .8rem; }
+  .en-relief .v2-live-score { right: auto; width: 480px; } .relief-elan { left: 500px; right: .5rem; top: .5rem; width: auto; height: 52px; }
+  .relief-bas { right: auto; width: 460px; background: linear-gradient(90deg, #0c1712e6, #0c171200); padding: 1rem; max-height: calc(100dvh - 5rem); }
+  .relief-ordres { position: fixed; right: 1rem; bottom: 1rem; width: 460px; }
+}
+@media (min-width: 700px) and (max-width: 899px) { .relief-nego .scene { height: 300px; } }
+@media (prefers-reduced-motion: reduce) { .relief-vue, .relief-panneau, .relief-flash div { animation-duration: .01s; transition: none; } .relief-flash div { animation: none; } }
+.pfc-calme .relief-flash div { animation: none; }
+@media (min-width: 900px) { .v2-main .v2-stack > .v2-stack .relief-cadre { column-span: all; } }
+button.relief-pin:focus-visible, .relief-lieux button:focus-visible, .relief-hud button:focus-visible, .relief-panneau button:focus-visible, .relief-ordres button:focus-visible { outline: 3px solid #ffc72c; outline-offset: 2px; }
+.relief-hud > button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+@media (max-height: 520px) { .relief-tete { height: calc(100dvh - 4.6rem - 72px); } .relief-ordres button { min-height: 52px; } .relief-bas .v2-live-fil { display: none; } }

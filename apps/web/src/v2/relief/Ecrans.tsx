@@ -1,0 +1,195 @@
+/** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS,
+  monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, portraitOf, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
+} from '@president-fc/engine';
+import { animationsReduites } from '../reglages.ts';
+import { demanderOnglet } from '../nav.ts';
+import { dateCourte, joursEntre, POSTES } from '../ui.tsx';
+import { euros } from '../ClubVie.tsx';
+import { Visage } from '../Visage.tsx';
+import { FicheJoueurSheet } from '../Fiche.tsx';
+import type { Endroit, MondeClub } from './club.ts';
+import { empreinte, etatClub, graineDe, type EtatClub } from './etat.ts';
+import type { JoueurVestiaire, MondeRegion, MondeVestiaire } from './lieux.ts';
+import { Icone, Scene, useUsine, type Repere } from './Relief.tsx';
+
+type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
+type Changer = (t?: string) => void;
+
+const barre = (v: number) => <span className="barre"><i className={v < 35 ? 'b' : v < 60 ? 'm' : ''} style={{ width: `${Math.round(v)}%` }} /></span>;
+const bulle = (icone: string, texte: ReactNode) => <><span className="r"><Icone n={icone} /></span>{texte}</>;
+
+/** Le jour affiché dans le décor : quand la date change, le soleil fait le tour. */
+let jourVu = '';
+function reglerClub(p: Partie, e: EtatClub) {
+  return (m: MondeClub) => {
+    m.regler(e);
+    const cle = `${p.seed}:${p.clubId}`, jour = `${cle}:${p.date}`;
+    if (jourVu !== jour) { if (jourVu.startsWith(cle) && !animationsReduites()) m.passerJour(); jourVu = jour; }
+    if (!m.match.actif) m.remplir(e.match ? Math.max(.1, e.remplissage) : 0);
+  };
+}
+
+/* ---------- Accueil : le club vivant ---------- */
+const LIEU_DECISION: Record<string, [Endroit, string]> = { match: ['tribune', 'public'], vestiaire: ['vestiaire', 'maillot'], lettre: ['bureau', 'lettre'], histoire: ['buvette', 'coeur'], presse: ['bureau', 'chant'], tele: ['bureau', 'chant'], recrue: ['jeunes', 'maillot'] };
+const LIEU_ALERTE: Record<string, [Endroit, string, string]> = {
+  buvette: ['buvette', 'biere', 'Buvette'], benevoles: ['parking', 'public', 'Bénévoles'], stade: ['tribune', 'chantier', 'Licence'], supporters: ['tribune', 'public', 'Supporters'], staff: ['vestiaire', 'maillot', 'Entraîneur'],
+  recrutement: ['jeunes', 'maillot', 'Recrutement'], caisse: ['bureau', 'billet', 'Caisse'], materiel: ['pelouse', 'ballon', 'Matériel'], commune: ['village', 'carte', 'Commune'], pro: ['bureau', 'lettre', 'Dossier pro'], responsables: ['bureau', 'public', 'Personnel'],
+};
+const LIEU_INST: Record<Installation, Endroit> = { terrain: 'pelouse', eclairage: 'eclairage', vestiaires: 'vestiaire', tribune: 'tribune', buvette: 'buvette' };
+const ICONE_INST: Record<Installation, string> = { terrain: 'ballon', eclairage: 'lampe', vestiaires: 'maillot', tribune: 'public', buvette: 'biere' };
+
+export function TeteAccueil({ p, go, repli }: { p: Partie; go: (m: Menu) => void; repli: ReactNode }) {
+  const e = etatClub(p), v = assurerVie(p), s = assurerSupporters(p);
+  const [lieu, setLieu] = useState<string>('club');
+  const reperes: Repere<MondeClub>[] = [], pris = new Set<Endroit>();
+  const poser = (ou: Endroit, r: Omit<Repere<MondeClub>, 'at'>) => { if (pris.has(ou) || reperes.length >= 6) return; pris.add(ou); reperes.push({ ...r, at: (m) => m.at[ou] }); };
+  const versDecisions = (ou: Endroit) => {
+    setLieu(ou === 'vestiaire' ? 'vestiaires' : ou === 'buvette' || ou === 'tribune' ? ou : 'club');
+    setTimeout(() => { document.querySelector('.v2-zone-decider .v2-situation')?.scrollIntoView({ behavior: animationsReduites() ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => setLieu('club'), 900); }, animationsReduites() ? 0 : 750);
+  };
+  if (e.match) poser('pelouse', { id: 'match', ton: 'or', contenu: bulle('ballon', 'Jour de match') });
+  const decisions = decisionsOuvertes(p), parLieu = new Map<Endroit, { n: number; icone: string; titre: string }>();
+  for (const d of decisions) { const [ou, icone] = LIEU_DECISION[d.source] ?? ['bureau', 'lettre']; const x = parLieu.get(ou); if (x) x.n++; else parLieu.set(ou, { n: 1, icone, titre: d.categorie }); }
+  for (const [ou, x] of parLieu) poser(ou, { id: `d-${ou}`, ton: 'alerte', label: `${x.n > 1 ? `${x.n} décisions` : x.titre} : y aller`, contenu: bulle(x.icone, x.n > 1 ? `${x.n} décisions` : x.titre), onClick: () => versDecisions(ou) });
+  if (v.offre) poser('panneaux', { id: 'offre', ton: 'or', label: `Offre de ${v.offre.nom} : négocier`, contenu: bulle('billet', v.offre.nom), onClick: () => { demanderOnglet('partenaires'); go('club'); } });
+  for (const a of alertes(p)) {
+    const l = a.onglet ? LIEU_ALERTE[a.onglet] : undefined; if (!l || a.onglet === 'partenaires') continue;
+    poser(l[0], { id: `a-${a.onglet}`, ...(a.grave ? { ton: 'alerte' as const } : {}), label: `${l[2]} : ${a.texte}`, contenu: bulle(l[1], a.onglet === 'buvette' ? selonClub(p, 'Buvette', 'Bars') : l[2]), onClick: () => { demanderOnglet(a.onglet); go(a.menu); } });
+  }
+  for (const pr of projetsEnCours(p)) poser(LIEU_INST[pr.installation], { id: `c-${pr.installation}`, label: `${motsInstallation(p, pr.installation).nom} : voir le chantier`, contenu: bulle('chantier', pr.etape === 'dossier' ? 'Dossier' : `Fini dans ${joursEntre(p.date, pr.fin)} j`), onClick: () => { demanderOnglet('stade'); go('club'); } });
+  if (e.entrainement) poser('jeunes', { id: 'seance', contenu: bulle('ballon', 'Entraînement'), label: 'Entraînement ce soir : voir l’équipe', onClick: () => { demanderOnglet('vestiaire'); go('effectif'); } });
+  return (
+    <Scene<MondeClub>
+      famille="club" cle={empreinte(e)} creer={(u) => u.creerClub(e)} regler={reglerClub(p, e)} vue={(m) => m.vues[lieu] ?? m.vues.club!} cleVue={lieu}
+      reperes={reperes} label="Votre club vu du ciel" className="relief-tete" repli={repli}
+    >
+      <div className="relief-hud">
+        <button onClick={() => { demanderOnglet('caisse'); go('club'); }}><small>Caisse</small><strong>{p.bacASable ? '∞' : euros(v.caisse)}</strong></button>
+        <button onClick={() => { demanderOnglet('comite'); go('club'); }}><small>Comité</small><strong>{Math.round(v.comite.confiance)} %</strong>{barre(v.comite.confiance)}</button>
+        <button onClick={() => { demanderOnglet('supporters'); go('club'); }}><small>Supporters</small><strong>{Math.round(s.humeur)} %</strong>{barre(s.humeur)}</button>
+      </div>
+      <div className="relief-lieux">
+        <button onClick={() => { demanderOnglet('stade'); go('club'); }}><Icone n="chantier" />Bâtir</button>
+        <button onClick={() => { demanderOnglet('vestiaire'); go('effectif'); }}><Icone n="maillot" />Vestiaire</button>
+        <button onClick={() => { demanderOnglet('carte'); go('club'); }}><Icone n="carte" />Région</button>
+      </div>
+    </Scene>
+  );
+}
+
+/* ---------- Bâtir ---------- */
+export function BatirRelief({ p, onChange, repli }: { p: Partie; onChange: Changer; repli: ReactNode }) {
+  const [sel, setSel] = useState<Installation | null>(null), [fini, setFini] = useState(false);
+  const e = etatClub(p), d = sel ? devis(p, sel) : null, projet = sel ? projetsEnCours(p).find((x) => x.installation === sel) : undefined;
+  let vu = e;
+  if (fini && sel && (d || projet)) {
+    const vise = projet?.niveauVise ?? d!.niveauVise;
+    vu = { ...e, inst: { ...e.inst, [sel]: { niveau: vise, etat: 100 } }, chantiers: e.chantiers.filter((x) => x.ou !== sel), ...(sel === 'tribune' ? { assises: Math.max(e.assises, vise === 2 ? 500 : 150) + (e.assises ? 100 : 0) } : {}) };
+  }
+  const agir = (r: Resultat) => onChange(r.texte);
+  const f = sel ? motsInstallation(p, sel) : null, ouvrir = (i: Installation | null) => { setSel(i); setFini(false); };
+  return (
+    <Scene<MondeClub>
+      famille={vu === e ? 'club' : 'apercu'} cle={empreinte(vu)} creer={(u) => u.creerClub(vu)} regler={vu === e ? reglerClub(p, e) : (m) => m.regler(vu)}
+      vue={(m) => (sel ? m.vues[sel === 'terrain' ? 'pelouse' : sel]! : m.vues.batir!)} cleVue={sel ?? 'batir'} label="Le stade et ses bâtiments" className="relief-cadre" repli={repli}
+      marge={() => (sel && innerWidth < 900 ? [0, 190] : sel ? [260, 0] : [0, 0])}
+      reperes={INSTALLATIONS.map((i) => {
+        const pr = projetsEnCours(p).find((x) => x.installation === i), etat = p.stade!.installations[i].etat;
+        return { id: i, on: sel === i, ...(pr ? { ton: 'or' as const } : etat < 40 ? { ton: 'alerte' as const } : {}), at: (m: MondeClub) => m.at[LIEU_INST[i]], label: `${motsInstallation(p, i).nom} : choisir`, contenu: bulle(pr ? 'chantier' : ICONE_INST[i], pr ? (pr.etape === 'dossier' ? 'Dossier' : `${joursEntre(p.date, pr.fin)} j`) : `${Math.round(etat)} %`), onClick: () => ouvrir(sel === i ? null : i) };
+      })}
+    >
+      {sel && f && (
+        <div className="relief-panneau" role="group" aria-label={f.nom}>
+          <div className="tete"><div><h3>{fini ? f.niveaux[projet?.niveauVise ?? d!.niveauVise] : f.niveaux[p.stade!.installations[sel].niveau]}</h3><p>{projet ? (projet.etape === 'dossier' ? `Dossier à l’examen, réponse vers le ${dateCourte(projet.fin)}` : `Travaux jusqu’au ${dateCourte(projet.fin)}`) : f.effet}</p></div><button className="x" aria-label="Fermer" onClick={() => ouvrir(null)}>✕</button></div>
+          {d && !projet && <div className="faits"><div>Coût<strong>{euros(d.cout)}</strong></div><div>Aides<strong>{euros(d.subside + d.partCommune)}</strong></div><div>Pour le club<strong>{euros(d.partClub)}</strong></div></div>}
+          <div className="boutons">
+            {(d || projet) && <button aria-pressed={fini} onClick={() => setFini(!fini)}>{fini ? 'Revenir à aujourd’hui' : 'Voir une fois fini'}</button>}
+            {projet?.etape === 'dossier' && <button onClick={() => { setFini(false); agir(abandonnerProjet(p, sel)); }}>Retirer le dossier</button>}
+            {!projet && !fini && <button onClick={() => agir(remettreEnEtat(p, sel))}>Remettre en état</button>}
+            {d && !projet && <button className="go" onClick={() => { setFini(false); agir(lancerProjet(p, sel)); }}>Lancer le dossier</button>}
+          </div>
+        </div>
+      )}
+    </Scene>
+  );
+}
+
+/* ---------- Vestiaire ---------- */
+const COULEUR_MORAL = (m: number) => (m >= 65 ? '#7fd67a' : m >= 45 ? '#ffc72c' : '#ff6a55');
+function joueursAssis(p: Partie): (JoueurVestiaire & { j: Player })[] {
+  const onze = p.mode === 'total' ? assurerTerrain(p).titulaires : (p.matchs.at(-1)?.result.lineups[p.matchs.at(-1)!.homeId === p.clubId ? 'home' : 'away'].starters.map((x) => x.playerId) ?? []);
+  const eff = monEffectif(p), rang = new Map(onze.flatMap((id, i) => (id ? [[id, i] as const] : [])));
+  return eff.sort((a, b) => (rang.get(a.id) ?? 99) - (rang.get(b.id) ?? 99) || playerAbility(b) - playerAbility(a)).slice(0, 18).map((j, i) => {
+    const t = portraitOf(`${p.seed}:${j.id}`, { kind: 'player' });
+    return { id: j.id, nom: j.lastName, num: i + 1, moral: j.morale, peau: t.skin, cheveux: t.hairColor, blesse: j.injuryDays > 0, j };
+  });
+}
+export function VestiaireRelief({ p, onChange, repli }: { p: Partie; onChange: Changer; repli: ReactNode }) {
+  const [sel, setSel] = useState(-1), [fiche, setFiche] = useState<string | null>(null);
+  const l = joueursAssis(p), v = assurerVestiaire(p), inst = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 };
+  const c = p.pyramid.clubs[p.clubId]!.colors, choisi = l[sel], pas = (m: number) => (m < 45 ? 0 : m > 75 ? 2 : 1);
+  const dispute = v.situation && v.situation.joueurs.length > 1 ? v.situation.joueurs.map((id) => l.findIndex((x) => x.id === id)) : [];
+  const cle = JSON.stringify([p.seed, p.clubId, c, inst.niveau, Math.round(inst.etat / 20), l.map((x) => [x.id, pas(x.moral), x.blesse])]);
+  return (
+    <>
+      <Scene<MondeVestiaire>
+        famille="vestiaire" cle={cle} creer={(u) => u.creerVestiaire(l, [...c] as [string, string], inst.niveau, inst.etat)}
+        regler={(m) => { m.choisir(sel); m.lier(dispute.length > 1 && dispute.every((i) => i >= 0) ? [[dispute[0]!, dispute[1]!, -1]] : []); }}
+        vue={(m) => (sel >= 0 ? m.vueDe(sel) : m.vues.equipe!)} cleVue={String(sel)} label="Le vestiaire" className="relief-cadre relief-vestiaire" repli={repli}
+        marge={() => (sel >= 0 && innerWidth < 900 ? [0, 210] : sel >= 0 ? [260, 0] : [0, 0])}
+        reperes={l.map((x, i) => ({ id: x.id, ton: 'moral' as const, on: sel === i, at: (m: MondeVestiaire) => (sel >= 0 && sel !== i ? null : m.at[i] ?? null), label: `${x.j.firstName} ${x.nom}, moral ${Math.round(x.moral)}`, contenu: <span style={{ '--c': COULEUR_MORAL(x.moral) } as React.CSSProperties}>{v.capitaine === x.id ? '★ ' : ''}{x.blesse ? '✚' : Math.round(x.moral)}</span>, onClick: () => setSel(sel === i ? -1 : i) }))}
+      >
+        <div className="relief-hud"><div><small>Ambiance du vestiaire</small><strong>{Math.round(v.ambiance)} %</strong>{barre(v.ambiance)}</div>{dispute.length > 1 && <div><small>Dispute</small><strong>À trancher sur l’accueil</strong></div>}</div>
+        {choisi && (
+          <div className="relief-panneau" role="group" aria-label={`${choisi.j.firstName} ${choisi.nom}`}>
+            <div className="tete"><Visage p={p} id={choisi.id} nom={`${choisi.j.firstName} ${choisi.nom}`} genre="player" moral={choisi.moral} taille={58} /><div><h3>{choisi.j.firstName} {choisi.nom}</h3><p>{POSTES[choisi.j.position]} · {humeur(p, choisi.id)}{v.capitaine === choisi.id ? ' · capitaine' : ''}</p></div><button className="x" aria-label="Fermer" onClick={() => setSel(-1)}>✕</button></div>
+            <div className="faits relief-hud-faits"><div>Moral<strong>{Math.round(choisi.moral)}</strong></div><div>Forme<strong>{choisi.j.form > 0 ? '+' : ''}{Math.round(choisi.j.form)}</strong></div><div>{choisi.blesse ? 'Blessé' : 'Fatigue'}<strong>{choisi.blesse ? `${choisi.j.injuryDays} j` : Math.round(choisi.j.fatigue)}</strong></div></div>
+            <div className="boutons"><button onClick={() => setFiche(choisi.id)}>Fiche complète</button>{v.capitaine !== choisi.id && <button className="go" onClick={() => { choisirCapitaine(p, choisi.id); onChange(`${choisi.nom} porte le brassard.`); }}>Donner le brassard</button>}</div>
+          </div>
+        )}
+      </Scene>
+      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} />}
+    </>
+  );
+}
+
+/* ---------- Région ---------- */
+const ACTIONS_REGION: Evenement[] = ['portes', 'ecole', 'tournoi', 'fete'];
+export function RegionRelief({ p, onChange, repli }: { p: Partie; onChange: Changer; repli: ReactNode }) {
+  const u = useUsine(), s = assurerSupporters(p);
+  const region = useMemo(() => u?.regionDe(p) ?? null, [u, p, p.date, p.clubId, s.noyau, s.humeur]);
+  const [sel, setSel] = useState<string | null>(null), [monde, setMonde] = useState<MondeRegion | null>(null);
+  if (!u || !region) return <>{repli}</>;
+  const serie = new Set(p.pyramid.series[p.seriesId]?.clubIds ?? []);
+  const nommes = region.clubs.filter((c) => c.moi || c.id === sel || serie.has(c.id) || rivalite(p, c.id) >= 50 || c.grand).slice(0, 16);
+  const choisi = region.clubs.find((c) => c.id === sel && !c.moi), bilan = monde?.bilan();
+  const niveauDe = (id: string) => Object.values(p.pyramid.series).find((x) => x.clubIds.includes(id))?.level ?? 9;
+  const agir = (r: Resultat) => { onChange(r.texte); if (r.ok) monde?.onde(); };
+  const v = assurerVie(p), libre = (ev: Evenement) => { const d = v.evenements?.[ev]; return !d || addDays(d, 45) <= p.date; }, mois = Number(p.date.slice(5, 7));
+  return (
+    <Scene<MondeRegion>
+      famille="region" cle={JSON.stringify([p.seed, p.clubId, p.pyramid.year, niveau(p), region.clubs.map((c) => c.id)])} creer={(x) => { const m = x.creerRegion(region.clubs, region.villages, graineDe(p.clubId)); setTimeout(() => setMonde(m)); return m; }}
+      regler={(m) => { m.forces(region.clubs); if (m !== monde) setMonde(m); }} vue={(m) => m.vues.region!} cleVue="region" label="Votre région" className="relief-cadre relief-region" repli={repli}
+      marge={() => (innerWidth < 900 ? [0, 150] : [300, 0])}
+      reperes={nommes.map((c) => ({ id: c.id, ton: 'nom' as const, on: c.id === sel, at: (m: MondeRegion) => m.at(c.q, c.r), label: `${c.nom} : voir`, contenu: <span style={{ '--c': c.couleur } as React.CSSProperties}>{c.moi ? '★ ' : ''}{c.nom}</span>, ...(c.moi ? {} : { onClick: () => setSel(sel === c.id ? null : c.id) }) }))}
+    >
+      <div className="relief-panneau" role="group" aria-label={choisi ? choisi.nom : 'Votre influence'}>
+        {choisi ? (
+          <div className="tete"><div><h3>{choisi.nom}</h3><p>{LEVEL_LABELS[niveauDe(choisi.id)]} · à environ {Math.max(1, Math.round(Math.hypot(choisi.q + choisi.r / 2, choisi.r * .8665) * region.echelle))} km{serie.has(choisi.id) ? ' · dans votre série' : ''}{rivalite(p, choisi.id) >= 50 ? ' · derby' : ''}</p></div><button className="x" aria-label="Fermer" onClick={() => setSel(null)}>✕</button></div>
+        ) : (
+          <>
+            <div className="tete"><div><h3>{bilan?.villages.length ? `Votre club compte dans ${bilan.villages.length} village${bilan.villages.length > 1 ? 's' : ''}` : 'Votre zone d’influence'}</h3><p>{bilan?.villages.length ? `${bilan.villages.slice(0, 5).join(', ')}${bilan.villages.length > 5 ? '…' : ''}` : 'Plus les supporters sont contents, plus vos couleurs avancent.'}</p></div></div>
+            <div className="boutons">
+              <button onClick={() => agir(rencontrerSupporters(p))}>Voir les supporters</button>
+              {s.clubSupporters && <button onClick={() => agir(organiserCar(p))}>{enPro(p) ? 'Aider les déplacements' : 'Car de supporters'}</button>}
+              {ACTIONS_REGION.flatMap((ev) => { const f = ficheEvenement(p, ev); return f && libre(ev) && (!f.mois || f.mois.includes(mois)) ? [<button key={ev} onClick={() => agir(organiserEvenement(p, ev))}>{f.nom}</button>] : []; }).slice(0, 2)}
+            </div>
+          </>
+        )}
+      </div>
+    </Scene>
+  );
+}

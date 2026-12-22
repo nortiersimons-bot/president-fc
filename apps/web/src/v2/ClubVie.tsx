@@ -37,7 +37,7 @@ const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
   { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['federation', 'Fédération'], ['sections', 'Sections'], ['progression', 'Progression']] },
   { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Entraîneurs'], ['sportif', 'Staff sportif'], ['benevoles', 'Bénévoles']] },
   { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel'], ['commune', 'Commune']] },
-  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village'], ['carte', 'Carte'], ['histoire', 'Histoire']] },
+  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village'], ['carte', 'La région'], ['histoire', 'Histoire']] },
 ];
 /** Dans un club professionnel, certains onglets changent de nom. */
 const NOMS_PRO: Partial<Record<Onglet, string>> = { buvette: 'Billets et bars', benevoles: 'Jour de match', village: 'La ville', comite: 'Conseil', commune: 'Ville' };
@@ -80,7 +80,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'federation' && <FederationVue p={p} onChange={onChange} />}
       {onglet === 'sections' && <SectionsVue p={p} onChange={onChange} />}
       {onglet === 'commune' && <CommuneVue p={p} onChange={onChange} />}
-      {onglet === 'carte' && <CarteVue p={p} />}
+      {onglet === 'carte' && <CarteVue p={p} onChange={onChange} />}
       {onglet === 'histoire' && <><ParcoursClub p={p} /><MemoireClub p={p} /></>}
       {onglet === 'caisse' && <Caisse p={p} onChange={onChange} />}
       {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
