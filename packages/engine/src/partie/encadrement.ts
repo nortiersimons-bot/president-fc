@@ -238,7 +238,7 @@ export function chercherStaff(p: Partie, poste: Poste): Resultat {
   const e = assurerEncadrement(p);
   // Plusieurs postes peuvent être cherchés en même temps ; on ne rappelle pas les mêmes gens pour le même poste la même semaine.
   const r = (e.recherches ??= {});
-  if (r[poste] && addDays(r[poste]!, 7) > p.date && e.candidats.some((c) => c.poste === poste)) return { ok: false, texte: 'Les candidats de la semaine pour ce poste sont déjà là.' };
+  if (r[poste] && addDays(r[poste]!, 7) > p.date) return { ok: false, texte: e.candidats.some((c) => c.poste === poste) ? 'Les candidats de la semaine pour ce poste sont déjà là.' : 'Vous avez déjà cherché à ce poste cette semaine : d’autres noms la semaine prochaine.' };
   r[poste] = p.date;
   const rng = Rng.fromSeed(`recherche-staff:${p.seed}:${p.date}:${poste}`);
   const force = p.pyramid.clubs[p.clubId]!.strength;
@@ -259,6 +259,7 @@ function installer(p: Partie, e: Encadrement, c: CandidatStaff, mensuel: number,
   // Après janvier, on s'engage pour la saison suivante aussi.
   e.membres.push({ ...m, mensuel, depuis: p.date, fin: finDans(p, annees + (p.date >= `${p.pyramid.year + 1}-01-01` ? 1 : 0)) });
   e.candidats = e.candidats.filter((x) => x.poste !== c.poste);
+  delete e.recherches?.[c.poste];
   if (c.poste === 'entraineur') delete e.vacance;
   synchroniserCoach(p);
   if (c.poste !== 'entraineur') return;

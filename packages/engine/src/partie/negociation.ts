@@ -119,6 +119,7 @@ export function ouvrirNegoJoueur(p: Partie, playerId: string, role: RoleJoueur):
   const j = p.players[playerId];
   if (!c || !j) return { ok: false, texte: 'Ce joueur n’est plus sur la liste.' };
   if (c.refus) return { ok: false, texte: 'Il a déjà dit non.' };
+  c.suivi = p.date;
   const attente = sousCouleurs(p, c);
   if (attente) return { ok: false, texte: attente };
   const chance = chancesAccord(p, playerId, role);

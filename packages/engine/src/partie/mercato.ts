@@ -49,6 +49,8 @@ export interface Candidat {
   /** Un autre club s'intéresse à lui (il peut signer ailleurs la semaine suivante). */
   convoite?: string;
   repere: string;
+  /** Dernière démarche du club (vu jouer, invité à l'essai, discussion). */
+  suivi?: string;
 }
 
 export type RaisonDepart = 'temps de jeu' | 'ambition' | 'déménagement' | 'fin de carrière' | 'prime';
@@ -146,9 +148,9 @@ export function prospecter(p: Partie, poste?: Position): Resultat {
   if (pr[cle] && addDays(pr[cle]!, 7) > p.date) return { ok: false, texte: poste ? 'Vous avez déjà cherché à ce poste cette semaine.' : 'Vous avez déjà fait le tour général des terrains cette semaine.' };
   pr[cle] = p.date;
   const rng = Rng.fromSeed(`prospection:${p.seed}:${p.date}:${cle}`);
-  // Les anciens noms sans suite disparaissent.
-  for (const c of m.candidats.filter((c) => c.refus || addDays(c.repere, 60) < p.date)) delete p.players[c.playerId];
-  m.candidats = m.candidats.filter((c) => !c.refus && addDays(c.repere, 60) >= p.date);
+  // Ceux qui ont dit non disparaissent (les noms sans suite : voir recherches.ts).
+  for (const c of m.candidats.filter((c) => c.refus)) delete p.players[c.playerId];
+  m.candidats = m.candidats.filter((c) => !c.refus);
   const voisins = clubsVoisins(p);
   const ouvert = fenetreOuverte(p);
   const force = p.pyramid.clubs[p.clubId]!.strength;
@@ -182,6 +184,7 @@ export function inviterEssai(p: Partie, playerId: string): Resultat {
   const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
   if (!c) return { ok: false, texte: 'Ce joueur n’est plus sur la liste.' };
   if (c.essai != null) return { ok: false, texte: 'Il a déjà fait son essai.' };
+  c.suivi = p.date;
   const rng = Rng.fromSeed(`essai:${p.seed}:${playerId}`);
   const j = p.players[playerId]!;
   if (c.origine && rng.chance(0.25)) return { ok: false, texte: `${j.firstName} ${j.lastName} ne veut pas venir à l’essai tant qu’il est sous les couleurs de son club.` };
@@ -406,7 +409,7 @@ function marcheVivant(p: Partie): void {
   const garde: Candidat[] = [];
   for (const c of m.candidats) {
     const nom = `${p.players[c.playerId]?.firstName ?? ''} ${p.players[c.playerId]?.lastName ?? ''}`.trim();
-    if (c.refus || addDays(c.repere, 42) < p.date) { delete p.players[c.playerId]; continue; }
+    if (c.refus) { delete p.players[c.playerId]; continue; }
     if (c.convoite && (ouvert || !c.origine) && rng.chance(0.5)) {
       p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom}, que vous suiviez, a signé à ${p.pyramid.clubs[c.convoite]?.name ?? 'un autre club'}.` });
       delete p.players[c.playerId];

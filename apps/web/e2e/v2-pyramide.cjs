@@ -192,6 +192,10 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByRole('button', { name: 'Engager' }).count() === 3, 'trois candidats pour le staff');
     check(await noOverflow(), 'Club › Staff sans défilement horizontal');
     await shot('club-staff', true);
+    const croix = await p.locator('.v2-ecarter').first().boundingBox();
+    check(!!croix && croix.width >= 44 && croix.height >= 44, 'croix assez grande pour le doigt');
+    await p.getByRole('button', { name: /^Écarter / }).first().click();
+    check(await p.getByRole('button', { name: 'Engager' }).count() === 2, 'staff : un candidat écarté par la croix');
     await p.getByRole('radio', { name: 'Personnel' }).click(); await p.getByRole('tab', { name: 'Bénévoles' }).click();
     check(await p.locator('.v2-benom').count() >= 5, 'liste des bénévoles');
     check(await p.getByText(/^Délégué du club :/).count() === 1, 'postes du jour de match');
@@ -208,6 +212,14 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       await p.getByRole('button', { name: 'Nommer' }).first().click();
       check(await p.getByText(/devient /).count() >= 1, 'responsable nommé');
     } else console.log('  (les cinq pôles ont déjà un responsable)');
+    // Chercher quelqu'un d'autre, puis vider la liste avec les croix.
+    await ouvrirPlis();
+    await p.getByRole('button', { name: 'Chercher quelqu’un d’autre' }).first().click();
+    await ouvrirPlis();
+    check(await p.getByRole('button', { name: /^Écarter / }).count() === 3, 'responsables : trois candidats avec une croix');
+    await shot('responsables-candidats', true);
+    for (let i = 0; i < 3; i++) await p.getByRole('button', { name: /^Écarter / }).first().click();
+    check(await p.getByRole('button', { name: /^Écarter / }).count() === 0, 'responsables : liste vidée par les croix');
     const pole = p.locator('.v2-pli').first();
     if (!(await pole.evaluate((e) => e.open))) await pole.locator('summary').first().click();
     await p.locator('.v2-deleg').first().getByRole('radio', { name: 'Il gère seul' }).click();
@@ -273,6 +285,9 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.locator('.v2-toast').count() === 1, 'proposition : réponse du joueur');
     check(await noOverflow(), 'Effectif › Recrutement sans défilement horizontal');
     await shot('recrutement', true);
+    const reperes = await p.getByRole('button', { name: /^Écarter / }).count();
+    await p.getByRole('button', { name: /^Écarter / }).last().click();
+    check(await p.getByRole('button', { name: /^Écarter / }).count() === reperes - 1, 'joueur repéré écarté par la croix');
     await p.getByRole('tab', { name: 'Jeunes' }).click();
     check(await p.getByText(/École des jeunes · \d+ enfants/).count() === 1, 'école des jeunes affichée');
     await p.getByRole('button', { name: 'Journée portes ouvertes' }).click();

@@ -35,6 +35,7 @@ import { ordresMoteur } from './direct.ts';
 import { equipeJour, faveurs, moralApresMatch, renouvelerAdversaires, reparerEffectifs } from './equipe.ts';
 import { reglageAnalyste, reglageMedecin, reglagePrepa } from './consignes.ts';
 import { mercatoFinSaison, mercatoJour, qualifie, tempsDeJeu } from './mercato.ts';
+import { recherchesJour } from './recherches.ts';
 import { clausesEte, marcheFinSaison, marcheJour } from './marche.ts';
 import { sectionsFinSaison, sectionsJour } from './sections.ts';
 import { communeJour, realiserFusion } from './commune.ts';
@@ -566,6 +567,7 @@ export function continuer(p: Partie): Avance {
     jeunesJour(p);
     reserveJour(p);
     encadrementJour(p);
+    recherchesJour(p);
     vestiaireJour(p);
     equipeJour(p);
     situationOubliee(p);

@@ -2,13 +2,13 @@
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  negociation, ouvrirNegoJoueur, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
+  negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
   type Partie, type Position, type Resultat, type RoleJoueur, selonClub,
 } from '@president-fc/engine';
-import { Card, Pli, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
+import { Card, Ecarter, FinDeListe, Pli, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
 const RECHERCHE: (Position | '')[] = ['', 'GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
@@ -103,6 +103,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                   <span className="pos" title={POSTES[j.position]}>{POSTES_COURTS[j.position]}</span>
                   <strong>{j.firstName} {j.lastName}</strong>
                   <small>{ageDe(j, p.date)} ans</small>
+                  <Ecarter nom={`${j.firstName} ${j.lastName}`} onClick={() => act(ecarterJoueur(p, c.playerId))} />
                 </div>
                 <p className="v2-muted">
                   {c.origine ? `${p.pyramid.clubs[c.origine]!.name} · ${LEVEL_LABELS[c.niveauOrigine]}` : mk.etrangers[c.playerId] ? `Frontalier (${mk.etrangers[c.playerId]})` : 'Sans club'} · {c.distanceKm} km · {pro ? `demande ${euros(salaireDemande(p, j))} par mois` : `attend ${euros(c.attente)} par point`}
@@ -125,6 +126,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                     {!negociation(p, `joueur:${c.playerId}`) && !attente && <button className="v2-ghost" onClick={() => act(ouvrirNegoJoueur(p, c.playerId, role))}>Proposer</button>}
                   </div>
                 )}
+                {!c.refus && <FinDeListe date={finPiste(p, c)} texte={c.suivi || c.essai != null ? 'Attend votre décision jusqu’au' : undefined} />}
                 {!c.refus && <NegoCarte p={p} cle={`joueur:${c.playerId}`} onChange={onChange} aide={pro ? 'Salaire, durée et prime comptent ensemble. Trop bas, il se vexe ; trop d’allers-retours, il s’en va.' : 'Il discute d’une prime à la signature. Trop bas, il se vexe ; trop d’allers-retours, il s’en va.'} />}
               </li>
             );

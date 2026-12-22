@@ -131,6 +131,7 @@ export interface Responsables {
   poles: Record<Pole, PoleEtat>;
   demandes: Demande[];
   candidats: CandidatResponsable[];
+  /** Dernière recherche par poste. */ recherches?: Partial<Record<Pole, string>>;
   semaine: LigneRapport[];
   /** Journal des responsables (les plus récents à la fin). */ journal?: (LigneRapport & { date: string })[];
   /** Début de l'avance en cours : le rapport couvre tout ce qui s'est passé depuis. */ debutAvance?: string;
@@ -967,6 +968,7 @@ function partir(p: Partie, r: Responsables, m: Responsable): void {
 
 function genererCandidats(p: Partie, r: Responsables, pole: Pole): void {
   const rng = Rng.fromSeed(`cand-resp:${p.seed}:${p.date}:${pole}`);
+  (r.recherches ??= {})[pole] = p.date;
   r.candidats = r.candidats.filter((c) => c.pole !== pole);
   const pourquoi = ['Il a tenu ce rôle dans un club voisin.', 'Parent d’un jeune du club, il a du temps.', 'Jeune retraité, il cherche à se rendre utile.', 'Commerçant du village, il connaît tout le monde.', 'Il sort d’une formation en gestion de club.'];
   for (let i = 0; i < 3; i++) {
@@ -980,6 +982,8 @@ export function chercherResponsable(p: Partie, pole: Pole): Resultat {
   if (!polesOuverts(p).includes(pole)) return { ok: false, texte: 'Ce pôle n’existe pas encore à ce niveau.' };
   // Chaque poste se cherche indépendamment des autres.
   if (r.candidats.some((c) => c.pole === pole)) return { ok: false, texte: 'Des candidats attendent déjà votre choix pour ce poste.' };
+  const derniere = r.recherches?.[pole];
+  if (derniere && addDays(derniere, 7) > p.date) return { ok: false, texte: 'Vous avez déjà cherché à ce poste cette semaine : d’autres noms la semaine prochaine.' };
   genererCandidats(p, r, pole);
   return { ok: true, texte: `Trois noms pour le poste de ${POLES[pole].titre.toLowerCase()}.` };
 }
@@ -994,6 +998,7 @@ export function nommer(p: Partie, candidatId: string): Resultat {
   m.depuis = p.date;
   r.membres.push(m);
   delete r.poles[m.pole].depanne;
+  delete r.recherches?.[m.pole];
   r.candidats = r.candidats.filter((x) => x.pole !== c.pole);
   return { ok: true, texte: `${m.nom} devient ${POLES[m.pole].titre.toLowerCase()}${ancien ? ` à la place de ${ancien.nom}` : ''}.` };
 }

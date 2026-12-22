@@ -113,6 +113,7 @@ export function observer(p: Partie, playerId: string): Resultat {
   const rng = Rng.fromSeed(`observer:${p.seed}:${playerId}`);
   const vu = Math.round((playerAbility(j) + rng.normal(0, 0.15)) * 10) / 10;
   c.essai = vu;
+  c.suivi = p.date;
   c.observe = true;
   mouvement(p, 'transferts', -(c.distanceKm > 25 ? 25 : 10));
   const lieu = c.origine ? `avec ${p.pyramid.clubs[c.origine]?.name ?? 'son club'}` : mk.etrangers[playerId] ? 'de l’autre côté de la frontière' : 'dans un match de vétérans où il dépanne';

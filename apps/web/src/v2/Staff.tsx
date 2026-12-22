@@ -2,9 +2,9 @@
 import { Visage } from './Visage.tsx';
 import { useState } from 'react';
 import {
-  assurerEncadrement, demandeProlongation, finEngagement, finsDeContratStaff, prolongerStaff, chercherStaff, engager, NOMS_POSTES, POSTES_STAFF, renvoyer, type Partie, type Poste, type Resultat,
+  assurerEncadrement, demandeProlongation, finEngagement, finsDeContratStaff, prolongerStaff, chercherStaff, ecarterStaff, engager, finCandidatStaff, NOMS_POSTES, POSTES_STAFF, renvoyer, type Partie, type Poste, type Resultat,
 } from '@president-fc/engine';
-import { Card, Stars } from './ui.tsx';
+import { Card, Ecarter, FinDeListe, Stars } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
 const styleJeu = (x: number) => (x > 0.2 ? 'joue l’attaque' : x < -0.2 ? 'joue la prudence' : 'jeu équilibré');
@@ -53,7 +53,7 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
               const offre = offres[c.id] ?? c.exigence;
               return (
                 <li key={c.id}>
-                  <div className="hd"><Visage p={p} id={c.id} nom={c.nom} taille={36} /><strong>{c.nom}</strong><small>{c.exigence ? `demande ${euros(c.exigence)} par mois` : 'accepte d’être bénévole'}</small></div>
+                  <div className="hd"><Visage p={p} id={c.id} nom={c.nom} taille={36} /><strong>{c.nom}</strong><Ecarter nom={c.nom} onClick={() => act(ecarterStaff(p, c.id))} /><small>{c.exigence ? `demande ${euros(c.exigence)} par mois` : 'accepte d’être bénévole'}</small></div>
                   <div className="v2-cand-row"><Stars value={3 + (c.competence - force) * 0.6} />{poste === 'entraineur' && <small>{styleJeu(c.style)}</small>}</div>
                   <div className="v2-actions">
                     {c.exigence > 0 && (
@@ -65,6 +65,7 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
                     )}
                     <button className="v2-ghost" onClick={() => act(engager(p, c.id, offre))}>Engager</button>
                   </div>
+                  <FinDeListe date={finCandidatStaff(c)} />
                 </li>
               );
             })}

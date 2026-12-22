@@ -631,3 +631,8 @@
 .v2-consignes select { width: 100%; min-height: 44px; }
 @media (min-width: 700px) { .v2-consignes li { grid-template-columns: 1fr 1fr; align-items: center; } }
 @media (prefers-reduced-motion: reduce) { .v2-resultat { animation: none; } }
+
+/* Croix pour retirer un nom d'une liste de recherche */
+.v2 button.v2-ecarter { margin-left: auto; flex: none; width: 44px; height: 44px; margin-block: -.5rem; margin-right: -.4rem; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--text-2); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.v2-ecarter:hover, .v2-ecarter:focus-visible { background: var(--sunken); color: var(--text); }
+.v2-cands .hd:has(.v2-ecarter) { align-items: center; }

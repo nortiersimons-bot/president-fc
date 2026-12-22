@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import { Visage } from './Visage.tsx';
 import {
-  assurerResponsables, CONSIGNES, consigneDe, coutFormation, depanneur, estPro, formerResponsable, incidentEnAttente, reagirIncident, reglerConsigne, reglerPlafond, budgetConseille, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, journalPole, nommer, POLES, motsPole, POLES_ORDRE, polesOuverts, refuserDemande,
+  assurerResponsables, ecarterResponsable, finCandidatResponsable, CONSIGNES, consigneDe, coutFormation, depanneur, estPro, formerResponsable, incidentEnAttente, reagirIncident, reglerConsigne, reglerPlafond, budgetConseille, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, journalPole, nommer, POLES, motsPole, POLES_ORDRE, polesOuverts, refuserDemande,
   reglerBudget, reglerDelegation, remercier, responsableDe, situationPole, validerDemande,
   type Delegation, type Demande, type FamillePole, type LigneRapport, type Partie, type Pole, type Responsable,
 } from '@president-fc/engine';
-import { Card, dateCourte, Pli } from './ui.tsx';
+import { Card, dateCourte, Ecarter, FinDeListe, Pli } from './ui.tsx';
 import { euros, Jauge, Pas } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
@@ -209,13 +209,17 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
             </div>
             {cands.length > 0 ? (
               <ul className="v2-ca">
-                {cands.map((c) => (
+                {cands.map((c) => {
+                  const fin = finCandidatResponsable(p, c);
+                  return (
                   <li key={c.id}>
-                    <span className="v2-avec-visage"><Visage p={p} id={c.id} nom={c.nom} taille={32} /><strong>{c.nom} · compétence {c.competence}/10</strong></span>
+                    <span className="v2-avec-visage"><Visage p={p} id={c.id} nom={c.nom} taille={32} /><strong>{c.nom} · compétence {c.competence}/10</strong><Ecarter nom={c.nom} onClick={() => onChange(ecarterResponsable(p, c.id).texte)} /></span>
                     <small className="v2-muted">{c.pourquoi} {c.heures} h par semaine · {CARACTERES_RESP[c.caractere].nom.toLowerCase()}{c.mensuel ? ` · ${euros(c.mensuel)} par mois` : ' · bénévole'}</small>
                     <button className="v2-ghost" onClick={() => onChange(nommer(p, c.id).texte)}>Nommer</button>
+                    {fin && <FinDeListe date={fin} />}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             ) : (
               <button className="v2-ghost" onClick={() => onChange(chercherResponsable(p, pole).texte)}>{m ? 'Chercher quelqu’un d’autre' : 'Chercher un responsable'}</button>

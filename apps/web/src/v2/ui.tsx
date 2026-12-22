@@ -175,3 +175,13 @@ export const POSTES_COURTS: Record<string, string> = { GK: 'G', CB: 'DC', FB: 'D
 export const PALETTE: string[] = [
   '#c8102e', '#ffffff', '#111111', '#0033a0', '#6cace4', '#ffd100', '#00843d', '#7a1fa2', '#f57c00', '#8b0000', '#1e3a5f', '#9e9e9e',
 ];
+
+/** Petite croix pour retirer quelqu'un d'une liste de recherche. */
+export function Ecarter({ nom, onClick }: { nom: string; onClick: () => void }) {
+  return <button type="button" className="v2-ecarter" aria-label={`Écarter ${nom}`} title={`Écarter ${nom}`} onClick={onClick}>×</button>;
+}
+
+/** Jusqu'à quand un nom reste sur une liste de recherche. */
+export function FinDeListe({ date, texte = 'Sans démarche de votre part, quitte la liste après le' }: { date: string; texte?: string | undefined }) {
+  return <p className="v2-muted v2-small">{texte} {dateCourte(date)}</p>;
+}
