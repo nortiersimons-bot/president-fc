@@ -3,7 +3,7 @@ import {
   agendaSemaine, articlesARecommander, assurerActionnaire, assurerBusiness, assurerComite, assurerDettes, assurerSupporters, assurerVie, businessJour, choisirOffre,
   comiteJour, commanderArticle, comptesEnOrdre, continuer, createPyramid, demarcherSponsor, dettesJour, ECHELLE, emplacementsLibres, emprunterPourInvestir, jourDeReunion, licenceJour, montantsPret, mouvement,
   negocierObjectif, nomObjectif, nouvellePartie, offresSponsors, partSaison, prochaineSanction, recetteBusiness, refusPret, reglerBusiness,
-  reparerObjectifMontee, repondreMiSaison, repondreSponsor, resultatSaison, sponsorsJour, supportersJour, takeoverCandidates, totalBilan, vieFinSaison, vieNouvelleSaison,
+  assurerResponsables, chercherResponsable, nommer, reglerDelegation, responsableDe, reparerObjectifMontee, repondreMiSaison, repondreSponsor, resultatSaison, sponsorsJour, supportersJour, takeoverCandidates, totalBilan, vieFinSaison, vieNouvelleSaison,
   type BilanSaison, type Emplacement, type OffreSponsor, type Partie,
 } from '../src/index.ts';
 
@@ -234,6 +234,20 @@ describe('Boutique', () => {
     expect(s.boutique.stock.echarpe).toBeGreaterThan(0);
     expect(articlesARecommander(p)).not.toContain('echarpe');
     expect(commanderArticle(p, 'echarpe').ok).toBe(true);
+  });
+});
+
+describe('Boutique tenue par un responsable', () => {
+  it.each([1, 2, 3])('au niveau %i, il recommande et l’enveloppe suit', (niv) => {
+    const p = partie(niv);
+    reglerDelegation(p, 'supporters', 'seul');
+    if (!responsableDe(p, 'supporters')) { chercherResponsable(p, 'supporters'); nommer(p, assurerResponsables(p).candidats.find((x) => x.pole === 'supporters')!.id); }
+    expect(responsableDe(p, 'supporters')).toBeTruthy();
+    const s = assurerSupporters(p);
+    for (const a of Object.keys(s.boutique.stock) as (keyof typeof s.boutique.stock)[]) s.boutique.stock[a] = 0;
+    let commande = false;
+    for (let i = 0; i < 25; i++) { continuer(p); commande ||= s.boutique.stock.echarpe > 0; }
+    expect(commande).toBe(true);
   });
 });
 

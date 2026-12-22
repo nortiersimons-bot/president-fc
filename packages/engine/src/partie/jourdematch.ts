@@ -225,7 +225,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       if (qui === 'ancien') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 3); return 'Vous le menez au centre du terrain avant le coup d’envoi : toute la tribune se lève.'; }
       if (qui === 'voisin') { const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return 'Vous partagez un café et quelques vérités sur l’arbitrage. Entre présidents, on se comprend.'; }
       const libre = emplacementsLibres(p)[0];
-      if (libre && !v.offre && Rng.fromSeed(`invite:${p.seed}:${p.date}`).chance(0.5)) { const r = demarcherSponsor(p, libre); if (r.ok) return `Le commerçant est séduit. ${r.texte}`; }
+      if (libre && Rng.fromSeed(`invite:${p.seed}:${p.date}`).chance(0.5)) { const r = demarcherSponsor(p, libre); if (r.ok) return `Le commerçant est séduit. ${r.texte}`; }
       return 'Le commerçant a passé un bon moment ; il vous rappellera.';
     }
     case 'enfants': {

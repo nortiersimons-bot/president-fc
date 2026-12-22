@@ -2,7 +2,7 @@
  * Responsables du club : chaque pôle (bénévoles, buvette, communication, secrétariat, jeunes, sponsors, matériel,
  * événements, supporters) peut avoir un responsable à qui le président délègue.
  *
- * - Les pôles s'ouvrent en montant : 4 en P4, jusqu'à 9 en nationale 1 et en pro.
+ * - Les pôles s'ouvrent en montant : 5 en P4, jusqu'à 9 en nationale 1 et en pro.
  * - Bénévoles (ou membres du comité) en provinciale, défrayés en D2-D3 amateurs, salariés en N1 et en pro.
  * - Délégation par pôle : « je décide » (rien ne se fait sans le président), « il propose » (le président valide le
  *   lundi), « il gère seul » dans une enveloppe pour la saison ; au-delà, il demande.
@@ -26,13 +26,14 @@ import { alaCarte, assurerBuvette, coutAchat, commander, demandeParVisiteur, gra
 import { nonLues, publier, repondre, type Publication } from './courrier.ts';
 import { assurerJeunes, changerFormateur, formateurActif, formateursLibres, organiserStage, portesOuvertes } from './jeunes.ts';
 import { acheterMateriel, assurerMateriel, OBJETS, type Objet } from './materiel.ts';
-import { ARTICLES, articlesARecommander, commanderArticle, coutLot, lotArticle, type Article, assurerSupporters, rencontrerSupporters } from './supporters.ts';
+import { achatsBoutique, ARTICLES, articlesARecommander, commanderArticle, coutLot, lotArticle, type Article, assurerSupporters, rencontrerSupporters } from './supporters.ts';
 import { deposerDossier, dossierDepose, estPro, salaireDemande } from './pro.ts';
 import { ageDe, chancesAccord, fenetreOuverte, indemnite, posteLePlusFaible, prospecter, proposer, tempsDeJeu } from './mercato.ts';
 import { faireMonter } from './jeunes.ts';
 import { progresse } from './terrain.ts';
 import type { Position } from '../world/types.ts';
 import { enPro } from './grandclub.ts';
+import { consigneDe, reglageMedecin, reglagePrepa } from './consignes.ts';
 
 export type PoleClub = 'benevoles' | 'buvette' | 'communication' | 'secretariat' | 'jeunes' | 'sponsors' | 'materiel' | 'evenements' | 'supporters';
 /** Le staff sportif : mêmes règles (délégation, enveloppe, rapport du lundi), effets sur le terrain. */
@@ -50,9 +51,9 @@ export const POLES: Record<Pole, { nom: string; titre: string; ouvert: number; t
   secretariat: { nom: 'Secrétariat', titre: 'Secrétaire', ouvert: 9, taches: 'Répond au courrier, dépose les comptes de l’ASBL et le dossier de licence.', budget: 200 },
   jeunes: { nom: 'École des jeunes', titre: 'Responsable des jeunes', ouvert: 7, taches: 'Place les formateurs, organise portes ouvertes et stages.', budget: 600 },
   sponsors: { nom: 'Sponsors', titre: 'Responsable commercial', ouvert: 6, taches: 'Démarche les commerçants pour les emplacements libres et signe les offres.', budget: 0 },
-  materiel: { nom: 'Matériel', titre: 'Intendant', ouvert: 5, taches: 'Remplace ballons, chasubles, filets et le reste avant que ça manque.', budget: 800 },
+  materiel: { nom: 'Matériel', titre: 'Intendant', ouvert: 9, taches: 'Remplace ballons, chasubles, filets et le reste avant que ça manque.', budget: 800 },
   evenements: { nom: 'Événements', titre: 'Responsable des événements', ouvert: 5, taches: 'Organise tombola, souper et tournoi quand les bénévoles suivent.', budget: 1_500 },
-  supporters: { nom: 'Supporters', titre: 'Responsable des supporters', ouvert: 3, taches: 'Garde le contact avec les supporters, calme les tensions.', budget: 0 },
+  supporters: { nom: 'Supporters', titre: 'Responsable des supporters', ouvert: 3, taches: 'Garde le contact avec les supporters, calme les tensions, recommande pour la boutique.', budget: 0 },
   teamManager: { nom: 'Team manager', titre: 'Team manager', ouvert: 4, famille: 'sportif', taches: 'Organise les déplacements, les feuilles de match et sert de délégué ; règle les petits soucis du vestiaire.', effet: 'Délégué toujours présent (réserve comprise), moins de tensions au vestiaire.', budget: 300 },
   recruteur: { nom: 'Recrutement', titre: 'Recruteur', ouvert: 5, famille: 'sportif', taches: 'Fait le tour des terrains et juge les joueurs repérés.', effet: 'Niveau des joueurs repérés estimé plus juste ; prospection aux postes faibles.', budget: 200 },
   prepa: { nom: 'Préparation physique', titre: 'Préparateur physique', ouvert: 5, famille: 'sportif', taches: 'Dose les charges d’entraînement et la récupération.', effet: 'Moins de blessures à l’entraînement, récupération plus rapide.', budget: 400 },
@@ -98,12 +99,22 @@ export interface Responsable {
   depuis: string;
   /** Membre du comité qui tient aussi ce rôle. */ comite?: string;
   felicite?: string;
+  /** Semaines de métier accumulées depuis le dernier progrès. */ xp?: number;
+  /** Dernière saison de formation, et date de fin d'une formation en cours. */ forme?: number; finFormation?: string;
+  /** Recadré : il fait plus attention jusqu'à cette date. */ attentif?: string;
   /** Départ annoncé, effectif à cette date (on peut encore le retenir). */ depart?: string;
 }
 
 export interface CandidatResponsable extends Responsable { pourquoi: string }
 
-export interface PoleEtat { delegation: Delegation; budget: number; depense: number; /** Dernier refus d'une rallonge. */ refus?: string }
+export interface PoleEtat { delegation: Delegation; budget: number; depense: number; /** Dernier refus d'une rallonge. */ refus?: string;
+  /** Consigne du président (voir consignes.ts). */ consigne?: string;
+  /** Directeur sportif : il signe seul sous ces montants. */ plafond?: { indemnite: number; salaire: number };
+  /** Semaines où le comité a dépanné ce poste vacant. */ depanne?: number }
+
+/** Erreur grave d'un responsable : le président réagit, ou laisse passer. */
+export interface Incident { id: string; pole: Pole; membre: string; date: string; texte: string; /** Prix de la réparation, si c'est réparable. */ reparation?: number }
+export type ReactionIncident = 'recadrer' | 'couvrir' | 'reparer'
 
 export interface Demande {
   id: string; pole: Pole; date: string; texte: string; cout: number;
@@ -123,11 +134,13 @@ export interface Responsables {
   /** Journal des responsables (les plus récents à la fin). */ journal?: (LigneRapport & { date: string })[];
   /** Début de l'avance en cours : le rapport couvre tout ce qui s'est passé depuis. */ debutAvance?: string;
   avanceRapide?: boolean;
+  /** L'enveloppe de la boutique a été ouverte. */ boutique?: boolean;
   /** Lettres laissées au président, déjà signalées. */ laissees?: number[];
   /** Pôles déjà ouverts, pour annoncer les nouveaux. */ ouverts?: Pole[];
   rapport: Rapport | null;
   /** Joueurs prêtés à d'autres clubs, de retour en fin de saison. */
   pretes?: { playerId: string; club: string; depuis: string }[];
+  /** Erreur grave en attente de votre réaction. */ incident?: Incident; dernierIncident?: string;
   derniereRecherche?: string;
   nextId: number;
 }
@@ -184,6 +197,8 @@ export function budgetConseille(p: Partie, pole: Pole): number {
     const parVisiteur = (Object.keys(PRODUITS) as Produit[]).reduce((a, x) => a + demandeParVisiteur(p, x) * coutAchat(p, x) * (x === 'snack' ? 1.5 : 1), 0);
     return Math.round(Math.max(base, visiteurs * parVisiteur * 1.2) / 100) * 100;
   }
+  // La boutique se rembourse sur ses ventes, mais il faut d'abord acheter : les commandes d'une saison entière.
+  if (pole === 'supporters') return p.vie && p.supporters && niveau(p) <= POLES.supporters.ouvert ? Math.round(achatsBoutique(p) / 50) * 50 : 0;
   return Math.round((POLES[pole].budget * echelle(p) * (niveau(p) === 1 ? 12 : niveau(p) === 2 ? 4 : 1)) / 50) * 50;
 }
 
@@ -203,6 +218,11 @@ export function assurerResponsables(p: Partie): Responsables {
   if (p.responsables) {
     // Anciennes parties : les pôles du staff sportif n'existaient pas.
     for (const pole of POLES_ORDRE) p.responsables.poles[pole] ??= { delegation: 'propose', budget: budgetConseille(p, pole), depense: 0 };
+    // L'enveloppe des supporters était vide : sans elle, personne ne peut commander pour la boutique.
+    if (!p.responsables.boutique && p.vie && p.supporters && niveau(p) <= POLES.supporters.ouvert) {
+      p.responsables.boutique = true;
+      p.responsables.poles.supporters.budget ||= budgetConseille(p, 'supporters');
+    }
     return p.responsables;
   }
   const rng = Rng.fromSeed(`responsables:${p.seed}:${p.clubId}`);
@@ -245,6 +265,13 @@ export function reglerBudget(p: Partie, pole: Pole, montant: number): void {
   assurerResponsables(p).poles[pole].budget = Math.max(0, Math.round(montant / 50) * 50);
 }
 
+/** Jusqu'où le directeur sportif peut signer seul ; sans limite fixée, il demande toujours. */
+export function reglerPlafond(p: Partie, plafond: { indemnite: number; salaire: number } | null): void {
+  const e = assurerResponsables(p).poles.ds;
+  if (plafond) e.plafond = { indemnite: Math.max(0, Math.round(plafond.indemnite)), salaire: Math.max(0, Math.round(plafond.salaire)) };
+  else delete e.plafond;
+}
+
 /* ---------- Actions ---------- */
 
 interface Tache {
@@ -285,8 +312,9 @@ export function previsionBuvette(p: Partie, qualite = 1): { visiteurs: number; m
   if (enSaison && niveau(p) >= 3) { visiteurs += Math.round((p.squads[p.clubId]?.length ?? 22) * 1.6); motifs.push('les entraînements'); }
   if (b.vendredi) { visiteurs += Math.round(22 * Math.sqrt(e.spect / 45)); motifs.push('le vendredi'); }
   const rng = Rng.fromSeed(`prevision:${p.seed}:${p.date}`);
-  // Marge de sécurité de 15 % ; l'erreur d'estimation grandit quand la compétence baisse.
-  const marge = 1.15 + (1 - qualite) * (rng.next() * 0.7 - 0.3);
+  // Marge de sécurité de 15 %, sauf consigne ; l'erreur d'estimation grandit quand la compétence baisse.
+  const cons = consigneDe(p, 'buvette');
+  const marge = (cons === 'large' ? 1.4 : cons === 'serre' ? 0.95 : 1.15) + (1 - qualite) * (rng.next() * 0.7 - 0.3);
   const besoin = { pils: 0, speciale: 0, soft: 0, cafe: 0, snack: 0, cuvee: 0 } as Record<Produit, number>;
   for (const x of Object.keys(PRODUITS) as Produit[]) {
     if (!alaCarte(b, x)) continue;
@@ -360,10 +388,13 @@ function executer(p: Partie, action: string, arg: string | undefined, qualite = 
 export function pretables(p: Partie): string[] {
   const noyau = p.squads[p.clubId] ?? [];
   if (noyau.length <= 18) return [];
-  return noyau.filter((id) => {
+  const liste = noyau.filter((id) => {
     const j = p.players[id];
     return !!j && ageDe(j, p.date) <= 21 && tempsDeJeu(p, id) < 0.2 && j.injuryDays <= 0;
   });
+  return consigneDe(p, 'prets') === 'espoirs'
+    ? liste.sort((a, b) => p.players[b]!.potential - p.players[a]!.potential)
+    : liste.sort((a, b) => tempsDeJeu(p, a) - tempsDeJeu(p, b));
 }
 
 /** Prêter un jeune pour la saison à un club où il jouera ; il revient au 1er juillet. */
@@ -404,6 +435,9 @@ function retourDesPrets(p: Partie, r: Responsables): void {
 
 const CHOIX_SECRETARIAT: Record<string, number> = { voisin: 0, parent: 0, journal: 0, amical: 0, amende: 0, fete: 0, anciens: 0, sponsor: 0, ecole: 0, banc: 0, arbitre: 1, assurance: 1, caritatif: 1, radio: 0, voisinRappel: 0, parentAide: 0, journalSuite: 0 };
 
+/** Les mêmes lettres quand la consigne est de rester ferme. */
+const CHOIX_FERME: Record<string, number> = { voisin: 0, parent: 1, journal: 1, amical: 1, amende: 1, fete: 1, anciens: 1, sponsor: 1, ecole: 1, banc: 1, arbitre: 1, assurance: 1, caritatif: 2, radio: 1, voisinRappel: 1, parentAide: 1, journalSuite: 1 };
+
 /** Une lettre que le secrétaire laisse au président : dite une seule fois. */
 function laisser(p: Partie, m: Responsable, lettre: number, texte: string): void {
   const r = p.responsables!;
@@ -426,14 +460,21 @@ function renfortPour(p: Partie, poste: Position): Tache | null {
   if (noyau.length >= 26) return null;
   const auPoste = noyau.filter((j) => j.position === poste).map((j) => playerAbility(j));
   const moyenne = auPoste.length ? auPoste.reduce((a, b) => a + b, 0) / auPoste.length : 0;
-  const vu = (p.mercato?.candidats ?? []).filter((c) => !c.refus && p.players[c.playerId]?.position === poste && c.playerId !== p.mercato?.conseil?.playerId)
+  const cons = consigneDe(p, 'ds');
+  const voulu = (id: string) => (cons === 'jeunes' ? ageDe(p.players[id]!, p.date) <= 23 : cons === 'libres' ? indemnite(p, id) === 0 : true);
+  const vu = (p.mercato?.candidats ?? []).filter((c) => !c.refus && p.players[c.playerId]?.position === poste && c.playerId !== p.mercato?.conseil?.playerId && voulu(c.playerId))
     .map((c) => ({ c, j: p.players[c.playerId]!, note: c.essai ?? playerAbility(p.players[c.playerId]!) + c.flou }))
     .filter((x) => x.note > moyenne && chancesAccord(p, x.c.playerId, 'rotation') >= 35)
     .sort((a, b) => b.note - a.note)[0];
   if (!vu) return null;
   const club = vu.c.origine ? p.pyramid.clubs[vu.c.origine]?.short ?? 'un autre club' : 'sans club';
-  const salaire = estPro(p) ? `, salaire demandé ${salaireDemande(p, vu.j).toLocaleString('fr-BE')} € par mois` : '';
-  return { action: 'signerJoueur', arg: vu.c.playerId, texte: `Faire signer ${vu.j.firstName} ${vu.j.lastName} (${POSTES_COURT[poste] ?? 'joueur'}, ${club}${salaire})`, cout: Math.round(indemnite(p, vu.c.playerId) + 12.5), accord: true };
+  const mensuel = estPro(p) ? salaireDemande(p, vu.j) : 0;
+  const salaire = mensuel ? `, salaire demandé ${mensuel.toLocaleString('fr-BE')} € par mois` : '';
+  const prix = indemnite(p, vu.c.playerId);
+  // Sous les plafonds du président, « il gère seul » signe lui-même.
+  const limite = p.responsables?.poles.ds.plafond;
+  const permis = !!limite && prix <= limite.indemnite && mensuel <= limite.salaire;
+  return { action: 'signerJoueur', arg: vu.c.playerId, texte: `Faire signer ${vu.j.firstName} ${vu.j.lastName} (${POSTES_COURT[poste] ?? 'joueur'}, ${club}${salaire})`, cout: Math.round(prix + 12.5), ...(permis ? { obligatoire: true } : { accord: true }) };
 }
 
 /** Ce que le responsable voudrait faire cette semaine, le plus pressé d'abord. */
@@ -456,7 +497,8 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
     case 'benevoles': {
       for (const x of postesDuMatch(p)) if (x.presents < x.besoin && appelPossible(p, x.role)) out.push({ action: 'appel', arg: x.role, texte: `Recruter un bénévole (${x.nom.toLowerCase()})`, cout: 0 });
       const moy = v.benevoles.length ? v.benevoles.reduce((a, b) => a + b.motivation, 0) / v.benevoles.length : 100;
-      if (moy < 45 && (!v.derniers.merci || addDays(v.derniers.merci, 30) <= p.date)) out.push({ action: 'souper', texte: 'Offrir le souper des bénévoles', cout: v.benevoles.length * 25 });
+      const ambiance = consigneDe(p, 'benevoles') === 'ambiance';
+      if (moy < (ambiance ? 62 : 45) && (!v.derniers.merci || addDays(v.derniers.merci, ambiance ? 60 : 30) <= p.date)) out[ambiance ? 'unshift' : 'push']({ action: 'souper', texte: 'Offrir le souper des bénévoles', cout: v.benevoles.length * 25 });
       break;
     }
     case 'communication': {
@@ -464,8 +506,12 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       const victoire = !!m0 && addDays(m0.date, 3) >= p.date && (m0.homeId === p.clubId ? m0.result.homeGoals > m0.result.awayGoals : m0.result.awayGoals > m0.result.homeGoals);
       const publie = (t: Publication) => out.push({ action: 'publier', arg: t, texte: `Publier sur les réseaux : ${SUJETS[t]}`, cout: 0 });
       // La victoire d'abord, puis l'annonce du match à domicile ; le reste du temps, la vie du club.
+      const cons = consigneDe(p, 'communication');
+      const domicile = recus(p, 7).length > 0;
+      if (cons === 'sponsors' || cons === 'benevoles') publie(cons);
+      if (cons === 'public' && domicile) publie('billetterie');
       if (victoire) publie('resultat');
-      if (recus(p, 7).length) publie('billetterie');
+      if (cons !== 'public' && domicile) publie('billetterie');
       if (!out.length) publie(rng.pick(['coulisses', 'sponsors', 'benevoles'] as Publication[]));
       break;
     }
@@ -473,7 +519,7 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       const etat = p.responsables!.poles.secretariat;
       for (const l of nonLues(p).filter((x) => addDays(x.date, 2) <= p.date)) {
         const objet = l.objet.replace(/ \[.*\]$/, '');
-        const choix = CHOIX_SECRETARIAT[l.modele];
+        const choix = (consigneDe(p, 'secretariat') === 'ferme' ? CHOIX_FERME : CHOIX_SECRETARIAT)[l.modele];
         // Corruption, terrain, mécène, conflits… : ces lettres sont pour le président, elles l'attendent sur l'accueil.
         if (choix === undefined) { laisser(p, m, l.id, `« ${objet} » vous attend : c’est à vous de trancher.`); continue; }
         const cout = coutReponse(p, l.id, choix);
@@ -492,7 +538,7 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       const sans = j.equipes.find((e) => !formateurActif(p, e));
       if (sans && libres[0]) out.push({ action: 'formateur', arg: `${sans.cat}:${libres[0].id}`, texte: `Confier les ${sans.cat} à ${libres[0].nom}`, cout: 0 });
       else if (sans && appelPossible(p, 'formateur')) out.push({ action: 'appel', arg: 'formateur', texte: `Chercher un formateur pour les ${sans.cat}`, cout: 0 });
-      if ((mois === 9 || mois === 1) && (!j.derniers.portes || addDays(j.derniers.portes, 90) <= p.date)) out.push({ action: 'portes', texte: 'Journée portes ouvertes', cout: 150 });
+      if ((mois === 9 || mois === 1 || (consigneDe(p, 'jeunes') === 'nombre' && mois !== 6 && mois !== 7)) && (!j.derniers.portes || addDays(j.derniers.portes, 90) <= p.date)) out.push({ action: 'portes', texte: 'Journée portes ouvertes', cout: 150 });
       if ([7, 10, 2, 4].includes(mois) && (!j.derniers.stage || addDays(j.derniers.stage, 60) <= p.date)) out.push({ action: 'stage', texte: 'Stage de jeunes pendant les congés', cout: 0 });
       break;
     }
@@ -501,16 +547,20 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       if (!out.length) {
         // À tour de rôle : l'emplacement qu'on n'a plus proposé depuis longtemps, le plus cher d'abord.
         const dem = v.demarchages ?? {};
-        const e = emplacementsLibres(p).sort((a, b) => (dem[a] ?? '').localeCompare(dem[b] ?? '') || EMPLACEMENTS[b].valeur - EMPLACEMENTS[a].valeur)[0];
+        const cons = consigneDe(p, 'sponsors');
+        const vises: Emplacement[] = cons === 'maillot' ? ['poitrine', 'dos', 'short'] : cons === 'proches' ? ['panneau', 'buvette'] : [];
+        const rang = (x: Emplacement) => (vises.includes(x) ? 0 : 1);
+        const e = emplacementsLibres(p).sort((a, b) => rang(a) - rang(b) || (dem[a] ?? '').localeCompare(dem[b] ?? '') || EMPLACEMENTS[b].valeur - EMPLACEMENTS[a].valeur)[0];
         if (e && Number(p.date.slice(8)) <= 7) out.push({ action: 'demarcher', arg: e, texte: `Chercher un sponsor (${nomEmplacement(p, e).toLowerCase()})`, cout: 0 });
       }
       break;
     }
     case 'materiel': {
       const mat = assurerMateriel(p);
-      if (mat.ballons < 12) out.push({ action: 'materiel', arg: 'ballons', texte: OBJETS.ballons.achat, cout: OBJETS.ballons.cout });
+      const cons = consigneDe(p, 'materiel');
+      if (mat.ballons < (cons === 'avance' ? 16 : cons === 'economie' ? 8 : 12)) out.push({ action: 'materiel', arg: 'ballons', texte: OBJETS.ballons.achat, cout: OBJETS.ballons.cout });
       const pire = (Object.keys(mat.etat) as Exclude<Objet, 'ballons'>[]).sort((a, b) => mat.etat[a] - mat.etat[b])[0]!;
-      if (mat.etat[pire] < 30) out.push({ action: 'materiel', arg: pire, texte: OBJETS[pire].achat, cout: OBJETS[pire].cout });
+      if (mat.etat[pire] < (cons === 'avance' ? 50 : cons === 'economie' ? 15 : 30)) out.push({ action: 'materiel', arg: pire, texte: OBJETS[pire].achat, cout: OBJETS[pire].cout });
       break;
     }
     case 'evenements': {
@@ -519,20 +569,22 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
       // On varie : l'événement le moins récent d'abord, et de préférence un que l'enveloppe permet.
       const reste = p.responsables!.poles.evenements.budget - p.responsables!.poles.evenements.depense;
+      const cons = consigneDe(p, 'evenements');
       const possibles = (['souper', 'tournoi', 'tombola'] as Evenement[]).map((e) => ({ e, f: ficheEvenement(p, e) })).filter((x) => x.f && x.f.benevoles <= dispo)
-        .sort((a, b) => (v.evenements?.[a.e] ?? '').localeCompare(v.evenements?.[b.e] ?? ''));
-      const fiche = possibles.find((x) => x.f!.cout <= reste) ?? possibles[0];
+        .sort((a, b) => (cons === 'simple' ? a.f!.cout - b.f!.cout : cons === 'grand' ? b.f!.cout - a.f!.cout : 0) || (v.evenements?.[a.e] ?? '').localeCompare(v.evenements?.[b.e] ?? ''));
+      const fiche = possibles.find((x) => p.bacASable || x.f!.cout <= reste) ?? possibles[0];
       if (fiche?.f) out.push({ action: 'evenement', arg: fiche.e, texte: `Organiser : ${fiche.f.nom.toLowerCase()}`, cout: fiche.f.cout });
       break;
     }
     case 'teamManager': {
       const ve = p.vestiaire;
-      if (ve && ve.ambiance < 45 && rng.chance(0.5)) out.push({ action: 'ressouder', texte: 'Réunir les cadres pour apaiser le vestiaire', cout: 0 });
+      if (ve && ve.ambiance < (consigneDe(p, 'teamManager') === 'present' ? 60 : 45) && rng.chance(0.5)) out.push({ action: 'ressouder', texte: 'Réunir les cadres pour apaiser le vestiaire', cout: 0 });
       break;
     }
     case 'recruteur': {
       if (rng.chance(fenetreOuverte(p) ? 0.6 : 0.2)) {
-        const poste = posteLePlusFaible(p, rng);
+        const cons = consigneDe(p, 'recruteur');
+        const poste = cons === 'attaque' ? rng.pick<Position>(['ST', 'W', 'AM']) : cons === 'defense' ? rng.pick<Position>(['GK', 'CB', 'FB', 'DM']) : posteLePlusFaible(p, rng);
         out.push({ action: 'prospecter', arg: poste, texte: `Tour des terrains pour un ${POSTES_COURT[poste] ?? 'joueur'}`, cout: Math.round(40 * echelle(p)) });
       }
       break;
@@ -552,7 +604,8 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       const top = [...j.pepites].sort((a, b) => b.potentiel - a.potentiel)[0]!;
       const force = p.pyramid.clubs[p.clubId]!.strength;
       // Un bon DT ne fait monter que ceux qui ont l'avenir devant eux ; un DT moyen pousse aussi les autres.
-      if (m.competence < 4 || top.potentiel >= force + 1 || top.note >= force - 1) out.push({ action: 'monter', arg: top.id, texte: `Faire monter ${top.nom} (${top.age} ans) dans le noyau A`, cout: 0 });
+      const marge = consigneDe(p, 'dtJeunes') === 'oser' ? 2 : 0;
+      if (m.competence < 4 || top.potentiel >= force + 1 - marge || top.note >= force - 1 - marge) out.push({ action: 'monter', arg: top.id, texte: `Faire monter ${top.nom} (${top.age} ans) dans le noyau A`, cout: 0 });
       break;
     }
     case 'prets': {
@@ -563,7 +616,7 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
     case 'prepa': case 'medecin': case 'analyste': break; // effets permanents, pas de tâches
     case 'supporters': {
       const s = assurerSupporters(p);
-      if (s.humeur < 50 && (!s.derniers.rencontre || addDays(s.derniers.rencontre, 60) <= p.date)) out.push({ action: 'rencontre', texte: 'Soirée avec les supporters', cout: 0 });
+      if (s.humeur < (consigneDe(p, 'supporters') === 'proche' ? 101 : 50) && (!s.derniers.rencontre || addDays(s.derniers.rencontre, 60) <= p.date)) out.push({ action: 'rencontre', texte: 'Soirée avec les supporters', cout: 0 });
       for (const a of articlesARecommander(p)) out.push({ action: 'boutique', arg: a, texte: `Recommander pour la boutique : ${ARTICLES[a].nom.toLowerCase()} (${lotArticle(p, a).toLocaleString('fr-BE')})`, cout: coutLot(p, a) });
       break;
     }
@@ -687,6 +740,7 @@ export function responsablesJour(p: Partie): void {
     if (m) m.motivation = clamp(m.motivation - 1);
   }
   // Une demande de la semaine passée ne revient que si le besoin existe encore ; on garde sa première date.
+  if (r.incident && addDays(r.incident.date, 14) <= p.date) delete r.incident; // l'affaire est passée
   const anciennes = r.demandes.filter((d) => addDays(d.date, 7) <= p.date);
   r.demandes = r.demandes.filter((d) => addDays(d.date, 7) > p.date);
   if (p.date.slice(5) === '07-01') for (const pole of POLES_ORDRE) r.poles[pole].depense = 0;
@@ -713,9 +767,13 @@ export function responsablesJour(p: Partie): void {
       noter(p, r, m.pole, `${m.nom} annonce qu’il arrête dans un mois : « Je ne me sens plus utile. » Félicitez-le pour le retenir, ou choisissez son successeur.`, { grave: true });
       genererCandidats(p, r, m.pole);
     }
+    progresserMetier(p, r, m, etat);
+    if (m.pole === 'analyste' && consigneDe(p, 'analyste') === 'nous') {
+      for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) progresse(j, j.position === 'GK' ? ['goalkeeping', 'positioning'] : ['positioning', 'composure', 'passing'], rng, 0.012 * effetStaff(p, 'analyste')); }
+    }
     if (etat.delegation === 'moi') continue;
     // Peu d'heures : une tâche par semaine. Ce qui n'a pas abouti ne prend pas la place du reste.
-    let reste = m.heures < 6 ? 1 : 2;
+    let reste = m.heures < 6 || m.finFormation ? 1 : 2;
     let bloque = 0;
     // « Il propose » et le président n'a pas répondu en une semaine : ce qui est gratuit et courant se fait quand même.
     const sansReponse = etat.delegation === 'propose' ? anciennes.filter((d) => d.pole === m.pole && d.cout === 0 && COURANT.has(d.action)) : [];
@@ -745,8 +803,8 @@ export function responsablesJour(p: Partie): void {
       reste--;
       m.motivation = clamp(m.motivation + 0.6);
       // Les erreurs : moins de compétence, plus d'erreurs ; le fonceur en fait plus, le rigoureux moins.
-      const err = (10 - m.competence) * 0.012 * (m.caractere === 'rigoureux' ? 0.5 : m.caractere === 'fonceur' ? 1.6 : 1);
-      if (rng.chance(err)) noter(p, r, m.pole, `${m.nom} : ${ERREURS[m.pole](p)}`, { grave: true });
+      const err = (10 - m.competence) * 0.012 * (m.caractere === 'rigoureux' ? 0.5 : m.caractere === 'fonceur' ? 1.6 : 1) * (m.attentif && m.attentif > p.date ? 0.4 : 1);
+      if (rng.chance(err)) commettreErreur(p, r, m);
     }
     // Demande de moyens quand l'enveloppe est presque vide, ou trop petite pour ce qu'il y a à faire.
     if (etat.delegation === 'seul' && !p.bacASable && etat.budget > 0 && !(etat.refus && addDays(etat.refus, 28) > p.date) && !r.demandes.some((d) => d.pole === m.pole && d.action === 'budget')
@@ -754,8 +812,6 @@ export function responsablesJour(p: Partie): void {
       const plus = rallonge(p, etat, bloque);
       r.demandes.push({ id: `d${r.nextId++}`, pole: m.pole, date: p.date, texte: `${m.nom} demande ${plus.toLocaleString('fr-BE')} € de plus pour finir la saison`, cout: plus, action: 'budget' });
     }
-    // Initiative du fonceur ou du très motivé : progresser.
-    if (m.motivation > 80 && rng.chance(0.03)) { m.competence = Math.min(10, m.competence + 1); noter(p, r, m.pole, `${m.nom} a suivi une formation de la fédération : il progresse.`); }
   }
   // Disputes entre responsables (rarement).
   const actifs = r.membres.filter((m) => ouverts.includes(m.pole));
@@ -766,10 +822,124 @@ export function responsablesJour(p: Partie): void {
       r.demandes.push({ id: `d${r.nextId++}`, pole: a.pole, date: p.date, texte: `${a.nom} et ${b.nom} se disputent sur ${sujet}. Donner raison à ${a.nom} ?`, cout: 0, action: 'conflit', arg: `${a.id}:${b.id}` });
     }
   }
-  for (const pole of ouverts) if (familleDe(pole) === 'club' && !responsableDe(p, pole) && rng.chance(0.15)) noter(p, r, pole, `Personne ne s’occupe du pôle ${POLES[pole].nom.toLowerCase()}.`);
+  for (const pole of ouverts) if (familleDe(pole) === 'club' && !responsableDe(p, pole)) depannage(p, r, pole, rng);
   const suite = r.rapport && r.debutAvance && r.rapport.date > r.debutAvance ? r.rapport.lignes : [];
   r.rapport = { date: p.date, lignes: [...suite, ...r.semaine].slice(-40) };
   r.semaine = [];
+}
+
+/* ---------- Progrès, erreurs, dépannage ---------- */
+
+/** Le métier rentre : une semaine de travail compte, il en faut de plus en plus. Seule une formation mène au sommet. */
+function progresserMetier(p: Partie, r: Responsables, m: Responsable, etat: PoleEtat): void {
+  if (m.finFormation && m.finFormation <= p.date) {
+    delete m.finFormation;
+    m.competence = Math.min(10, m.competence + 1);
+    m.motivation = clamp(m.motivation + 5);
+    noter(p, r, m.pole, `${m.nom} revient de formation : compétence ${m.competence}/10.`);
+  }
+  if (etat.delegation === 'moi' && r.membres.includes(m) && familleDe(m.pole) === 'club') return; // on n'apprend pas en regardant
+  if (m.motivation < 30 || m.competence >= 9) return;
+  m.xp = (m.xp ?? 0) + 1;
+  if (m.xp < 20 + 8 * m.competence) return;
+  m.xp = 0;
+  m.competence++;
+  noter(p, r, m.pole, `${m.nom} connaît mieux son métier : compétence ${m.competence}/10.`);
+}
+
+const COUT_FORMATION: Record<number, number> = { 9: 75, 8: 90, 7: 120, 6: 150, 5: 300, 4: 450, 3: 900, 2: 2_000, 1: 5_000 };
+export function coutFormation(p: Partie): number { return COUT_FORMATION[niveau(p)] ?? 75; }
+
+/** Payer une formation de quatre semaines : une par personne et par saison. */
+export function formerResponsable(p: Partie, id: string): Resultat {
+  const m = assurerResponsables(p).membres.find((x) => x.id === id);
+  if (!m) return { ok: false, texte: 'Personne à former.' };
+  if (m.finFormation) return { ok: false, texte: `${m.nom} est déjà en formation.` };
+  if (m.competence >= 10) return { ok: false, texte: `${m.nom} n’a plus rien à apprendre.` };
+  if (m.forme === p.pyramid.year) return { ok: false, texte: `${m.nom} a déjà suivi une formation cette saison.` };
+  const cout = coutFormation(p);
+  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout.toLocaleString('fr-BE')} € en caisse.` };
+  mouvement(p, 'personnel', -cout);
+  m.forme = p.pyramid.year;
+  m.finFormation = addDays(p.date, 28);
+  return { ok: true, texte: `${m.nom} part en formation pour quatre semaines (${cout.toLocaleString('fr-BE')} €) : il en fera un peu moins d’ici là.` };
+}
+
+/** Les erreurs qui méritent une réaction ; la réparation, quand elle est possible, avec son prix de base. */
+const GRAVES: Partial<Record<Pole, { prix: number; ligne: Categorie; reparer: (p: Partie) => void } | null>> = {
+  benevoles: { prix: 50, ligne: 'bénévoles', reparer: (p) => { const b = assurerVie(p).benevoles[0]; if (b) b.motivation = clamp(b.motivation + 12); } },
+  jeunes: { prix: 60, ligne: 'jeunes', reparer: (p) => { const e = assurerJeunes(p).equipes[0]; if (e) e.enfants++; } },
+  sponsors: { prix: 120, ligne: 'comité', reparer: (p) => { const x = p.vie?.sponsors[0]; if (x) delete x.fidele; } },
+  supporters: { prix: 100, ligne: 'supporters', reparer: (p) => { const x = assurerSupporters(p); x.humeur = clamp(x.humeur + 4); } },
+  buvette: null, evenements: null, prepa: null, ds: null,
+};
+
+function commettreErreur(p: Partie, r: Responsables, m: Responsable): void {
+  const texte = ERREURS[m.pole](p);
+  noter(p, r, m.pole, `${m.nom} : ${texte}`, { grave: true });
+  const g = GRAVES[m.pole];
+  if (g === undefined || r.incident || (r.dernierIncident && addDays(r.dernierIncident, 28) > p.date)) return;
+  r.dernierIncident = p.date;
+  r.incident = { id: `i${r.nextId++}`, pole: m.pole, membre: m.id, date: p.date, texte, ...(g ? { reparation: Math.round((g.prix * echelle(p)) / 10) * 10 } : {}) };
+}
+
+/** L'erreur grave en attente, avec son auteur. */
+export function incidentEnAttente(p: Partie): (Incident & { auteur: Responsable }) | null {
+  const i = p.responsables?.incident;
+  const auteur = i && p.responsables!.membres.find((x) => x.id === i.membre);
+  return i && auteur ? { ...i, auteur } : null;
+}
+
+export function reagirIncident(p: Partie, choix: ReactionIncident): Resultat {
+  const i = incidentEnAttente(p);
+  if (!i) return { ok: false, texte: 'L’affaire est déjà passée.' };
+  const r = p.responsables!;
+  const m = i.auteur;
+  const autres = r.membres.filter((x) => x.id !== m.id && polesOuverts(p).includes(x.pole));
+  if (choix === 'reparer') {
+    const g = GRAVES[i.pole];
+    if (i.reparation === undefined || !g) return { ok: false, texte: 'Le mal est fait, on ne peut plus réparer.' };
+    if (!peutPayer(p, i.reparation)) return { ok: false, texte: `Il faut ${i.reparation.toLocaleString('fr-BE')} € en caisse.` };
+    mouvement(p, g.ligne, -i.reparation);
+    g.reparer(p);
+    delete r.incident;
+    return { ok: true, texte: `Vous réparez les dégâts (${i.reparation.toLocaleString('fr-BE')} €). ${m.nom} vous en doit une.` };
+  }
+  delete r.incident;
+  if (choix === 'recadrer') {
+    m.motivation = clamp(m.motivation - (m.caractere === 'susceptible' ? 18 : 8));
+    m.attentif = addDays(p.date, 84);
+    for (const x of autres) x.motivation = clamp(x.motivation + 1);
+    return { ok: true, texte: `${m.nom} encaisse${m.caractere === 'susceptible' ? ' mal' : ''}, et fera plus attention dans les prochains mois.` };
+  }
+  m.motivation = clamp(m.motivation + 6);
+  for (const x of autres) x.motivation = clamp(x.motivation - 2);
+  return { ok: true, texte: `Vous couvrez ${m.nom}, qui vous en est reconnaissant.${autres.length ? ' Les autres trouvent que c’est passer vite à autre chose.' : ''}` };
+}
+
+/** Ce que le comité assure quand un poste est vacant : l'urgent, pas mieux. */
+const URGENT = new Set(['reassort', 'nettoyage', 'repondre', 'comptes', 'dossier', 'appel', 'materiel']);
+
+/** Le membre du comité qui dépanne ce poste, s'il y en a un de disponible. */
+export function depanneur(p: Partie, pole: Pole): { id: string; nom: string } | null {
+  if (familleDe(pole) !== 'club' || responsableDe(p, pole) || p.responsables?.poles[pole].delegation === 'moi') return null;
+  const pris = new Set((p.responsables?.membres ?? []).map((m) => m.comite));
+  return [...(p.comite?.administrateurs ?? [])].filter((a) => !pris.has(a.id)).sort((a, b) => b.satisfaction - a.satisfaction)[0] ?? null;
+}
+
+function depannage(p: Partie, r: Responsables, pole: Pole, rng: Rng): void {
+  const a = depanneur(p, pole);
+  if (!a) { if (rng.chance(0.15)) noter(p, r, pole, `Personne ne s’occupe du pôle ${POLES[pole].nom.toLowerCase()}.`); return; }
+  const etat = r.poles[pole];
+  const m: Responsable = { id: a.id, nom: a.nom, pole, competence: 3, heures: 2, caractere: 'prudent', motivation: 50, statut: 'bénévole', mensuel: 0, depuis: p.date };
+  const t = tachesDe(p, m, rng).find((x) => URGENT.has(x.action) && (x.obligatoire || x.cout === 0 || p.bacASable || x.cout <= etat.budget - etat.depense));
+  if (!t) return;
+  if (!realiser(p, r, pole, m, t).ok) return;
+  etat.depanne = (etat.depanne ?? 0) + 1;
+  if (etat.depanne % 6 !== 0) return;
+  const adm = p.comite!.administrateurs.find((x) => x.id === a.id)!;
+  adm.satisfaction = clamp(adm.satisfaction - 4);
+  noter(p, r, pole, `${a.nom} dépanne depuis des semaines et commence à râler : trouvez quelqu’un pour ce poste.`, { grave: true });
 }
 
 /* ---------- Nominations ---------- */
@@ -818,6 +988,7 @@ export function nommer(p: Partie, candidatId: string): Resultat {
   const { pourquoi: _, ...m } = c;
   m.depuis = p.date;
   r.membres.push(m);
+  delete r.poles[m.pole].depanne;
   r.candidats = r.candidats.filter((x) => x.pole !== c.pole);
   return { ok: true, texte: `${m.nom} devient ${POLES[m.pole].titre.toLowerCase()}${ancien ? ` à la place de ${ancien.nom}` : ''}.` };
 }
@@ -898,16 +1069,16 @@ export function situationPole(p: Partie, pole: Pole): string {
       if (enPro(p)) return 'L’équipe logistique remplace tout avant que ça manque.';
       const mat = assurerMateriel(p);
       const use = (Object.keys(mat.etat) as Exclude<Objet, 'ballons'>[]).filter((x) => mat.etat[x] < 30).map((x) => OBJETS[x].nom.toLowerCase());
-      return `${mat.ballons} ballons. ${use.length ? `À remplacer : ${use.join(', ')}.` : 'Le reste tient encore.'}`;
+      return `${mat.ballons} ballon${mat.ballons > 1 ? 's' : ''}. ${use.length ? `À remplacer : ${use.join(', ')}.` : 'Le reste tient encore.'}`;
     }
     case 'evenements': { const d = v.derniers.evenement; return d ? `Dernier événement le ${d.split('-').reverse().join('/')} ; il en prévoit un tous les deux mois, hors juin et juillet.` : 'Il prévoit un événement tous les deux mois, hors juin et juillet.'; }
-    case 'supporters': return assurerSupporters(p).humeur < 50 ? 'L’ambiance est tendue : il veut réunir les supporters.' : 'Les supporters sont calmes, pas de réunion nécessaire.';
+    case 'supporters': return assurerSupporters(p).humeur < 50 ? 'L’ambiance est tendue : une rencontre s’impose.' : 'Les supporters sont calmes, pas de réunion nécessaire.';
     case 'teamManager': return (p.vestiaire?.ambiance ?? 60) < 45 ? 'Le vestiaire est tendu.' : 'Le vestiaire va bien.';
     case 'recruteur': case 'ds': return fenetreOuverte(p) ? 'Les transferts sont ouverts.' : pole === 'ds' ? 'Les transferts sont fermés : il reprend à la prochaine période.' : 'Les transferts sont fermés : il ne suit que des joueurs sans club.';
     case 'dtJeunes': { const n = p.jeunes?.pepites.length ?? 0; return n ? `${n} jeune${n > 1 ? 's' : ''} à suivre ; il propose les montées en juillet et en août.` : 'Aucun jeune prêt pour le noyau A. Les prochains sortent en juillet.'; }
     case 'prets': { const n = p.responsables?.pretes?.length ?? 0; return `${n} joueur${n > 1 ? 's' : ''} en prêt. ${fenetreOuverte(p) ? (pretables(p).length ? 'D’autres jeunes manquent de temps de jeu.' : 'Personne d’autre à placer.') : 'Les prêts reprennent à la prochaine période de transferts.'}`; }
-    case 'prepa': return m ? `Récupération plus rapide chaque jour, blessures à l’entraînement réduites de ${pct(0.5 * effetStaff(p, 'prepa'))}.` : 'Pas d’effet sans titulaire.';
-    case 'medecin': return m ? `Chaque jour, ${pct(0.4 * effetStaff(p, 'medecin'))} de chances qu’un blessé guérisse un jour plus tôt.` : 'Pas d’effet sans titulaire.';
+    case 'prepa': return m ? `Récupération plus rapide chaque jour, blessures à l’entraînement réduites de ${pct(reglagePrepa(p).prevention * effetStaff(p, 'prepa'))}.` : 'Pas d’effet sans titulaire.';
+    case 'medecin': return m ? `Chaque jour, ${pct(reglageMedecin(p, true) * effetStaff(p, 'medecin'))} de chances qu’un ${consigneDe(p, 'medecin') === 'titulaires' ? 'titulaire ' : ''}blessé guérisse un jour plus tôt.` : 'Pas d’effet sans titulaire.';
     case 'analyste': return m ? 'L’équipe prépare mieux chaque match.' : 'Pas d’effet sans titulaire.';
   }
 }

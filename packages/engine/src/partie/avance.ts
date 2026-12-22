@@ -6,6 +6,7 @@ import { demandesCommune } from './commune.ts';
 import { addDays } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { continuer, prochainRendezVous, verifierComposition } from './core.ts';
+import { incidentEnAttente } from './responsables.ts';
 import { alertes } from './accueil.ts';
 import { offresSponsors } from './vie.ts';
 import { histoireDuJour } from './histoires.ts';
@@ -28,6 +29,8 @@ function enAttente(p: Partie): { cle: string; texte: string }[] {
   for (const a of alertes(p).filter((x) => x.grave)) out.push({ cle: cleAlerte(a), texte: a.texte });
   const h = histoireDuJour(p);
   if (h) out.push({ cle: `histoire:${h.id}:${h.titre}`, texte: 'Une histoire demande votre décision.' });
+  const inc = incidentEnAttente(p);
+  if (inc) out.push({ cle: `incident:${inc.id}`, texte: `${inc.auteur.nom} a fait une erreur grave.` });
   const sit = ficheSituation(p);
   if (sit) out.push({ cle: `vestiaire:${sit.titre}`, texte: 'Le vestiaire attend une décision.' });
   for (const d of demandesCommune(p)) out.push({ cle: `commune:${d}`, texte: d });

@@ -132,7 +132,7 @@ function ActionnaireCarte({ p, onChange }: Props) {
   const humeur = a.enVente ? 'cherche un repreneur' : a.patience >= 60 ? 'confiant' : a.patience >= 30 ? 'attentif' : 'à bout de patience';
   return (
     <Pli title="Actionnaire" resume={`${a.nom[0]!.toUpperCase()}${a.nom.slice(1)}, ${humeur}`}>
-      <p>Le club appartient à {a.nom}. Il est <strong>{humeur}</strong>.</p>
+      <p>Le club appartient à {a.nom}. {a.enVente ? 'Il' : 'Il est'} <strong>{humeur}</strong>.</p>
       {total > 0 && !p.bacASable && <p className="v2-muted">Apports déjà faits : {euros(total)}.</p>}
       <p className="v2-muted">{a.enVente ? 'Il ne remet plus d’argent. Un repreneur devrait se présenter d’ici quelques mois : il paierait les dettes et repartirait avec vous sur de nouvelles bases.' : 'Il comble les trous de trésorerie, mais chaque apport use sa patience. Le classement et des comptes en ordre la font remonter.'}</p>
       <button className="v2-ghost" disabled={a.demande === p.pyramid.year || !!a.enVente} onClick={() => onChange(demanderCapital(p).texte)}>
