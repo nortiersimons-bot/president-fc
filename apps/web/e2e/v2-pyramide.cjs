@@ -30,11 +30,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     // Les moments forts s'affichent en plein écran dès qu'ils se produisent : on les note et on les referme.
     const moments = [];
     const passerMoment = async () => {
-      if (!(await p.locator('.relief-moment').count())) return;
-      const sur = await p.locator('.relief-moment small').innerText();
+      // Par evaluate : une action sur un « locator » relancerait ce même passage.
+      const sur = await p.evaluate(() => document.querySelector('.relief-moment small')?.textContent ?? '');
+      if (!sur) return;
       if (!moments.includes(sur)) { await p.waitForTimeout(1500); await shot(`moment-${sur.toLowerCase().replace(/ /g, '-')}`); }
       moments.push(sur);
-      await p.locator('.relief-moment .v2-primary').evaluate((b) => b.click());
+      await p.evaluate(() => document.querySelector('.relief-moment .v2-primary')?.click());
     };
     await p.addLocatorHandler(p.getByRole('dialog', { name: 'Moment fort' }), passerMoment);
     // Sous une pièce en relief, les réglages détaillés sont repliés.
