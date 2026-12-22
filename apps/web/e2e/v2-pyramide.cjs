@@ -367,7 +367,10 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     let bilan = false;
     for (let i = 0; i < 260 && !bilan; i++) {
       if (await p.locator('.v2-go').isDisabled()) break;
-      await p.locator('.v2-go').click();
+      // Un moment fort refermé pendant le clic laisse place à la soirée ou au bilan : on les traite plus bas.
+      await p.locator('.v2-go').click({ timeout: 5000 }).catch(async (e) => {
+        if (!await p.locator('[aria-label="Soirée de fin de saison"], [aria-label="Bilan de la saison"]').count()) throw e;
+      });
       await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled') || !!document.querySelector('.relief-moment') || !!document.querySelector('[aria-label="Bilan de la saison"]') || !!document.querySelector('[aria-label="Soirée de fin de saison"]'));
       await passerMoment(); // le titre ou la montée passe avant la soirée
       if (await p.getByRole('dialog', { name: 'Soirée de fin de saison' }).count()) {
