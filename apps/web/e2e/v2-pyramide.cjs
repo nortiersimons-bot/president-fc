@@ -92,8 +92,9 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(directs >= 3, `matchs suivis en direct (${directs})`);
     check(await noOverflow(), 'accueil sans défilement horizontal');
     check(await p.locator('.v2-gazette').count() <= 1, 'gazette du lundi (au plus une)');
-    check(await p.locator('.v2-semaine li').count() === 7, 'accueil : les sept jours de la semaine');
+    check(await p.locator('.v2-semaine li').count() >= 1, 'accueil : les rendez-vous de la semaine');
     await shot('accueil');
+    const deplier = async () => { const b = p.locator('.v2-voir-suite'); if (await b.count() && await b.isVisible()) await b.click(); };
     // Vestiaire : une situation à trancher a pu apparaître ; sinon on avance jusqu'à la suivante.
     for (let k = 0; k < 8 && !(await p.locator('.v2-situation[aria-label="À trancher"]').count()); k++) {
       await p.locator('.v2-go').click();
@@ -102,6 +103,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       if (await p.locator('.v2-sheet').count()) await p.getByRole('button', { name: 'Fermer', exact: true }).click();
     }
     if (await p.locator('.v2-situation[aria-label="À trancher"]').count()) {
+      await deplier();
       await shot('situation', true);
       await p.locator('.v2-situation[aria-label="À trancher"] button').first().click();
       check(await p.locator('.v2-toast').count() === 1, 'situation du vestiaire tranchée');
@@ -158,10 +160,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('radio', { name: 'Direction' }).click(); await p.getByRole('tab', { name: 'Responsables' }).click();
     check(await p.locator('.v2-deleg').count() === 4, 'responsables : quatre pôles en P4');
     if (await p.getByRole('button', { name: 'Chercher un responsable' }).count()) {
-      await p.getByRole('button', { name: 'Chercher un responsable' }).first().click();
+      await p.getByRole('button', { name: 'Chercher un responsable' }).first().click(); // un poste vacant est déjà déplié
       await p.getByRole('button', { name: 'Nommer' }).first().click();
       check(await p.getByText(/devient /).count() >= 1, 'responsable nommé');
     } else console.log('  (les quatre pôles ont déjà un responsable)');
+    const pole = p.locator('.v2-pli').first();
+    if (!(await pole.evaluate((e) => e.open))) await pole.locator('summary').first().click();
     await p.locator('.v2-deleg').first().getByRole('radio', { name: 'Il gère seul' }).click();
     check(await p.locator('.v2-deleg').first().locator('[aria-checked="true"]').innerText() === 'Il gère seul', 'délégation réglée');
     check(await noOverflow(), 'Club › Responsables sans défilement horizontal');
@@ -172,7 +176,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/Acheter 10 ballons : 280/).count() >= 1, 'ballons achetés');
     check(await noOverflow(), 'Club › Matériel sans défilement horizontal');
     await shot('club-materiel', true);
-    await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Partenaires' }).click();
+    await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Sponsors' }).click();
     await p.getByRole('button', { name: 'Faire le tour des commerçants' }).click();
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
     check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
@@ -237,11 +241,14 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/^Compétences ·/).count() === 1, 'carrière : compétences affichées');
     await p.getByRole('button', { name: 'Améliorer' }).first().click();
     check(await p.getByText(/passe au niveau 1/).count() >= 1, 'compétence améliorée');
+    await p.getByRole('tab', { name: 'Défis' }).click();
     check(await p.getByText(/^Défis · \d+ sur/).count() === 1, 'défis de carrière affichés');
+    await p.getByRole('tab', { name: 'Communication' }).click();
     await p.getByRole('button', { name: /Le résultat du week-end/ }).click();
     check(await p.getByText(/abonnés\)/).count() >= 1, 'réseaux : publication');
     check(await noOverflow(), 'Président › Carrière sans défilement horizontal');
     await shot('carriere', true);
+    await p.getByRole('tab', { name: 'Réglages' }).click();
     await p.getByRole('button', { name: /Gestion totale/ }).click();
     await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
     check(await p.locator('.v2-slot-j').count() === 11, 'composition : onze postes sur le terrain');
@@ -282,6 +289,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check((await p.locator('.v2-top-id small').innerText()) === avant, 'reprise de la partie après rechargement');
     // Football professionnel : nouvelle partie en Pro League.
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+    await p.getByRole('tab', { name: 'Réglages' }).click();
     await p.getByRole('button', { name: 'Changer de partie' }).click();
     await p.getByRole('button', { name: 'Nouvelle partie' }).click();
     await p.fill('.v2-field input', 'Test pro');
@@ -295,7 +303,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.locator('.v2-nav button', { hasText: 'Club' }).click();
     await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Pro' }).click();
     check(await p.getByText(/Salaires des joueurs :/).count() === 1, 'pro : masse salariale affichée');
-    check(await p.locator('.v2-contrats li').count() >= 16, 'pro : contrats des joueurs');
+    check(await p.locator('.v2-contrats li, .v2-contrats-longs li').count() >= 16, 'pro : contrats des joueurs');
     check(await noOverflow(), 'Club › Pro sans défilement horizontal');
     await shot('club-pro', true);
     await p.locator('.v2-nav button', { hasText: 'Accueil' }).click();
@@ -315,6 +323,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     }
     // Saison complète en P4 (résultat direct, bac à sable) jusqu'au bilan de fin de saison.
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+    await p.getByRole('tab', { name: 'Réglages' }).click();
     await p.getByRole('button', { name: 'Changer de partie' }).click();
     await p.getByRole('button', { name: 'Nouvelle partie' }).click();
     await p.fill('.v2-field input', 'Test saison');
@@ -352,6 +361,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       await p.getByRole('button', { name: /^Préparer la saison/ }).click();
       check(await p.getByRole('dialog', { name: 'Bilan de la saison' }).count() === 0, 'bilan refermé');
       await p.locator('.v2-nav button', { hasText: 'Président' }).click();
+      await p.getByRole('tab', { name: 'Défis' }).click();
       check(await p.getByText('Saisons passées').count() === 1, 'saisons passées dans Président');
     }
     check(errors.length === 0, `aucune erreur de page ${errors.join(' | ')}`);

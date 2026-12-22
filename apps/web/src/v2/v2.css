@@ -555,3 +555,36 @@
 .v2-cap { vertical-align: middle; }
 .v2-kpis strong { white-space: nowrap; }
 @media (max-width: 420px) { .v2-kpis strong { font-size: 1.15rem; } .v2-kpis div { padding: .5rem; } }
+
+/* Cartes repliées : titre et résumé visibles, détail à la demande. */
+.v2-pli { padding: 0; }
+.v2-pli > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .6rem; padding: .8rem 1rem; min-height: 52px; }
+.v2-pli > summary::-webkit-details-marker { display: none; }
+.v2-pli > summary::after { content: '▾'; grid-row: 1 / span 2; grid-column: 2; color: var(--text-2); }
+.v2-pli[open] > summary::after { transform: rotate(180deg); }
+.v2-pli > summary small { color: var(--text-2); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.v2-pli > summary:focus-visible { outline: 2px solid var(--club); outline-offset: -2px; border-radius: 16px; }
+.v2-pli-corps { padding: 0 1rem .9rem; }
+.v2-card details > summary, .v2-situation details > summary, .v2-gazette details > summary { cursor: pointer; color: var(--text-2); min-height: 36px; display: list-item; align-content: center; }
+.v2-guide > p { margin: 0; color: var(--text-2); }
+.v2-guide > .v2-ghost { justify-self: start; }
+.v2-identity { padding: .7rem 1rem; }
+.v2-identity h1 { font-size: 1.5rem; }
+.v2-gazette details > summary { color: inherit; }
+.v2-voir-suite { display: none; }
+.v2-zone-decider > .v2-card { margin-bottom: .8rem; }
+@media (max-width: 700px) {
+  .v2-limite > :nth-child(n+3) { display: none; }
+  .v2-voir-suite { display: block; width: 100%; margin-top: .8rem; }
+}
+.v2-budget { flex-wrap: nowrap; }
+.v2-budget > span { flex: 1; }
+.v2-contrats > li { display: grid; grid-template-columns: 1fr auto; column-gap: .6rem; align-items: center; }
+.v2-contrats > li > button { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 520px) { .v2-identity > svg { width: 44px; height: 44px; } .v2-identity h1 { font-size: 1.3rem; } }
+.v2-situation .v2-choix small, .v2-situation .v2-choice small { text-transform: none; letter-spacing: 0; }
+
+.v2-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.v2-squad li.clic { padding: 0; }
+.v2-ligne { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .5rem 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.p5-avatar { flex: none; }

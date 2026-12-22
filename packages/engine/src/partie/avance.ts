@@ -5,7 +5,7 @@
 import { demandesCommune } from './commune.ts';
 import { addDays } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
-import { continuer } from './core.ts';
+import { continuer, prochainRendezVous, verifierComposition } from './core.ts';
 import { alertes } from './accueil.ts';
 import { histoireDuJour } from './histoires.ts';
 import { soireeEnAttente } from './soiree.ts';
@@ -13,7 +13,7 @@ import { bilanEnAttente } from './bilan.ts';
 import { ficheSituation } from './vestiaire.ts';
 
 export type Jusqua = 'mois' | 'important';
-export interface Resume { jours: number; matchs: MatchJoue[]; raison: string; caisse: number; points: number }
+export interface Resume { jours: number; matchs: MatchJoue[]; raison: string; caisse: number; points: number; /** Matchs où l'entraîneur a dû compléter une composition incomplète. */ completees: number }
 
 /** Ce qui mérite qu'on s'arrête. */
 const cleAlerte = (a: { menu: string; onglet?: string; texte: string }) => `alerte:${a.menu}:${a.onglet ?? ''}:${a.texte.replace(/[\d\s .,€-]+/g, '')}`;
@@ -42,10 +42,12 @@ export function avancerVite(p: Partie, jusqua: Jusqua): Resume {
   const debut = p.date;
   const caisse0 = p.vie?.caisse ?? 0;
   const matchs: MatchJoue[] = [];
+  let completees = 0;
   const deja = new Set(enAttente(p).map((x) => x.cle));
   const fin = jusqua === 'mois' ? addDays(debut, 30) : addDays(debut, 120);
   let raison = jusqua === 'mois' ? 'Un mois a passé.' : 'Rien de pressant.';
   for (let i = 0; i < 80 && p.date < fin; i++) {
+    if (p.mode === 'total' && prochainRendezVous(p)?.date === p.date && verifierComposition(p).problemes.length) completees++;
     const a = continuer(p);
     if (a.match) matchs.push(a.match);
     if (a.arret === 'fin' || a.arret === 'reunion' || a.arret === 'nouvelle-saison') { raison = a.arret === 'reunion' ? 'Réunion du comité.' : a.arret === 'fin' ? 'Le comité a tranché.' : 'Nouvelle saison.'; break; }
@@ -57,5 +59,5 @@ export function avancerVite(p: Partie, jusqua: Jusqua): Resume {
     const [a, b] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];
     return s + (a > b ? 3 : a === b ? 1 : 0);
   }, 0);
-  return { jours: Math.round((Date.parse(p.date) - Date.parse(debut)) / 864e5), matchs, raison, caisse: Math.round((p.vie?.caisse ?? 0) - caisse0), points };
+  return { jours: Math.round((Date.parse(p.date) - Date.parse(debut)) / 864e5), matchs, raison, caisse: Math.round((p.vie?.caisse ?? 0) - caisse0), points, completees };
 }

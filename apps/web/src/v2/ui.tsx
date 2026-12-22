@@ -128,6 +128,16 @@ export function Card({ title, children, action }: { title?: string; children: Re
   );
 }
 
+/** Une carte repliée : le titre et un résumé, le détail à la demande. */
+export function Pli({ title, resume, ouvert, children }: { title: string; resume?: ReactNode; ouvert?: boolean; children: ReactNode }) {
+  return (
+    <details className="v2-card v2-pli" open={ouvert}>
+      <summary><h2>{title}</h2>{resume && <small>{resume}</small>}</summary>
+      <div className="v2-pli-corps">{children}</div>
+    </details>
+  );
+}
+
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 

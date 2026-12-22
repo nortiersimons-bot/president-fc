@@ -3,10 +3,10 @@ import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
   assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
-  organiserEvenement, reglerPrix, RECETTES, totalBilan, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
+  organiserEvenement, reglerPrix, RECETTES, saisonsAuClub, totalBilan, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
-import { Card, dateLongue } from './ui.tsx';
+import { Card, dateLongue, Pli } from './ui.tsx';
 import { MaterielVue } from './Materiel.tsx';
 import { ProVue } from './Pro.tsx';
 import { ResponsablesVue } from './Responsables.tsx';
@@ -25,18 +25,19 @@ import { ProgressionVue } from './Progression.tsx';
 import { FederationVue } from './Federation.tsx';
 import { SectionsVue } from './Sections.tsx';
 import { CommuneVue } from './Commune.tsx';
+import { MemoireClub } from './Memoire.tsx';
 import { CarteVue } from './Carte.tsx';
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
-type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village' | 'federation' | 'sections' | 'commune' | 'carte';
+type Onglet = 'caisse' | 'comite' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village' | 'federation' | 'sections' | 'commune' | 'carte' | 'histoire';
 
 /** Cinq familles ; un module qui n'existe pas encore au niveau du club n'est pas affiché (voir Progression). */
 const FAMILLES: { id: string; nom: string; onglets: [Onglet, string][] }[] = [
-  { id: 'finances', nom: 'Finances', onglets: [['caisse', 'Caisse'], ['buvette', 'Buvette'], ['partenaires', 'Partenaires'], ['pro', 'Pro']] },
+  { id: 'finances', nom: 'Finances', onglets: [['caisse', 'Caisse'], ['buvette', 'Buvette'], ['partenaires', 'Sponsors'], ['pro', 'Pro']] },
   { id: 'direction', nom: 'Direction', onglets: [['comite', 'Comité'], ['responsables', 'Responsables'], ['federation', 'Fédération'], ['sections', 'Sections'], ['progression', 'Progression']] },
   { id: 'equipe', nom: 'Personnel', onglets: [['staff', 'Entraîneurs'], ['sportif', 'Staff sportif'], ['benevoles', 'Bénévoles']] },
   { id: 'stade', nom: 'Stade', onglets: [['stade', 'Installations'], ['materiel', 'Matériel'], ['commune', 'Commune']] },
-  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village'], ['carte', 'Carte']] },
+  { id: 'public', nom: 'Public', onglets: [['supporters', 'Supporters'], ['village', 'Le village'], ['carte', 'Carte'], ['histoire', 'Histoire']] },
 ];
 const TOUS: Onglet[] = FAMILLES.flatMap((f) => f.onglets.map(([o]) => o));
 
@@ -45,6 +46,17 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
   const visible = (o: Onglet) => (o !== 'pro' || niveau(p) <= 3) && (o !== 'sportif' || niveau(p) <= 7);
+  const horsSaison = (k: Evenement) => !!EVENEMENTS[k].mois && !EVENEMENTS[k].mois!.includes(Number(p.date.slice(5, 7)));
+  const carteEvenement = (k: Evenement) => {
+    const ev = EVENEMENTS[k];
+    return (
+      <button key={k} className="v2-choice-btn" disabled={horsSaison(k)} onClick={() => act(organiserEvenement(p, k))}>
+        <strong>{ev.nom}</strong>
+        <small>{ev.texte}</small>
+        <small>Frais {euros(ev.cout)}{ev.benevoles ? ` · ${ev.benevoles} bénévoles` : ''}{ev.quand ? ` · ${horsSaison(k) ? 'seulement' : 'possible'} ${ev.quand}` : ''}</small>
+      </button>
+    );
+  };
   const famille = FAMILLES.find((f) => f.onglets.some(([o]) => o === onglet))!;
   const sous = famille.onglets.filter(([o]) => visible(o));
   return (
@@ -66,6 +78,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'sections' && <SectionsVue p={p} onChange={onChange} />}
       {onglet === 'commune' && <CommuneVue p={p} onChange={onChange} />}
       {onglet === 'carte' && <CarteVue p={p} />}
+      {onglet === 'histoire' && <><ParcoursClub p={p} /><MemoireClub p={p} /></>}
       {onglet === 'caisse' && <Caisse p={p} onChange={onChange} />}
       {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}
@@ -95,18 +108,12 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
           </Card>
           <Card title="Événements">
             <div className="v2-events-grid">
-              {(Object.keys(EVENEMENTS) as Evenement[]).sort((a, b) => Number(!!EVENEMENTS[a].mois && !EVENEMENTS[a].mois!.includes(Number(p.date.slice(5, 7)))) - Number(!!EVENEMENTS[b].mois && !EVENEMENTS[b].mois!.includes(Number(p.date.slice(5, 7))))).map((k) => {
-                const ev = EVENEMENTS[k];
-                const horsSaison = !!ev.mois && !ev.mois.includes(Number(p.date.slice(5, 7)));
-                return (
-                  <button key={k} className="v2-choice-btn" disabled={horsSaison} onClick={() => act(organiserEvenement(p, k))}>
-                    <strong>{ev.nom}</strong>
-                    <small>{ev.texte}</small>
-                    <small>Frais {euros(ev.cout)}{ev.benevoles ? ` · ${ev.benevoles} bénévoles` : ''}{ev.quand ? ` · ${horsSaison ? 'seulement' : 'possible'} ${ev.quand}` : ''}</small>
-                  </button>
-                );
-              })}
+              {(Object.keys(EVENEMENTS) as Evenement[]).filter((k) => !horsSaison(k)).map(carteEvenement)}
             </div>
+            <details>
+              <summary>Plus tard dans l’année</summary>
+              <div className="v2-events-grid">{(Object.keys(EVENEMENTS) as Evenement[]).filter(horsSaison).map(carteEvenement)}</div>
+            </details>
           </Card>
         </>
       )}
@@ -179,7 +186,6 @@ function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) 
       </section>
       <Rouge p={p} onChange={onChange} />
       {aisance(p) > 0 && <p className="v2-muted">Le club est riche et cela se sait : les dépenses augmentent avec la caisse. Mieux vaut investir l’argent que le laisser dormir.</p>}
-      <Card title="En courbes"><CourbeCaisse p={p} /><CourbeMatchs p={p} quoi="affluence" /></Card>
       <Card title="Bilan de la saison">
         {lignes.length === 0 ? <p className="v2-muted">Rien encore cette saison.</p> : (
           <ul className="v2-bilan">
@@ -193,6 +199,7 @@ function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) 
           </ul>
         )}
       </Card>
+      <Pli title="En courbes" resume="La caisse et l’affluence au fil des semaines"><CourbeCaisse p={p} /><CourbeMatchs p={p} quoi="affluence" /></Pli>
       {v.bilans.length > 0 && (
         <Card title="Saisons passées">
           <ul className="v2-list">
@@ -201,6 +208,26 @@ function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) 
         </Card>
       )}
     </>
+  );
+}
+
+/** Les saisons du club sous votre présidence. */
+function ParcoursClub({ p }: { p: Partie }) {
+  return (
+    <Card title="Parcours du club sous votre présidence">
+      {saisonsAuClub(p).length === 0 ? <p className="v2-muted">Première saison en cours.</p> : (
+        <ul className="v2-hist">
+          {saisonsAuClub(p).map((h) => (
+            <li key={h.annee} className={h.issue === 'montée' ? 'up' : h.issue === 'descente' ? 'down' : ''}>
+              <span>{h.annee}-{String(h.annee + 1).slice(2)}</span>
+              <span>{h.seriesName}</span>
+              <span>{h.position}e · {h.points} pts</span>
+              <strong>{h.issue === 'montée' ? 'Montée' : h.issue === 'descente' ? 'Descente' : 'Maintien'}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

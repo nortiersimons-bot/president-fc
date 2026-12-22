@@ -643,6 +643,8 @@ export function finDeSaison(p: Partie): void {
         + (n % 2 ? ' Nombre impair de clubs : à chaque journée, un club est exempt (il joue donc un match de moins à ce moment-là).' : ''),
     });
   }
+  // On garde les nouvelles des derniers mois ; l'histoire du club vit dans la mémoire et les bilans.
+  if (p.nouvelles.length > 300) p.nouvelles = p.nouvelles.slice(-300);
   mercatoFinSaison(p);
   marcheFinSaison(p);
   sectionsFinSaison(p);

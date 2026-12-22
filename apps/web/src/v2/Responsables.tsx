@@ -4,7 +4,7 @@ import {
   assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, nommer, POLES, POLES_ORDRE, polesOuverts, refuserDemande,
   reglerBudget, reglerDelegation, remercier, responsableDe, validerDemande, type Delegation, type FamillePole, type Partie, type Pole, type Responsable,
 } from '@president-fc/engine';
-import { Card } from './ui.tsx';
+import { Card, Pli } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
@@ -12,19 +12,27 @@ type Props = { p: Partie; onChange: (t?: string) => void };
 export function RapportLundi({ p, onChange }: Props) {
   const r = p.responsables;
   if (!r || (!r.rapport?.lignes.length && !r.demandes.length)) return null;
+  const graves = (r.rapport?.lignes ?? []).filter((l) => l.grave);
+  const faits = (r.rapport?.lignes ?? []).filter((l) => !l.grave);
   return (
     <section className="v2-situation v2-rapport" aria-label="Rapport des responsables">
       <small>Rapport des responsables{r.rapport ? ` · lundi ${r.rapport.date.slice(8)}/${r.rapport.date.slice(5, 7)}` : ''}</small>
       {!!r.rapport?.lignes.length && (
-        <ul className="v2-ca">
-          {r.rapport.lignes.map((l, i) => <li key={i}><strong className={l.grave ? 'v2-neg' : ''}>{POLES[l.pole].nom}</strong><small>{l.texte}</small></li>)}
-        </ul>
+        <>
+          {graves.length > 0 && <ul className="v2-ca">{graves.map((l, i) => <li key={i}><strong className="v2-neg">{POLES[l.pole].nom}</strong><small>{l.texte}</small></li>)}</ul>}
+          {faits.length > 0 && (
+            <details>
+              <summary>Fait cette semaine : {[...new Set(faits.map((l) => POLES[l.pole].nom.toLowerCase()))].join(', ')}</summary>
+              <ul className="v2-ca">{faits.map((l, i) => <li key={i}><strong>{POLES[l.pole].nom}</strong><small>{l.texte}</small></li>)}</ul>
+            </details>
+          )}
+        </>
       )}
       {r.demandes.length > 0 && (
         <>
           <h3 className="v2-sub">À valider</h3>
           <ul className="v2-ca">
-            {r.demandes.map((d) => (
+            {r.demandes.slice(0, 2).map((d) => (
               <li key={d.id}>
                 <strong>{d.texte}</strong>
                 {d.cout > 0 && <small className="v2-muted">{euros(d.cout)}</small>}
@@ -35,6 +43,7 @@ export function RapportLundi({ p, onChange }: Props) {
               </li>
             ))}
           </ul>
+          {r.demandes.length > 2 && <p className="v2-muted">{r.demandes.length - 2 === 1 ? 'Une autre demande attend' : `${r.demandes.length - 2} autres demandes attendent`} après celles-ci.</p>}
         </>
       )}
     </section>
@@ -79,7 +88,7 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
         const e = r.poles[pole];
         const cands = r.candidats.filter((c) => c.pole === pole);
         return (
-          <Card key={pole} title={POLES[pole].titre}>
+          <Pli key={pole} title={POLES[pole].titre} ouvert={!m || !!m.depart || cands.length > 0} resume={<>{m ? m.nom : 'Poste vacant'} · {DELEGATIONS[e.delegation].toLowerCase()}{m?.depart ? ' · veut partir' : ''}</>}>
             <p className="v2-muted">{POLES[pole].taches}</p>
             {POLES[pole].effet && <p className="v2-small">Effet : {POLES[pole].effet}</p>}
             {pole === 'prets' && (r.pretes?.length ?? 0) > 0 && (
@@ -109,7 +118,7 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
             ) : (
               <button className="v2-ghost" onClick={() => onChange(chercherResponsable(p, pole).texte)}>{m ? 'Chercher quelqu’un d’autre' : 'Chercher un responsable'}</button>
             )}
-          </Card>
+          </Pli>
         );
       })}
       {fermes.length > 0 && (

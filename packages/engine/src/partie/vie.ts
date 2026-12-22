@@ -128,6 +128,8 @@ export const ECHELLE: Record<number, Echelle> = {
 
 const PRENOMS = ['Jean-Marc', 'Christiane', 'Didier', 'Martine', 'Patrick', 'Nadine', 'Eric', 'Josiane', 'Michel', 'Brigitte', 'Fabrice', 'Sylvie', 'José', 'Isabelle', 'Thierry', 'Sabrina', 'Kevin', 'Chantal', 'Marc', 'Véronique'];
 const NOMS = ['Lambert', 'Dubois', 'Leroy', 'Delhaye', 'Hanot', 'Collard', 'Wauters', 'Pirson', 'Gilson', 'Renard', 'Lecomte', 'Delvaux', 'Bastin', 'Maes', 'Fontaine', 'Hubert'];
+/** En football professionnel, ce sont des entreprises qui s'affichent, pas la friterie du coin. */
+const ENTREPRISES = ['Assurances', 'Construction', 'Transports', 'Brasserie', 'Groupe immobilier', 'Énergies', 'Intérim', 'Distribution', 'Télécoms', 'Agroalimentaire', 'Automobiles', 'Logistique'];
 const COMMERCES = ['Boulangerie', 'Garage', 'Friterie', 'Boucherie', 'Agence d’assurances', 'Café', 'Toiture', 'Électricité', 'Pharmacie', 'Pneus', 'Agence immobilière', 'Pizzeria', 'Carrosserie', 'Jardinerie'];
 
 /** Prime par point de départ, en part du maximum (les petits clubs paient peu ou rien). */
@@ -172,7 +174,7 @@ export function assurerVie(p: Partie): Vie {
   const l = niveau(p);
   const nb = l >= 6 ? rng.int(2, 4) : l >= 3 ? rng.int(6, 9) : rng.int(12, 18);
   for (let i = 0; i < nb; i++) {
-    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * facteurSponsorPro(p) * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
+    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * facteurSponsorPro(p) * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
   }
   return p.vie;
 }
@@ -448,7 +450,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   const base = e.sponsor * facteurSponsorPro(p) * valeurEmplacement(p, emplacement) * bassin * visibilite * (1 + 0.04 * competence(p, 'negociation'));
   const montant = Math.round((base * (0.6 + rng.next() * 0.5)) / 50) * 50 || 50;
   const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));
-  v.offre = { nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 };
+  v.offre = { nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 };
   v.nextId++;
   return { ok: true, texte: `${v.offre.nom} propose ${montant} € par saison (${EMPLACEMENTS[emplacement].nom.toLowerCase()}).` };
 }
@@ -631,7 +633,7 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     for (let i = 0; i < perdus; i++) {
       if (!rng.chance(actif ? 0.35 : 0.12)) continue;
       const e0 = ECHELLE[niveau(p)]!;
-      v.sponsors.push({ id: `s${v.nextId++}`, nom: `${rng.pick(COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e0.sponsor * facteurSponsorPro(p) * (0.5 + rng.next() * 0.6)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
+      v.sponsors.push({ id: `s${v.nextId++}`, nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e0.sponsor * facteurSponsorPro(p) * (0.5 + rng.next() * 0.6)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
     }
     // Plus de panneaux que de place (après une descente) : les derniers arrivés partent.
     const max = panneauxMax(p);

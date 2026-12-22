@@ -13,6 +13,12 @@ const base = process.env.PFC_BASE ?? '/president-fc/';
 export default defineConfig({
   base,
   define: { __PFC_BUILD__: JSON.stringify(BUILD) },
+  build: {
+    rollupOptions: {
+      // Le jeu, et l'archive de l'ancienne interface (page à part, sans lien).
+      input: { index: 'index.html', classique: 'classique.html' },
+    },
+  },
   plugins: [
     react(),
     {
@@ -29,7 +35,8 @@ export default defineConfig({
         // Le jeu tient dans un seul fichier de plus de 2 Mo : on le met quand même en cache pour jouer hors ligne.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // Prototype Phaser et illustrations générées : chargés à la demande, pas au premier lancement.
-        globIgnores: ['**/phaser*.js', '**/PhaserCampus*.js', '**/art/**'],
+        globIgnores: ['**/phaser*.js', '**/PhaserCampus*.js', '**/art/**', '**/classique*'],
+        navigateFallbackDenylist: [/classique\.html/],
         runtimeCaching: [
           // Le manifeste des illustrations : le réseau d'abord, pour voir arriver les nouvelles images.
           // La version publiée : toujours lue sur le réseau.

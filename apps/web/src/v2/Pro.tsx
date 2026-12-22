@@ -5,7 +5,7 @@ import {
 } from '@president-fc/engine';
 import { useState } from 'react';
 import { agrandirBusiness, assurerActionnaire, assurerBusiness, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
-import { Card } from './ui.tsx';
+import { Card, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
@@ -31,31 +31,13 @@ export function ProVue({ p, onChange }: Props) {
   const periodeDossier = md >= '01-01' && md <= '02-16';
   const effectif = (p.squads[p.clubId] ?? []).map((id) => p.players[id]!).filter(Boolean);
   const finAnnee = `${p.pyramid.year + 1}-06-30`;
+  const [duree, setDuree] = useState(2);
+  const sousContrat = estPro(p) ? effectif.filter((j) => contratDe(p, j.id)) : [];
+  const finissent = sousContrat.filter((j) => contratDe(p, j.id)!.fin <= finAnnee);
+  const autres = sousContrat.filter((j) => contratDe(p, j.id)!.fin > finAnnee);
   return (
     <>
-      <Card title="Licence professionnelle">
-        <p className="v2-muted">
-          Dossier à déposer entre le 1er janvier et le 16 février. Au 2 mars, une caisse dans le rouge coûte 3 points. Le 24 avril,
-          la licence est refusée si les comptes sont toujours négatifs : le club quitte alors le football professionnel.
-        </p>
-        <p><strong>{dossierDepose(p) ? 'Dossier de cette saison déposé.' : 'Dossier pas encore déposé.'}</strong>{pr.refusee === p.pyramid.year ? ' Licence refusée pour l’instant.' : ''}</p>
-        {!dossierDepose(p) && (
-          <button className="v2-ghost" disabled={!periodeDossier} onClick={() => onChange(deposerDossier(p).texte)}>
-            {periodeDossier ? `Déposer le dossier (audit ${euros(l === 1 ? 25_000 : 12_000)})` : 'Dépôt du 1er janvier au 16 février'}
-          </button>
-        )}
-      </Card>
-      <ActionnaireCarte p={p} onChange={onChange} />
-      {estPro(p) && <BusinessCarte p={p} onChange={onChange} />}
-      {estPro(p) && (
-        <>
-          <Card title="Masse salariale et droits TV">
-            <ul className="v2-ca">
-              <li><strong>Salaires des joueurs : {euros(masseSalariale(p))} par mois</strong></li>
-              <li><strong>Droits TV attendus : {euros(droitsTV(p))} sur la saison</strong><small className="v2-muted">Versés chaque mois ; ils montent avec le classement.</small></li>
-            </ul>
-          </Card>
-          {pr.offres.length > 0 && (
+      {estPro(p) && pr.offres.length > 0 && (
             <Card title="Offres pour vos joueurs">
               <ul className="v2-ca">
                 {pr.offres.map((o) => {
@@ -75,26 +57,52 @@ export function ProVue({ p, onChange }: Props) {
               </ul>
             </Card>
           )}
+      <Pli title="Licence professionnelle" ouvert={periodeDossier && !dossierDepose(p)} resume={pr.refusee === p.pyramid.year ? 'Refusée pour l’instant' : dossierDepose(p) ? 'Dossier déposé' : 'Dossier à déposer du 1er janvier au 16 février'}>
+        <p className="v2-muted">
+          Dossier à déposer entre le 1er janvier et le 16 février. Au 2 mars, une caisse dans le rouge coûte 3 points. Le 24 avril,
+          la licence est refusée si les comptes sont toujours négatifs : le club quitte alors le football professionnel.
+        </p>
+        <p><strong>{dossierDepose(p) ? 'Dossier de cette saison déposé.' : 'Dossier pas encore déposé.'}</strong>{pr.refusee === p.pyramid.year ? ' Licence refusée pour l’instant.' : ''}</p>
+        {!dossierDepose(p) && (
+          <button className="v2-ghost" disabled={!periodeDossier} onClick={() => onChange(deposerDossier(p).texte)}>
+            {periodeDossier ? `Déposer le dossier (audit ${euros(l === 1 ? 25_000 : 12_000)})` : 'Dépôt du 1er janvier au 16 février'}
+          </button>
+        )}
+      </Pli>
+      <ActionnaireCarte p={p} onChange={onChange} />
+      {estPro(p) && <BusinessCarte p={p} onChange={onChange} />}
+      {estPro(p) && (
+        <>
+          <Card title="Masse salariale et droits TV">
+            <ul className="v2-ca">
+              <li><strong>Salaires des joueurs : {euros(masseSalariale(p))} par mois</strong></li>
+              <li><strong>Droits TV attendus : {euros(droitsTV(p))} sur la saison</strong><small className="v2-muted">Versés chaque mois ; ils montent avec le classement.</small></li>
+            </ul>
+          </Card>
           <Card title="Contrats">
             <p className="v2-muted">En fin de contrat, le joueur part libre le 30 juin. On ne prolonge qu’un joueur dont le contrat finit dans l’année ; l’agent touche sa commission.</p>
-            <ul className="v2-ca v2-contrats">
-              {effectif.map((j) => {
-                const c = contratDe(p, j.id);
-                if (!c) return null;
-                const finit = c.fin <= finAnnee;
-                return (
+            {finissent.length > 0 && (
+              <div className="v2-seg" role="radiogroup" aria-label="Durée des prolongations">
+                {[1, 2, 3].map((a) => <button key={a} role="radio" aria-checked={duree === a} className={duree === a ? 'on' : ''} onClick={() => setDuree(a)}>{a} an{a > 1 ? 's' : ''}</button>)}
+              </div>
+            )}
+            {finissent.length === 0 ? <p>Aucun contrat ne finit cette saison.</p> : (
+              <ul className="v2-ca v2-contrats">
+                {finissent.map((j) => (
                   <li key={j.id}>
-                    <strong className={finit ? 'v2-neg' : ''}>{j.firstName} {j.lastName}</strong>
-                    <small className="v2-muted">{euros(c.salaire)} par mois · jusqu’en juin {c.fin.slice(0, 4)}</small>
-                    {finit && (
-                      <div className="v2-actions">
-                        {[1, 2, 3].map((a) => <button key={a} className="v2-ghost" onClick={() => onChange(prolonger(p, j.id, a).texte)}>Prolonger {a} an{a > 1 ? 's' : ''}</button>)}
-                      </div>
-                    )}
+                    <strong className="v2-neg">{j.firstName} {j.lastName}</strong>
+                    <small className="v2-muted">{euros(contratDe(p, j.id)!.salaire)} par mois · finit en juin</small>
+                    <button className="v2-ghost" onClick={() => onChange(prolonger(p, j.id, duree).texte)}>Prolonger</button>
                   </li>
-                );
-              })}
-            </ul>
+                ))}
+              </ul>
+            )}
+            <details>
+              <summary>Les {autres.length} autres contrats</summary>
+              <ul className="v2-list v2-contrats-longs">
+                {autres.map((j) => { const c = contratDe(p, j.id)!; return <li key={j.id}><span>{j.firstName} {j.lastName}</span><span>{euros(c.salaire)} · {c.fin.slice(0, 4)}</span></li>; })}
+              </ul>
+            </details>
           </Card>
         </>
       )}
@@ -108,7 +116,7 @@ function BusinessCarte({ p, onChange }: Props) {
   const [loge, setLoge] = useState(b?.prixLoge ?? 0);
   if (!b) return null;
   return (
-    <Card title="Sièges business et loges">
+    <Pli title="Sièges business et loges" resume={`${b.siegesVendus} sièges et ${b.logesVendues} loges · ${euros(recetteBusiness(p))}`}>
       <div className="v2-kpis">
         <div><small>Sièges vendus</small><strong>{b.siegesVendus} / {b.sieges}</strong></div>
         <div><small>Loges louées</small><strong>{b.logesVendues} / {b.loges}</strong></div>
@@ -125,7 +133,7 @@ function BusinessCarte({ p, onChange }: Props) {
         <button className="v2-ghost" onClick={() => onChange(reglerBusiness(p, siege, loge).texte)}>Appliquer ces prix</button>
         <button className="v2-ghost" disabled={!!b.chantier} onClick={() => onChange(agrandirBusiness(p).texte)}>{b.chantier ? `Agrandissement en cours` : 'Agrandir l’espace business'}</button>
       </div>
-    </Card>
+    </Pli>
   );
 }
 
@@ -135,13 +143,13 @@ function ActionnaireCarte({ p, onChange }: Props) {
   const total = Object.values(a.apports).reduce((x, y) => x + y, 0);
   const humeur = a.enVente ? 'cherche un repreneur' : a.patience >= 60 ? 'confiant' : a.patience >= 30 ? 'attentif' : 'à bout de patience';
   return (
-    <Card title="Actionnaire">
+    <Pli title="Actionnaire" resume={`${a.nom[0]!.toUpperCase()}${a.nom.slice(1)}, ${humeur}`}>
       <p>Le club appartient à {a.nom}. Il est <strong>{humeur}</strong>.</p>
       {total > 0 && !p.bacASable && <p className="v2-muted">Apports déjà faits : {euros(total)}.</p>}
       <p className="v2-muted">Il comble les trous de trésorerie, mais chaque apport use sa patience. Le classement et des comptes en ordre la font remonter.</p>
       <button className="v2-ghost" disabled={a.demande === p.pyramid.year || !!a.enVente} onClick={() => onChange(demanderCapital(p).texte)}>
         {a.demande === p.pyramid.year ? 'Déjà sollicité cette saison' : 'Demander une augmentation de capital'}
       </button>
-    </Card>
+    </Pli>
   );
 }

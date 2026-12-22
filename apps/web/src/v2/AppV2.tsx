@@ -5,8 +5,7 @@
 import { Visage } from './Visage.tsx';
 import { CourbePlace } from './Courbe.tsx';
 import { HistoireAccueil, JourMatchAccueil, ParoleAccueil } from './Village.tsx';
-import { MemoireClub } from './Memoire.tsx';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   avancerVite, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
@@ -36,7 +35,7 @@ import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
 import { demanderOnglet, prendreOnglet } from './nav.ts';
-import { Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
+import { Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
@@ -239,6 +238,7 @@ export function AppV2() {
       {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
       {live ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
+        {menu !== 'club' && <h1 className="v2-cache">{MENUS.find((m) => m.id === menu)!.label}</h1>}
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -284,6 +284,7 @@ export function AppV2() {
               </ul>
             )}
             <p className="v2-muted">{resume.matchs.length} match{resume.matchs.length > 1 ? 's' : ''} · {resume.points} point{resume.points > 1 ? 's' : ''}{p.bacASable ? '' : ` · caisse ${resume.caisse >= 0 ? '+' : ''}${resume.caisse.toLocaleString('fr-BE')} €`}</p>
+            {resume.completees > 0 && <p>Votre composition était incomplète pour {resume.completees} match{resume.completees > 1 ? 's' : ''} : l’entraîneur a bouché les trous.</p>}
             <button className="v2-primary" onClick={() => setResume(null)}>Fermer</button>
           </div>
         </div>
@@ -378,7 +379,8 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
         <GuideAccueil p={p} go={go} onChange={onChange} />
         <section className="v2-zone v2-zone-decider" aria-label="À décider maintenant">
           <h2 className="v2-zone-titre">À décider maintenant</h2>
-          <div className="v2-zone-corps">
+          <AFaire p={p} go={go} onChange={onChange} />
+          <FileDecisions cle={p.date}>
             {p.comite?.fin && (
               <section className="v2-situation" aria-label="Fin de mandat">
                 <small>Fin de mandat</small>
@@ -405,8 +407,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             <CourrierAccueil p={p} onChange={onChange} />
             <ConseilAccueil p={p} onChange={onChange} />
             <PreparationSaison p={p} go={go} />
-            <AFaire p={p} go={go} onChange={onChange} />
-          </div>
+          </FileDecisions>
         </section>
         <section className="v2-zone" aria-label="Cette semaine">
           <h2 className="v2-zone-titre">Cette semaine</h2>
@@ -441,13 +442,13 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             )}
             <ParoleAccueil p={p} />
             <GazetteVue p={p} />
-            <Card title="Nouvelles du club">
+            <Pli title="Nouvelles du club" resume={p.nouvelles.at(-1)?.texte}>
               <ul className="v2-news">
                 {p.nouvelles.slice(-6).reverse().map((n, i) => (
                   <li key={i}><time>{dateCourte(n.date)}</time>{n.texte}</li>
                 ))}
               </ul>
-            </Card>
+            </Pli>
           </div>
         </section>
       </div>
@@ -530,7 +531,7 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
   const annee = Number(p.date.slice(0, 4));
   return (
     <Card title={`Effectif · ${joueurs.length} joueurs`}>
-      <p className="v2-muted">{p.mode === 'president' ? 'L’entraîneur choisit l’équipe. Vous pouvez reprendre la main dans Président (gestion totale).' : 'Moral, forme et disponibilité de chaque joueur.'}</p>
+      <p className="v2-muted">{p.mode === 'president' ? 'L’entraîneur choisit l’équipe. Vous pouvez reprendre la main dans Président › Réglages (gestion totale).' : 'Moral, forme et disponibilité de chaque joueur.'}</p>
       <Jauge value={ve.ambiance} label="Ambiance du vestiaire" large />
       <div className="v2-actions">
         <label className="v2-ghost v2-capitaine">Capitaine{' '}
@@ -544,7 +545,7 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
         {joueurs.map((j) => {
           const age = annee - Number(j.birthDate.slice(0, 4)) - (p.date.slice(5) < j.birthDate.slice(5) ? 1 : 0);
           return (
-            <li key={j.id} className="clic" role="button" tabIndex={0} aria-label={`Fiche de ${j.firstName} ${j.lastName}`} onClick={() => setFiche(j.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setFiche(j.id); }}>
+            <li key={j.id} className="clic"><button className="v2-ligne" aria-label={`Fiche de ${j.firstName} ${j.lastName}`} onClick={() => setFiche(j.id)}>
               <span className="pos" title={POSTES[j.position]}>{POSTES_COURTS[j.position]}</span>
               <Visage p={p} id={j.id} nom={`${j.firstName} ${j.lastName}`} age={age} genre="player" taille={36} />
               <span className="nm"><span>{j.firstName} {j.lastName}{ve.capitaine === j.id && <b className="v2-cap" title="Capitaine">C</b>}</span><small>{age} ans · {humeur(p, j.id)}</small></span>
@@ -554,7 +555,7 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
                 {j.suspensionMatches > 0 && <i className="bad">Suspendu</i>}
                 {j.injuryDays <= 0 && j.suspensionMatches <= 0 && <i className={j.form >= 2 ? 'good' : j.form <= -2 ? 'warn' : ''}>{j.form >= 2 ? 'En forme' : j.form <= -2 ? 'Méforme' : 'Normal'}</i>}
               </span></span>
-            </li>
+            </button></li>
           );
         })}
       </ul>
@@ -703,22 +704,7 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
           <p>{LEVEL_LABELS[s.level]} · {s.name}</p>
         </div>
       </section>
-      <Card title="Parcours du club sous votre présidence">
-        {saisonsAuClub(p).length === 0 ? <p className="v2-muted">Première saison en cours.</p> : (
-          <ul className="v2-hist">
-            {saisonsAuClub(p).map((h) => (
-              <li key={h.annee} className={h.issue === 'montée' ? 'up' : h.issue === 'descente' ? 'down' : ''}>
-                <span>{h.annee}-{String(h.annee + 1).slice(2)}</span>
-                <span>{h.seriesName}</span>
-                <span>{h.position}e · {h.points} pts</span>
-                <strong>{h.issue === 'montée' ? 'Montée' : h.issue === 'descente' ? 'Descente' : 'Maintien'}</strong>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
       <ClubVie p={p} onChange={onChange} />
-      <MemoireClub p={p} />
     </div>
   );
 }
@@ -726,20 +712,34 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
 /* ---------- Président ---------- */
 
 function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie; slot: SlotId; direct: boolean; setDirect: (v: boolean) => void; onChange: (t?: string) => void; onQuit: () => void }) {
+  const [onglet, setOnglet] = useState(() => prendreOnglet<'vous' | 'club' | 'defis' | 'reglages'>('vous', ['vous', 'club', 'defis', 'reglages']));
   const [confirm, setConfirm] = useState(false);
   const [nom, setNom] = useState<string | null>(null);
   useEffect(() => { void listSlots().then((l) => setNom(l.find((x) => x.slot === slot)?.nom ?? '')); }, [slot]);
   return (
     <div className="v2-stack">
+      <div className="v2-seg" role="tablist" aria-label="Président">
+        {([['vous', 'Vous'], ['club', 'Communication'], ['defis', 'Défis'], ['reglages', 'Réglages']] as const).map(([id, l]) => (
+          <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
+        ))}
+      </div>
+      {onglet === 'vous' && (<>
       <Card title={`${p.president.titre} ${p.president.nom}`}>
         <BureauDessin p={p} />
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}{p.realisme ? ' · mode réalisme total' : ''}</p>
       </Card>
-      <PresidenceVue p={p} onChange={onChange} />
+      <PresidenceVue p={p} onChange={onChange} partie="vous" />
       <CarriereVue p={p} onChange={onChange} />
-      <SaisonsPassees p={p} />
-      <DefisVue p={p} />
-      <ReseauVue p={p} onChange={onChange} />
+      </>)}
+      {onglet === 'club' && (<>
+        <PresidenceVue p={p} onChange={onChange} partie="membres" />
+        <ReseauVue p={p} onChange={onChange} />
+      </>)}
+      {onglet === 'defis' && (<>
+        <DefisVue p={p} />
+        <SaisonsPassees p={p} />
+      </>)}
+      {onglet === 'reglages' && (<>
       <Card title="Votre rôle">
         <div className="v2-choice">
           <button className={p.mode === 'president' ? 'on' : ''} onClick={() => { if (p.mode !== 'president') { changerMode(p, 'president'); onChange(); } }}>
@@ -804,6 +804,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
           </div>
         )}
       </Card>
+      </>)}
     </div>
   );
 }
@@ -911,30 +912,53 @@ function AFaire({ p, go, onChange }: { p: Partie; go: (m: Menu) => void; onChang
   return (
     <Card title={`À faire · ${a.length}`}>
       <ul className="v2-afaire">
-        {a.slice(0, 6).map((x, i) => (
+        {a.slice(0, 4).map((x, i) => (
           <li key={i} className={x.grave ? 'grave' : ''}>
             <button className="v2-link" onClick={() => { demanderOnglet(x.onglet); go(x.menu); }}>{x.texte}</button>
             {!x.grave && <button className="v2-mini" aria-label={`Plus tard : ${x.texte}`} onClick={() => { reporterAlerte(p, x.texte); onChange('Noté : on vous le rappelle dans deux semaines si rien n’a changé.'); }}>Plus tard</button>}
           </li>
         ))}
       </ul>
+      {a.length > 4 && <p className="v2-muted">{a.length - 4 === 1 ? 'Un autre point suivra' : `${a.length - 4} autres points suivront`} une fois ceux-ci réglés.</p>}
     </Card>
   );
 }
 
+/** Les décisions du moment. Sur téléphone, deux à la fois ; les suivantes se montrent à la demande. */
+function FileDecisions({ cle, children }: { cle: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [n, setN] = useState(0);
+  const [tout, setTout] = useState(false);
+  useEffect(() => setTout(false), [cle]);
+  // Beaucoup de cartes ne s'affichent que si elles ont quelque chose à dire : on compte ce qui est vraiment là.
+  useLayoutEffect(() => { const k = ref.current?.childElementCount ?? 0; if (k !== n) setN(k); });
+  const reste = n - 2;
+  return (
+    <>
+      <div ref={ref} className={`v2-zone-corps ${tout ? '' : 'v2-limite'}`}>{children}</div>
+      {!tout && reste > 0 && <button className="v2-ghost v2-voir-suite" onClick={() => setTout(true)}>{reste === 1 ? 'Voir l’autre sujet' : `Voir les ${reste} autres sujets`}</button>}
+    </>
+  );
+}
+
 function Semaine({ p }: { p: Partie }) {
-  const jours = agendaSemaine(p);
+  // Les entraînements tiennent en une ligne ; le reste se lit jour par jour.
+  const semaine = agendaSemaine(p);
+  const soirs = semaine.filter((j) => j.evenements.includes('Entraînement')).map((j) => nomJour(j.date).replace('.', ''));
+  const jours = semaine.map((j) => ({ ...j, evenements: j.evenements.filter((e) => e !== 'Entraînement') })).filter((j) => j.evenements.length > 0);
+  if (!jours.length && !soirs.length) return null;
   return (
     <Card title="Cette semaine">
       <ol className="v2-semaine">
         {jours.map((j) => (
           <li key={j.date} className={j.evenements.some((e) => /^Match|^Derby|Coupe|Amical/.test(e)) ? 'match' : ''}>
             <time>{nomJour(j.date)} {j.date.slice(8, 10)}</time>
-            <span>{j.evenements.length ? j.evenements.join(' · ') : '—'}</span>
+            <span>{j.evenements.join(' · ')}</span>
             <small>{j.meteo}</small>
           </li>
         ))}
       </ol>
+      {soirs.length > 0 && <p className="v2-muted">Entraînement{soirs.length > 1 ? 's' : ''} : {soirs.join(', ')}.</p>}
     </Card>
   );
 }

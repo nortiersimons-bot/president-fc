@@ -33,13 +33,13 @@ export function exigences(p: Partie, level: number): Exigence[] {
   const eq = s.equipements ?? {};
   const inst = (i: Installation, n: number): Exigence => ({ quoi: `${FICHES[i].nom} : ${FICHES[i].niveaux[n]!.toLowerCase()} au moins`, ok: s.installations[i].niveau >= n });
   const out: Exigence[] = [
-    inst('eclairage', 1),
-    inst('vestiaires', 1),
+    // Une seule ligne par installation : le niveau le plus haut demandé pour cette division.
+    inst('eclairage', level <= 3 ? 2 : 1),
+    inst('vestiaires', level <= 2 ? 2 : 1),
     { quoi: 'Abris de banc', ok: !!eq.abris },
   ];
-  if (level <= 4) out.push(inst('tribune', 1), inst('terrain', 1));
-  if (level <= 3) out.push(inst('eclairage', 2), inst('tribune', 2));
-  if (level <= 2) out.push(inst('vestiaires', 2), { quoi: 'Dossier de licence professionnelle déposé (avant le 16 février)', ok: dossierDepose(p) });
+  if (level <= 4) out.push(inst('tribune', level <= 3 ? 2 : 1), inst('terrain', 1));
+  if (level <= 2) out.push({ quoi: 'Dossier de licence professionnelle déposé (avant le 16 février)', ok: dossierDepose(p) });
   if (level <= 1) {
     const pl = assurerPlaces(p);
     out.push({ quoi: `Stade de ${LICENCE_D1.total.toLocaleString('fr-BE')} places dont ${LICENCE_D1.assises.toLocaleString('fr-BE')} assises (actuellement ${(pl.assises + pl.debout).toLocaleString('fr-BE')}, dont ${pl.assises.toLocaleString('fr-BE')} assises)`, ok: pl.assises + pl.debout >= LICENCE_D1.total && pl.assises >= LICENCE_D1.assises });

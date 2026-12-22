@@ -3,7 +3,7 @@ import {
   accepterOffre, ameliorer, assurerCarriere, COMPETENCES, LEVEL_LABELS, NIVEAU_MAX, refuserOffre, titreReputation,
   type Competence, type Partie,
 } from '@president-fc/engine';
-import { Card, dateCourte } from './ui.tsx';
+import { Card, dateCourte, Pli } from './ui.tsx';
 import { Jauge } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
@@ -66,12 +66,12 @@ export function CarriereVue({ p, onChange }: Props) {
         <p className="v2-muted">Un point par saison terminée, et un de plus par objectif tenu, montée ou coupe gagnée.</p>
       </Card>
       {k.offres.length > 0 && <Card title="Offres de clubs"><Offres p={p} onChange={onChange} /></Card>}
-      <Card title="Palmarès">
+      <Pli title="Palmarès" resume={k.palmares.length ? `${k.palmares.length} titre${k.palmares.length > 1 ? 's' : ''}` : 'Rien encore'}>
         {k.palmares.length === 0 ? <p className="v2-muted">Rien encore. Le premier trophée a toujours un goût particulier.</p> : (
           <ul className="v2-ca">{k.palmares.map((x, i) => <li key={i}>{x}</li>)}</ul>
         )}
-      </Card>
-      <Card title="Mandats">
+      </Pli>
+      <Pli title="Mandats" resume={`${k.mandats.length} club${k.mandats.length > 1 ? 's' : ''} présidé${k.mandats.length > 1 ? 's' : ''}`}>
         <ul className="v2-ca">
           {k.mandats.map((m, i) => (
             <li key={i}>
@@ -80,7 +80,7 @@ export function CarriereVue({ p, onChange }: Props) {
             </li>
           ))}
         </ul>
-      </Card>
+      </Pli>
     </>
   );
 }

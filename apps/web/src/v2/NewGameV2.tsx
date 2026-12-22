@@ -218,7 +218,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
             </button>
             <button className={!guide ? 'on' : ''} onClick={() => setGuide(false)}>
               <strong>Je connais déjà le jeu</strong>
-              <small>Pas de guide (il reste disponible dans Président).</small>
+              <small>Pas de guide (il reste disponible dans Président › Réglages).</small>
             </button>
           </div>
           <h2 className="v2-sub">Les matchs</h2>
@@ -232,7 +232,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
               <small>Le score et la feuille de match tout de suite.</small>
             </button>
           </div>
-          <p className="v2-muted">Modifiable à tout moment dans Président.</p>
+          <p className="v2-muted">Modifiable à tout moment dans Président › Réglages.</p>
           <label className="v2-toggle">
             <input type="checkbox" checked={bac} onChange={(e) => { setBac(e.target.checked); if (e.target.checked) setRealisme(false); }} />
             <span>

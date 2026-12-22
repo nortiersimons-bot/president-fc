@@ -77,20 +77,21 @@ export function ficheAdversaire(p: Partie, advId: string): FicheAdversaire | nul
  * Clubs à placer sur la carte des distances : ceux de la province (ou des environs), avec la distance du jeu et une
  * direction (réelle quand les deux clubs ont des coordonnées).
  */
-export function carteProvince(p: Partie): { id: string; nom: string; km: number; angle: number; niveau: number; serie: boolean; rival: number }[] {
+export function carteProvince(p: Partie): { id: string; nom: string; km: number | null; angle: number; niveau: number; serie: boolean; rival: number }[] {
   const moi = p.pyramid.clubs[p.clubId]!;
   const niveauDe: Record<string, number> = {};
   for (const s of Object.values(p.pyramid.series)) for (const id of s.clubIds) niveauDe[id] = s.level;
   const serie = new Set(p.pyramid.series[p.seriesId]?.clubIds ?? []);
-  const out: { id: string; nom: string; km: number; angle: number; niveau: number; serie: boolean; rival: number }[] = [];
+  const situe = (x: { lat?: number | null; lon?: number | null }) => x.lat != null && x.lon != null;
+  const out: { id: string; nom: string; km: number | null; angle: number; niveau: number; serie: boolean; rival: number }[] = [];
   for (const [id, c] of Object.entries(p.pyramid.clubs)) {
     if (id === p.clubId || c.reserveOf || c.u23 || id.startsWith('eu-') || niveauDe[id] == null) continue;
     if (moi.province ? c.province !== moi.province : c.wing !== moi.wing) continue;
-    const km = distance(p, p.clubId, id);
-    let angle: number;
+    // Sans position connue des deux clubs, on n'invente pas de distance.
+    const km = situe(moi) && situe(c) ? distance(p, p.clubId, id) : null;
+    let angle = 0;
     if (moi.lat != null && moi.lon != null && c.lat != null && c.lon != null) angle = Math.atan2((c.lat - moi.lat) * 111, (c.lon - moi.lon) * 71);
-    else { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; angle = (h % 360) * Math.PI / 180; }
     out.push({ id, nom: c.short, km, angle, niveau: niveauDe[id]!, serie: serie.has(id), rival: rivalite(p, id) });
   }
-  return out.sort((a, b) => a.km - b.km).slice(0, 80);
+  return out.sort((a, b) => (a.km ?? 999) - (b.km ?? 999) || Number(b.serie) - Number(a.serie) || b.rival - a.rival || a.niveau - b.niveau || a.nom.localeCompare(b.nom)).slice(0, 80);
 }

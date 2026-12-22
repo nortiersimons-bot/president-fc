@@ -37,14 +37,17 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
           </div>
         </div>
       )}
+      {v.sponsors.length > 0 && <details open={v.sponsors.length <= 4}>
+      <summary>{v.sponsors.length} contrat{v.sponsors.length > 1 ? 's' : ''} en cours</summary>
       <ul className="v2-ca">
-        {v.sponsors.map((s) => (
+        {[...v.sponsors].sort((a, b) => b.montant - a.montant).map((s) => (
           <li key={s.id}>
             <strong>{s.nom} · {euros(s.montant)}</strong>
             <small className="v2-muted">{EMPLACEMENTS[s.emplacement ?? 'panneau'].nom}{s.jusqua && s.jusqua > p.pyramid.year ? ` · contrat jusqu’en ${s.jusqua + 1}` : ' · à renouveler en fin de saison'}</small>
           </li>
         ))}
       </ul>
+      </details>}
       <p className="v2-muted">Panneaux : {panneaux} sur {panneauxMax(p)}. Un emplacement plus visible rapporte plus, mais il est plus dur à vendre.</p>
       {libres.length > 0 ? (
         <div className="v2-actions">

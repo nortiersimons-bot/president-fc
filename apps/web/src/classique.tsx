@@ -1,0 +1,19 @@
+/** Archive de l'ancienne interface (avant la pyramide belge) : page à part, sans lien depuis le jeu, jamais chargée avec lui. */
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './App.tsx';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-800.css';
+import './styles.css';
+import './p5/p5.css';
+import './scene/scene.css';
+import { initTheme } from './theme.ts';
+import { initA11y } from './a11y.ts';
+
+initTheme();
+initA11y();
+
+const root = document.getElementById('root');
+if (!root) throw new Error('Élément #root introuvable');
+createRoot(root).render(<StrictMode><App /></StrictMode>);

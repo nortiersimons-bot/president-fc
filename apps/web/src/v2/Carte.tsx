@@ -17,8 +17,19 @@ export function FicheAdversaireVue({ p, advId }: { p: Partie; advId: string }) {
 }
 
 export function CarteVue({ p }: { p: Partie }) {
-  const clubs = carteProvince(p);
+  const tous = carteProvince(p);
+  const clubs = tous.filter((c): c is typeof c & { km: number } => c.km !== null);
   const [sel, setSel] = useState<string | null>(null);
+  // Beaucoup de petits clubs n'ont pas de position connue : une liste vaut mieux qu'une fausse carte.
+  if (!clubs.length) {
+    const voisins = tous.filter((c) => c.serie || c.rival >= 60);
+    return (
+      <Card title="Les clubs autour de vous">
+        <p className="v2-muted">Les clubs de votre série et vos rivaux.</p>
+        <ul className="v2-list">{voisins.map((c) => <li key={c.id}><span>{c.nom}</span><span>{c.rival >= 60 ? 'Rival' : LEVEL_LABELS[c.niveau]}</span></li>)}</ul>
+      </Card>
+    );
+  }
   const max = Math.max(20, ...clubs.map((c) => c.km));
   const R = 140;
   const choisi = clubs.find((c) => c.id === sel);

@@ -2,7 +2,7 @@
 import {
   assurerCourrier, gazette, nonLues, publier, PUBLICATIONS, repondre, type Partie, type Publication, type Resultat,
 } from '@president-fc/engine';
-import { Card, dateCourte } from './ui.tsx';
+import { Card, dateCourte, Pli } from './ui.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
 
@@ -12,7 +12,7 @@ export function CourrierAccueil({ p, onChange }: Props) {
   return (
     <Card title={`Courrier · ${l.length} à traiter`}>
       <ul className="v2-ca">
-        {l.slice(0, 3).map((x) => (
+        {l.slice(0, 1).map((x) => (
           <li key={x.id} className="v2-lettre">
             <small className="v2-muted">{dateCourte(x.date)} · {x.de}</small>
             <strong>{x.objet.replace(/ \[.+\]$/, '')}</strong>
@@ -23,6 +23,7 @@ export function CourrierAccueil({ p, onChange }: Props) {
           </li>
         ))}
       </ul>
+      {l.length > 1 && <p className="v2-muted">{l.length === 2 ? 'Une autre lettre attend' : `${l.length - 1} autres lettres attendent`} après celle-ci.</p>}
     </Card>
   );
 }
@@ -35,8 +36,13 @@ export function GazetteVue({ p }: { p: Partie }) {
       <small>La gazette locale · {dateCourte(g.date)}</small>
       <h2>{g.une.titre}</h2>
       <p>{g.une.texte}</p>
-      {g.breves.length > 0 && <ul>{g.breves.map((b, i) => <li key={i}>{b}</li>)}</ul>}
-      {g.ailleurs.length > 0 && <p className="v2-muted"><strong>Ailleurs dans la série :</strong> {g.ailleurs.join(' · ')}</p>}
+      {(g.breves.length > 0 || g.ailleurs.length > 0) && (
+        <details>
+          <summary>Lire la suite</summary>
+          {g.breves.length > 0 && <ul>{g.breves.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+          {g.ailleurs.length > 0 && <p className="v2-muted"><strong>Ailleurs dans la série :</strong> {g.ailleurs.join(' · ')}</p>}
+        </details>
+      )}
     </section>
   );
 }
@@ -58,7 +64,7 @@ export function ReseauVue({ p, onChange }: Props) {
         </div>
       </Card>
       {traitees.length > 0 && (
-        <Card title="Courrier traité">
+        <Pli title="Courrier traité" resume="Vos dernières réponses et leurs suites">
           <ul className="v2-ca">
             {traitees.map((l) => (
               <li key={l.id}>
@@ -68,7 +74,7 @@ export function ReseauVue({ p, onChange }: Props) {
               </li>
             ))}
           </ul>
-        </Card>
+        </Pli>
       )}
     </>
   );
