@@ -8,10 +8,11 @@
 import { Rng } from '../rng.ts';
 import { weekday } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
-import { LEVEL_STRENGTH, seriesOf } from '../pyramid/build.ts';
-import { playerAbility } from '../world/positions.ts';
+import { seriesOf } from '../pyramid/build.ts';
+import { rangHabituel } from '../pyramid/moves.ts';
+import { playerAbility, POSITION_WEIGHTS } from '../world/positions.ts';
 import { ageDe, estPromis, tempsDepuisPromesse } from './mercato.ts';
-import type { Position } from '../world/types.ts';
+import type { AttributeKey, Position } from '../world/types.ts';
 import type { Partie } from './types.ts';
 import { assurerVestiaire } from './vestiaire.ts';
 
@@ -78,19 +79,42 @@ export function faveurs(p: Partie): Record<string, number> {
   return out;
 }
 
+/** Les quatorze meilleurs d'un noyau dépassent la force annoncée du club d'environ ce montant. */
+export const ECART_NOYAU = 0.6;
+
+/** Moyenne des quatorze meilleurs. */
+function meilleurs(p: Partie, ids: string[]): number {
+  const l = ids.map((id) => playerAbility(p.players[id]!)).sort((a, b) => b - a).slice(0, 14);
+  return l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
+}
+
+/** Monte ou baisse un peu tout un noyau, pour que ses quatorze meilleurs atteignent la force voulue. */
+function recaler(p: Partie, ids: string[], cible: number, rng: Rng): void {
+  for (let tour = 0; tour < 4; tour++) {
+    const d = cible - meilleurs(p, ids);
+    if (Math.abs(d) < 0.08) return;
+    const bas = Math.floor(d);
+    for (const id of ids) {
+      const j = p.players[id]!;
+      for (const k of Object.keys(POSITION_WEIGHTS[j.position]) as AttributeKey[]) j.attributes[k] = clamp(j.attributes[k] + bas + (rng.chance(d - bas) ? 1 : 0), 1, 20);
+      j.potential = Math.round(clamp(Math.max(j.potential + d, playerAbility(j)), 1, 20) * 10) / 10;
+    }
+  }
+}
+
 /**
  * L'été, les autres clubs de la série se renouvellent aussi : des anciens arrêtent, quelques joueurs partent, d'autres
- * arrivent. `niveaux` : force de chaque club avant l'été, que le nouvel effectif retrouve à peu près.
+ * arrivent. `niveaux` : force de chaque club avant l'été. Chaque club garde à peu près son rang, avec une part de
+ * hasard et un lent retour vers sa place habituelle : la division garde donc le même niveau d'année en année.
  */
 export function renouvelerAdversaires(p: Partie, niveaux: Record<string, number>): void {
   for (const [club, ids] of Object.entries(p.squads)) {
     if (club === p.clubId) continue;
     const avant = niveaux[club];
     if (avant === undefined) continue;
-    // Un club garde son rang, avec un lent retour vers le niveau habituel de sa division : sinon, tous montent avec leurs jeunes.
     const div = seriesOf(p.pyramid, club)?.level;
-    const cible = div ? avant * 0.7 + (LEVEL_STRENGTH[div]! + (div >= 3 ? 0.6 : 0)) * 0.3 : avant;
     const rng = Rng.fromSeed(`ete:${p.seed}:${p.pyramid.year}:${club}`);
+    const cible = div ? avant * 0.7 + (rangHabituel(p.pyramid.clubs[club]!, div) + ECART_NOYAU) * 0.3 + rng.normal(0, 0.35) : avant;
     const reserve = !!p.pyramid.clubs[club]?.reserveOf;
     const garde: string[] = [];
     const postes: Position[] = [];
@@ -102,8 +126,7 @@ export function renouvelerAdversaires(p: Partie, niveaux: Record<string, number>
       if (rng.chance(reserve && age > 23 ? 0.9 : Math.max(arret, 0.14))) { postes.push(j.position); delete p.players[id]; } else garde.push(id);
     }
     // Les recrues de l'hiver ont gonflé certains noyaux : on ne remplace pas au-delà de vingt-quatre joueurs.
-    const force = garde.map((id) => playerAbility(p.players[id]!)).sort((a, b) => b - a).slice(0, 14);
-    const actuel = force.length ? force.reduce((a, b) => a + b, 0) / force.length : cible;
+    const actuel = garde.length ? meilleurs(p, garde) : cible;
     const niveau = cible - 0.5 + clamp((cible - actuel) * 2.5, -3, 1.5);
     for (const poste of postes.slice(0, Math.max(0, 24 - garde.length))) {
       const pid = `j-${p.nextPlayer++}`;
@@ -114,6 +137,7 @@ export function renouvelerAdversaires(p: Partie, niveaux: Record<string, number>
       garde.push(pid);
     }
     p.squads[club] = garde;
+    recaler(p, garde, cible, rng);
   }
 }
 

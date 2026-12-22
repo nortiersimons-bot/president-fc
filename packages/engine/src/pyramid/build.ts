@@ -10,7 +10,7 @@ import type { ClubSeed, Province, Pyramid, PyramidClub, PyramidSeries, Wing } fr
 import { PROVINCE_WING } from './types.ts';
 
 /** Force moyenne d'une équipe selon le niveau (échelle des attributs, 1 à 20). Réglage du jeu. */
-export const LEVEL_STRENGTH: Record<number, number> = { 1: 12.6, 2: 10.6, 3: 9.3, 4: 8.6, 5: 8.0, 6: 7.4, 7: 6.9, 8: 6.4, 9: 5.9 };
+export const LEVEL_STRENGTH: Record<number, number> = { 1: 12.2, 2: 9.9, 3: 9.3, 4: 8.6, 5: 8.0, 6: 7.4, 7: 6.9, 8: 6.4, 9: 5.9 };
 
 /** Nom des niveaux, pour l'affichage. */
 export const LEVEL_LABELS: Record<number, string> = {

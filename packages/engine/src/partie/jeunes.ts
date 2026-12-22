@@ -13,6 +13,8 @@ import { developPlayer } from '../world/progression.ts';
 import type { Position } from '../world/types.ts';
 import type { Partie } from './types.ts';
 import { ageDe, EFFECTIF_MAX, minutesSaison } from './mercato.ts';
+import { estPrenomFeminin } from '../portrait.ts';
+import { arrive } from './benevoles.ts';
 import { assurerStade } from './stade.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Benevole, type Resultat } from './vie.ts';
 
@@ -110,6 +112,23 @@ export function jeunesJour(p: Partie): void {
     if (rng.chance(encadre ? 0.04 : 0.25) && e.enfants > 0) e.enfants--;
     e.qualite = clamp(e.qualite + (encadre ? 0.15 + terrain * 0.08 : -0.6));
   }
+  parentSeDevoue(p, j, mois);
+}
+
+/**
+ * Dans un petit club, quand une équipe reste sans personne au bord du terrain, un parent finit par s'y mettre. Il a de
+ * la bonne volonté, moins de métier ; il faut assez d'enfants pour que l'un des parents se lance.
+ */
+function parentSeDevoue(p: Partie, j: Jeunes, mois: number): void {
+  if (niveau(p) < 5 || formateursLibres(p).some((b) => b.motivation >= 25)) return;
+  const e = j.equipes.find((x) => x.enfants >= 5 && !formateurActif(p, x));
+  if (!e) return;
+  const rng = Rng.fromSeed(`parent-formateur:${p.seed}:${p.date}`);
+  if (!rng.chance((mois === 8 || mois === 9 ? 0.3 : 0.12) * Math.min(1.5, e.enfants / 10))) return;
+  const b = arrive(p, rng, `parent d’un ${e.cat}`, 'parent', 'formateur');
+  b.savoir = rng.int(1, 2);
+  e.formateur = b.id;
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${b.nom} a un enfant chez les ${e.cat}. L’équipe n’avait plus personne au bord du terrain : ${estPrenomFeminin(b.nom) ? 'elle' : 'il'} la prend en main.` });
 }
 
 /** Ouvrir une catégorie (il faut un formateur libre). */

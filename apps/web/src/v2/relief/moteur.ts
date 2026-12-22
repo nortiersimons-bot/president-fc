@@ -1,9 +1,10 @@
 /**
  * Le moteur d'affichage : une seule surface de dessin pour tout le jeu, déplacée d'un écran à l'autre.
- * Il s'arrête quand on ne le voit pas, dessine moins souvent au repos et baisse la finesse si l'appareil peine.
+ * Il s'arrête quand on ne le voit pas, dessine moins souvent au repos et cherche la meilleure finesse que l'appareil
+ * tient sans saccade. Cette finesse est retenue d'une partie à l'autre.
  */
 import { clamp, Rig, T, type V3, type Vue } from './kit.ts';
-import { animationsReduites, lireReglages } from '../reglages.ts';
+import { animationsReduites, ecrireFinesse, lireFinesse, lireReglages } from '../reglages.ts';
 
 export interface Monde { scene: T.Scene; update: (dt: number, t: number) => void; liberer: () => void }
 export interface PinDom { el: HTMLElement; at: () => V3 | null }
@@ -23,7 +24,15 @@ export interface Prise { voler: (v: Vue, d?: number) => void; changer: (m: Parti
 
 let renderer: T.WebGLRenderer | null = null, rig: Rig | null = null, observateur: ResizeObserver | null = null;
 const pile: Montage[] = [];
-let actif: Montage | null = null, visible = true, W = 1, H = 1, avant = 0, temps = 0, image = 0, boucle = 0, cumul = 0, mesures = 0, finesse = 1, palier = 0, repos = 0;
+let actif: Montage | null = null, visible = true, W = 1, H = 1, avant = 0, temps = 0, image = 0, boucle = 0, cumul = 0, mesures = 0, finesse = 1, palier = 1, repos = 0;
+/** Du plus fin au plus léger : points dessinés par pixel, et ombres ou non. */
+const PALIERS = [{ f: 2.5, ombres: true }, { f: 1.75, ombres: true }, { f: 1.25, ombres: true }, { f: 1, ombres: false }, { f: .7, ombres: false }];
+const DERNIER = PALIERS.length - 1;
+/** Au-delà de cet écart moyen entre deux images (ms), on voit des saccades. */
+const SACCADE = 26;
+let tourAvant = 0, dessine = false, fluide = 0, plafond = 0, essai = false, essaiPlafond = false;
+/** Palier et cadence avant d'alléger : si alléger ne change rien, le dessin n'y est pour rien. */
+let origine: { palier: number; ms: number } | null = null, inutile = false;
 
 function initialiser(): T.WebGLRenderer {
   if (renderer) return renderer;
@@ -33,13 +42,29 @@ function initialiser(): T.WebGLRenderer {
   renderer = new T.WebGLRenderer({ canvas: c, antialias: !leger, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = !leger; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  finesse = leger ? 1 : Math.min(1.75, window.devicePixelRatio || 1);
-  if (leger) palier = 3;
+  const su = lireFinesse();
+  if (leger) palier = plafond = 3;
+  else if (su) { palier = Math.min(DERNIER, su.palier); plafond = su.teste ? palier : 0; essaiPlafond = su.teste; }
+  finesse = finesseDe(palier);
   rig = new Rig(new T.PerspectiveCamera(26, 1, 1, 1200));
   gestes(c);
   observateur = new ResizeObserver(mesurer);
   document.addEventListener('visibilitychange', reveiller);
   return renderer;
+}
+const finesseDe = (n: number) => Math.min(PALIERS[n]!.f, Math.max(1, window.devicePixelRatio || 1));
+function ombres(m: Monde, oui: boolean) {
+  m.scene.traverse((o) => {
+    const l = o as T.DirectionalLight; if (!l.isDirectionalLight) return;
+    l.userData.ombre ??= l.castShadow; l.castShadow = oui && !!l.userData.ombre;
+  });
+}
+function changerPalier(n: number) {
+  palier = Math.max(0, Math.min(DERNIER, n)); finesse = finesseDe(palier);
+  if (actif) ombres(actif.monde, PALIERS[palier]!.ombres);
+  if (renderer) renderer.shadowMap.needsUpdate = true;
+  cumul = 0; mesures = 0; fluide = 0; image = 0;
+  mesurer();
 }
 const voir = new IntersectionObserver((l) => { for (const x of l) if (actif && x.target === actif.hote) { visible = x.isIntersecting; if (visible) reveiller(); } });
 
@@ -93,26 +118,39 @@ function placer() {
     s.transform = `translate(${Math.round(x - w / 2)}px, ${Math.round(y - h)}px)`;
   }
 }
-/** L'appareil peine : moins fin, puis sans ombres, puis moins souvent. */
-function alleger() {
-  // Les captures automatiques gardent la pleine qualité.
-  if ('reliefFixe' in window) return;
-  palier++;
-  if (palier === 1) finesse = Math.min(finesse, 1.1);
-  else if (palier === 2) { finesse = .85; renderer!.shadowMap.enabled = false; actif!.monde.scene.traverse((o) => { const l = o as T.DirectionalLight; if (l.isDirectionalLight) l.castShadow = false; }); }
-  else if (palier === 3) finesse = .6;
-  mesurer();
+/** L'appareil peine : moins fin, puis sans ombres, puis moins souvent. S'il est à l'aise un moment, on remonte d'un cran. */
+function ajuster(ms: number) {
+  // Les captures automatiques gardent la même qualité ; un essai mesure lui-même.
+  if ('reliefFixe' in window || essai) return;
+  if (ms > SACCADE && palier < DERNIER && !inutile) {
+    origine ??= { palier, ms };
+    if (palier - origine.palier >= 2 && ms > origine.ms * .88) { inutile = true; changerPalier(origine.palier); return; }
+    // Le cran que l'appareil ne tient pas n'est plus essayé pendant cette visite.
+    plafond = Math.max(plafond, Math.min(DERNIER, palier + 1));
+    changerPalier(palier + (ms > SACCADE * 3 ? 2 : 1));
+    if (!essaiPlafond && lireReglages().relief === 'auto') ecrireFinesse({ palier, teste: false });
+    return;
+  }
+  fluide = ms < 19 ? fluide + 1 : 0;
+  if (fluide >= 16 && palier > plafond && finesseDe(palier - 1) > finesse) {
+    origine = null; changerPalier(palier - 1);
+    if (!essaiPlafond) ecrireFinesse({ palier, teste: false });
+  }
 }
 function tour(now: number) {
   boucle = 0;
+  // Temps réel entre deux passages juste après un dessin : le processeur et la puce graphique comptent tous les deux.
+  const passe = now - tourAvant; tourAvant = now;
+  if (dessine && passe < 400) { cumul += passe; mesures++; }
+  dessine = false;
+  if (mesures >= 30) { const moy = cumul / mesures; cumul = 0; mesures = 0; ajuster(moy); }
   if (!actif || !visible || document.hidden || !renderer) return;
   const calme = animationsReduites() && !actif.vif;
-  const pas = actif.vif ? (palier > 2 ? 60 : 14) : rig!.vole ? 14 : palier > 2 ? 160 : 31;
+  const pas = actif.vif || essai ? (palier === DERNIER ? 40 : 7) : rig!.vole ? 7 : palier === DERNIER ? 160 : palier > 2 ? 60 : 31;
   if (now - avant < pas) { boucle = requestAnimationFrame(tour); return; }
   const dt = Math.min(.1, avant ? (now - avant) / 1000 : .016); avant = now;
   if (!calme) temps += dt;
   repos += dt;
-  const t0 = performance.now();
   actif.suivre?.(rig!, dt);
   actif.monde.update(calme ? 0 : dt, temps);
   rig!.update(dt, W, H, actif.marge?.() ?? [0, 0]);
@@ -122,13 +160,11 @@ function tour(now: number) {
   renderer.render(actif.monde.scene, rig!.cam);
   renderer.domElement.style.visibility = '';
   placer();
-  // Mesure : temps réel entre deux images quand on veut aller vite, temps de calcul sinon.
-  cumul += actif.vif ? dt * 1000 : performance.now() - t0;
-  if (++mesures === 24) { const moy = cumul / 24; if (palier < 3 && moy > (actif.vif ? 34 : 24)) alleger(); mesures = 0; cumul = 0; }
+  dessine = true;
   if (calme && repos > 1.2 && !rig!.vole) return;
   boucle = requestAnimationFrame(tour);
 }
-function reveiller() { if (!boucle && actif && !document.hidden) { avant = 0; boucle = requestAnimationFrame(tour); } }
+function reveiller() { if (!boucle && actif && !document.hidden) { avant = 0; tourAvant = 0; dessine = false; boucle = requestAnimationFrame(tour); } }
 
 function activer(m: Montage | null) {
   if (actif) { observateur?.unobserve(actif.hote); voir.unobserve(actif.hote); }
@@ -137,7 +173,7 @@ function activer(m: Montage | null) {
   const r = initialiser();
   r.domElement.style.visibility = 'hidden'; // jamais l'image de la pièce précédente
   m.hote.prepend(r.domElement);
-  if (palier >= 2) m.monde.scene.traverse((o) => { const l = o as T.DirectionalLight; if (l.isDirectionalLight) l.castShadow = false; });
+  ombres(m.monde, PALIERS[palier]!.ombres);
   visible = true; image = 0; mesures = 0; cumul = 0; repos = 0;
   mesurer(); rig!.set(m.vue);
   rig!.off = m.marge?.() ?? [0, 0];
@@ -152,6 +188,38 @@ export function monter(m: Montage): Prise {
     changer(x) { Object.assign(m, x); bouger(); },
     demonter() { const i = pile.indexOf(m); if (i >= 0) pile.splice(i, 1); if (actif === m) activer(pile.at(-1) ?? null); },
   };
+}
+const attendre = (ms: number) => new Promise<void>((f) => { setTimeout(f, ms); });
+/** Cadence moyenne (ms entre deux passages) pendant un moment. */
+function cadence(ms: number): Promise<number> {
+  return new Promise((f) => {
+    let debut = 0, n = 0;
+    const pas = (t: number) => { if (!debut) debut = t; else n++; if (t - debut < ms) requestAnimationFrame(pas); else f((t - debut) / Math.max(1, n)); };
+    requestAnimationFrame(pas);
+  });
+}
+export interface ResultatEssai { palier: number; images: number }
+/** Essaie les finesses de la plus belle à la plus légère sur la scène affichée, et garde la première qui reste fluide. */
+export async function essayer(progres: (palier: number) => void): Promise<ResultatEssai | null> {
+  if (essai || !actif || !renderer) return null;
+  const m = actif, depart = palier;
+  essai = true;
+  let ms = 0, tenu = DERNIER;
+  try {
+    for (let n = 0; n <= DERNIER; n++) {
+      if (n && finesseDe(n) === finesseDe(n - 1) && PALIERS[n]!.ombres === PALIERS[n - 1]!.ombres) continue;
+      progres(n); changerPalier(n); reveiller();
+      await attendre(500);
+      ms = await cadence(1300);
+      // L'écran a été quitté ou l'appli mise de côté : la mesure ne vaut rien.
+      if (actif !== m || document.hidden) { changerPalier(depart); return null; }
+      if (ms <= 21) { tenu = n; break; }
+    }
+  } finally { essai = false; }
+  changerPalier(tenu);
+  plafond = tenu; essaiPlafond = true; origine = null; inutile = false;
+  ecrireFinesse({ palier: tenu, teste: true });
+  return { palier: tenu, images: Math.round(1000 / ms) };
 }
 /** Pour les essais automatiques : nombre de triangles et palier de finesse. */
 export const etatMoteur = () => ({ triangles: renderer?.info.render.triangles ?? 0, appels: renderer?.info.render.calls ?? 0, palier, W, H });

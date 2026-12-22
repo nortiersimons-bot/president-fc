@@ -139,3 +139,4 @@ button.relief-pin:focus-visible, .relief-lieux button:focus-visible, .relief-hud
 .v2-banc .v2-choice button.on { outline: 2px solid #7fd67a; }
 .v2-banc-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .v2-banc-choix label { display: grid; gap: .2rem; font-size: .85rem; } .v2-banc-choix select { min-height: 46px; width: 100%; min-width: 0; }
 .v2-contrats li:has(.relief-nego) { display: block; } .v2-contrats .relief-nego { margin-top: .6rem; }
+.relief-essai { height: 280px; border-radius: 18px; }

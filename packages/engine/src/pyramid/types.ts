@@ -54,6 +54,8 @@ export interface PyramidClub {
   short: string;
   /** Force sur l'échelle des attributs (1 à 20). */
   strength: number;
+  /** Rang habituel du club (même échelle) : il évolue lentement et rappelle un club à sa place. */
+  base?: number;
   colors: [string, string];
   /** Équipe B ou U23 : club parent. Elle ne peut pas jouer au même niveau ou plus haut que lui. */
   reserveOf?: string;

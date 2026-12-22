@@ -179,13 +179,15 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
 
   fixReserveConflicts(pyr, moves);
 
-  // 4. Évolution de la force : retour progressif vers le niveau, élan des montants.
+  // 4. Évolution de la force : retour progressif vers le rang habituel, élan des montants.
   for (const s of Object.values(pyr.series)) {
     for (const id of s.clubIds) {
       const c = pyr.clubs[id]!;
-      const base = LEVEL_STRENGTH[s.level]! - (c.reserveOf ? 0.35 : 0);
+      c.base = Math.round((c.base === undefined ? c.strength : c.base + (c.strength - c.base) * 0.1) * 100) / 100;
+      const base = rangHabituel(c, s.level);
       const mv = moves.find((m) => m.clubId === id);
-      const boost = mv?.kind === 'montée' ? 0.25 : mv?.kind === 'descente' ? -0.15 : 0;
+      // Monter en Pro League change les moyens d'un club : il se renforce nettement.
+      const boost = mv?.kind === 'montée' ? (s.level === 1 ? 1 : 0.25) : mv?.kind === 'descente' ? -0.15 : 0;
       c.strength = Math.round((c.strength + (base - c.strength) * 0.18 + boost + rng.normal(0, 0.3)) * 100) / 100;
     }
   }
@@ -195,6 +197,17 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   delete pyr.licenceRefusee;
   delete pyr.montantsForces;
   return moves;
+}
+
+/**
+ * Force vers laquelle un club revient : entre le niveau de sa division et son propre rang. Les grands clubs
+ * restent devant, les promus peinent un peu, et l'ensemble de la division ne monte ni ne descend avec les années.
+ */
+export function rangHabituel(c: PyramidClub, level: number): number {
+  const div = LEVEL_STRENGTH[level]! - (c.reserveOf ? 0.35 : 0);
+  // Un promu recrute pour tenir son nouveau rang : il se rapproche vite de la division, un grand club s'en éloigne peu.
+  const ecart = (c.base ?? c.strength) - div;
+  return div + Math.max(-1.2, Math.min(1.2, ecart * (ecart < 0 ? 0.2 : 0.5)));
 }
 
 export function estFusionne(pyr: Pyramid, clubId: string): boolean {

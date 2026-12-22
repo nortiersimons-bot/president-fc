@@ -1,10 +1,10 @@
 /** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, portraitOf, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
-import { animationsReduites } from '../reglages.ts';
+import { animationsReduites, lireFinesse } from '../reglages.ts';
 import { demanderOnglet } from '../nav.ts';
 import { dateCourte, joursEntre, POSTES } from '../ui.tsx';
 import { euros } from '../ClubVie.tsx';
@@ -13,7 +13,7 @@ import { FicheJoueurSheet } from '../Fiche.tsx';
 import type { Endroit, MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe, type EtatClub } from './etat.ts';
 import type { JoueurVestiaire, MondeRegion, MondeVestiaire } from './lieux.ts';
-import { Icone, Scene, useUsine, type Repere } from './Relief.tsx';
+import { Icone, reliefPossible, Scene, useUsine, type Repere } from './Relief.tsx';
 
 type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
 type Changer = (t?: string) => void;
@@ -191,5 +191,35 @@ export function RegionRelief({ p, onChange, repli }: { p: Partie; onChange: Chan
         )}
       </div>
     </Scene>
+  );
+}
+
+/* ---------- Réglages : la finesse que ce téléphone tient ---------- */
+const FINESSES = ['Très fine', 'Fine', 'Moyenne', 'Simple, sans ombres', 'La plus légère'];
+/** Le stade tourne quelques secondes, de la plus belle image à la plus légère ; on garde la première qui reste fluide. */
+export function EssaiRelief({ p }: { p: Partie }) {
+  const u = useUsine(), e = etatClub(p);
+  const [etape, setEtape] = useState<'repos' | 'essai' | 'fini' | 'rate'>('repos'), [palier, setPalier] = useState(0), [images, setImages] = useState(0);
+  const parti = useRef(false), su = lireFinesse();
+  if (!reliefPossible()) return null;
+  const lancer = () => {
+    if (parti.current || !u) return;
+    parti.current = true;
+    setTimeout(() => { void u.essayer(setPalier).then((r) => { if (!r) { setEtape('rate'); return; } setPalier(r.palier); setImages(r.images); setEtape('fini'); }); }, 300);
+  };
+  return (
+    <div className="v2-stack">
+      {etape !== 'repos' && etape !== 'rate' && (
+        <Scene<MondeClub>
+          famille="club" cle={empreinte(e)} creer={(x) => x.creerClub(e)} regler={(m) => { m.regler(e); m.remplir(.8); }} vue={(m) => m.vues.club!} cleVue="essai" vif
+          suivre={() => (rig, dt) => { rig.az += dt * .35; lancer(); }} label="Essai de l’image" className="relief-essai" repli={null}
+        >
+          <div className="relief-hud"><div role="status"><small>{etape === 'essai' ? 'Essai en cours' : 'Finesse retenue'}</small><strong>{FINESSES[palier]}{etape === 'fini' ? ` · ${images} images par seconde` : ''}</strong></div></div>
+        </Scene>
+      )}
+      {etape === 'rate' && <p className="v2-muted" role="status">L’essai a été interrompu. Gardez l’écran allumé et recommencez.</p>}
+      {etape === 'repos' && su?.teste && <p className="v2-muted">Finesse réglée sur cet appareil : {FINESSES[su.palier]?.toLowerCase()}.</p>}
+      <button className="v2-ghost" disabled={etape === 'essai' || !u} onClick={() => { parti.current = false; setPalier(0); setEtape('essai'); }}>{etape === 'essai' ? 'Le stade tourne…' : 'Régler l’image sur mon téléphone'}</button>
+    </div>
   );
 }

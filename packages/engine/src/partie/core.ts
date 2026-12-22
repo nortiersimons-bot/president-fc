@@ -32,7 +32,7 @@ import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, facteurBlessures, facteurJeu, stadeJour, terrainImpraticable } from './stade.ts';
 import { ordresMoteur } from './direct.ts';
-import { equipeJour, faveurs, moralApresMatch, renouvelerAdversaires, reparerEffectifs } from './equipe.ts';
+import { equipeJour, faveurs, moralApresMatch, ECART_NOYAU, renouvelerAdversaires, reparerEffectifs } from './equipe.ts';
 import { reglageAnalyste, reglageMedecin, reglagePrepa } from './consignes.ts';
 import { mercatoFinSaison, mercatoJour, qualifie, tempsDeJeu } from './mercato.ts';
 import { recherchesJour } from './recherches.ts';
@@ -156,7 +156,7 @@ function prepareSeries(p: Partie): void {
   for (const id of Object.keys(p.squads)) {
     if (keep.has(id)) continue;
     if (id !== p.clubId) {
-      p.pyramid.clubs[id]!.strength = squadStrength(p, id);
+      p.pyramid.clubs[id]!.strength = forceLegere(p, id);
       for (const pid of p.squads[id]!) delete p.players[pid];
       delete p.squads[id];
       delete p.coaches[id];
@@ -194,6 +194,11 @@ function genererEffectif(p: Partie, id: string): void {
 export function squadStrength(p: Partie, clubId: string): number {
   const ab = (p.squads[clubId] ?? []).map((id) => playerAbility(p.players[id]!)).sort((a, b) => b - a).slice(0, 14);
   return ab.length ? Math.round((ab.reduce((a, b) => a + b, 0) / ab.length) * 100) / 100 : p.pyramid.clubs[clubId]!.strength;
+}
+
+/** Force d'un club sans effectif détaillé : celle qui redonnerait le même noyau. */
+function forceLegere(p: Partie, clubId: string): number {
+  return Math.round((squadStrength(p, clubId) - ECART_NOYAU) * 100) / 100;
 }
 
 function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new Set()): Club {
@@ -642,6 +647,7 @@ export function finDeSaison(p: Partie): void {
   proFinSaison(p);
   const avantIds = [...series.clubIds];
   mondeFinSaison(p);
+  for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = forceLegere(p, id);
   applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
   // Le club absorbé par une fusion disparaît : un autre prend sa place.
   const absorbe = p.commune?.fusion?.acceptee ? p.commune.fusion.clubId : null;
@@ -702,6 +708,7 @@ export function finDeSaison(p: Partie): void {
   renouvelerAdversaires(p, niveauxAvant);
   sectionsFinSaison(p);
   prepareSeries(p);
+  for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = squadStrength(p, id);
   coupesNouvelleSaison(p);
   europeNouvelleSaison(p);
   vieNouvelleSaison(p, false);
@@ -757,7 +764,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   prepareSeries(p);
   // L'ancien club redevient « léger » s'il n'est pas dans la nouvelle série.
   if (!series.clubIds.includes(ancien.id) && p.squads[ancien.id]) {
-    ancien.strength = squadStrength(p, ancien.id);
+    ancien.strength = forceLegere(p, ancien.id);
     for (const pid of p.squads[ancien.id]!) delete p.players[pid];
     delete p.squads[ancien.id];
     delete p.coaches[ancien.id];

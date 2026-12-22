@@ -27,3 +27,16 @@ export function ecrireReglages(r: Reglages): void {
 export function animationsReduites(): boolean {
   return lireReglages().calme || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
+
+/** Finesse du relief que cet appareil tient sans saccade ; `teste` : mesurée à la demande du joueur. */
+export interface Finesse { palier: number; teste: boolean }
+const CLE_FINESSE = 'pfc2-relief-finesse';
+export function lireFinesse(): Finesse | null {
+  try {
+    const f = JSON.parse(localStorage.getItem(CLE_FINESSE) ?? 'null') as Partial<Finesse> | null;
+    return f && Number.isInteger(f.palier) && f.palier! >= 0 ? { palier: f.palier!, teste: !!f.teste } : null;
+  } catch { return null; }
+}
+export function ecrireFinesse(f: Finesse): void {
+  try { localStorage.setItem(CLE_FINESSE, JSON.stringify(f)); } catch { /* sans gravité */ }
+}
