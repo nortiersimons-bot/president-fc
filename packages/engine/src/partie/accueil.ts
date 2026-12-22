@@ -1,6 +1,7 @@
 /**
  * Accueil : la semaine du club en un coup d'œil (agenda) et ce qui demande l'attention du président (alertes).
  */
+import { interditDeRecruter } from './dettes.ts';
 import { delegue } from './responsables.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
@@ -63,7 +64,7 @@ export interface Alerte { texte: string; menu: MenuJeu; onglet?: string; grave?:
 export function alertes(p: Partie): Alerte[] {
   const out: Alerte[] = [];
   const v = p.vie;
-  if (v && !p.bacASable && v.caisse < 0) out.push({ texte: `La caisse est dans le rouge (${Math.round(v.caisse).toLocaleString('fr-BE')} €).`, menu: 'club', onglet: 'caisse', grave: true });
+  if (v && !p.bacASable && v.caisse < 0) out.push({ texte: `La caisse est dans le rouge (${Math.round(v.caisse).toLocaleString('fr-BE')} €).${interditDeRecruter(p) ? ' Le club est interdit de recrutement.' : ''} Des solutions vous attendent.`, menu: 'club', onglet: 'caisse', grave: true });
   if (p.encadrement && !membre(p, 'entraineur')) out.push({ texte: 'Le club n’a plus d’entraîneur.', menu: 'club', onglet: 'staff', grave: true });
   const effectif = p.squads[p.clubId]?.length ?? 0;
   if (effectif < EFFECTIF_MIN) out.push({ texte: `Effectif trop court : ${effectif} joueurs.`, menu: 'effectif', onglet: 'recrutement', grave: true });

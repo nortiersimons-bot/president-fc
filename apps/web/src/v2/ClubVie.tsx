@@ -3,10 +3,10 @@ import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
   assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, inviterEchevin, niveau,
-  organiserEvenement, reglerPrix, RECETTES, totalBilan,
+  organiserEvenement, reglerPrix, RECETTES, totalBilan, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
-import { Card } from './ui.tsx';
+import { Card, dateLongue } from './ui.tsx';
 import { MaterielVue } from './Materiel.tsx';
 import { ProVue } from './Pro.tsx';
 import { ResponsablesVue } from './Responsables.tsx';
@@ -66,7 +66,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'sections' && <SectionsVue p={p} onChange={onChange} />}
       {onglet === 'commune' && <CommuneVue p={p} onChange={onChange} />}
       {onglet === 'carte' && <CarteVue p={p} />}
-      {onglet === 'caisse' && <Caisse p={p} />}
+      {onglet === 'caisse' && <Caisse p={p} onChange={onChange} />}
       {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}
       {onglet === 'supporters' && <SupportersVue p={p} onChange={onChange} />}
@@ -128,22 +128,58 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 export const LIBELLES: Record<Categorie, string> = {
   buvette: 'Ventes de la buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)', europe: 'Primes UEFA (coupes d’Europe)', hospitalité: 'Sièges business et loges',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)', europe: 'Primes UEFA (coupes d’Europe)', hospitalité: 'Sièges business et loges', emprunts: 'Prêts reçus et remboursés', 'train de vie': 'Dépenses d’un club riche',
 };
 
-function Caisse({ p }: { p: Partie }) {
+/** Quand la caisse est dans le rouge : ce qui menace, et ce que le président peut faire tout de suite. */
+function Rouge({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const v = assurerVie(p);
+  const d = p.dettes;
+  if (p.bacASable) return null;
+  const rouge = v.caisse < 0;
+  const s = prochaineSanction(p);
+  const act = (r: { texte: string }) => onChange(r.texte);
+  if (!rouge) {
+    return d?.emprunt ? <p className="v2-muted">Prêt en cours : encore {euros(d.emprunt.reste)} à rembourser, {euros(d.emprunt.mensualite)} par mois.</p> : null;
+  }
+  const an = p.pyramid.year;
+  return (
+    <Card title="Sortir du rouge">
+      {interditDeRecruter(p) && <p className="v2-warn">Le club ne peut plus recruter tant que ses dettes ne sont pas payées.</p>}
+      {s && <p>Prochaine étape si rien ne change : {s.texte}{s.dans > 0 ? `, dans ${s.dans} jour${s.dans > 1 ? 's' : ''}` : ''}.</p>}
+      <div className="v2-events-grid">
+        <button className="v2-choice-btn" disabled={!!d?.emprunt || d?.saisonEmprunt === an} onClick={() => act(emprunterArgent(p))}>
+          <strong>Emprunter {euros(montantEmprunt(p))}</strong>
+          <small>{d?.emprunt ? `Prêt en cours : encore ${euros(d.emprunt.reste)} à rembourser` : d?.saisonEmprunt === an ? 'Déjà fait cette saison' : `Auprès de ${preteur(p) === 'le brasseur' ? 'votre brasseur' : 'la banque'}, à rembourser en un an avec 8 % d’intérêts`}</small>
+        </button>
+        <button className="v2-choice-btn" disabled={d?.saisonAppel === an} onClick={() => act(appelAuxMembres(p))}>
+          <strong>Organiser une soirée de soutien</strong>
+          <small>{d?.saisonAppel === an ? 'Déjà fait cette saison' : 'Les membres donnent plus quand les supporters sont contents'}</small>
+        </button>
+        <button className="v2-choice-btn" disabled={d?.saisonPlan === an} onClick={() => act(etalerDettes(p))}>
+          <strong>Étaler les dettes</strong>
+          <small>{d?.planJusqua && d.planJusqua > p.date ? `Répit accordé jusqu’au ${dateLongue(d.planJusqua)}` : d?.saisonPlan === an ? 'Déjà fait cette saison' : 'Quatre mois de répit et 15 % de frais fixes en moins, mais le vestiaire râle'}</small>
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const v = assurerVie(p);
   const lignes = (Object.entries(v.bilan) as [Categorie, number][]).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...lignes.map(([, x]) => Math.abs(x)));
   const total = totalBilan(v);
   return (
     <>
-      <Card title="En courbes"><CourbeCaisse p={p} /><CourbeMatchs p={p} quoi="affluence" /></Card>
       <section className={`v2-caisse ${!p.bacASable && v.caisse < 0 ? 'neg' : ''}`}>
         <small>Caisse du club</small>
         <strong>{p.bacASable ? 'Illimitée' : euros(v.caisse)}</strong>
         <small>Saison en cours : {total >= 0 ? '+' : ''}{euros(total)}</small>
       </section>
+      <Rouge p={p} onChange={onChange} />
+      {aisance(p) > 0 && <p className="v2-muted">Le club est riche et cela se sait : les dépenses augmentent avec la caisse. Mieux vaut investir l’argent que le laisser dormir.</p>}
+      <Card title="En courbes"><CourbeCaisse p={p} /><CourbeMatchs p={p} quoi="affluence" /></Card>
       <Card title="Bilan de la saison">
         {lignes.length === 0 ? <p className="v2-muted">Rien encore cette saison.</p> : (
           <ul className="v2-bilan">

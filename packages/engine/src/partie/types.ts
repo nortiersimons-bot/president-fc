@@ -23,6 +23,7 @@ import type { Encadrement } from './encadrement.ts';
 import type { Vestiaire } from './vestiaire.ts';
 import type { Coupes } from './coupes.ts';
 import type { Comite } from './comite.ts';
+import type { Dettes } from './dettes.ts';
 import type { Carriere } from './carriere.ts';
 import type { Buvette } from './buvette.ts';
 import type { Supporters } from './supporters.ts';
@@ -120,6 +121,7 @@ export interface Partie {
   europeQualif?: { comp: import('../world/europeData.ts').EuroComp; etape: import('../competition/europe.ts').EuroStage };
   /** Comité (conseil d'administration) : membres, réunions, assemblée (créé au besoin). */
   comite?: Comite;
+  dettes?: Dettes;
   /** Carrière du président : réputation, compétences, palmarès, offres (créée au besoin). */
   carriere?: Carriere;
   /** Buvette : carte, stock, brasseur, bière du club (créée au besoin). */

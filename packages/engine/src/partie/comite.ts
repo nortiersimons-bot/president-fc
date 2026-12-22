@@ -315,7 +315,8 @@ function rngOf(p: Partie, tag: string): Rng {
 
 /** Défiance possible ? Jamais en bac à sable ni pendant la première saison. */
 function defiancePossible(p: Partie): boolean {
-  return !p.bacASable && saisonsAuClub(p).length > 0 && assurerVie(p).comite.confiance < 15;
+  return !p.bacASable && saisonsAuClub(p).length > 0 && assurerVie(p).comite.confiance < 15
+    && !(p.comite?.decisions ?? []).some((d) => d.sujet === 'defiance' && d.date > addDays(p.date, -75));
 }
 
 /** Chaque jour : réunion mensuelle, assemblée générale en juin, réunion oubliée. Renvoie vrai si une réunion s'ouvre. */
@@ -403,10 +404,15 @@ export function prendrePosition(p: Partie, index: number, position: PositionVote
   pt.position = position;
 }
 
+/** Motions déjà rejetées depuis un an : à chaque fois, un peu moins d'administrateurs vous soutiennent. */
+function motionsRejetees(p: Partie): number {
+  return (p.comite?.decisions ?? []).filter((d) => d.sujet === 'defiance' && !d.adopte && d.date > addDays(p.date, -365)).length;
+}
+
 /** Probabilité qu'un administrateur vote pour. */
 function probaPour(p: Partie, m: Administrateur, pt: Point, absent: boolean): number {
   const conf = assurerVie(p).comite.confiance;
-  if (pt.sujet === 'defiance') return clamp((60 - m.satisfaction) / 60 + (15 - conf) / 30, 0.05, 0.95);
+  if (pt.sujet === 'defiance') return clamp((60 - m.satisfaction) / 60 + (15 - conf) / 30 + 0.12 * motionsRejetees(p), 0.05, 0.95);
   const s = SUJETS[pt.sujet];
   let penchant = (s.avis[m.caractere] ?? 0) * 0.35 + (pt.porteur === m.id ? 0.4 : 0) - 0.05;
   if (pt.cout > 0 && !peutPayer(p, pt.cout)) penchant -= 0.6;
@@ -419,6 +425,19 @@ function probaPour(p: Partie, m: Administrateur, pt: Point, absent: boolean): nu
 function voix(p: Partie, m: Administrateur, pt: Point, absent: boolean): PositionVote {
   const rng = Rng.fromSeed(`vote:${p.seed}:${p.date}:${pt.sujet}:${m.id}`);
   return rng.chance(probaPour(p, m, pt, absent)) ? 'pour' : 'contre';
+}
+
+/** Fin de la présidence dans ce club : le président cherche un autre club. */
+export function finirMandat(p: Partie, texte: string, raison: string): void {
+  const c = assurerComite(p);
+  c.fin = { date: p.date, texte };
+  c.reunion = null;
+  p.nouvelles.push({ date: p.date, type: 'club', texte });
+  const k = assurerCarriere(p);
+  k.reputation = clamp(k.reputation - 12);
+  const mandat = k.mandats.at(-1);
+  if (mandat && !mandat.fin) { mandat.fin = p.date; mandat.raison = raison; }
+  genererOffres(p, 'depart');
 }
 
 /** Passer au vote (ou vote sans le président). Renvoie le compte rendu. */
@@ -438,7 +457,7 @@ export function voter(p: Partie, absent = false): string[] {
     if (pres === 'contre') contre++;
     const adopte = pour > contre || (pour === contre && pres === 'pour');
     c.decisions.push({ date: p.date, sujet: pt.sujet, titre: pt.titre, adopte, pour, contre, president: pres });
-    for (const x of votes) x.m.satisfaction = clamp(x.m.satisfaction + ((x.v === 'pour') === adopte ? 3 : -3));
+    if (pt.sujet !== 'defiance') for (const x of votes) x.m.satisfaction = clamp(x.m.satisfaction + ((x.v === 'pour') === adopte ? 3 : -3));
     const porteur = c.administrateurs.find((m) => m.id === pt.porteur);
     if (porteur && !adopte && pt.sujet !== 'defiance') {
       porteur.satisfaction = clamp(porteur.satisfaction - 6);
@@ -454,18 +473,12 @@ export function voter(p: Partie, absent = false): string[] {
     }
     if (pt.sujet === 'defiance') {
       if (adopte) {
-        c.fin = { date: p.date, texte: `Le comité a voté la défiance (${pour} voix contre ${contre}). Un administrateur assure l’intérim de la présidence.` };
-        p.nouvelles.push({ date: p.date, type: 'club', texte: c.fin.texte });
-        const k = assurerCarriere(p);
-        k.reputation = clamp(k.reputation - 12);
-        const mandat = k.mandats.at(-1);
-        if (mandat && !mandat.fin) { mandat.fin = p.date; mandat.raison = 'défiance du comité'; }
-        genererOffres(p, 'depart');
-        lignes.push(c.fin.texte);
-        c.reunion = null;
+        const texte = `Le comité a voté la défiance (${pour} voix contre ${contre}). Un administrateur assure l’intérim de la présidence.`;
+        finirMandat(p, texte, 'défiance du comité');
+        lignes.push(texte);
         return lignes;
       }
-      v.comite.confiance = clamp(v.comite.confiance + 12);
+      v.comite.confiance = clamp(v.comite.confiance + 6);
       lignes.push(`Motion de défiance rejetée (${pour} pour, ${contre} contre). Vous restez président, mais sous surveillance.`);
       continue;
     }

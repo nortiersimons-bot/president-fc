@@ -16,6 +16,7 @@ import { seriesTable } from '../pyramid/season.ts';
 import { playerAbility } from '../world/positions.ts';
 import { weekday } from '../world/dates.ts';
 import type { Player } from '../world/types.ts';
+import { aisance } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { competence } from './carriere.ts';
 import { ageDe, tempsDeJeu } from './mercato.ts';
@@ -62,7 +63,8 @@ const CALAGE_SALAIRE = 0.65;
 export function salaireDemande(p: Partie, j: Player): number {
   const l = Math.min(2, niveau(p));
   const w = playerWageEuros(playerAbility(j), ageDe(j, p.date), reputationClub(p), l) * CALAGE_SALAIRE;
-  return Math.max(l === 1 ? 2_500 : 1_900, Math.round(w / 100) * 100);
+  // Un club très riche paie plus cher : les agents lisent les comptes.
+  return Math.max(l === 1 ? 2_500 : 1_900, Math.round((w * (1 + 0.25 * aisance(p))) / 100) * 100);
 }
 
 function finSaison(p: Partie, annees: number): string {

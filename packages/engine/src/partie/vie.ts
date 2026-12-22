@@ -11,6 +11,7 @@
  * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
+import { facteurPlan } from './dettes.ts';
 import { admettre, capacite } from './places.ts';
 import { courbeMatch } from './courbes.ts';
 import { souvenir } from './village.ts';
@@ -33,7 +34,7 @@ import { absentsExamens } from './quotidien.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
-  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters' | 'salaires' | 'droits TV' | 'agents' | 'personnel' | 'europe' | 'hospitalité';
+  | 'locations' | 'défraiements' | 'arbitrage' | 'frais fixes' | 'bénévoles' | 'travaux' | 'transferts' | 'jeunes' | 'staff' | 'comité' | 'matériel' | 'achats buvette' | 'abonnements' | 'boutique' | 'supporters' | 'salaires' | 'droits TV' | 'agents' | 'personnel' | 'europe' | 'hospitalité' | 'emprunts' | 'train de vie';
 
 export const RECETTES: Categorie[] = ['buvette', 'entrées', 'cotisations', 'sponsors', 'subsides', 'événements', 'locations', 'comité', 'abonnements', 'boutique', 'droits TV', 'europe', 'hospitalité'];
 
@@ -62,7 +63,7 @@ export const EMPLACEMENTS: Record<Emplacement, { nom: string; valeur: number; ni
   tribune: { nom: 'Nom de la tribune', valeur: 3.5, niveauMax: 6 },
 };
 
-export interface Sponsor { id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number; /** Renouvelle sans discuter. */ fidele?: boolean; /** Mentions sur les réseaux du club. */ visibilite?: number }
+export interface Sponsor { /** Saison de la signature. */ depuis?: number; id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number; /** Renouvelle sans discuter. */ fidele?: boolean; /** Mentions sur les réseaux du club. */ visibilite?: number }
 export interface OffreSponsor {
   nom: string; montant: number; expire: string; emplacement?: Emplacement;
   /** Montant au-delà duquel le sponsor ne suivra pas (caché). */ plafond?: number; tours?: number;
@@ -86,6 +87,8 @@ export interface Vie {
   benevoles: Benevole[];
   sponsors: Sponsor[];
   offre: OffreSponsor | null;
+  /** Niveau du club quand les contrats ont été réglés pour la dernière fois. */
+  niveauSponsors?: number;
   /** Dernière date d'une démarche (sponsors, commune, appel aux bénévoles, événement). */
   derniers: Partial<Record<'sponsor' | 'commune' | 'appel' | 'evenement' | 'merci' | 'invitation', string>>;
   commune: { relation: number; subsideDemande: number | null };
@@ -232,7 +235,7 @@ export function vieJour(p: Partie): void {
   apportActionnaire(p);
   if (weekday(p.date) !== 1) return;
   const enSaison = !!(p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));
-  mouvement(p, 'frais fixes', (-e.fixes / 52) * (1 - 0.03 * competence(p, 'gestion')) * facteurEnergie(p));
+  mouvement(p, 'frais fixes', (-e.fixes / 52) * (1 - 0.03 * competence(p, 'gestion')) * facteurEnergie(p) * facteurPlan(p));
   if (enSaison && niveau(p) >= 3) {
     // Après les entraînements, les joueurs passent à la buvette.
     const joueurs = p.squads[p.clubId]?.length ?? 22;
@@ -409,6 +412,14 @@ export function emplacementsLibres(p: Partie): Emplacement[] {
   return (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (e !== 'tableau' || !!p.stade?.equipements?.tableau) && (e === 'panneau' ? pris(e) < panneauxMax(p) : pris(e) === 0));
 }
 
+/** Ce que valent les résultats aux yeux des sponsors : de 0,7 (dernier) à 1,3 (premier). */
+export function attraitSportif(p: Partie): number {
+  const t = seriesTable(p.pyramid, p.seriesId);
+  const i = t.findIndex((x) => x.clubId === p.clubId);
+  if (i < 0 || t.length < 2 || t[i]!.played < 4) return 1;
+  return 1.3 - (0.6 * i) / (t.length - 1);
+}
+
 /** Démarcher les commerçants du coin pour un emplacement (une fois par semaine). */
 export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'): Resultat {
   const v = assurerVie(p);
@@ -423,8 +434,10 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   const l = niveau(p);
   const saturation = v.sponsors.length / (l >= 6 ? 8 : l >= 3 ? 16 : 30);
   const popularite = 0.5 + v.comite.confiance / 200;
+  // Les commerçants suivent les résultats, et chaque contrat signé dans la saison rend le suivant plus difficile.
+  const signes = v.sponsors.filter((s) => s.depuis === p.pyramid.year).length;
   const gros = EMPLACEMENTS[emplacement].valeur >= 2.5 ? 0.75 : 1;
-  if (!rng.chance(clamp(0.6 * popularite * gros - saturation * 0.3, 0.08, 0.8))) {
+  if (!rng.chance(clamp((0.65 * popularite * gros * attraitSportif(p)) / (1 + 0.3 * signes) - saturation * 0.25, 0.02, 0.8))) {
     v.nextId++;
     return { ok: false, texte: 'Personne n’a voulu s’engager cette fois-ci.' };
   }
@@ -470,7 +483,7 @@ export function repondreSponsor(p: Partie, accepter: boolean, duree = 1): Result
   if (!accepter) return { ok: true, texte: `Vous déclinez l’offre de ${o.nom}.` };
   const d = Math.max(1, Math.min(3, Math.round(duree)));
   const montant = Math.round((o.montant * (d === 1 ? 1 : d === 2 ? 0.95 : 0.9)) / 10) * 10;
-  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant, saison: p.pyramid.year, emplacement: o.emplacement ?? 'panneau', jusqua: p.pyramid.year + d - 1 });
+  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant, saison: p.pyramid.year, emplacement: o.emplacement ?? 'panneau', jusqua: p.pyramid.year + d - 1, depuis: p.pyramid.year });
   mouvement(p, 'sponsors', montant);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `Nouveau sponsor : ${o.nom} (${montant} € par saison, ${d} saison${d > 1 ? 's' : ''}).` });
   return { ok: true, texte: `${o.nom} rejoint les sponsors du club pour ${d} saison${d > 1 ? 's' : ''}.` };
@@ -624,6 +637,13 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     const max = panneauxMax(p);
     let n = 0;
     v.sponsors = v.sponsors.filter((s) => (s.emplacement ?? 'panneau') !== 'panneau' || ++n <= max);
+    // Les contrats prévoient la descente et la montée : le montant suit l'audience de la division.
+    const l = niveau(p);
+    if (v.niveauSponsors && v.niveauSponsors !== l) {
+      const ratio = ECHELLE[l]!.sponsor / ECHELLE[v.niveauSponsors]!.sponsor;
+      for (const s of v.sponsors) s.montant = Math.max(50, Math.round((s.montant * ratio ** (ratio < 1 ? 0.9 : 0.5)) / 10) * 10);
+    }
+    v.niveauSponsors = l;
     for (const s of v.sponsors) {
       if ((s.jusqua ?? p.pyramid.year - 1) < p.pyramid.year) {
         s.montant = Math.max(50, Math.round((s.montant * (0.9 + rng.next() * 0.25)) / 10) * 10);
@@ -634,11 +654,12 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
       s.saison = p.pyramid.year;
       mouvement(p, 'sponsors', s.montant);
     }
-    v.comite.confiance = clamp(v.comite.confiance * 0.6 + 25);
+    v.comite.confiance = clamp(v.comite.confiance * 0.7 + 18 - (v.caisse < 0 && !p.bacASable ? 8 : 0));
     // Si le club change de niveau, les prix de référence suivent.
     const e = ECHELLE[niveau(p)]!;
     v.defraiement = Math.min(v.defraiement, e.defraiementMax);
   }
+  if (premiere) v.niveauSponsors = niveau(p);
   if (premiere) for (const s of v.sponsors) mouvement(p, 'sponsors', s.montant);
   v.comite.objectif = objectifDe(p);
   const joueurs = p.squads[p.clubId]?.length ?? 22;

@@ -151,11 +151,14 @@ export function commander(p: Partie, x: Produit, quantite: number): Resultat {
   if (x === 'cuvee' && !b.cuvee) return { ok: false, texte: 'Le club n’a pas encore sa bière.' };
   const q = Math.max(0, Math.ceil(quantite / PRODUITS[x].lot) * PRODUITS[x].lot);
   if (!q) return { ok: false, texte: 'Rien à commander.' };
-  const cout = Math.round(q * coutAchat(p, x));
-  if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € en caisse.` };
+  let cout = Math.round(q * coutAchat(p, x));
+  // Caisse vide : le fournisseur livre à crédit, un peu plus cher, tant que la commande reste raisonnable.
+  const credit = !peutPayer(p, cout);
+  if (credit && cout > ECHELLE[niveau(p)]!.caisse * 0.4) return { ok: false, texte: `Il faut ${cout} € en caisse : le fournisseur refuse une aussi grosse commande à crédit.` };
+  if (credit) cout = Math.round(cout * 1.1);
   mouvement(p, 'achats buvette', -cout);
   b.stock[x] += q;
-  return { ok: true, texte: `${q} ${PRODUITS[x].unite} (${PRODUITS[x].nom.toLowerCase()}) commandés pour ${cout} €.` };
+  return { ok: true, texte: `${q} ${PRODUITS[x].unite} (${PRODUITS[x].nom.toLowerCase()}) commandés pour ${cout} €${credit ? ', à crédit' : ''}.` };
 }
 
 export function reglerCible(p: Partie, x: Produit, valeur: number): void {

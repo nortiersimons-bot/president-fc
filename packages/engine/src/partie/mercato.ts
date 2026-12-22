@@ -10,6 +10,7 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { INTERDIT, interditDeRecruter } from './dettes.ts';
 import { effetStaff } from './responsables.ts';
 import { ajouterFrontalier, signatureFrontalier } from './marche.ts';
 import { transfertEntre } from './rivalites.ts';
@@ -232,6 +233,7 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur, force = 
   const j = p.players[playerId]!;
   const effectif = p.squads[p.clubId] ?? [];
   if (effectif.length >= EFFECTIF_MAX) return { ok: false, texte: `L’effectif est complet (${EFFECTIF_MAX} joueurs). Libérez quelqu’un d’abord.` };
+  if (interditDeRecruter(p)) return { ok: false, texte: INTERDIT };
   const ind = indemnite(p, playerId) + 12.5;
   const agent = estPro(p) ? commissionAgent(salaireDemande(p, j), 2) : 0;
   if (!peutPayer(p, ind + agent)) return { ok: false, texte: `Il faut ${Math.round(ind + agent).toLocaleString('fr-BE')} € en caisse (indemnité${agent ? ', agent' : ''} et frais).` };

@@ -13,6 +13,7 @@ import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
 import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, type Candidat } from './mercato.ts';
+import { INTERDIT, interditDeRecruter } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
@@ -144,6 +145,7 @@ export function emprunter(p: Partie, playerId: string): Resultat {
   if (!c?.origine) return { ok: false, texte: 'Seul un joueur sous les couleurs d’un autre club peut être prêté.' };
   if (c.refus) return { ok: false, texte: 'Il a déjà dit non.' };
   const eff = p.squads[p.clubId] ?? [];
+  if (interditDeRecruter(p)) return { ok: false, texte: INTERDIT };
   if (eff.length >= EFFECTIF_MAX) return { ok: false, texte: `L’effectif est complet (${EFFECTIF_MAX} joueurs).` };
   if (!peutPayer(p, 12.5)) return { ok: false, texte: 'Pas de quoi payer les frais administratifs.' };
   const j = p.players[playerId]!;

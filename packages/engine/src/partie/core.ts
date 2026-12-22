@@ -10,6 +10,7 @@ import { apresMatchDomicile, avantCoupEnvoi, preparerJourMatch } from './jourdem
 import { mondeFinSaison, mondeJour } from './monde.ts';
 import { placesJour } from './places.ts';
 import { businessJour } from './business.ts';
+import { dettesJour } from './dettes.ts';
 import { apresMatchEurope, europeNouvelleSaison, libelleEurope, prochainMatchEurope, qualificationEurope, type MatchEurope } from './europe.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
@@ -496,6 +497,7 @@ export function continuer(p: Partie): Avance {
     jours++;
     dailyRecovery(p);
     vieJour(p);
+    dettesJour(p);
     responsablesJour(p);
     courbesJour(p);
     villageJour(p);
@@ -677,7 +679,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.rivalites; delete p.memoire;
-  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees;
+  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes;
   if (p.defis) p.defis.semaine = null;
   // Le président garde sa vie privée ; lettres, cagnottes, jumelage et votes étaient ceux de l'ancien club.
   if (p.presidence) {

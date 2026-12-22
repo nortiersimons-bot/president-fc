@@ -382,7 +382,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             {p.comite?.fin && (
               <section className="v2-situation" aria-label="Fin de mandat">
                 <small>Fin de mandat</small>
-                <h2>Le comité vous a remplacé</h2>
+                <h2>Votre mandat est terminé</h2>
                 <p>{p.comite.fin.texte} {p.carriere?.offres.length ? 'D’autres clubs vous proposent leur présidence.' : 'La partie reste consultable.'}</p>
               </section>
             )}
