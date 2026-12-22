@@ -69,17 +69,17 @@ const MODELES: Record<ModeleHistoire, Modele> = {
   },
   sponsor: {
     depart: (p, rng) => {
-      const s = (p.vie?.sponsors ?? []).filter((x) => x.montant >= 200 && (!enPro(p) || x.emplacement === 'panneau'));
+      const s = (p.vie?.sponsors ?? []).filter((x) => x.montant >= 200 && !x.debut && !x.part && (!enPro(p) || x.emplacement === 'panneau'));
       return s.length && rng.chance(0.08) ? { sponsor: rng.pick(s).id } : null;
     },
     etapes: {
       debut: {
         titre: (p, h) => `${nomSponsor(p, h)} en difficulté`,
-        texte: (p, h) => enPro(p) ? `${nomSponsor(p, h)} traverse une mauvaise passe et ferme deux sites. La direction demande de ne payer que la moitié cette saison (${montantSponsor(p, h)} € au lieu du double), sinon elle devra rompre.` : `Le commerce de ${nomSponsor(p, h)} va mal. Le patron vous demande de ne payer que la moitié cette saison (${montantSponsor(p, h)} € au lieu du double), sans quoi il devra arrêter.`,
+        texte: (p, h) => enPro(p) ? `${nomSponsor(p, h)} traverse une mauvaise passe et ferme deux sites. La direction demande de payer moitié moins : ${montantSponsor(p, h)} € par saison, et la moitié de ce qui couvre la fin de cette saison rendue (${eurR(resteSponsor(p, h) / 2)}). Sinon, elle rompra et reprendra tout le reste (${eurR(resteSponsor(p, h))}).` : `Le commerce de ${nomSponsor(p, h)} va mal. Le patron vous demande de payer moitié moins : ${montantSponsor(p, h)} € par saison, et la moitié de ce qui couvre la fin de cette saison rendue (${eurR(resteSponsor(p, h) / 2)}). Sinon, il devra arrêter et reprendre tout le reste (${eurR(resteSponsor(p, h))}).`,
         choix: [
-          { libelle: 'Accepter la moitié', effet: (p, h) => { const s = sponsorDe(p, h); if (s) s.montant = Math.round(s.montant / 2); souvenir(p, 'cafetier', 'Le club a soutenu un commerçant en difficulté', 6); return 'Il vous remercie : le contrat continue à moitié prix.'; }, suite: { etape: 'suite', dans: 42 } },
+          { libelle: 'Accepter la moitié', effet: (p, h) => { const s = sponsorDe(p, h); if (s) { rendreSponsor(p, h, 0.5); s.montant = Math.round(s.montant / 2); } souvenir(p, 'cafetier', 'Le club a soutenu un commerçant en difficulté', 6); return 'Il vous remercie : le contrat continue à moitié prix.'; }, suite: { etape: 'suite', dans: 42 } },
           { libelle: 'Organiser une soirée pour lui', effet: (p, h) => { h.vars.soiree = 1; souvenir(p, 'cafetier', 'Le club a organisé une soirée pour aider un partenaire', 4); return enPro(p) ? 'Une vente aux enchères de maillots portés, dans vos salons, au profit de ses employés.' : 'Les joueurs et les supporters iront chez lui samedi soir.'; }, suite: { etape: 'suite', dans: 14 } },
-          { libelle: 'Refuser', effet: (p, h) => { const v = assurerVie(p); v.sponsors = v.sponsors.filter((x) => x.id !== h.vars.sponsor); souvenir(p, 'cafetier', 'Le club a lâché un partenaire en difficulté', -8); return enPro(p) ? 'Le contrat est rompu. Les autres partenaires ont suivi l’affaire de près.' : 'Il arrête son contrat. Le village en parle.'; } },
+          { libelle: 'Refuser', effet: (p, h) => { const v = assurerVie(p); rendreSponsor(p, h, 1); v.sponsors = v.sponsors.filter((x) => x.id !== h.vars.sponsor); souvenir(p, 'cafetier', 'Le club a lâché un partenaire en difficulté', -8); return enPro(p) ? 'Le contrat est rompu. Les autres partenaires ont suivi l’affaire de près.' : 'Il arrête son contrat. Le village en parle.'; } },
         ],
       },
       suite: {
@@ -209,6 +209,14 @@ const MODELES: Record<ModeleHistoire, Modele> = {
 
 function sponsorDe(p: Partie, h: Histoire) { return p.vie?.sponsors.find((x) => x.id === h.vars.sponsor); }
 function nomSponsor(p: Partie, h: Histoire) { return sponsorDe(p, h)?.nom ?? 'un sponsor'; }
+/** Ce que le sponsor a payé pour les mois qui restent dans la saison. */
+function resteSponsor(p: Partie, h: Histoire) {
+  const s = sponsorDe(p, h);
+  return s ? Math.round((Math.min(s.verse ?? s.montant, s.montant * moisRestants(p.date)) / 10)) * 10 : 0;
+}
+function rendreSponsor(p: Partie, h: Histoire, part: number) { const x = resteSponsor(p, h) * part; if (x > 0) { mouvement(p, 'sponsors', -x); const s = sponsorDe(p, h); if (s) s.verse = (s.verse ?? s.montant) - x; } }
+const moisRestants = (date: string) => (12 - ((Number(date.slice(5, 7)) + 5) % 12)) / 12;
+const eurR = (x: number) => `${Math.round(x).toLocaleString('fr-BE')} €`;
 function montantSponsor(p: Partie, h: Histoire) { return Math.round((sponsorDe(p, h)?.montant ?? 0) / 2).toLocaleString('fr-BE'); }
 function voisinDe(p: Partie, rng: Rng): string {
   const s = p.pyramid.series[p.seriesId]!;

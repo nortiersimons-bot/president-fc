@@ -14,7 +14,8 @@ import { postesDuMatch } from './benevoles.ts';
 import { EFFECTIF_MIN } from './mercato.ts';
 import { membre } from './encadrement.ts';
 import { exigences } from './licence.ts';
-import { niveau } from './vie.ts';
+import { niveau, offresSponsors } from './vie.ts';
+import { jourDeReunion, jourMiSaison } from './comite.ts';
 import { estDerby } from './rivalites.ts';
 import { demandesCommune } from './commune.ts';
 import { demandesPresidence } from './presidence.ts';
@@ -48,7 +49,9 @@ export function agendaSemaine(p: Partie): JourAgenda[] {
     const enSaison = rounds.some((x) => x.date >= d && x.date <= addDays(d, 21));
     if (enSaison && SOIRS.some((s) => s.jour === j)) ev.push('Entraînement');
     const mois = Number(d.slice(5, 7));
-    if (j === 1 && Number(d.slice(8, 10)) <= 7 && (mois >= 9 || mois <= 5)) ev.push('Réunion du comité');
+    if (jourDeReunion(d)) ev.push('Réunion du comité');
+    if (jourMiSaison(d)) ev.push('Point de mi-saison avec le comité');
+    if (d === `${p.pyramid.year + 1}-04-24` && niveau(p) >= 2 && niveau(p) <= 6) ev.push('Contrôle des comptes pour monter');
     if (d === `${p.pyramid.year + 1}-06-12`) ev.push('Assemblée générale');
     if (j === 5 && p.buvette?.vendredi) ev.push('Soirée du vendredi');
     if (j === 1 && (mois === 7 || mois === 8)) ev.push('Vente des cartes de saison');
@@ -74,7 +77,7 @@ export function alertes(p: Partie): Alerte[] {
   if (b?.derniere?.ruptures.length) out.push({ texte: 'La buvette a manqué de stock au dernier service.', menu: 'club', onglet: 'buvette' });
   if (b && b.friteuse && b.hygiene < 45) out.push({ texte: 'Hygiène de la cuisine à surveiller avant un contrôle.', menu: 'club', onglet: 'buvette' });
   if (b && !b.brasseur) out.push({ texte: 'Plus de contrat avec un brasseur : la pils coûte cher.', menu: 'club', onglet: 'buvette' });
-  if (v?.offre) out.push({ texte: `${v.offre.nom} attend votre réponse pour un sponsoring.`, menu: 'club', onglet: 'partenaires' });
+  for (const o of v ? offresSponsors(p) : []) out.push({ texte: o.renouvelle ? `${o.nom} veut discuter de son contrat, qui finit en juin.` : `${o.nom} attend votre réponse pour un sponsoring.`, menu: 'club', onglet: 'partenaires' });
   if (p.carriere?.points) out.push({ texte: `${p.carriere.points} point${p.carriere.points > 1 ? 's' : ''} de compétence à dépenser.`, menu: 'president' });
   const l = niveau(p);
   if (l <= 6 && Number(p.date.slice(5, 7)) >= 3 && Number(p.date.slice(5, 7)) <= 6) {

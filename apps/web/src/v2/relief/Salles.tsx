@@ -1,6 +1,7 @@
 /** Les écrans du club tenus dans une pièce en relief : buvette, comité, boutique, partenaires. */
 import { useState } from 'react';
 import {
+  choisirOffre, offresSponsors,
   ARTICLES, assurerBuvette, assurerComite, assurerMemoire, assurerSupporters, assurerVie, BRASSEURS, CARACTERES, commander, commanderArticle, coutAchat, demarcherSponsor, emplacementsLibres, enPro, lotArticle,
   EMPLACEMENTS, niveau, nomEmplacement, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, previsionBuvette, prixRef, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
   type Article, type Emplacement, type Partie, type Produit, type Resultat,
@@ -87,22 +88,22 @@ export function PartenairesRelief({ p, onChange }: Props) {
   const v = assurerVie(p), libres = emplacementsLibres(p), [sel, setSel] = useState<Emplacement | null>(null), l = niveau(p);
   const de = (e: Emplacement) => v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === e), tous = (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (libres.includes(e) || de(e).length > 0));
   const etat = { couleurs: couleursDe(p), noms: Object.fromEntries(tous.filter((e) => e !== 'panneau').map((e) => [e, de(e)[0]?.nom ?? null])), ouverts: tous as string[], panneaux: de('panneau').map((s) => s.nom).slice(0, 8), places: panneauxMax(p) };
-  const contrats = sel ? de(sel) : [], somme = contrats.reduce((a, s) => a + s.montant, 0), o = v.offre;
+  const contrats = sel ? de(sel) : [], somme = contrats.reduce((a, s) => a + s.montant, 0), offres = offresSponsors(p), offreDe = (e: Emplacement) => offres.find((x) => (x.emplacement ?? 'panneau') === e), o = sel ? offreDe(sel) : undefined;
   const agir = (r: Resultat) => onChange(r.texte);
   return (
     <Scene<MondeSalle>
       famille="partenaires" cle={JSON.stringify(etat)} creer={(u) => u.creerPartenaires(etat)} vue={(m) => (sel && m.vues[sel]) || m.vues.salle!} cleVue={sel ?? 'salle'} label="Les emplacements des partenaires" className="relief-cadre relief-salle" repli={null} marge={marge(!!sel, 170)}
       reperes={tous.map((e) => {
-        const n = de(e).length, libre = libres.includes(e), offre = o && (o.emplacement ?? 'panneau') === e;
+        const n = de(e).length, libre = libres.includes(e), offre = offreDe(e);
         return { id: e, on: sel === e, ...(offre ? { ton: 'alerte' as const } : libre && !n ? { ton: 'or' as const } : {}), at: (m: MondeSalle) => (sel && sel !== e ? null : m.at[e] ?? null), label: `${nomEmplacement(p, e)} : ${n ? `${n} contrat${n > 1 ? 's' : ''}` : 'à vendre'}`, contenu: bulle(offre ? 'lettre' : 'billet', offre ? 'Offre' : e === 'panneau' ? `${n}/${panneauxMax(p)}` : n ? euros(de(e)[0]!.montant) : 'À vendre'), onClick: () => setSel(sel === e ? null : e) };
       })}
     >
-      {!sel && <div className="relief-hud"><div><small>Partenaires, par saison</small><strong>{euros(v.sponsors.reduce((a, s) => a + s.montant, 0))}</strong></div><div><small>Contrats</small><strong>{v.sponsors.length}</strong></div></div>}
+      {!sel && <div className="relief-hud"><div><small>Partenaires, par saison</small><strong>{euros(v.sponsors.filter((s) => !s.debut).reduce((a, s) => a + s.montant, 0))}</strong></div><div><small>Contrats</small><strong>{v.sponsors.length}</strong></div></div>}
       {sel && (
         <div className="relief-panneau" role="group" aria-label={nomEmplacement(p, sel)}>
           <div className="tete"><div><h3>{nomEmplacement(p, sel)}</h3><p>{contrats.length === 0 ? 'Personne pour l’instant.' : contrats.length === 1 ? `${contrats[0]!.nom} · ${euros(contrats[0]!.montant)} par saison${contrats[0]!.jusqua ? `, jusqu’en ${contrats[0]!.jusqua! + 1}` : ''}` : `${contrats.length} contrats, ${euros(somme)} par saison`}</p></div><button className="x" aria-label="Fermer" onClick={() => setSel(null)}>✕</button></div>
-          {(libres.includes(sel) || (o && (o.emplacement ?? 'panneau') === sel)) && <div className="boutons">
-            {o && (o.emplacement ?? 'panneau') === sel && <button className="go" onClick={() => { setSel(null); setTimeout(() => document.querySelector('.v2-offre')?.scrollIntoView({ block: 'center' }), 60); }}>Offre de {o.nom} : {euros(o.montant)}</button>}
+          {(libres.includes(sel) || o) && <div className="boutons">
+            {o && <button className="go" onClick={() => { choisirOffre(p, o.nom); onChange(); setSel(null); setTimeout(() => document.querySelector('.v2-offre')?.scrollIntoView({ block: 'center' }), 60); }}>Offre de {o.nom} : {euros(o.montant)}</button>}
             {libres.includes(sel) && <button className={o ? '' : 'go'} onClick={() => agir(demarcherSponsor(p, sel))}>{enPro(p) ? 'Rencontrer des entreprises' : 'Démarcher les commerçants'}</button>}
           </div>}
         </div>

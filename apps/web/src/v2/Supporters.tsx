@@ -2,7 +2,7 @@
 import { SecuriteVue } from './Quotidien.tsx';
 import { useState } from 'react';
 import {
-  ARTICLES, lotArticle, selonClub, assurerSupporters, commanderArticle, fonderClubSupporters, financerTifo, organiserCar, prixAbonnementRef, reglerAbonnement,
+  ARTICLES, gerantBoutique, lotArticle, niveau, selonClub, assurerSupporters, commanderArticle, fonderClubSupporters, financerTifo, organiserCar, prixAbonnementRef, reglerAbonnement,
   reglerPrixArticle, rencontrerSupporters, tauxAbonnement, type Article, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, dateCourte, Pli } from './ui.tsx';
@@ -55,6 +55,7 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
         )}
       </Card>
       <Bloc title={`Boutique · ${euros(s.boutique.ventesSaison)} cette saison`}>
+        <p className="v2-muted">{gerantBoutique(p) ? `${gerantBoutique(p)} recommande ce qui se vend${niveau(p) <= 3 ? ', selon ce que vous lui déléguez' : ''}. Vous gardez la main sur les prix et les commandes.` : niveau(p) <= 3 ? 'Sans responsable des supporters, c’est à vous de recommander.' : 'C’est vous qui commandez. Un club de supporters tiendrait le stand et recommanderait ce qui se vend.'}</p>
         <ul className="v2-carte">
           {(Object.keys(ARTICLES) as Article[]).map((a) => (
             <li key={a}>

@@ -7,7 +7,7 @@
  */
 import { playerAbility } from '../world/positions.ts';
 import type { Partie } from './types.ts';
-import { assurerVie, nomObjectif, type Categorie, RECETTES, totalBilan } from './vie.ts';
+import { assurerVie, nomObjectif, type Categorie, resultatSaison, totalBilan } from './vie.ts';
 import { FICHES } from './stade.ts';
 import { OBJETS } from './materiel.ts';
 import { postesDuMatch } from './benevoles.ts';
@@ -37,6 +37,8 @@ export interface BilanSaison {
   };
   finances: {
     caisseDebut: number; caisseFin: number; resultat: number;
+    /** Prêts reçus moins argent rendu (hors résultat). */
+    prets?: number;
     recettes: [string, number][]; depenses: [string, number][];
   };
   humain: { confiance: [number, number]; humeur: [number, number]; benevoles: [number, number]; responsables: number; sponsors?: [number, number] };
@@ -111,9 +113,10 @@ export function bilanSportif(p: Partie, pos: number): BilanSaison {
   }));
   // Finances : la saison en cours (avant la remise à zéro du début de saison suivante).
   const lignes = Object.entries(v.bilan) as [Categorie, number][];
-  const recettes = lignes.filter(([c, x]) => RECETTES.includes(c) && x > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, x]) => [c, Math.round(x)] as [string, number]);
-  const depenses = lignes.filter(([c, x]) => !RECETTES.includes(c) && x < 0).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([c, x]) => [c, Math.round(-x)] as [string, number]);
-  const resultat = Math.round(lignes.reduce((a, [, x]) => a + x, 0));
+  const recettes = lignes.filter(([c, x]) => c !== 'emprunts' && x > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, x]) => [c, Math.round(x)] as [string, number]);
+  const depenses = lignes.filter(([c, x]) => c !== 'emprunts' && x < 0).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([c, x]) => [c, Math.round(-x)] as [string, number]);
+  const resultat = Math.round(resultatSaison(v));
+  const prets = Math.round(v.bilan.emprunts ?? 0);
   const recompenses: string[] = [];
   if (pos === 1) recompenses.push(`Champion de ${s.name}`);
   for (const c of coupes) if (c.parcours === 'vainqueur') recompenses.push(`Vainqueur de la ${c.nom}`);
@@ -128,7 +131,7 @@ export function bilanSportif(p: Partie, pos: number): BilanSaison {
       ...(joueur ? { joueurAnnee: { nom: nomJ(p, joueur.id), note: Math.round(joueur.note * 10) / 10, matchs: joueur.n } } : {}),
       ...(progression ? { progression } : {}),
     },
-    finances: { caisseDebut: photo.caisse, caisseFin: Math.round(v.caisse), resultat, recettes, depenses },
+    finances: { caisseDebut: photo.caisse, caisseFin: Math.round(v.caisse), resultat, recettes, depenses, ...(prets ? { prets } : {}) },
     humain: {
       confiance: [photo.confiance, Math.round(v.comite.confiance)], humeur: [photo.humeur, Math.round(p.supporters?.humeur ?? 50)],
       benevoles: [photo.benevoles, v.benevoles.length], responsables: p.responsables?.membres.length ?? 0,
@@ -154,11 +157,13 @@ export function bilanObjectif(p: Partie, b: BilanSaison, atteint: boolean): void
 
 /**
  * Avant la 0.163.1, une montée obtenue sans finir premier pouvait être notée « objectif manqué ». À l'ouverture d'une
- * partie, le bilan est corrigé et, pour la saison qui vient de finir, la confiance et la réputation perdues sont rendues.
+ * partie, le bilan est corrigé. De même, avant la 0.165, finir 15e sur 16 sans descendre comptait comme un maintien
+ * manqué. Dans les deux cas, pour la saison qui vient de finir, la confiance et la réputation perdues sont rendues.
  */
 export function reparerObjectifMontee(p: Partie): void {
   for (const b of p.bilansSaison ?? []) {
-    if (b.sportif.issue !== 'montée' || b.sportif.objectifAtteint) continue;
+    const resteEnPlace = b.sportif.issue === 'maintien' && b.sportif.objectif === 'maintien' && b.sportif.niveau < 9;
+    if ((b.sportif.issue !== 'montée' && !resteEnPlace) || b.sportif.objectifAtteint) continue;
     b.sportif.objectifAtteint = true;
     b.recompenses.push(OBJECTIF_ATTEINT);
     const manque = p.nouvelles.find((n) => n.date.startsWith(`${b.annee + 1}-`) && n.texte.startsWith('Objectif du comité manqué'));

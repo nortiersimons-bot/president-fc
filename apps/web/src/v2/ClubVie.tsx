@@ -3,7 +3,7 @@ import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
   assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
-  organiserEvenement, reglerPrix, RECETTES, saisonsAuClub, totalBilan, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
+  organiserEvenement, reglerPrix, saisonsAuClub, resultatSaison, DUREES_PRET, emprunterPourInvestir, interetsPret, mensualitePret, montantsPret, refusPret, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, dateLongue, Pli } from './ui.tsx';
@@ -152,13 +152,14 @@ function Rouge({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const s = prochaineSanction(p);
   const act = (r: { texte: string }) => onChange(r.texte);
   if (!rouge) {
-    return d?.emprunt ? <p className="v2-muted">Prêt en cours : encore {euros(d.emprunt.reste)} à rembourser, {euros(d.emprunt.mensualite)} par mois.</p> : null;
+    return <Emprunt p={p} onChange={onChange} />;
   }
   const an = p.pyramid.year;
   return (
     <Card title="Sortir du rouge">
       {interditDeRecruter(p) && <p className="v2-warn">Le club ne peut plus recruter tant que ses dettes ne sont pas payées.</p>}
       {s && <p>Prochaine étape si rien ne change : {s.texte}{s.dans > 0 ? `, dans ${s.dans} jour${s.dans > 1 ? 's' : ''}` : ''}.</p>}
+      {!s && <p>La dette reste limitée : pas de sanction en vue, mais des intérêts s’ajoutent chaque mois.</p>}
       <div className="v2-events-grid">
         <button className="v2-choice-btn" disabled={!!d?.emprunt || d?.saisonEmprunt === an} onClick={() => act(emprunterArgent(p))}>
           <strong>Emprunter {euros(montantEmprunt(p))}</strong>
@@ -177,17 +178,39 @@ function Rouge({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   );
 }
 
+/** Emprunter quand tout va bien : un projet, trois montants, un à cinq ans. */
+function Emprunt({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const montants = montantsPret(p), [annees, setAnnees] = useState(3), [montant, setMontant] = useState(montants[1]!);
+  const m = montants.includes(montant) ? montant : montants[1]!, e = p.dettes?.emprunt;
+  if (e) return <p className="v2-muted">Prêt en cours : encore {euros(e.reste)} à rembourser, {euros(e.mensualite)} par mois.</p>;
+  const refus = refusPret(p, m, annees);
+  return (
+    <Pli title="Emprunter pour investir" resume={`De ${euros(montants[0]!)} à ${euros(montants[2]!)}, sur un à cinq ans`}>
+      <p className="v2-muted">Pour des travaux ou un projet qu’on ne peut pas payer d’un coup. Plus c’est long, plus les intérêts montent. Un seul prêt à la fois.</p>
+      <div className="v2-seg" role="radiogroup" aria-label="Montant du prêt">
+        {montants.map((x) => <button key={x} role="radio" aria-checked={m === x} className={m === x ? 'on' : ''} onClick={() => setMontant(x)}>{euros(x)}</button>)}
+      </div>
+      <div className="v2-seg" role="radiogroup" aria-label="Durée du prêt">
+        {DUREES_PRET.map((a) => <button key={a} role="radio" aria-checked={annees === a} className={annees === a ? 'on' : ''} onClick={() => setAnnees(a)}>{a} an{a > 1 ? 's' : ''}</button>)}
+      </div>
+      <p><strong>{euros(mensualitePret(m, annees))} par mois</strong> pendant {annees} an{annees > 1 ? 's' : ''}, dont {euros(m * interetsPret(annees))} d’intérêts en tout.</p>
+      {refus && <p className="v2-warn">{refus}</p>}
+      <button className="v2-primary" disabled={!!refus} onClick={() => onChange(emprunterPourInvestir(p, m, annees).texte)}>Emprunter {euros(m)}</button>
+    </Pli>
+  );
+}
+
 function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const v = assurerVie(p);
   const lignes = (Object.entries(v.bilan) as [Categorie, number][]).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...lignes.map(([, x]) => Math.abs(x)));
-  const total = totalBilan(v);
+  const total = resultatSaison(v), prets = v.bilan.emprunts ?? 0;
   return (
     <>
       <section className={`v2-caisse ${!p.bacASable && v.caisse < 0 ? 'neg' : ''}`}>
         <small>Caisse du club</small>
         <strong>{p.bacASable ? 'Illimitée' : euros(v.caisse)}</strong>
-        <small>Saison en cours : {total >= 0 ? '+' : ''}{euros(total)}</small>
+        <small>Saison en cours : {total >= 0 ? '+' : ''}{euros(total)}{prets ? ' (hors prêts)' : ''}</small>
       </section>
       <Rouge p={p} onChange={onChange} />
       {aisance(p) > 0 && <p className="v2-muted">Le club est riche et cela se sait : les dépenses augmentent avec la caisse. Mieux vaut investir l’argent que le laisser dormir.</p>}
@@ -197,7 +220,7 @@ function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) 
             {lignes.map(([k, x]) => (
               <li key={k}>
                 <span>{(enPro(p) && LIBELLES_PRO[k]) || LIBELLES[k]}</span>
-                <span className="bar"><i className={RECETTES.includes(k) ? 'ok' : 'bad'} style={{ width: `${(Math.abs(x) / max) * 100}%` }} /></span>
+                <span className="bar"><i className={x >= 0 ? 'ok' : 'bad'} style={{ width: `${(Math.abs(x) / max) * 100}%` }} /></span>
                 <strong className={x < 0 ? 'neg' : ''}>{x >= 0 ? '+' : ''}{euros(x)}</strong>
               </li>
             ))}

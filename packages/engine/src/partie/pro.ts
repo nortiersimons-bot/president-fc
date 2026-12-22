@@ -20,7 +20,7 @@ import { aisance } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { competence } from './carriere.ts';
 import { ageDe, tempsDeJeu } from './mercato.ts';
-import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
+import { debutDeMois, assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export interface Contrat { salaire: number; fin: string }
 
@@ -286,7 +286,7 @@ export function proJour(p: Partie): void {
   const md = p.date.slice(5);
   if (pr.conference && p.date > pr.conference.jusqua) pr.conference = null;
   // Licence : rappel, dettes échues, décision.
-  if (md === '01-02') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Licence professionnelle : le dossier est à déposer avant le 16 février (Club › Stade).' });
+  if (md === '01-02') p.nouvelles.push({ date: p.date, type: 'club', texte: 'Licence professionnelle : le dossier est à déposer avant le 16 février (Club › Finances › Pro).' });
   if (md === '02-17' && pr.dossier !== p.pyramid.year && l <= 2) {
     // Le secrétariat dépose en urgence, plus cher.
     mouvement(p, 'frais fixes', -(l === 1 ? 50_000 : 24_000));
@@ -310,7 +310,7 @@ export function proJour(p: Partie): void {
     p.nouvelles.push({ date: p.date, type: 'club', texte: 'Recours accepté : la licence est finalement accordée.' });
   }
   if (l > 2) return;
-  if (p.date.slice(8) === '01') {
+  if (debutDeMois(p.date)) {
     mouvement(p, 'salaires', -masseSalariale(p));
     mouvement(p, 'droits TV', droitsTV(p) / 12);
   }

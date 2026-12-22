@@ -9,9 +9,10 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
+import { seriesTable } from '../pyramid/season.ts';
 import type { Partie } from './types.ts';
 import { enMilliers, enPro } from './grandclub.ts';
-import { assurerVie, ECHELLE, mouvement, niveau, organiserEvenement, peutPayer, totalBilan, type Resultat, type Vie } from './vie.ts';
+import { assurerVie, ECHELLE, mouvement, niveau, nomObjectif, obstacleEvenement, organiserEvenement, peutPayer, resultatSaison, type Resultat, type Vie } from './vie.ts';
 import { assurerVestiaire } from './vestiaire.ts';
 import { assurerEncadrement, membre, renvoyer } from './encadrement.ts';
 import { assurerJeunes, CATEGORIES, formateursLibres, ouvrirCategorie } from './jeunes.ts';
@@ -38,6 +39,9 @@ export type AmbitionComite = 'prudent' | 'proposé' | 'ambitieux';
 export type Objectif = Vie['comite']['objectif'];
 const ECHELON: Objectif[] = ['maintien', 'haut de tableau', 'montée'];
 
+export interface MiSaison { date: string; position: number; taille: number; objectif: Objectif }
+export type ReponseMiSaison = 'garder' | 'baisser' | 'reagir';
+
 export interface Negociation { propose: Objectif; enveloppe: number; economie: number }
 
 export interface Comite {
@@ -51,6 +55,14 @@ export interface Comite {
   /** Le président a été remplacé par le comité. */
   fin?: { date: string; texte: string };
   nextId: number;
+  /** Bénéfice promis au comité en échange d'un objectif plus modeste. */
+  economie?: number;
+  /** Point de mi-saison en attente d'une réponse. */
+  miSaison?: MiSaison;
+  /** Saison où le stage d'hiver est réservé. */
+  stage?: number;
+  /** Promesse de réagir faite en janvier : finir mieux classé. */
+  promesse?: { annee: number; position: number };
   /** Sujets rejetés que leur porteur remettra sur la table. */
   reportes?: { sujet: SujetId; porteur: string; date: string }[];
 }
@@ -95,7 +107,7 @@ export function comiteNouvelleSaison(p: Partie): void {
   const e = ECHELLE[niveau(p)]!;
   c.ambition = 'proposé';
   c.negociation = { propose: v.comite.objectif, enveloppe: Math.round((e.caisse * 0.35) / 50) * 50, economie: Math.round((e.fixes * 0.06) / 50) * 50 };
-  delete c.assemblee;
+  delete c.assemblee; delete c.economie; delete c.miSaison; delete c.stage;
 }
 
 /** Objectif selon l'ambition choisie. */
@@ -110,22 +122,24 @@ export function negocierObjectif(p: Partie, a: AmbitionComite): Resultat {
   const n = c.negociation;
   if (!n) return { ok: false, texte: 'L’objectif de la saison est déjà fixé.' };
   const obj = objectifSelon(n.propose, a);
-  if (!obj) return { ok: false, texte: a === 'ambitieux' ? 'Le comité vise déjà la montée.' : 'Impossible de viser moins que le maintien.' };
+  if (!obj) return { ok: false, texte: a === 'ambitieux' ? 'Le comité vise déjà la montée.' : 'Impossible de viser moins.' };
   c.ambition = a;
   c.negociation = null;
   v.comite.objectif = obj;
+  const nom = nomObjectif(p, obj);
   if (a === 'ambitieux') {
     // Les administrateurs et leurs relations mettent la main à la poche.
     mouvement(p, 'comité', n.enveloppe);
     for (const m of c.administrateurs) m.satisfaction = clamp(m.satisfaction + (m.caractere === 'ambitieux' ? 8 : m.caractere === 'prudent' ? -6 : 2));
-    return { ok: true, texte: `Objectif : ${obj}. Le comité apporte ${n.enveloppe} € pour y arriver, mais il jugera sévèrement un échec.` };
+    return { ok: true, texte: `Objectif : ${nom}. Le comité apporte ${n.enveloppe.toLocaleString('fr-BE')} € pour y arriver, mais il jugera sévèrement un échec.` };
   }
   if (a === 'prudent') {
+    c.economie = n.economie;
     v.comite.confiance = clamp(v.comite.confiance - 5);
     for (const m of c.administrateurs) m.satisfaction = clamp(m.satisfaction + (m.caractere === 'prudent' ? 6 : m.caractere === 'ambitieux' ? -10 : -2));
-    return { ok: true, texte: `Objectif : ${obj}. Le comité accepte du bout des lèvres et demande ${n.economie} € d’économies sur la saison.` };
+    return { ok: true, texte: `Objectif : ${nom}. Le comité accepte du bout des lèvres et veut au moins ${n.economie.toLocaleString('fr-BE')} € de bénéfice à l’assemblée de juin.` };
   }
-  return { ok: true, texte: `Objectif : ${obj}, comme le comité le proposait.` };
+  return { ok: true, texte: `Objectif : ${nom}, comme le comité le proposait.` };
 }
 
 /** Effet de fin de saison selon l'ambition (appelé par la vie du club). */
@@ -134,6 +148,69 @@ export function bilanAmbition(p: Partie, atteint: boolean): number {
   if (a === 'ambitieux') return atteint ? 25 : -30;
   if (a === 'prudent') return atteint ? 10 : -25;
   return atteint ? 20 : -20;
+}
+
+/* ---------- Mi-saison ---------- */
+
+/** Le deuxième lundi de janvier, le comité compare le classement à l'objectif. */
+export function jourMiSaison(date: string): boolean {
+  const j = Number(date.slice(8, 10));
+  return weekday(date) === 1 && date.slice(5, 7) === '01' && j >= 8 && j <= 14;
+}
+
+/** Jours laissés pour répondre au point de mi-saison. */
+export const DELAI_MI_SAISON = 14;
+
+function dansLesTemps(o: Objectif, position: number, taille: number): boolean {
+  return position <= (o === 'montée' ? 2 : o === 'haut de tableau' ? Math.ceil(taille / 2) : taille - 2);
+}
+
+function pointMiSaison(p: Partie, c: Comite): void {
+  const v = assurerVie(p);
+  const t = seriesTable(p.pyramid, p.seriesId);
+  const position = t.findIndex((x) => x.clubId === p.clubId) + 1;
+  // Un club repris en hiver ou un championnat à peine lancé : rien à juger encore.
+  if (!position || t[position - 1]!.played < 6 || (assurerCarriere(p).mandats.at(-1)?.debut ?? '') > `${p.pyramid.year}-10-31`) return;
+  const objectif = v.comite.objectif;
+  const nom = nomObjectif(p, objectif);
+  if (dansLesTemps(objectif, position, t.length)) {
+    v.comite.confiance = clamp(v.comite.confiance + 3);
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Point de mi-saison : ${position}e sur ${t.length}, le club est dans les temps pour son objectif (${nom}). Le comité est satisfait.` });
+    return;
+  }
+  c.miSaison = { date: p.date, position, taille: t.length, objectif };
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Point de mi-saison : ${position}e sur ${t.length}, loin de l’objectif (${nom}). Le comité attend votre réponse.` });
+}
+
+/** Un cran plus bas, s'il existe. */
+export function objectifRevu(p: Partie): Objectif | null {
+  const m = p.comite?.miSaison;
+  return m ? ECHELON[ECHELON.indexOf(m.objectif) - 1] ?? null : null;
+}
+
+/** Répondre au comité en janvier : garder l'objectif, le baisser, ou promettre de réagir. */
+export function repondreMiSaison(p: Partie, r: ReponseMiSaison): Resultat {
+  const c = assurerComite(p);
+  const v = assurerVie(p);
+  const m = c.miSaison;
+  if (!m) return { ok: false, texte: 'Le comité n’attend pas de réponse.' };
+  if (r === 'baisser') {
+    const o = objectifRevu(p);
+    if (!o) return { ok: false, texte: 'Impossible de viser moins.' };
+    delete c.miSaison;
+    v.comite.objectif = o;
+    v.comite.confiance = clamp(v.comite.confiance - 6);
+    for (const a of c.administrateurs) a.satisfaction = clamp(a.satisfaction + (a.caractere === 'ambitieux' ? -8 : a.caractere === 'prudent' ? 3 : -2));
+    return { ok: true, texte: `Nouvel objectif : ${nomObjectif(p, o)}. Le comité est déçu, mais il vous jugera là-dessus en juin.` };
+  }
+  delete c.miSaison;
+  if (r === 'reagir') {
+    c.promesse = { annee: p.pyramid.year, position: m.position };
+    v.comite.confiance = clamp(v.comite.confiance + 5);
+    return { ok: true, texte: `Vous promettez de finir mieux que ${m.position}e. Le comité vous croit, et il s’en souviendra en juin.` };
+  }
+  v.comite.confiance = clamp(v.comite.confiance - 2);
+  return { ok: true, texte: `L’objectif reste le même : ${nomObjectif(p, m.objectif)}. Le comité prend note, sans enthousiasme.` };
 }
 
 /* ---------- Réunions ---------- */
@@ -174,13 +251,13 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
   },
   souper: {
     titre: () => 'Organiser le souper annuel', texte: 'Une soirée à la salle : il faut des bras, mais la caisse en profite.',
-    cout: () => 0, possible: (p) => assurerVie(p).benevoles.filter((b) => b.motivation >= 40).length >= 6,
+    cout: () => 0, possible: (p) => obstacleEvenement(p, 'souper') === null,
     avis: { traditionnel: 1, prudent: 0, ambitieux: 0 }, porteur: ['traditionnel'],
     appliquer: (p) => organiserEvenement(p, 'souper').texte,
   },
   tombola: {
     titre: () => 'Lancer une tombola', texte: 'Des lots offerts par les commerçants, des billets vendus au match.',
-    cout: () => 0, possible: (p) => assurerVie(p).benevoles.filter((b) => b.motivation >= 40).length >= 3,
+    cout: () => 0, possible: (p) => obstacleEvenement(p, 'tombola') === null,
     avis: { traditionnel: 1, prudent: 1 }, porteur: ['traditionnel', 'prudent'],
     appliquer: (p) => organiserEvenement(p, 'tombola').texte,
   },
@@ -291,8 +368,10 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
     avis: { jeunes: 1, prudent: -1 }, porteur: ['jeunes'],
     appliquer: (p) => {
       mouvement(p, 'cotisations', -Math.round((300 * echelle(p)) / 50) * 50);
+      let venus = 0;
+      for (const e of assurerJeunes(p).equipes) { const n = Math.min(2, Math.max(0, 22 - e.enfants)); e.enfants += n; venus += n; }
       souvenir(p, 'echevin', 'Le geste du club pour les familles a été remarqué à la commune.', 4);
-      return 'Réduction pour les familles : un peu moins de cotisations, une belle image au village.';
+      return `Réduction pour les familles : ${venus ? `${venus} frères et sœurs s’inscrivent` : 'les équipes sont déjà complètes'}, un peu moins de cotisations et une belle image au village.`;
     },
   },
   stageHiver: {
@@ -301,9 +380,8 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
     avis: { ambitieux: 1, prudent: -1, traditionnel: 0 }, porteur: ['ambitieux'],
     appliquer: (p) => {
       mouvement(p, 'personnel', -SUJETS.stageHiver.cout(p));
-      for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.min(5, j.form + 0.8); }
-      const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 5);
-      return 'Stage réservé : le groupe rentrera affûté.';
+      assurerComite(p).stage = p.pyramid.year;
+      return 'Stage réservé pour le début du mois de janvier : le groupe rentrera affûté.';
     },
   },
   donnees: {
@@ -354,7 +432,7 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
     avis: { ambitieux: 1, prudent: 0, traditionnel: -1 }, porteur: ['ambitieux', 'prudent'],
     appliquer: (p) => {
       mouvement(p, 'travaux', -SUJETS.loges.cout(p));
-      for (const s of assurerVie(p).sponsors.slice(0, 5)) s.fidele = true;
+      for (const s of [...assurerVie(p).sponsors].filter((x) => !x.part).sort((a, b) => b.montant - a.montant).slice(0, 5)) s.fidele = true;
       return 'Salons refaits : les cinq plus gros partenaires promettent de renouveler.';
     },
   },
@@ -375,7 +453,7 @@ export function titreSujet(p: Partie, s: SujetId): string {
 }
 
 /** Réunion ordinaire : premier lundi de septembre, novembre, janvier, mars et mai. */
-function jourDeReunion(date: string): boolean {
+export function jourDeReunion(date: string): boolean {
   const m = Number(date.slice(5, 7));
   return weekday(date) === 1 && Number(date.slice(8, 10)) <= 7 && [9, 11, 1, 3, 5].includes(m);
 }
@@ -405,6 +483,18 @@ export function comiteJour(p: Partie): boolean {
   }
   // Pas d'objectif choisi au premier match : on garde la proposition.
   if (c.negociation && Number(p.date.slice(5, 7)) >= 9) c.negociation = null;
+  if (c.stage === p.pyramid.year && p.date === `${p.pyramid.year + 1}-01-10`) {
+    delete c.stage;
+    for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.min(5, j.form + 0.8); }
+    const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 5);
+    p.nouvelles.push({ date: p.date, type: 'club', texte: 'Retour du stage au soleil : le groupe est affûté et soudé.' });
+  }
+  if (jourMiSaison(p.date)) pointMiSaison(p, c);
+  if (c.miSaison && addDays(c.miSaison.date, DELAI_MI_SAISON) < p.date) {
+    p.nouvelles.push({ date: p.date, type: 'club', texte: 'Sans réponse de votre part au point de mi-saison, le comité garde l’objectif et s’agace.' });
+    delete c.miSaison;
+    assurerVie(p).comite.confiance = clamp(assurerVie(p).comite.confiance - 4);
+  }
   if (p.date === `${p.pyramid.year + 1}-06-12`) { assembleeGenerale(p); return true; }
   if (c.reunion || weekday(p.date) !== 1) return false;
   const derniere = c.decisions.at(-1)?.date ?? '0000-00-00';
@@ -557,7 +647,10 @@ export function voter(p: Partie, absent = false): string[] {
       continue;
     }
     if (pres !== 'absent') v.comite.confiance = clamp(v.comite.confiance + ((pres === 'pour') === adopte ? 1.5 : -3 * (1 - 0.08 * competence(p, 'communication'))));
-    const effet = adopte ? SUJETS[pt.sujet].appliquer(p) : '';
+    // Une dépense votée que la caisse ne peut pas payer attend des jours meilleurs.
+    const reporte = adopte && pt.cout > 0 && !peutPayer(p, pt.cout);
+    if (reporte) (c.reportes ??= []).push({ sujet: pt.sujet, porteur: pt.porteur, date: p.date });
+    const effet = reporte ? `La caisse ne peut pas payer ${pt.cout.toLocaleString('fr-BE')} € : le projet est reporté.` : adopte ? SUJETS[pt.sujet].appliquer(p) : '';
     lignes.push(`${pt.titre} : ${adopte ? 'adopté' : 'rejeté'} (${pour} pour, ${contre} contre).${effet ? ` ${effet}` : ''}`);
   }
   c.reunion = null;
@@ -573,15 +666,16 @@ function assembleeGenerale(p: Partie): void {
   const e = ECHELLE[niveau(p)]!;
   const rng = rngOf(p, 'ag');
   const lignes: string[] = [];
-  const total = totalBilan(v);
-  const economieManquee = c.ambition === 'prudent' && total < 0;
+  const total = resultatSaison(v);
+  const economieManquee = !p.bacASable && (c.economie !== undefined ? total < c.economie : c.ambition === 'prudent' && total < 0);
   if (p.bacASable || total >= -e.caisse * 0.25) {
-    lignes.push(`Comptes de la saison approuvés (${total >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(Math.round(total))} €).`);
+    lignes.push(`Comptes de la saison approuvés (${total >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(Math.round(total)).toLocaleString('fr-BE')} €).`);
   } else {
     v.comite.confiance = clamp(v.comite.confiance - 10);
-    lignes.push(`Comptes approuvés après un débat houleux : ${Math.abs(Math.round(total))} € de perte.`);
+    lignes.push(`Comptes approuvés après un débat houleux : ${Math.abs(Math.round(total)).toLocaleString('fr-BE')} € de perte.`);
   }
-  if (economieManquee) { v.comite.confiance = clamp(v.comite.confiance - 5); lignes.push('Les économies promises au comité n’ont pas été faites.'); }
+  if (economieManquee) { v.comite.confiance = clamp(v.comite.confiance - 5); lignes.push(c.economie !== undefined ? `Le bénéfice promis (${c.economie.toLocaleString('fr-BE')} €) n’y est pas.` : 'Les économies promises au comité n’ont pas été faites.'); }
+  else if (c.economie !== undefined) { v.comite.confiance = clamp(v.comite.confiance + 5); lignes.push(`Le bénéfice promis (${c.economie.toLocaleString('fr-BE')} €) est au rendez-vous.`); }
   // Un administrateur mécontent ou usé s'en va ; un membre rejoint le conseil.
   const partant = [...c.administrateurs].sort((a, b) => a.satisfaction - b.satisfaction)[0];
   if (partant && (partant.satisfaction < 40 || rng.chance(0.25))) {

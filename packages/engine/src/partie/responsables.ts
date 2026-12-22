@@ -21,12 +21,12 @@ import { prochainMatchCoupe } from './coupes.ts';
 import { prochainMatchEurope } from './europe.ts';
 import { interditDeRecruter } from './dettes.ts';
 import { playerAbility } from '../world/positions.ts';
-import { affluencePrevue, appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, EMPLACEMENTS, nomEmplacement, emplacementsLibres, ficheEvenement, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Categorie, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
+import { choisirOffre, offresSponsors, affluencePrevue, appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, EMPLACEMENTS, nomEmplacement, emplacementsLibres, ficheEvenement, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Categorie, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
 import { alaCarte, assurerBuvette, coutAchat, commander, demandeParVisiteur, grandNettoyage, PRODUITS, type Produit } from './buvette.ts';
 import { nonLues, publier, repondre, type Publication } from './courrier.ts';
 import { assurerJeunes, changerFormateur, formateurActif, formateursLibres, organiserStage, portesOuvertes } from './jeunes.ts';
 import { acheterMateriel, assurerMateriel, OBJETS, type Objet } from './materiel.ts';
-import { assurerSupporters, rencontrerSupporters } from './supporters.ts';
+import { ARTICLES, articlesARecommander, commanderArticle, coutLot, lotArticle, type Article, assurerSupporters, rencontrerSupporters } from './supporters.ts';
 import { deposerDossier, dossierDepose, estPro, salaireDemande } from './pro.ts';
 import { ageDe, chancesAccord, fenetreOuverte, indemnite, posteLePlusFaible, prospecter, proposer, tempsDeJeu } from './mercato.ts';
 import { faireMonter } from './jeunes.ts';
@@ -334,7 +334,8 @@ function executer(p: Partie, action: string, arg: string | undefined, qualite = 
       return { ok: true, texte: `${b?.nom ?? 'Un bénévole'} encadre les ${cat}.` };
     }
     case 'demarcher': return demarcherSponsor(p, (arg ?? 'panneau') as Emplacement);
-    case 'signer': return repondreSponsor(p, true, qualite >= 0.6 ? 2 : 1);
+    case 'boutique': return commanderArticle(p, (arg ?? 'echarpe') as Article);
+    case 'signer': if (arg) choisirOffre(p, arg); return repondreSponsor(p, true, qualite >= 0.6 ? 2 : 1);
     case 'materiel': return acheterMateriel(p, (arg ?? 'ballons') as Objet);
     case 'evenement': return organiserEvenement(p, (arg ?? 'tombola') as Evenement);
     case 'rencontre': return rencontrerSupporters(p);
@@ -496,8 +497,8 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       break;
     }
     case 'sponsors': {
-      if (v.offre) out.push({ action: 'signer', texte: `Signer avec ${v.offre.nom} (${v.offre.montant} € par saison)`, cout: 0 });
-      else {
+      for (const o of offresSponsors(p)) out.push({ action: 'signer', arg: o.nom, texte: `${o.renouvelle ? 'Renouveler' : 'Signer'} avec ${o.nom} (${o.montant.toLocaleString('fr-BE')} € par saison)`, cout: 0 });
+      if (!out.length) {
         // À tour de rôle : l'emplacement qu'on n'a plus proposé depuis longtemps, le plus cher d'abord.
         const dem = v.demarchages ?? {};
         const e = emplacementsLibres(p).sort((a, b) => (dem[a] ?? '').localeCompare(dem[b] ?? '') || EMPLACEMENTS[b].valeur - EMPLACEMENTS[a].valeur)[0];
@@ -563,6 +564,7 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
     case 'supporters': {
       const s = assurerSupporters(p);
       if (s.humeur < 50 && (!s.derniers.rencontre || addDays(s.derniers.rencontre, 60) <= p.date)) out.push({ action: 'rencontre', texte: 'Soirée avec les supporters', cout: 0 });
+      for (const a of articlesARecommander(p)) out.push({ action: 'boutique', arg: a, texte: `Recommander pour la boutique : ${ARTICLES[a].nom.toLowerCase()} (${lotArticle(p, a).toLocaleString('fr-BE')})`, cout: coutLot(p, a) });
       break;
     }
   }

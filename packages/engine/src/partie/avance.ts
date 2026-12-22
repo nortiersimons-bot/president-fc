@@ -7,6 +7,7 @@ import { addDays } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { continuer, prochainRendezVous, verifierComposition } from './core.ts';
 import { alertes } from './accueil.ts';
+import { offresSponsors } from './vie.ts';
 import { histoireDuJour } from './histoires.ts';
 import { soireeEnAttente } from './soiree.ts';
 import { bilanEnAttente } from './bilan.ts';
@@ -33,7 +34,8 @@ function enAttente(p: Partie): { cle: string; texte: string }[] {
   if (p.presidence?.tele) out.push({ cle: `tele:${p.presidence.tele.expire}`, texte: 'La télé régionale demande un reportage.' });
   if (p.marche?.offre) out.push({ cle: `offre-pro:${p.marche.offre.playerId}`, texte: `${p.marche.offre.club} veut un de vos joueurs.` });
   if (p.marche?.deadline?.date === p.date) out.push({ cle: `deadline:${p.date}`, texte: 'Dernier jour du mercato.' });
-  if (p.vie?.offre) out.push({ cle: `offre:${p.vie.offre.nom}`, texte: `${p.vie.offre.nom} fait une offre de sponsoring.` });
+  if (p.comite?.miSaison) out.push({ cle: `mi-saison:${p.pyramid.year}`, texte: 'Le comité veut faire le point à mi-saison.' });
+  for (const o of p.vie ? offresSponsors(p) : []) out.push({ cle: `offre:${o.nom}`, texte: o.renouvelle ? `${o.nom} veut discuter de son contrat.` : `${o.nom} fait une offre de sponsoring.` });
   for (const o of p.carriere?.offres ?? []) out.push({ cle: `carriere:${JSON.stringify(o).slice(0, 60)}`, texte: 'Un autre club vous fait une offre.' });
   return out;
 }

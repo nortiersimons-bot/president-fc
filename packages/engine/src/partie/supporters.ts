@@ -111,11 +111,42 @@ export function commanderArticle(p: Partie, a: Article): Resultat {
   const s = assurerSupporters(p);
   const d = ARTICLES[a];
   const lot = lotArticle(p, a);
-  const cout = d.cout * lot + (a === 'maillot' ? 120 : 40); // frais de marquage aux couleurs du club
+  const cout = coutLot(p, a);
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout.toLocaleString('fr-BE')} €.` };
   mouvement(p, 'boutique', -cout);
   s.boutique.stock[a] += lot;
   return { ok: true, texte: `${lot.toLocaleString('fr-BE')} × ${d.nom.toLowerCase()} aux couleurs du club pour ${cout.toLocaleString('fr-BE')} €.` };
+}
+
+/** Ce qu'un article devrait se vendre à un match à domicile, au prix actuel. */
+export function venteAttendue(p: Partie, a: Article): number {
+  const s = assurerSupporters(p);
+  const d = ARTICLES[a];
+  const public_ = assurerVie(p).derniereAffluence || ECHELLE[niveau(p)]!.spect;
+  return public_ * d.part * Math.pow((d.ref * Math.min(2, Math.sqrt(echelle(p)))) / Math.max(1, s.boutique.prix[a]), 1.4) * (0.6 + s.humeur / 125);
+}
+
+/** Articles à recommander : bientôt épuisés, vendus plus cher qu'achetés, et qui partiront en quatre saisons au plus. */
+export function articlesARecommander(p: Partie): Article[] {
+  const s = assurerSupporters(p);
+  const mois = Number(p.date.slice(5, 7));
+  if (mois === 5 || mois === 6) return [];
+  return (Object.keys(ARTICLES) as Article[]).filter((a) => {
+    const v = venteAttendue(p, a), lot = lotArticle(p, a);
+    return s.boutique.stock[a] < v * 2 && v * 13 >= lot / 4 && s.boutique.prix[a] * lot > coutLot(p, a);
+  });
+}
+
+/** Prix d'une commande, marquage aux couleurs du club compris. */
+export function coutLot(p: Partie, a: Article): number {
+  return ARTICLES[a].cout * lotArticle(p, a) + (a === 'maillot' ? 120 : 40);
+}
+
+/** Qui recommande sans vous : le club de supporters, puis le responsable des supporters à partir de la D1 amateurs. */
+export function gerantBoutique(p: Partie): string | null {
+  const s = assurerSupporters(p);
+  if (niveau(p) <= 3) return p.responsables?.membres.find((m) => m.pole === 'supporters')?.nom ?? null;
+  return s.clubSupporters?.nom ?? null;
 }
 
 /** Chaque jour : campagne d'abonnements le lundi en juillet et en août. */
@@ -124,6 +155,12 @@ export function supportersJour(p: Partie): void {
   const mois = Number(p.date.slice(5, 7));
   // Les supporters pardonnent et s'emballent moins vite qu'on ne croit : l'humeur revient doucement vers la normale.
   if (weekday(p.date) === 1) s.humeur = clamp(s.humeur + (55 - s.humeur) * 0.04);
+  // Le club de supporters tient le stand : il recommande ce qui se vend, si la caisse suit sans se vider.
+  if (weekday(p.date) === 1 && niveau(p) > 3 && s.clubSupporters) for (const a of articlesARecommander(p)) {
+    if (!p.bacASable && coutLot(p, a) > assurerVie(p).caisse * 0.25) continue;
+    const r = commanderArticle(p, a);
+    if (r.ok) p.nouvelles.push({ date: p.date, type: 'club', texte: `Boutique : ${s.clubSupporters.nom} recommande ${r.texte}` });
+  }
   if (weekday(p.date) !== 1 || (mois !== 7 && mois !== 8)) return;
   if (!s.campagne || s.campagne.annee !== p.pyramid.year) { s.campagne = { annee: p.pyramid.year, vendus: 0 }; s.abonnes = 0; }
   const cible = Math.round(s.noyau * tauxAbonnement(p));

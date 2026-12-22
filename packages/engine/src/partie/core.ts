@@ -590,7 +590,7 @@ export function finDeSaison(p: Partie): void {
     refuses.add(p.clubId);
     const barrages = series.level === 2 && table.filter((r) => !p.pyramid.clubs[r.clubId]?.u23).findIndex((r) => r.clubId === p.clubId) < 5;
     if (pos <= upCount(series) || barrages) {
-      p.nouvelles.push({ date: p.date, type: 'saison', texte: `Licence refusée : le club ne peut pas ${pos > 1 && barrages ? 'disputer les play-offs de montée' : 'monter'}, il manque des installations ou les comptes sont dans le rouge.` });
+      p.nouvelles.push({ date: p.date, type: 'saison', texte: `Licence refusée : le club ne peut pas ${pos > 1 && barrages ? 'disputer les play-offs de montée' : 'monter'}, il manque des installations ou les comptes n’ont pas passé le contrôle du printemps.` });
     }
   }
   // Les play-offs se jouent avec l'effectif de la saison, avant les départs et la progression de l'été.
@@ -696,7 +696,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;
-  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes;
+  delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes; delete p.controleComptes;
   if (p.defis) p.defis.semaine = null;
   // Le président garde sa vie privée ; lettres, cagnottes, jumelage et votes étaient ceux de l'ancien club.
   if (p.presidence) {

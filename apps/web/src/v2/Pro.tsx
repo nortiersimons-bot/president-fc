@@ -4,7 +4,7 @@ import {
  valeurJoueur, type Partie,
 } from '@president-fc/engine';
 import { useState } from 'react';
-import { agrandirBusiness, assurerActionnaire, assurerBusiness, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
+import { agrandirBusiness, assurerActionnaire, assurerBusiness, assurerVie, bornesBusiness, campagneBusiness, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
 import { Card, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
@@ -46,7 +46,8 @@ export function ProVue({ p, onChange }: Props) {
       <Pli title="Licence professionnelle" ouvert={periodeDossier && !dossierDepose(p)} resume={pr.refusee === p.pyramid.year ? 'Refusée pour l’instant' : dossierDepose(p) ? 'Dossier déposé' : 'Dossier à déposer du 1er janvier au 16 février'}>
         <p className="v2-muted">
           Dossier à déposer entre le 1er janvier et le 16 février. Au 2 mars, une caisse dans le rouge coûte 3 points. Le 24 avril,
-          la licence est refusée si les comptes sont toujours négatifs : le club quitte alors le football professionnel.
+          la licence est refusée si les comptes sont toujours négatifs. Dernier recours le 22 mai : sans caisse remise à flot, le club quitte
+          le football professionnel.
         </p>
         <p><strong>{dossierDepose(p) ? 'Dossier de cette saison déposé.' : 'Dossier pas encore déposé.'}</strong>{pr.refusee === p.pyramid.year ? ' Licence refusée pour l’instant.' : ''}</p>
         {!dossierDepose(p) && (
@@ -101,6 +102,7 @@ function BusinessCarte({ p, onChange }: Props) {
   const [siege, setSiege] = useState(b?.prixSiege ?? 0);
   const [loge, setLoge] = useState(b?.prixLoge ?? 0);
   if (!b) return null;
+  const bornes = bornesBusiness(p);
   return (
     <Pli title="Sièges business et loges" resume={`${b.siegesVendus} sièges et ${b.logesVendues} loges · ${euros(recetteBusiness(p))}`}>
       <div className="v2-kpis">
@@ -108,12 +110,12 @@ function BusinessCarte({ p, onChange }: Props) {
         <div><small>Loges louées</small><strong>{b.logesVendues} / {b.loges}</strong></div>
         <div><small>Recette de la saison</small><strong>{euros(recetteBusiness(p))}</strong></div>
       </div>
-      <p className="v2-muted">Les entreprises signent l’été pour toute la saison. Trop cher, elles vont ailleurs ; un bon classement les attire.</p>
+      <p className="v2-muted">Les entreprises signent l’été pour toute la saison. Trop cher, elles vont ailleurs ; un bon classement les attire.{campagneBusiness(p) ? ' La campagne est ouverte : un nouveau prix s’applique tout de suite.' : ' Un prix changé maintenant servira l’été prochain.'}</p>
       <label className="v2-field">Siège business (la saison) : {euros(siege)}
-        <input type="range" min={Math.round(b.prixSiege * 0.4)} max={Math.round(b.prixSiege * 2)} step={50} value={siege} onChange={(e) => setSiege(Number(e.target.value))} />
+        <input type="range" min={bornes.siege[0]} max={bornes.siege[1]} step={50} value={siege} onChange={(e) => setSiege(Number(e.target.value))} />
       </label>
       <label className="v2-field">Loge (la saison) : {euros(loge)}
-        <input type="range" min={Math.round(b.prixLoge * 0.4)} max={Math.round(b.prixLoge * 2)} step={500} value={loge} onChange={(e) => setLoge(Number(e.target.value))} />
+        <input type="range" min={bornes.loge[0]} max={bornes.loge[1]} step={500} value={loge} onChange={(e) => setLoge(Number(e.target.value))} />
       </label>
       <div className="v2-actions">
         <button className="v2-ghost" onClick={() => onChange(reglerBusiness(p, siege, loge).texte)}>Appliquer ces prix</button>
@@ -126,13 +128,13 @@ function BusinessCarte({ p, onChange }: Props) {
 function ActionnaireCarte({ p, onChange }: Props) {
   const a = assurerActionnaire(p);
   if (!a) return null;
-  const total = Object.values(a.apports).reduce((x, y) => x + y, 0);
+  const total = [...Object.values(a.apports), ...Object.values(assurerVie(p).apports ?? {})].reduce((x, y) => x + y, 0);
   const humeur = a.enVente ? 'cherche un repreneur' : a.patience >= 60 ? 'confiant' : a.patience >= 30 ? 'attentif' : 'à bout de patience';
   return (
     <Pli title="Actionnaire" resume={`${a.nom[0]!.toUpperCase()}${a.nom.slice(1)}, ${humeur}`}>
       <p>Le club appartient à {a.nom}. Il est <strong>{humeur}</strong>.</p>
       {total > 0 && !p.bacASable && <p className="v2-muted">Apports déjà faits : {euros(total)}.</p>}
-      <p className="v2-muted">Il comble les trous de trésorerie, mais chaque apport use sa patience. Le classement et des comptes en ordre la font remonter.</p>
+      <p className="v2-muted">{a.enVente ? 'Il ne remet plus d’argent. Un repreneur devrait se présenter d’ici quelques mois : il paierait les dettes et repartirait avec vous sur de nouvelles bases.' : 'Il comble les trous de trésorerie, mais chaque apport use sa patience. Le classement et des comptes en ordre la font remonter.'}</p>
       <button className="v2-ghost" disabled={a.demande === p.pyramid.year || !!a.enVente} onClick={() => onChange(demanderCapital(p).texte)}>
         {a.demande === p.pyramid.year ? 'Déjà sollicité cette saison' : 'Demander une augmentation de capital'}
       </button>

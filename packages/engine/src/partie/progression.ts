@@ -18,8 +18,8 @@ const PERSONNEL: Record<number, string> = {
 const AUTRES: Record<number, string[]> = {
   9: ['Jours de match tenus par les bénévoles (jobistes en renfort si besoin).'],
   5: ['Licence nationale : installations exigées et comptes à l’équilibre pour monter.', 'Jours de match : bénévoles et jobistes.'],
-  3: ['Module « Pro » : contrats et salaires des joueurs.', 'Jours de match : employés du club et jobistes engagés pour le match.'],
-  2: ['Licence professionnelle (dossier avant le 16 février).', 'Agents, indemnités de transfert, droits TV, presse.', 'Play-offs de montée entre les 2e et 5e.'],
+  3: ['Un actionnaire au capital du club.', 'Dossier de licence professionnelle, pour pouvoir monter (avant le 16 février).', 'Jours de match : employés du club et jobistes engagés pour le match.'],
+  2: ['Contrats et salaires des joueurs, licence professionnelle obligatoire.', 'Agents, indemnités de transfert, droits TV, presse.', 'Play-offs de montée entre les 2e et 5e.'],
   1: ['Bars confiés à un traiteur, accueil par des stewards ; les bénévoles font l’appoint.', 'Coupes d’Europe pour les meilleurs de Pro League.'],
 };
 

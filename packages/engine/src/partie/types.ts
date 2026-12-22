@@ -122,6 +122,8 @@ export interface Partie {
   /** Comité (conseil d'administration) : membres, réunions, assemblée (créé au besoin). */
   comite?: Comite;
   dettes?: Dettes;
+  /** Contrôle des comptes du printemps pour monter (24 avril, recours le 22 mai). */
+  controleComptes?: { annee: number; ok: boolean };
   /** Carrière du président : réputation, compétences, palmarès, offres (créée au besoin). */
   carriere?: Carriere;
   /** Buvette : carte, stock, brasseur, bière du club (créée au besoin). */

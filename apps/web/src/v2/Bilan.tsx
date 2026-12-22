@@ -36,7 +36,7 @@ export function BilanContenu({ b, sable = false }: { b: BilanSaison; sable?: boo
       </Card>
       <Card title="Les comptes">
         <p className="v2-bilan-gros">Résultat de la saison : <strong className={b.finances.resultat >= 0 ? 'pos' : 'neg'}>{euros(b.finances.resultat)}</strong></p>
-        {!sable && <p className="v2-muted">Caisse : {euros(b.finances.caisseDebut)} en début de saison, {euros(b.finances.caisseFin)} à la fin.</p>}
+        {!sable && <p className="v2-muted">Caisse : {euros(b.finances.caisseDebut)} en début de saison, {euros(b.finances.caisseFin)} à la fin.{b.finances.prets ? ` Prêts reçus moins argent rendu : ${euros(b.finances.prets)}, hors résultat.` : ''}</p>}
         <button className="v2-link" onClick={() => setDetails((x) => !x)}>{details ? 'Masquer le détail' : 'Voir le détail'}</button>
         {details && (
           <div className="v2-bilan-cols">

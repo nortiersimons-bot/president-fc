@@ -6,7 +6,7 @@
  */
 import { Rng } from '../rng.ts';
 import type { Partie } from './types.ts';
-import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
+import { assurerVie, ECHELLE, mouvement, niveau, offresSponsors, peutPayer, retirerOffre, type Resultat } from './vie.ts';
 import { assurerMercato, chancesAccord, proposer, type RoleJoueur } from './mercato.ts';
 import { souvenir } from './village.ts';
 
@@ -86,7 +86,7 @@ export function ouvrirNegoSponsor(p: Partie): Discussion | undefined {
   const t = styleDe(rng);
   return ranger(p, {
     cle, type: 'sponsor', nom: o.nom, sens: 'recevoir', reserve: o.plafond ?? o.montant, position: o.montant, patience: CARACTERES_NEGO[t].patience, style: t,
-    lignes: [{ qui: 'eux', texte: `Je vous propose ${eur(o.montant)} par saison.` }],
+    lignes: [{ qui: 'eux', texte: o.renouvelle ? `Notre contrat finit en juin. Je peux continuer à ${eur(o.montant)} par saison.` : `Je vous propose ${eur(o.montant)} par saison.` }],
   });
 }
 
@@ -105,7 +105,7 @@ export function ouvrirNegoSubside(p: Partie): Resultat & { nego?: Discussion } {
     souvenir(p, 'echevin', 'Une demande de subside refusée', 0);
     return { ok: false, texte: 'L’échevin vous écoute, mais le budget communal est bouclé. Rien cette année.' };
   }
-  const reserve = ar((e.subside * (0.75 + v.commune.relation / 80)));
+  const reserve = ar(e.subside * (0.75 + v.commune.relation / 80) * (p.realisme ? 0.7 : 1));
   const t = styleDe(rng);
   const position = ar(reserve * (0.55 + rng.next() * 0.15));
   const n = ranger(p, {
@@ -128,7 +128,7 @@ function conclure(p: Partie, n: Discussion, montant: number): string {
     return `${r.texte}${montant > 0 ? ` Prime à la signature : ${eur(montant)}.` : ''}`;
   }
   if (n.type === 'sponsor') {
-    const o = assurerVie(p).offre;
+    const o = offresSponsors(p).find((x) => x.nom === n.nom);
     if (o) { o.montant = montant; o.plafond = montant; }
     return `Accord à ${eur(montant)} par saison : reste à signer.`;
   }
@@ -144,7 +144,7 @@ function rompre(p: Partie, n: Discussion, texte: string): string {
   n.fin = 'rupture';
   n.lignes.push({ qui: 'eux', texte });
   if (n.type === 'joueur') { const c = assurerMercato(p).candidats.find((x) => x.playerId === n.playerId); if (c) c.refus = true; }
-  if (n.type === 'sponsor') assurerVie(p).offre = null;
+  if (n.type === 'sponsor') retirerOffre(p, n.nom);
   if (n.type === 'commune') { const v = assurerVie(p); v.commune.subsideDemande = p.pyramid.year; v.commune.relation = Math.max(0, v.commune.relation - 4); souvenir(p, 'echevin', 'Une négociation de subside qui a mal tourné', -3); }
   return `${n.nom} : « ${texte} »`;
 }
@@ -193,7 +193,7 @@ export function quitterNego(p: Partie, cle: string): Resultat {
   const n = negociation(p, cle);
   if (!n) return { ok: false, texte: 'Cette discussion est terminée.' };
   n.fin = 'rupture';
-  if (n.type === 'sponsor') assurerVie(p).offre = null;
+  if (n.type === 'sponsor') retirerOffre(p, n.nom);
   if (n.type === 'commune') assurerVie(p).commune.subsideDemande = p.pyramid.year;
   return { ok: true, texte: `Vous mettez fin à la discussion avec ${n.nom}.` };
 }

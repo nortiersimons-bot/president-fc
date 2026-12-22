@@ -8,9 +8,10 @@
  *   finance tant qu'il croit au projet, puis cherche à vendre.
  */
 import { Rng } from '../rng.ts';
+import { addDays } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
 import type { Partie } from './types.ts';
-import { assurerVie, ECHELLE, mouvement, niveau, type Resultat } from './vie.ts';
+import { assurerVie, debutDeMois, ECHELLE, mouvement, niveau, type Resultat } from './vie.ts';
 import { estPro, reputationClub } from './pro.ts';
 
 export interface Business {
@@ -21,6 +22,8 @@ export interface Business {
   /** Ventes de la saison en cours. */
   siegesVendus: number;
   logesVendues: number;
+  /** Prix des contrats signés l'été, valables toute la saison. */
+  vendu?: { siege: number; loge: number };
   /** Agrandissement de l'espace business en cours (date d'ouverture). */
   chantier?: { sieges: number; loges: number; fin: string };
   saison: number;
@@ -36,6 +39,8 @@ export interface Actionnaire {
   demande?: number;
   /** L'actionnaire cherche un repreneur. */
   enVente?: boolean;
+  /** Jour où un repreneur se présentera. */
+  repreneur?: string;
 }
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
@@ -78,24 +83,37 @@ function vendreSaison(p: Partie): void {
   const r = ref(p);
   b.siegesVendus = demande(p, b.prixSiege, r.siege, b.sieges);
   b.logesVendues = demande(p, b.prixLoge, r.loge, b.loges);
+  b.vendu = { siege: b.prixSiege, loge: b.prixLoge };
   b.saison = p.pyramid.year;
 }
 
 export function recetteBusiness(p: Partie): number {
   const b = p.business;
   if (!b) return 0;
-  return b.siegesVendus * b.prixSiege + b.logesVendues * b.prixLoge;
+  return b.siegesVendus * (b.vendu?.siege ?? b.prixSiege) + b.logesVendues * (b.vendu?.loge ?? b.prixLoge);
+}
+
+/** Prix possibles : de moins de la moitié à deux fois et demie le tarif habituel de la division. */
+export function bornesBusiness(p: Partie): { siege: [number, number]; loge: [number, number] } {
+  const r = ref(p);
+  return { siege: [r.siege * 0.4, r.siege * 2.5], loge: [r.loge * 0.4, r.loge * 2.5] };
+}
+
+/** La campagne de vente aux entreprises : en juillet et en août. */
+export function campagneBusiness(p: Partie): boolean {
+  return ['07', '08'].includes(p.date.slice(5, 7));
 }
 
 export function reglerBusiness(p: Partie, prixSiege: number, prixLoge: number): Resultat {
   const b = assurerBusiness(p);
   if (!b) return { ok: false, texte: 'Seulement en football professionnel.' };
-  const r = ref(p);
-  b.prixSiege = Math.round(Math.max(r.siege * 0.4, Math.min(r.siege * 2.5, prixSiege)) / 50) * 50;
-  b.prixLoge = Math.round(Math.max(r.loge * 0.4, Math.min(r.loge * 2.5, prixLoge)) / 500) * 500;
-  const md = p.date.slice(5);
-  // Les contrats se signent l'été : un nouveau prix ne vaut que pour la saison prochaine, sauf avant la reprise.
-  if (md >= '06-15' || md <= '08-31') { vendreSaison(p); return { ok: true, texte: `Nouveaux prix : ${b.siegesVendus} sièges et ${b.logesVendues} loges vendus pour la saison.` }; }
+  const { siege, loge } = bornesBusiness(p);
+  // Les contrats de la saison gardent leur prix (parties d'avant : on le note au premier changement).
+  b.vendu ??= { siege: b.prixSiege, loge: b.prixLoge };
+  b.prixSiege = Math.round(Math.max(siege[0], Math.min(siege[1], prixSiege)) / 50) * 50;
+  b.prixLoge = Math.round(Math.max(loge[0], Math.min(loge[1], prixLoge)) / 500) * 500;
+  // Les contrats se signent l'été : ensuite, un nouveau prix ne vaut que pour la saison prochaine.
+  if (campagneBusiness(p)) { vendreSaison(p); return { ok: true, texte: `Nouveaux prix : ${b.siegesVendus} sièges et ${b.logesVendues} loges vendus pour la saison.` }; }
   return { ok: true, texte: 'Nouveaux prix enregistrés : ils serviront à la campagne de l’été prochain.' };
 }
 
@@ -141,7 +159,7 @@ const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 export function businessJour(p: Partie): void {
   const b = assurerBusiness(p);
   if (b) {
-    if (p.date.slice(5) === '07-01' && b.saison !== p.pyramid.year) vendreSaison(p);
+    if (b.saison !== p.pyramid.year) vendreSaison(p);
     const mois = Number(p.date.slice(5, 7));
     if (p.date.slice(8) === '01' && (mois >= 8 || mois <= 5)) mouvement(p, 'hospitalité', recetteBusiness(p) / 10);
     if (b.chantier && b.chantier.fin <= p.date) {
@@ -152,17 +170,42 @@ export function businessJour(p: Partie): void {
     }
   }
   const a = assurerActionnaire(p);
-  if (!a || p.bacASable || p.date.slice(8) !== '01') return;
+  if (!a || p.bacASable) return;
+  if (a.enVente && (a.repreneur ??= jourDuRepreneur(p)) <= p.date) { reprise(p, a); return; }
+  if (!debutDeMois(p.date)) return;
   // Chaque mois : l'actionnaire juge le classement et les comptes.
   const t = seriesTable(p.pyramid, p.seriesId);
   const pos = t.findIndex((x) => x.clubId === p.clubId) + 1;
   if (pos > 0 && t.length) a.patience = clamp(a.patience + (0.5 - pos / t.length) * 4 + (assurerVie(p).caisse < 0 ? -2 : 0.5));
   if (a.patience < 10 && !a.enVente) {
     a.enVente = true;
+    a.repreneur = jourDuRepreneur(p);
     assurerVie(p).comite.confiance = clamp(assurerVie(p).comite.confiance - 15);
-    p.nouvelles.push({ date: p.date, type: 'club', texte: `${cap(a.nom)} a perdu patience : le club est à vendre. Il ne remettra plus d’argent.` });
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `${cap(a.nom)} a perdu patience : le club est à vendre. Il ne remettra plus d’argent ; un repreneur pourrait se présenter dans les prochains mois.` });
   } else if (a.enVente && a.patience >= 40) {
     delete a.enVente;
+    delete a.repreneur;
     p.nouvelles.push({ date: p.date, type: 'club', texte: `Les résultats ont rassuré ${a.nom} : le club n’est plus à vendre.` });
   }
+}
+
+/** Trouver un acheteur et négocier prend de trois à six mois. */
+function jourDuRepreneur(p: Partie): string {
+  return addDays(p.date, Rng.fromSeed(`repreneur:${p.seed}:${p.date}`).int(90, 180));
+}
+
+/** Le club change de mains : nouvel actionnaire, dettes couvertes, argent frais et confiance à construire. */
+function reprise(p: Partie, a: Actionnaire): void {
+  const v = assurerVie(p);
+  const rng = Rng.fromSeed(`reprise:${p.seed}:${p.date}`);
+  const e = ECHELLE[niveau(p)]!;
+  const nom = rng.pick(NOMS_ACTIONNAIRES.filter((n) => n !== a.nom));
+  // Il paie les dettes (dans la limite du raisonnable) et laisse de quoi repartir.
+  const montant = Math.round((Math.min(Math.max(0, -v.caisse), e.caisse * 2) + e.caisse * (0.4 + rng.next() * 0.4)) / 1_000) * 1_000;
+  const ancien = a.nom;
+  p.actionnaire = { nom, patience: 65, apports: { [p.pyramid.year]: montant } };
+  delete v.apports;
+  mouvement(p, 'comité', montant);
+  v.comite.confiance = clamp(Math.max(50, v.comite.confiance + 15));
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Le club change de mains : ${nom} rachète les parts détenues jusqu’ici par ${ancien} et remet ${montant.toLocaleString('fr-BE')} €. Vous restez à la présidence, et vous repartez sur de nouvelles bases.` });
 }

@@ -29,7 +29,6 @@ export interface Exigence { quoi: string; ok: boolean }
 export function exigences(p: Partie, level: number): Exigence[] {
   if (level >= 6) return [];
   const s = assurerStade(p);
-  const v = assurerVie(p);
   const eq = s.equipements ?? {};
   const inst = (i: Installation, n: number): Exigence => ({ quoi: `${FICHES[i].nom} : ${FICHES[i].niveaux[n]!.toLowerCase()} au moins`, ok: s.installations[i].niveau >= n });
   const out: Exigence[] = [
@@ -44,8 +43,14 @@ export function exigences(p: Partie, level: number): Exigence[] {
     const pl = assurerPlaces(p);
     out.push({ quoi: `Stade de ${LICENCE_D1.total.toLocaleString('fr-BE')} places dont ${LICENCE_D1.assises.toLocaleString('fr-BE')} assises (actuellement ${(pl.assises + pl.debout).toLocaleString('fr-BE')}, dont ${pl.assises.toLocaleString('fr-BE')} assises)`, ok: pl.assises + pl.debout >= LICENCE_D1.total && pl.assises >= LICENCE_D1.assises });
   }
-  out.push({ quoi: 'Aucune dette : caisse positive au printemps', ok: p.bacASable || v.caisse >= 0 });
+  out.push({ quoi: 'Aucune dette au contrôle du 24 avril (dernier recours le 22 mai)', ok: comptesEnOrdre(p) });
   return out;
+}
+
+/** Les comptes passent-ils ? Une fois contrôlés au printemps, le verdict ne bouge plus, sauf recours en mai. */
+export function comptesEnOrdre(p: Partie): boolean {
+  const c = p.controleComptes;
+  return !!p.bacASable || (c?.annee === p.pyramid.year ? c.ok : assurerVie(p).caisse >= 0);
 }
 
 /** Le club peut-il jouer au niveau au-dessus ? */
@@ -74,9 +79,19 @@ export function bonusEquipements(p: Partie): number {
 
 /** Rappel au printemps : le dossier de licence se prépare (une fois par saison). */
 export function licenceJour(p: Partie): void {
-  if (p.date !== `${p.pyramid.year + 1}-03-01`) return;
   const l = niveau(p);
-  if (l > 6) return;
+  if (l > 6 || l < 2) return;
+  const md = p.date.slice(5);
+  // Contrôle des comptes, puis recours. En pro, la commission des licences l'annonce elle-même (voir pro.ts).
+  if (md === '04-24') {
+    p.controleComptes = { annee: p.pyramid.year, ok: assurerVie(p).caisse >= 0 || p.bacASable };
+    if (!p.controleComptes.ok && l >= 3) p.nouvelles.push({ date: p.date, type: 'club', texte: 'Contrôle des comptes : la caisse est dans le rouge, le club ne peut pas monter. Il reste un recours si elle est remise à flot pour le 22 mai.' });
+  }
+  if (md === '05-22' && p.controleComptes?.annee === p.pyramid.year && !p.controleComptes.ok) {
+    const ok = p.controleComptes.ok = assurerVie(p).caisse >= 0;
+    if (l >= 3) p.nouvelles.push({ date: p.date, type: 'club', texte: ok ? 'Recours accepté : les comptes sont en ordre, le club pourra monter s’il en gagne le droit.' : 'Recours rejeté : la caisse est toujours dans le rouge, le club ne pourra pas monter cette saison.' });
+  }
+  if (md !== '03-01') return;
   const manque = exigences(p, l - 1).filter((e) => !e.ok);
   if (manque.length) {
     p.nouvelles.push({ date: p.date, type: 'club', texte: `Dossier de licence : en cas de montée, il manque ${manque.map((m) => m.quoi.toLowerCase()).join(', ')}.` });

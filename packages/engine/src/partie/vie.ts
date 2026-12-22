@@ -64,10 +64,16 @@ export const EMPLACEMENTS: Record<Emplacement, { nom: string; valeur: number; ni
   tribune: { nom: 'Nom de la tribune', valeur: 3.5, niveauMax: 6 },
 };
 
-export interface Sponsor { /** Saison de la signature. */ depuis?: number; id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number; /** Renouvelle sans discuter. */ fidele?: boolean; /** Mentions sur les réseaux du club. */ visibilite?: number }
+export interface Sponsor { /** Saison de la signature. */ depuis?: number; id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number; /** Renouvelle sans discuter. */ fidele?: boolean; /** Mentions sur les réseaux du club. */ visibilite?: number;
+  /** Première saison payée, quand le contrat signé au printemps ne commence qu'à l'été. */ debut?: number;
+  /** Versé au club cette saison (selon les mois restants à la signature). */ verse?: number;
+  /** Montant négocié en mai, à partir de la saison prochaine. */ prochain?: number;
+  /** Ne renouvelle pas : l'emplacement se libère au 30 juin. */ part?: boolean }
 export interface OffreSponsor {
   nom: string; montant: number; expire: string; emplacement?: Emplacement;
   /** Montant au-delà duquel le sponsor ne suivra pas (caché). */ plafond?: number; tours?: number;
+  /** Contrat à renouveler (identifiant du sponsor en place). */
+  renouvelle?: string;
 }
 
 export interface Vie {
@@ -88,6 +94,8 @@ export interface Vie {
   benevoles: Benevole[];
   sponsors: Sponsor[];
   offre: OffreSponsor | null;
+  /** Autres offres reçues en même temps : elles attendent sans se remplacer. */
+  offres?: OffreSponsor[];
   /** Niveau du club quand les contrats ont été réglés pour la dernière fois. */
   niveauSponsors?: number;
   /** Dernière date d'une démarche (sponsors, commune, appel aux bénévoles, événement). */
@@ -195,6 +203,8 @@ export function assurerVie(p: Partie): Vie {
 
 /** Nom d'un objectif pour le joueur : en première division, viser « la montée » veut dire viser le titre. */
 export function nomObjectif(p: Partie, o: Vie['comite']['objectif']): string {
+  // En dernière division, personne ne descend : on demande au moins de ne pas traîner tout en bas.
+  if (o === 'maintien' && niveau(p) === 9) return 'éviter les deux dernières places';
   return o === 'montée' && niveau(p) === 1 ? 'titre de champion' : o;
 }
 
@@ -215,6 +225,14 @@ export function mouvement(p: Partie, cat: Categorie, montant: number): void {
   v.caisse += m;
 }
 
+/**
+ * Échéances du mois. La saison passe directement au 1er juillet : ce jour-là n'est jamais vécu, ses échéances tombent
+ * donc le 2.
+ */
+export function debutDeMois(date: string): boolean {
+  return date.slice(8) === '01' || date.slice(5) === '07-02';
+}
+
 /** La caisse permet-elle cette dépense ? (toujours vrai en bac à sable). */
 export function peutPayer(p: Partie, montant: number): boolean {
   return p.bacASable || assurerVie(p).caisse >= montant;
@@ -231,7 +249,7 @@ const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
  */
 function apportActionnaire(p: Partie): void {
   const v = assurerVie(p);
-  if (p.bacASable || niveau(p) > 3 || p.date.slice(8) !== '01' || v.caisse >= 0 || p.actionnaire?.enVente) return;
+  if (p.bacASable || niveau(p) > 3 || !debutDeMois(p.date) || v.caisse >= 0 || p.actionnaire?.enVente) return;
   const e = ECHELLE[niveau(p)]!;
   v.apports ??= {};
   const deja = v.apports[p.pyramid.year] ?? 0;
@@ -249,6 +267,7 @@ export function vieJour(p: Partie): void {
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
   apportActionnaire(p);
+  sponsorsJour(p);
   if (weekday(p.date) !== 1) return;
   const enSaison = !!(p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));
   mouvement(p, 'frais fixes', (-e.fixes / 52) * (1 - 0.03 * competence(p, 'gestion')) * facteurEnergie(p) * facteurPlan(p));
@@ -263,8 +282,87 @@ export function vieJour(p: Partie): void {
     if (v.caisse < 0) v.comite.confiance = clamp(v.comite.confiance - 2);
     else if (v.caisse > e.caisse * 1.5) v.comite.confiance = clamp(v.comite.confiance + 0.3);
   }
-  // Offre de sponsor expirée.
-  if (v.offre && v.offre.expire < p.date) v.offre = null;
+}
+
+/* ---------- Offres de sponsors ---------- */
+
+/** Toutes les offres en attente, celle qu'on regarde d'abord. */
+export function offresSponsors(p: Partie): OffreSponsor[] {
+  const v = assurerVie(p);
+  return [...(v.offre ? [v.offre] : []), ...(v.offres ?? [])];
+}
+
+function ajouterOffre(v: Vie, o: OffreSponsor): void {
+  if (v.offre) (v.offres ??= []).push(o); else v.offre = o;
+}
+
+/** Regarder une autre offre : celle qu'on quitte continue d'attendre. */
+export function choisirOffre(p: Partie, nom: string): void {
+  const v = assurerVie(p);
+  const o = v.offres?.find((x) => x.nom === nom);
+  if (!o) return;
+  v.offres = [...(v.offre ? [v.offre] : []), ...v.offres!.filter((x) => x !== o)];
+  v.offre = o;
+}
+
+/** Une offre disparaît (signée, refusée, rompue) ; la suivante prend sa place. Un contrat non renouvelé finit en juin. */
+export function retirerOffre(p: Partie, nom: string, signee = false): void {
+  const v = assurerVie(p);
+  const o = offresSponsors(p).find((x) => x.nom === nom);
+  if (!o) return;
+  if (o.renouvelle && !signee) { const s = v.sponsors.find((x) => x.id === o.renouvelle); if (s) s.part = true; }
+  if (v.offre === o) v.offre = v.offres?.shift() ?? null;
+  else v.offres = (v.offres ?? []).filter((x) => x !== o);
+}
+
+/** Baisse d'un gros contrat reconduit sans que le président ait répondu. */
+export const RECONDUCTION = 0.85;
+
+/** Chance qu'un sponsor en fin de contrat veuille continuer. */
+function chanceRenouvellement(p: Partie, s: Sponsor): number {
+  const v = assurerVie(p);
+  // Un président qui n'a jamais pris son téléphone pour les sponsors de la saison les voit filer.
+  const malus = v.derniers.sponsor && addDays(v.derniers.sponsor, 365) > p.date ? 0 : 0.14;
+  return 0.62 - malus + ((p.supporters?.humeur ?? 50) - 50) / 300 + Math.min(0.15, (s.visibilite ?? 0) * 0.03) + 0.02 * competence(p, 'negociation');
+}
+
+/** Chaque jour : offres périmées ; en mai, les gros sponsors en fin de contrat viennent discuter. */
+export function sponsorsJour(p: Partie): void {
+  const v = assurerVie(p);
+  for (const o of offresSponsors(p).filter((x) => x.expire < p.date)) {
+    const s = o.renouvelle ? v.sponsors.find((x) => x.id === o.renouvelle) : undefined;
+    retirerOffre(p, o.nom, !!s);
+    if (s) {
+      s.prochain = Math.max(50, Math.round((s.montant * RECONDUCTION) / 10) * 10);
+      s.jusqua = p.pyramid.year + 1;
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `Sans réponse de votre part, ${s.nom} reconduit son contrat d’un an, mais pour ${s.prochain.toLocaleString('fr-BE')} € au lieu de ${s.montant.toLocaleString('fr-BE')} €.` });
+    }
+  }
+  if (p.date !== `${p.pyramid.year + 1}-05-02`) return;
+  for (const s of v.sponsors) {
+    if ((s.emplacement ?? 'panneau') === 'panneau' || s.jusqua !== p.pyramid.year || s.fidele || s.part || s.debut) continue;
+    const rng = Rng.fromSeed(`renegociation:${p.seed}:${s.id}:${p.pyramid.year}`);
+    const ou = nomEmplacement(p, s.emplacement!).toLowerCase();
+    if (!rng.chance(chanceRenouvellement(p, s) + 0.1)) {
+      s.part = true;
+      p.nouvelles.push({ date: p.date, type: 'club', texte: `${s.nom} ne renouvellera pas son contrat (${ou}). L’emplacement est à vendre pour la saison prochaine.` });
+      continue;
+    }
+    const montant = Math.max(50, Math.round((s.montant * (0.85 + rng.next() * 0.2) * Math.sqrt(attraitSportif(p))) / 10) * 10);
+    ajouterOffre(v, { nom: s.nom, montant, expire: `${p.pyramid.year + 1}-05-31`, emplacement: s.emplacement!, plafond: Math.round(montant * (1.05 + rng.next() * 0.25)), tours: 0, renouvelle: s.id });
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Le contrat de ${s.nom} (${ou}) finit en juin : ils veulent en discuter avec vous avant la fin du mois.` });
+  }
+}
+
+/** Part d'une saison (juillet à juin) encore à venir. Dès avril, un contrat ne commence qu'à la saison suivante (0). */
+export function partSaison(date: string): number {
+  const mois = (Number(date.slice(5, 7)) + 5) % 12; // 0 en juillet, 11 en juin
+  return mois >= 9 ? 0 : (12 - mois) / 12;
+}
+
+/** Montant par saison selon la durée : plus long, un peu moins cher, mais garanti. */
+export function montantSigne(o: OffreSponsor, duree: number): number {
+  return Math.round((o.montant * (duree === 1 ? 1 : duree === 2 ? 0.95 : 0.9)) / 10) * 10;
 }
 
 function margeBiere(prix: number): number {
@@ -429,7 +527,7 @@ export function nomEmplacement(p: Partie, e: Emplacement): string {
 export function emplacementsLibres(p: Partie): Emplacement[] {
   const v = assurerVie(p);
   const l = niveau(p);
-  const pris = (e: Emplacement) => v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === e).length;
+  const pris = (e: Emplacement) => v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === e && !s.part).length;
   return (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (e !== 'tableau' || !!p.stade?.equipements?.tableau) && (e === 'panneau' ? pris(e) < panneauxMax(p) : pris(e) === 0));
 }
 
@@ -445,6 +543,9 @@ export function attraitSportif(p: Partie): number {
 export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'): Resultat {
   const v = assurerVie(p);
   if (!emplacementsLibres(p).includes(emplacement)) return { ok: false, texte: 'Cet emplacement est déjà vendu.' };
+  const attente = offresSponsors(p).filter((o) => (o.emplacement ?? 'panneau') === emplacement);
+  const places = emplacement === 'panneau' ? panneauxMax(p) - v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === 'panneau').length : 1;
+  if (attente.length >= places) return { ok: false, texte: `${attente[0]!.nom} attend déjà votre réponse pour cet emplacement.` };
   // Chaque emplacement se démarche de son côté (une fois par semaine pour le même emplacement).
   const dem = (v.demarchages ??= {});
   if (dem[emplacement] && addDays(dem[emplacement]!, 7) > p.date) return { ok: false, texte: 'Vous avez déjà démarché pour cet emplacement cette semaine.' };
@@ -469,9 +570,12 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   const base = e.sponsor * facteurSponsorPro(p) * valeurEmplacement(p, emplacement) * bassin * visibilite * (1 + 0.04 * competence(p, 'negociation'));
   const montant = Math.round((base * (0.6 + rng.next() * 0.5)) / 50) * 50 || 50;
   const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));
-  v.offre = { nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 };
+  let nom = '';
+  const pris = new Set([...v.sponsors, ...offresSponsors(p)].map((x) => x.nom));
+  do nom = `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`; while (pris.has(nom));
+  ajouterOffre(v, { nom, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 });
   v.nextId++;
-  return { ok: true, texte: `${v.offre.nom} propose ${montant.toLocaleString('fr-BE')} € par saison (${nomEmplacement(p, emplacement).toLowerCase()}).` };
+  return { ok: true, texte: `${nom} propose ${montant.toLocaleString('fr-BE')} € par saison (${nomEmplacement(p, emplacement).toLowerCase()}).` };
 }
 
 /** Demander plus : le sponsor accepte, propose un compromis ou s'en va. */
@@ -488,7 +592,7 @@ export function negocierSponsor(p: Partie, demande: number): Resultat {
   }
   o.tours = (o.tours ?? 0) + 1;
   if (o.tours >= 2 || demande > plafond * 1.35) {
-    v.offre = null;
+    retirerOffre(p, o.nom);
     return { ok: false, texte: `${o.nom} trouve que vous exagérez et retire son offre.` };
   }
   o.montant = Math.round((o.montant + plafond) / 2 / 10) * 10;
@@ -500,14 +604,29 @@ export function repondreSponsor(p: Partie, accepter: boolean, duree = 1): Result
   const v = assurerVie(p);
   const o = v.offre;
   if (!o) return { ok: false, texte: 'Aucune offre en attente.' };
-  v.offre = null;
-  if (!accepter) return { ok: true, texte: `Vous déclinez l’offre de ${o.nom}.` };
+  const ancien = o.renouvelle ? v.sponsors.find((s) => s.id === o.renouvelle) : undefined;
+  retirerOffre(p, o.nom, accepter);
+  if (!accepter) return { ok: true, texte: ancien ? `Vous ne renouvelez pas avec ${o.nom} : le contrat s’arrête en juin.` : `Vous déclinez l’offre de ${o.nom}.` };
   const d = Math.max(1, Math.min(3, Math.round(duree)));
-  const montant = Math.round((o.montant * (d === 1 ? 1 : d === 2 ? 0.95 : 0.9)) / 10) * 10;
-  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant, saison: p.pyramid.year, emplacement: o.emplacement ?? 'panneau', jusqua: p.pyramid.year + d - 1, depuis: p.pyramid.year });
-  mouvement(p, 'sponsors', montant);
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `Nouveau sponsor : ${o.nom} (${montant} € par saison, ${d} saison${d > 1 ? 's' : ''}).` });
-  return { ok: true, texte: `${o.nom} rejoint les sponsors du club pour ${d} saison${d > 1 ? 's' : ''}.` };
+  const montant = montantSigne(o, d);
+  const saisons = `${d} saison${d > 1 ? 's' : ''}`;
+  const an = p.pyramid.year;
+  v.derniers.sponsor = p.date;
+  if (ancien) {
+    ancien.prochain = montant;
+    ancien.jusqua = an + d;
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `${o.nom} renouvelle : ${montant.toLocaleString('fr-BE')} € par saison pour ${saisons}, dès juillet.` });
+    return { ok: true, texte: `${o.nom} reste partenaire pour ${saisons} de plus, à ${montant.toLocaleString('fr-BE')} € par saison.` };
+  }
+  // Signé en cours de route, un contrat paie les mois qui restent ; au printemps, il attend la saison suivante.
+  const part = partSaison(p.date);
+  const debut = part > 0 ? an : an + 1;
+  const verse = Math.round((montant * part) / 10) * 10;
+  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant, saison: debut, emplacement: o.emplacement ?? 'panneau', jusqua: debut + d - 1, depuis: an, ...(part > 0 ? { verse } : { debut }) });
+  if (verse) mouvement(p, 'sponsors', verse);
+  const paie = part === 0 ? 'le contrat commence en juillet' : part < 1 ? `${verse.toLocaleString('fr-BE')} € pour la fin de cette saison` : 'versés tout de suite';
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `Nouveau sponsor : ${o.nom} (${montant.toLocaleString('fr-BE')} € par saison, ${saisons} ; ${paie}).` });
+  return { ok: true, texte: `${o.nom} rejoint les sponsors du club pour ${saisons} : ${montant.toLocaleString('fr-BE')} € par saison, ${paie}.` };
 }
 
 /** Rencontrer l'échevin des sports pour demander un subside (une fois par saison). */
@@ -600,20 +719,31 @@ export function ficheEvenement(p: Partie, ev: Evenement): FicheEvenement | null 
   return enPro(p) ? evenementPro(p, ev) : EVENEMENTS[ev];
 }
 
-/** Organiser un événement (une fois par mois). Il faut assez de bénévoles motivés. */
-export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
+/** Pourquoi un événement ne peut pas avoir lieu aujourd'hui (null s'il peut). */
+export function obstacleEvenement(p: Partie, ev: Evenement): string | null {
   const v = assurerVie(p);
   const d = ficheEvenement(p, ev);
-  if (!d) return { ok: false, texte: 'Ce n’est pas un événement pour un club de ce niveau.' };
-  const evs = (v.evenements ??= {});
-  if (evs[ev] && addDays(evs[ev]!, 45) > p.date) return { ok: false, texte: `${d.nom} : la dernière fois date de moins de six semaines.` };
+  if (!d) return 'Ce n’est pas un événement pour un club de ce niveau.';
+  const evs = v.evenements ?? {};
+  if (evs[ev] && addDays(evs[ev]!, 45) > p.date) return `${d.nom} : la dernière fois date de moins de six semaines.`;
   const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
-  if (d.mois && !d.mois.includes(Number(p.date.slice(5, 7)))) return { ok: false, texte: `${d.nom} : seulement ${d.quand}.` };
-  if (ev === 'gala' && !enPro(p) && !(p.memoire && Object.values(p.memoire.joueurs).filter((a) => a.parti !== undefined).length >= 5)) return { ok: false, texte: 'Il faut au moins cinq anciens joueurs du club pour un match de gala.' };
-  if (ev === 'finale' && niveau(p) < 5) return { ok: false, texte: 'Les finales provinciales se jouent chez les clubs provinciaux.' };
-  if (ev === 'finale' && evs.finale && evs.finale.slice(0, 4) === p.date.slice(0, 4)) return { ok: false, texte: 'Une seule finale par saison.' };
-  if (dispo < d.benevoles) return { ok: false, texte: `Il faut ${d.benevoles} bénévoles motivés, vous en avez ${dispo}.` };
-  if (!peutPayer(p, d.cout)) return { ok: false, texte: `Il faut ${d.cout.toLocaleString('fr-BE')} € en caisse.` };
+  if (d.mois && !d.mois.includes(Number(p.date.slice(5, 7)))) return `${d.nom} : seulement ${d.quand}.`;
+  if (ev === 'gala' && !enPro(p) && !(p.memoire && Object.values(p.memoire.joueurs).filter((a) => a.parti !== undefined).length >= 5)) return 'Il faut au moins cinq anciens joueurs du club pour un match de gala.';
+  if (ev === 'finale' && niveau(p) < 5) return 'Les finales provinciales se jouent chez les clubs provinciaux.';
+  if (ev === 'finale' && evs.finale && evs.finale.slice(0, 4) === p.date.slice(0, 4)) return 'Une seule finale par saison.';
+  if (dispo < d.benevoles) return `Il faut ${d.benevoles} bénévoles motivés, vous en avez ${dispo}.`;
+  if (!peutPayer(p, d.cout)) return `Il faut ${d.cout.toLocaleString('fr-BE')} € en caisse.`;
+  return null;
+}
+
+/** Organiser un événement (six semaines entre deux du même type). Il faut assez de bénévoles motivés. */
+export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
+  const v = assurerVie(p);
+  const obstacle = obstacleEvenement(p, ev);
+  if (obstacle) return { ok: false, texte: obstacle };
+  const d = ficheEvenement(p, ev)!;
+  const evs = (v.evenements ??= {});
+  const dispo = v.benevoles.filter((b) => b.motivation >= 40).length;
   v.derniers.evenement = p.date;
   evs[ev] = p.date;
   const rng = rngOf(p, `evenement:${ev}`);
@@ -641,18 +771,16 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
 export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
   const v = assurerVie(p);
   if (!premiere) {
-    const total = Object.values(v.bilan).reduce((a, b) => a + (b ?? 0), 0);
-    v.bilans.push({ annee: p.pyramid.year - 1, total, detail: v.bilan });
+    v.bilans.push({ annee: p.pyramid.year - 1, total: resultatSaison(v), detail: v.bilan });
     v.bilan = {};
     v.primes = {};
     // Les sponsors renouvellent selon la confiance et les résultats.
     const rng = rngOf(p, 'renouvellement');
     const avant = v.sponsors.length;
-    // Un président qui n'a jamais pris son téléphone pour les sponsors de la saison les voit filer : moins de renouvellements, peu de remplaçants.
+    // Sans démarche pendant un an : moins de renouvellements, peu de remplaçants.
     const actif = !!v.derniers.sponsor && addDays(v.derniers.sponsor, 365) > p.date;
-    const malus = actif ? 0 : 0.14;
     // Contrats en cours : ils paient. Contrats finis : renouvelés ou non selon la confiance et la visibilité.
-    v.sponsors = v.sponsors.filter((s) => (s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || !!s.fidele || Rng.fromSeed(`renouvellement:${p.seed}:${s.id}:${p.pyramid.year}`).chance(0.62 - malus + ((p.supporters?.humeur ?? 50) - 50) / 300 + Math.min(0.15, (s.visibilite ?? 0) * 0.03) + 0.02 * competence(p, 'negociation')));
+    v.sponsors = v.sponsors.filter((s) => !s.part && ((s.jusqua ?? p.pyramid.year - 1) >= p.pyramid.year || !!s.fidele || Rng.fromSeed(`renouvellement:${p.seed}:${s.id}:${p.pyramid.year}`).chance(chanceRenouvellement(p, s))));
     // Des commerçants du coin reprennent une partie des panneaux libérés.
     const perdus = Math.max(0, avant - v.sponsors.length);
     for (let i = 0; i < perdus; i++) {
@@ -664,6 +792,8 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     const max = panneauxMax(p);
     let n = 0;
     v.sponsors = v.sponsors.filter((s) => (s.emplacement ?? 'panneau') !== 'panneau' || ++n <= max);
+    // Montants négociés en mai.
+    for (const s of v.sponsors) { if (s.prochain) s.montant = s.prochain; delete s.prochain; delete s.debut; }
     // Les contrats prévoient la descente et la montée : le montant suit l'audience de la division.
     const l = niveau(p);
     if (v.niveauSponsors && v.niveauSponsors !== l) {
@@ -679,6 +809,7 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
         s.visibilite = 0;
       }
       s.saison = p.pyramid.year;
+      s.verse = s.montant;
       mouvement(p, 'sponsors', s.montant);
     }
     v.comite.confiance = clamp(v.comite.confiance * 0.7 + 18 - (v.caisse < 0 && !p.bacASable ? 8 : 0));
@@ -687,7 +818,7 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     v.defraiement = Math.min(v.defraiement, e.defraiementMax);
   }
   if (premiere) v.niveauSponsors = niveau(p);
-  if (premiere) for (const s of v.sponsors) mouvement(p, 'sponsors', s.montant);
+  if (premiere) for (const s of v.sponsors) { s.verse = s.montant; mouvement(p, 'sponsors', s.montant); }
   v.comite.objectif = objectifDe(p);
   const joueurs = p.squads[p.clubId]?.length ?? 22;
   if (v.cotisation > 0) mouvement(p, 'cotisations', joueurs * v.cotisation * facteurMembres(p));
@@ -696,15 +827,28 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
 /** Effet de la saison sur le comité : objectif atteint ou manqué. Une montée le remplit toujours, une descente jamais. */
 export function vieFinSaison(p: Partie, position: number, taille: number, issue: 'montée' | 'descente' | 'maintien'): boolean {
   const v = assurerVie(p);
-  const ok = issue !== 'maintien' ? issue === 'montée' : v.comite.objectif === 'montée' ? position <= 1 : v.comite.objectif === 'haut de tableau' ? position <= Math.ceil(taille / 2) : position <= taille - 2;
+  const ok = issue !== 'maintien' ? issue === 'montée' : v.comite.objectif === 'montée' ? position <= 1 : v.comite.objectif === 'haut de tableau' ? position <= Math.ceil(taille / 2) : niveau(p) < 9 || position <= taille - 2; // rester dans la division, c'est le maintien (la dernière n'a pas de descente)
   // Selon l'ambition négociée avec le comité en début de saison.
   const a = p.comite?.ambition ?? 'proposé';
   const delta = a === 'ambitieux' ? (ok ? 25 : -30) : a === 'prudent' ? (ok ? 10 : -25) : ok ? 20 : -20;
   v.comite.confiance = clamp(v.comite.confiance + (delta < 0 ? delta * (1 - 0.06 * competence(p, 'communication')) : delta));
   p.nouvelles.push({ date: p.date, type: 'club', texte: ok ? `Objectif du comité atteint (${nomObjectif(p, v.comite.objectif)}).` : `Objectif du comité manqué (${nomObjectif(p, v.comite.objectif)}).` });
+  // Promesse faite au comité en janvier : la place devait s'améliorer.
+  const pr = p.comite?.promesse;
+  if (pr && pr.annee === p.pyramid.year - 1) {
+    const tenue = ok || position < pr.position;
+    v.comite.confiance = clamp(v.comite.confiance + (tenue ? 6 : -10));
+    p.nouvelles.push({ date: p.date, type: 'club', texte: tenue ? `Vous aviez promis de réagir en janvier : ${position}e contre ${pr.position}e à mi-saison, le comité salue la parole tenue.` : `Vous aviez promis de réagir en janvier : ${position}e contre ${pr.position}e à mi-saison, le comité se sent trompé.` });
+  }
+  if (p.comite) delete p.comite.promesse;
   return ok;
 }
 
 export function totalBilan(v: Vie): number {
   return Object.values(v.bilan).reduce((a, b) => a + (b ?? 0), 0);
+}
+
+/** Résultat de la saison : ce que le club a gagné ou perdu. Un prêt reçu n'est pas un bénéfice, le rendre n'est pas une perte. */
+export function resultatSaison(v: Vie): number {
+  return totalBilan(v) - (v.bilan.emprunts ?? 0);
 }

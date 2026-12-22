@@ -2,6 +2,7 @@
 import { Visage } from './Visage.tsx';
 import {
   assurerComite, assurerVie, CARACTERES, negocierObjectif, nomObjectif, objectifSelon, prendrePosition, voter, pointage, DELAI_REUNION,
+  DELAI_MI_SAISON, objectifRevu, repondreMiSaison, resultatSaison,
   type AmbitionComite, type Partie, enPro,
 } from '@president-fc/engine';
 import { Card, dateCourte, Pli } from './ui.tsx';
@@ -14,13 +15,33 @@ type Props = { p: Partie; onChange: (t?: string) => void };
 /** Ce que le comité attend du président (sur l'accueil) : objectif à fixer, réunion à tenir. */
 export function ComiteAttente({ p, onChange }: Props) {
   const c = assurerComite(p);
-  if (!c.negociation && !c.reunion) return null;
+  if (!c.negociation && !c.reunion && !c.miSaison) return null;
   return (
     <section className="v2-situation v2-comite" aria-label="Le comité attend">
       <small>Le comité attend</small>
       {c.negociation && <Objectif p={p} onChange={onChange} sansCarte />}
+      {c.miSaison && <MiSaisonVue p={p} onChange={onChange} />}
       {c.reunion && <ReunionVue p={p} onChange={onChange} sansCarte />}
     </section>
+  );
+}
+
+/** Janvier : le classement ne suit pas l'objectif, le comité demande au président ce qu'il compte faire. */
+function MiSaisonVue({ p, onChange }: Props) {
+  const c = assurerComite(p), m = c.miSaison;
+  if (!m) return null;
+  const bas = objectifRevu(p), reste = Math.max(0, DELAI_MI_SAISON - Math.round((Date.parse(p.date) - Date.parse(m.date)) / 86_400_000));
+  const dire = (r: Parameters<typeof repondreMiSaison>[1]) => onChange(repondreMiSaison(p, r).texte);
+  return (
+    <>
+      <h2>Point de mi-saison</h2>
+      <p>Le club est <strong>{m.position}e sur {m.taille}</strong>, et l’objectif était : <strong>{nomObjectif(p, m.objectif)}</strong>. Le comité demande ce que vous comptez faire. {reste > 0 ? `Réponse attendue dans ${reste} jour${reste > 1 ? 's' : ''}.` : 'Réponse attendue aujourd’hui.'}</p>
+      <div className="v2-choix">
+        <button className="v2-ghost" onClick={() => dire('reagir')}><strong>Promettre de réagir</strong><small>La confiance remonte un peu. En juin, il faudra finir mieux que {m.position}e, ou elle chutera.</small></button>
+        <button className="v2-ghost" onClick={() => dire('garder')}><strong>Garder l’objectif</strong><small>Rien ne change, le comité s’inquiète un peu.</small></button>
+        {bas && <button className="v2-ghost" onClick={() => dire('baisser')}><strong>Viser plus bas : {nomObjectif(p, bas)}</strong><small>Déception tout de suite, mais un bilan plus facile à tenir en juin.</small></button>}
+      </div>
+    </>
   );
 }
 
@@ -39,7 +60,7 @@ function Objectif({ p, onChange, sansCarte }: Props & { sansCarte?: boolean }) {
                 const obj = objectifSelon(n.propose, a);
                 if (!obj) return null;
                 const detail = a === 'ambitieux' ? `Le comité apporte ${euros(n.enveloppe)}, mais un échec coûtera cher.`
-                  : a === 'prudent' ? `Moins de pression, mais le comité est déçu et demande ${euros(n.economie)} d’économies.`
+                  : a === 'prudent' ? `Moins de pression, mais le comité est déçu et veut au moins ${euros(n.economie)} de bénéfice en juin.`
                     : 'L’objectif du comité, sans plus.';
                 return (
                   <button key={a} className="v2-ghost" onClick={() => onChange(negocierObjectif(p, a).texte)}>
@@ -52,6 +73,9 @@ function Objectif({ p, onChange, sansCarte }: Props & { sansCarte?: boolean }) {
           </>
         ) : (
           <p>Objectif : <strong>{nomObjectif(p, v.comite.objectif)}</strong>{c.ambition === 'ambitieux' ? ' (vous avez promis plus)' : c.ambition === 'prudent' ? ' (objectif revu à la baisse)' : ''}.</p>
+        )}
+        {!n && c.economie !== undefined && !p.bacASable && (
+          <p className="v2-muted">Bénéfice promis pour l’assemblée de juin : {euros(c.economie)}. Résultat à ce jour : {euros(resultatSaison(v))}.</p>
         )}
     </>
   );
@@ -114,6 +138,7 @@ export function ComiteVue({ p, onChange }: Props) {
     <>
       {c.fin && <Card title="Fin de mandat"><p>{c.fin.texte}</p></Card>}
       {relief && <ComiteRelief p={p} onChange={onChange} />}
+      {c.miSaison && <Card title="Le comité attend"><MiSaisonVue p={p} onChange={onChange} /></Card>}
       <Objectif p={p} onChange={onChange} />
       {!relief && <ReunionVue p={p} onChange={onChange} />}
       <Bloc title={`Conseil d’administration · ${c.administrateurs.length + 1}`}>
