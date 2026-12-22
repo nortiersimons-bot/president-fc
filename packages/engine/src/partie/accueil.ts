@@ -96,7 +96,7 @@ export function alertes(p: Partie): Alerte[] {
   if (pr?.refusee === p.pyramid.year) out.push({ texte: 'Licence refusée : remettez la caisse à flot avant le 22 mai.', menu: 'club', onglet: 'pro', grave: true });
   // En pro, l’intendant gère le matériel.
   const m = l > 2 ? p.materiel : undefined;
-  if (m && m.ballons < 12) out.push({ texte: `Plus que ${m.ballons} ballons : les séances en pâtissent.`, menu: 'club', onglet: 'materiel' });
+  if (m && m.ballons < 12) out.push({ texte: m.ballons <= 0 ? 'Plus un seul ballon : impossible de s’entraîner correctement.' : `Plus que ${m.ballons} ballon${m.ballons > 1 ? 's' : ''} : les séances en pâtissent.`, menu: 'club', onglet: 'materiel' });
   if (m && m.etat.tondeuse < 20) out.push({ texte: 'La tondeuse est à bout : le terrain s’abîme plus vite.', menu: 'club', onglet: 'materiel' });
   if (m && m.etat.filets < 15) out.push({ texte: 'Filets de but troués : risque d’amende au prochain match.', menu: 'club', onglet: 'materiel' });
   // Alertes « prises en compte » : masquées deux semaines (les graves restent).

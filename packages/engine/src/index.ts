@@ -170,3 +170,5 @@ export * from './partie/guide.ts';
 export * from './partie/progression.ts';
 export * from './partie/fiche.ts';
 export * from './partie/accueil.ts';
+export * from './partie/rythme.ts';
+export * from './partie/decisions.ts';

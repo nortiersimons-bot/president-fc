@@ -13,12 +13,15 @@ import { adversairesAmicaux, programmerAmical } from './coupes.ts';
 import { arrive } from './benevoles.ts';
 import { souvenir } from './village.ts';
 import { situations } from './situations.ts';
+import { noterSujet, semaineChargee } from './rythme.ts';
 
-export interface Lettre { id: number; modele: string; date: string; de: string; objet: string; texte: string; choix: string[]; reponse?: number; resultat?: string }
+export interface Lettre { id: number; modele: string; date: string; de: string; objet: string; texte: string; choix: string[]; reponse?: number; resultat?: string; /** Décision passée dont cette lettre est la suite. */ origine?: Origine }
+
+export interface Origine { date: string; objet: string; choix: string }
 
 export interface Reseau { abonnes: number; derniere?: string; parType?: Partial<Record<Publication, string>>; billetterie?: string; publications: { date: string; type: Publication; texte: string }[] }
 
-export interface Courrier { lettres: Lettre[]; nextId: number; vus: Record<string, string>; reseau: Reseau; /** Lettres qui viendront plus tard, en suite d'une réponse. */ suites?: { modele: string; date: string; info?: string }[] }
+export interface Courrier { lettres: Lettre[]; nextId: number; vus: Record<string, string>; reseau: Reseau; /** Lettres qui viendront plus tard, en suite d'une réponse. */ suites?: { modele: string; date: string; info?: string; origine?: Origine }[] }
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 const NOMS = ['Mme Lejeune', 'M. Hubert', 'Mme Collard', 'M. Pirson', 'Mme Bastin', 'M. Delvaux'];
@@ -282,19 +285,21 @@ export function courrierJour(p: Partie): void {
   // Les suites arrivent à leur date, quel que soit le jour.
   for (const s of (c.suites ?? []).filter((x) => x.date <= p.date)) {
     const m = MODELES[s.modele];
-    if (m) c.lettres.push({ id: c.nextId++, modele: s.modele, date: p.date, ...m.ecrire(p, Rng.fromSeed(`suite:${p.seed}:${p.date}:${s.modele}`)) });
+    if (m) c.lettres.push({ id: c.nextId++, modele: s.modele, date: p.date, ...m.ecrire(p, Rng.fromSeed(`suite:${p.seed}:${p.date}:${s.modele}`)), ...(s.origine ? { origine: s.origine } : {}) });
+    if (m) noterSujet(p);
   }
   c.suites = (c.suites ?? []).filter((x) => x.date > p.date);
   const j = weekday(p.date);
   if (j !== 2 && j !== 5) return;
   const rng = Rng.fromSeed(`courrier:${p.seed}:${p.date}`);
-  if (!rng.chance(p.realisme ? 0.6 : 0.4) || nonLues(p).length >= 4) return;
+  if (!rng.chance(p.realisme ? 0.6 : 0.4) || nonLues(p).length >= 3 || semaineChargee(p)) return;
   const ids = Object.keys(MODELES).filter((k) => !MODELES[k]!.suite && MODELES[k]!.possible(p) && (!c.vus[k] || addDays(c.vus[k]!, MODELES[k]!.delai ?? 75) <= p.date));
   if (!ids.length) return;
   const k = rng.pick(ids);
   const e = MODELES[k]!.ecrire(p, rng);
   c.lettres.push({ id: c.nextId++, modele: k, date: p.date, ...e });
   c.vus[k] = p.date;
+  noterSujet(p);
 }
 
 export function nonLues(p: Partie): Lettre[] {
@@ -306,8 +311,10 @@ export function repondre(p: Partie, id: number, choix: number): Resultat {
   const l = c.lettres.find((x) => x.id === id);
   if (!l || l.reponse !== undefined || l.resultat) return { ok: false, texte: 'Ce courrier est déjà traité.' };
   l.reponse = choix;
+  const suitesAvant = new Set(c.suites ?? []);
   const r = MODELES[l.modele]!.repondre(p, choix, Rng.fromSeed(`reponse:${p.seed}:${l.id}`), l);
   l.resultat = r;
+  for (const s of c.suites ?? []) if (!suitesAvant.has(s)) s.origine = { date: p.date, objet: l.objet.replace(/ \[.*\]$/, ''), choix: l.choix[choix] ?? '' };
   return { ok: true, texte: r };
 }
 
@@ -403,7 +410,7 @@ export function gazette(p: Partie): Gazette | null {
     const buteurs: string[] = [];
     for (const e of m.result.events) if (e.type === 'goal' && e.side === (dom ? 'home' : 'away')) { const j = p.players[e.playerId]; if (j) buteurs.push(j.lastName); }
     const score = `${pour}-${contre}${m.result.extraTime ? ' après prolongation' : ''}${tab ? ` (${tab[0]}-${tab[1]} aux tirs au but)` : ''}`;
-    une = { titre, texte: `${score}${buteurs.length ? `, buts de ${[...new Set(buteurs)].join(', ')}` : ''}.${pos ? ` Le club pointe à la ${pos === 1 ? '1re' : `${pos}e`} place${pos === 1 ? ', en tête' : ''}.` : ''}` };
+    une = { titre, texte: `${score}${buteurs.length ? `, ${buteurs.length > 1 ? 'buts' : 'but'} de ${[...new Set(buteurs)].join(', ')}` : ''}.${pos ? ` Le club pointe à la ${pos === 1 ? '1re' : `${pos}e`} place${pos === 1 ? ', en tête' : ''}.` : ''}` };
   } else if (!breves.length) return null;
   else une = { titre: `Semaine calme du côté de ${club.short}`, texte: 'Pas de match, mais le club ne chôme pas.' };
   // Ailleurs dans la série : les scores de la dernière journée.

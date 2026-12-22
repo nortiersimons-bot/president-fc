@@ -1,7 +1,7 @@
 /** Football professionnel : contrats, salaires, droits TV, offres pour nos joueurs, licence, presse. */
 import {
   assurerPro, contratDe, deposerDossier, dossierDepose, droitsTV, estPro, masseSalariale, niveau, prolonger, repondreOffre,
-  repondrePresse, TONS, valeurJoueur, type Partie, type Ton,
+ valeurJoueur, type Partie,
 } from '@president-fc/engine';
 import { useState } from 'react';
 import { agrandirBusiness, assurerActionnaire, assurerBusiness, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
@@ -9,20 +9,6 @@ import { Card, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
-
-export function PresseAccueil({ p, onChange }: Props) {
-  const c = p.pro?.conference;
-  if (!c || !estPro(p)) return null;
-  return (
-    <section className="v2-situation" aria-label="Conférence de presse">
-      <small>Conférence de presse</small>
-      <h2>{c.question}</h2>
-      <div className="v2-actions">
-        {(Object.keys(TONS) as Ton[]).map((t) => <button key={t} className="v2-ghost" onClick={() => onChange(repondrePresse(p, t).texte)}>{TONS[t]}</button>)}
-      </div>
-    </section>
-  );
-}
 
 export function ProVue({ p, onChange }: Props) {
   const pr = assurerPro(p);

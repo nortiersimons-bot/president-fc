@@ -105,8 +105,11 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     if (await p.locator('.v2-situation[aria-label="À trancher"]').count()) {
       await deplier();
       await shot('situation', true);
+      check(await p.locator('.v2-situation[aria-label="À trancher"] .v2-signe').count() >= 2, 'vestiaire : chaque choix annonce son enjeu');
       await p.locator('.v2-situation[aria-label="À trancher"] button').first().click();
-      check(await p.locator('.v2-toast').count() === 1, 'situation du vestiaire tranchée');
+      check(await p.locator('.v2-resultat').count() === 1, 'situation du vestiaire tranchée : résultat affiché');
+      await shot('resultat', true);
+      await p.getByRole('button', { name: 'Compris' }).click();
     } else check(true, 'pas de situation du vestiaire sur cette période');
     for (const m of ['Effectif', 'Compétition', 'Club', 'Président']) {
       await p.locator('.v2-nav button', { hasText: m }).click();

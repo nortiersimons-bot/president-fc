@@ -155,6 +155,10 @@ export interface Partie {
   memoire?: import('./memoire.ts').Memoire;
   soiree?: import('./soiree.ts').Soiree;
   jourMatch?: import('./jourdematch.ts').JourMatch;
+  /** Consignes du président pour les questions de routine des jours de match, valables pour la saison. */
+  consignes?: import('./jourdematch.ts').Consignes;
+  /** Dates des sujets posés au président ces derniers jours. */
+  sujetsRecents?: string[];
   negociations?: Record<string, import('./negociation.ts').Discussion>;
   /** Scénario choisi à la création (objectif et délai). */
   scenario?: import('./scenarios.ts').ScenarioEtat;

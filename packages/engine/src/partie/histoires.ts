@@ -9,8 +9,9 @@ import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer } from './vie.ts';
 import { assurerSupporters } from './supporters.ts';
 import { assurerJeunes } from './jeunes.ts';
-import { habitant, souvenir } from './village.ts';
+import { titreHabitant, habitant, souvenir } from './village.ts';
 import { generatePlayer } from '../world/generate.ts';
+import { noterSujet, semaineChargee } from './rythme.ts';
 
 export type ModeleHistoire = 'blesse' | 'sponsor' | 'fusion' | 'filsEchevin' | 'enquete' | 'ancien';
 
@@ -19,11 +20,13 @@ export interface Histoire {
   /** Date à partir de laquelle l'étape en cours est posée au président. */
   quand: string;
   vars: Record<string, string | number>;
+  /** Dernier choix du président dans cette histoire, rappelé à l'étape suivante. */
+  dernier?: { date: string; choix: string };
 }
 
 export interface Histoires { enCours: Histoire[]; finies: { modele: ModeleHistoire; fin: string; date: string }[]; nextId: number }
 
-export interface Etape { titre: string; texte: string; choix: string[] }
+export interface Etape { titre: string; texte: string; choix: string[]; modele?: ModeleHistoire; dernier?: { date: string; choix: string }; joueur?: string }
 
 interface Choix { libelle: string; si?: (p: Partie, h: Histoire) => boolean; effet: (p: Partie, h: Histoire) => string; suite?: { etape: string; dans: number } }
 interface DefEtape { titre: (p: Partie, h: Histoire) => string; texte: (p: Partie, h: Histoire) => string; choix: Choix[] }
@@ -124,7 +127,7 @@ const MODELES: Record<ModeleHistoire, Modele> = {
     etapes: {
       debut: {
         titre: () => 'Le fils de l’échevin veut jouer',
-        texte: (p) => `${habitant(p, 'echevin').nom}, l’échevin des sports, vous glisse que son fils de 19 ans « mériterait sa chance en équipe première ». Il n’a jamais joué plus haut qu’en réserve.`,
+        texte: (p) => `${habitant(p, 'echevin').nom}, ${titreHabitant(habitant(p, 'echevin')).replace('É', 'é').replace(/^/, 'l’')}, vous glisse que son fils de 19 ans « mériterait sa chance en équipe première ». Il n’a jamais joué plus haut qu’en réserve.`,
         choix: [
           { libelle: 'L’inviter à l’essai', effet: () => 'Il viendra à l’entraînement de mardi.', suite: { etape: 'essai', dans: 7 } },
           { libelle: 'L’engager directement', effet: (p, h) => { engagerFils(p, h); souvenir(p, 'echevin', 'Le président a engagé son fils', 12); return 'Le fils de l’échevin rejoint le noyau A. Les joueurs se regardent.'; }, suite: { etape: 'grogne', dans: 28 } },
@@ -234,7 +237,7 @@ export function histoireDuJour(p: Partie): (Etape & { id: string }) | null {
   const h = hs.enCours.find((x) => x.quand <= p.date);
   if (!h) return null;
   const e = MODELES[h.modele].etapes[h.etape]!;
-  return { id: h.id, titre: e.titre(p, h), texte: e.texte(p, h), choix: e.choix.filter((c) => !c.si || c.si(p, h)).map((c) => c.libelle) };
+  return { id: h.id, modele: h.modele, ...(h.dernier ? { dernier: h.dernier } : {}), ...(h.vars.joueur ? { joueur: String(h.vars.joueur) } : {}), titre: e.titre(p, h), texte: e.texte(p, h), choix: e.choix.filter((c) => !c.si || c.si(p, h)).map((c) => c.libelle) };
 }
 
 export function choisirHistoire(p: Partie, id: string, index: number): string {
@@ -245,6 +248,7 @@ export function choisirHistoire(p: Partie, id: string, index: number): string {
   const c = e.choix.filter((x) => !x.si || x.si(p, h))[index];
   if (!c) return 'Choix impossible.';
   const texte = c.effet(p, h);
+  h.dernier = { date: p.date, choix: c.libelle };
   if (c.suite) { h.etape = c.suite.etape; h.quand = addDays(p.date, c.suite.dans); }
   else {
     hs.enCours = hs.enCours.filter((x) => x.id !== id);
@@ -261,7 +265,7 @@ export function histoiresJour(p: Partie): void {
   const hs = assurerHistoires(p);
   // Une étape laissée de côté trois semaines : le président a laissé faire.
   for (const h of [...hs.enCours]) if (addDays(h.quand, 21) < p.date) { const r = choisirHistoire(p, h.id, MODELES[h.modele].etapes[h.etape]!.choix.length - 1); void r; }
-  if (hs.enCours.length >= 2) return;
+  if (hs.enCours.length >= 2 || semaineChargee(p)) return;
   const rng = Rng.fromSeed(`histoire:${p.seed}:${p.date}`);
   const debutSaison = `${p.pyramid.year}-07-01`;
   for (const modele of rng.shuffle(Object.keys(MODELES) as ModeleHistoire[])) {
@@ -270,6 +274,7 @@ export function histoiresJour(p: Partie): void {
     const vars = MODELES[modele].depart(p, rng);
     if (!vars) continue;
     hs.enCours.push({ id: `h${hs.nextId++}`, modele, etape: 'debut', debut: p.date, quand: p.date, vars });
+    noterSujet(p);
     return;
   }
 }

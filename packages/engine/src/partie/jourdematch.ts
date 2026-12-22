@@ -10,13 +10,33 @@ import { assurerVie, demarcherSponsor, ECHELLE, emplacementsLibres, mouvement, n
 import { meteoDu } from './coupes.ts';
 import { assurerStade } from './stade.ts';
 import { assurerBuvette, commander, PRODUITS, type Produit } from './buvette.ts';
-import { previsionBuvette } from './responsables.ts';
+import { previsionBuvette, responsableDe, type Pole } from './responsables.ts';
+import { noterSujet, semaineChargee } from './rythme.ts';
+import { assurerCarriere } from './carriere.ts';
 import { estDerby } from './rivalites.ts';
 import { assurerSupporters } from './supporters.ts';
 import { souvenir } from './village.ts';
 
 export type CleDecision = 'pluie' | 'rupture' | 'tribune' | 'invite' | 'enfants' | 'arbitre' | 'grand' | 'vin' | 'programme' | 'diffusion' | 'saison';
-export interface DecisionMatch { cle: CleDecision; titre: string; texte: string; choix: string[]; apres?: boolean }
+export type Invite = 'echevin' | 'commercant' | 'ancien' | 'voisin';
+export interface DecisionMatch { cle: CleDecision; titre: string; texte: string; choix: string[]; apres?: boolean; invite?: Invite }
+
+/** Questions de routine : le président répond une fois pour la saison, ou le responsable du pôle s'en occupe. */
+export type Routine = 'pluie' | 'rupture' | 'vin' | 'saison' | 'programme' | 'enfants' | 'diffusion';
+export const ROUTINES: Record<Routine, { nom: string; pole?: Pole; choix: string[] }> = {
+  pluie: { nom: 'Terrain gorgé d’eau', pole: 'materiel', choix: ['Bâcher et sabler', 'Jouer tel quel'] },
+  rupture: { nom: 'Buvette bientôt à court', pole: 'buvette', choix: ['Courir chez le grossiste', 'Faire avec'] },
+  vin: { nom: 'Grand froid', pole: 'buvette', choix: ['Vin chaud et soupe', 'Carte habituelle'] },
+  saison: { nom: 'Bières de saison', pole: 'buvette', choix: ['En commander', 'Carte habituelle'] },
+  programme: { nom: 'Programme de match', pole: 'communication', choix: ['Imprimer', 'Pas de programme'] },
+  enfants: { nom: 'Entrée des enfants', choix: ['Gratuite', 'Tarif normal'] },
+  diffusion: { nom: 'Match en ligne', pole: 'communication', choix: ['Gratuit', 'Payant (2 €)', 'Pas de diffusion'] },
+};
+export const estRoutine = (c: string): c is Routine => c in ROUTINES;
+
+/** Index du choix, ou « responsable » quand le pôle décide au cas par cas. */
+export interface Consignes { annee: number; choix: Partial<Record<Routine, number | 'responsable'>> }
+
 export interface JourMatch {
   date: string; adversaire: string;
   decisions: DecisionMatch[];
@@ -24,39 +44,94 @@ export interface JourMatch {
   faits: Partial<Record<CleDecision, number>>;
   /** Effets pour le match : affluence, part payante, risque d'incident. */
   affluence: number; payants: number; securite: number;
+  /** Ce qui s'est réglé tout seul, selon les consignes ou par un responsable. */
+  auto?: { nom: string; texte: string; par: string }[];
 }
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 const echelle = (p: Partie) => Math.sqrt(Math.max(1, ECHELLE[niveau(p)]!.spect / 45));
 const ar = (x: number) => Math.round(x / 10) * 10;
 
+export function consignes(p: Partie): Consignes {
+  if (p.consignes?.annee !== p.pyramid.year) p.consignes = { annee: p.pyramid.year, choix: {} };
+  return p.consignes!;
+}
+
+/** Donner (ou retirer) une consigne pour toute la saison. */
+export function donnerConsigne(p: Partie, r: Routine, c: number | 'responsable' | null): void {
+  const k = consignes(p);
+  if (c === null) delete k.choix[r]; else k.choix[r] = c;
+}
+
+/** Le responsable du pôle, s'il existe et s'il gère seul. */
+function gereSeul(p: Partie, r: Routine): string | null {
+  const pole = ROUTINES[r].pole;
+  const m = pole ? responsableDe(p, pole) : undefined;
+  return m && p.responsables?.poles[pole!]?.delegation === 'seul' ? m.nom : null;
+}
+
+/** Le choix d'un responsable : raisonnable, selon le temps qu'il fait et ce que le club peut payer. */
+function avisResponsable(p: Partie, r: Routine): number {
+  const m = meteoDu(p, p.date);
+  if (r === 'vin') return m.temperature <= 5 ? 0 : 1;
+  if (r === 'saison') return m.type === 'pluie' || !peutPayer(p, ar(60 * echelle(p))) ? 1 : 0;
+  if (r === 'programme') return estDerby(p, p.jourMatch?.adversaire ?? '') ? 0 : 1;
+  if (r === 'diffusion') return 0;
+  return 0;
+}
+
 /** Préparé quand le jour d'un match à domicile arrive. */
 export function preparerJourMatch(p: Partie, homeId: string, awayId: string): void {
   if (homeId !== p.clubId || p.jourMatch?.date === p.date) return;
   const rng = Rng.fromSeed(`jour-match:${p.seed}:${p.date}`);
   const possibles: DecisionMatch[] = [];
-  const meteo = meteoDu(p, p.date).type;
+  const l = niveau(p);
+  const meteo = meteoDu(p, p.date);
   const terrain = assurerStade(p).installations.terrain;
-  if ((meteo === 'pluie' || meteo === 'neige') && terrain.niveau < 2) possibles.push({ cle: 'pluie', titre: 'Le terrain est gorgé d’eau', texte: 'Il a plu toute la nuit. Le terrain souffrira si on joue tel quel.', choix: ['Rappeler les bénévoles pour bâcher et sabler', 'Jouer tel quel'] });
+  if ((meteo.type === 'pluie' || meteo.type === 'neige') && terrain.niveau < 2) possibles.push({ cle: 'pluie', titre: 'Le terrain est gorgé d’eau', texte: 'Il a plu toute la nuit. Le terrain souffrira si on joue tel quel.', choix: ['Rappeler les bénévoles pour bâcher et sabler', 'Jouer tel quel'] });
   const b = p.buvette;
-  if (b && niveau(p) >= 2) {
+  if (b && l >= 2) {
     const prev = previsionBuvette(p, 1);
     const manque = (Object.keys(PRODUITS) as Produit[]).filter((x) => b.stock[x] < prev.besoin[x] * 0.7);
     if (manque.length) possibles.push({ cle: 'rupture', titre: 'La buvette va manquer', texte: `Avec le monde attendu, il manquera ${manque.map((x) => PRODUITS[x].nom.toLowerCase()).join(', ')}.`, choix: ['Courir chez le grossiste (plus cher)', 'Tant pis, on fera avec'] });
   }
   if (estDerby(p, awayId)) possibles.push({ cle: 'tribune', titre: 'Derby : les visiteurs arrivent nombreux', texte: 'Les supporters adverses sont annoncés en nombre. L’ambiance peut chauffer.', choix: [`Renforcer l’accueil et la sécurité (${ar(80 * echelle(p))} €)`, 'Faire confiance'] });
-  if (rng.chance(0.35)) possibles.push({ cle: 'invite', titre: 'Un invité en tribune', texte: rng.chance(0.5) ? 'L’échevin des sports vient voir le match.' : 'Un commerçant intéressé par un panneau vient au match.', choix: ['L’accueillir vous-même', 'Le laisser au bar'] });
-  if (niveau(p) >= 3 && rng.chance(0.3)) possibles.push({ cle: 'enfants', titre: 'Entrée gratuite pour les enfants ?', texte: 'Les parents de l’école des jeunes demandent l’entrée gratuite pour les enfants aujourd’hui.', choix: ['Oui, entrée gratuite pour les enfants', 'Non, tarif normal'] });
+  if (rng.chance(0.18)) {
+    const invite = rng.pick(['echevin', 'commercant', 'ancien', 'voisin'] as const);
+    possibles.push({
+      cle: 'invite', invite, titre: 'Un invité en tribune', choix: ['L’accueillir vous-même', 'Le laisser au bar'],
+      texte: { echevin: 'L’échevin des sports vient voir le match. Il a glissé qu’il aimerait parler du terrain.', commercant: 'Un commerçant intéressé par un panneau vient au match, avec ses deux enfants.', ancien: 'Le buteur de la grande époque revient au stade pour la première fois depuis des années.', voisin: `Le président de ${p.pyramid.clubs[awayId]?.short ?? 'l’adversaire'} est venu avec son équipe. Il cherche votre place au bord du terrain.` }[invite],
+    });
+  }
+  if (l >= 3 && rng.chance(0.3)) possibles.push({ cle: 'enfants', titre: 'Entrée gratuite pour les enfants ?', texte: 'Les parents de l’école des jeunes demandent l’entrée gratuite pour les enfants.', choix: ['Oui, entrée gratuite pour les enfants', 'Non, tarif normal'] });
   const mois = Number(p.date.slice(5, 7));
-  const grand = estDerby(p, awayId) ? 'Derby' : (p.pyramid.series[p.seriesId]?.clubIds.includes(awayId) && rng.chance(0.15)) ? 'Choc au sommet' : null;
+  const grand = estDerby(p, awayId) ? 'Derby' : (p.pyramid.series[p.seriesId]?.clubIds.includes(awayId) && rng.chance(0.1)) ? 'Choc au sommet' : null;
   if (grand) possibles.push({ cle: 'grand', titre: `${grand} : faire de ce match une fête`, texte: 'Les supporters proposent un tifo et un cortège jusqu’au stade. On peut aussi ouvrir les portes gratuitement pour remplir les tribunes.', choix: [`Tifo et cortège avec les supporters (${ar(120 * echelle(p))} €)`, 'Entrée gratuite pour tous', 'Rien de spécial'] });
-  if ((mois >= 11 || mois <= 2) && p.buvette) possibles.push({ cle: 'vin', titre: 'Il gèle en tribune', texte: 'Les bénévoles de la buvette proposent du vin chaud et de la soupe à l’oignon.', choix: ['Vin chaud et soupe à la buvette', 'Carte habituelle'] });
+  if (l >= 3 && (mois >= 11 || mois <= 2) && p.buvette) possibles.push({ cle: 'vin', titre: 'Il fait froid en tribune', texte: `${meteo.temperature} °C annoncés. La buvette propose du vin chaud et de la soupe à l’oignon : il faut avancer les courses et trouver des bras pour servir.`, choix: [`Vin chaud et soupe (${ar(40 * echelle(p))} €)`, 'Carte habituelle'] });
   const md = p.date.slice(5);
-  if (p.buvette && md >= '12-01' && md <= '12-31') possibles.push({ cle: 'saison', titre: 'Bière de Noël', texte: 'Le dépositaire propose des bières de Noël pour les fêtes : plus chères à l’achat, très demandées.', choix: [`En commander (${ar(60 * echelle(p))} €)`, 'Pas cette année'] });
-  if (p.buvette && md >= '03-15' && md <= '05-15' && rng.chance(0.5)) possibles.push({ cle: 'saison', titre: 'Bières de printemps', texte: 'Le soleil revient : le brasseur propose ses bières de saison et un fût de blanche pour la terrasse.', choix: [`En commander (${ar(50 * echelle(p))} €)`, 'Carte habituelle'] });
-  if (niveau(p) >= 2 && rng.chance(0.35)) possibles.push({ cle: 'programme', titre: 'Un programme de match ?', texte: 'Le secrétaire propose d’imprimer un livret pour le match : compositions, mot du président, publicités des commerçants.', choix: [`Imprimer le programme (${ar(40 * echelle(p))} €)`, 'Pas de programme'] });
+  if (l >= 3 && p.buvette && md >= '12-01' && md <= '12-31') possibles.push({ cle: 'saison', titre: 'Bière de Noël', texte: 'Le dépositaire propose des bières de Noël pour les fêtes : plus chères à l’achat, très demandées.', choix: [`En commander (${ar(60 * echelle(p))} €)`, 'Pas cette année'] });
+  if (l >= 3 && p.buvette && md >= '03-15' && md <= '05-15' && rng.chance(0.5)) possibles.push({ cle: 'saison', titre: 'Bières de printemps', texte: 'Le brasseur propose ses bières de saison et un fût de blanche pour la terrasse. S’il pleut, elles resteront au frigo.', choix: [`En commander (${ar(50 * echelle(p))} €)`, 'Carte habituelle'] });
+  if (l >= 3 && rng.chance(0.35)) possibles.push({ cle: 'programme', titre: 'Un programme de match ?', texte: 'Le secrétaire propose d’imprimer un livret pour le match : compositions, mot du président, publicités des commerçants. Il faut encore les vendre, ces publicités.', choix: [`Imprimer le programme (${ar(40 * echelle(p))} €)`, 'Pas de programme'] });
   if (p.stade?.equipements?.camera) possibles.push({ cle: 'diffusion', titre: 'Diffuser le match en ligne ?', texte: 'La caméra du club peut filmer le match en direct sur internet.', choix: ['Diffusion gratuite', 'Diffusion payante (2 € le match)', 'Pas de diffusion'] });
-  p.jourMatch = { date: p.date, adversaire: awayId, decisions: rng.shuffle(possibles).slice(0, 3), faits: {}, affluence: 1, payants: 1, securite: 1 };
+  const j: JourMatch = { date: p.date, adversaire: awayId, decisions: [], faits: {}, affluence: 1, payants: 1, securite: 1 };
+  p.jourMatch = j;
+  // La routine d'abord : une consigne ou un responsable qui gère seul, et le président n'est pas dérangé.
+  const aPoser: DecisionMatch[] = [];
+  for (const d of possibles) {
+    if (!estRoutine(d.cle)) { aPoser.push(d); continue; }
+    const c = consignes(p).choix[d.cle];
+    const qui = gereSeul(p, d.cle);
+    if (c === undefined && !qui) { aPoser.push(d); continue; }
+    const i = typeof c === 'number' ? Math.min(c, d.choix.length - 1) : avisResponsable(p, d.cle);
+    j.decisions.push(d);
+    const texte = deciderJourMatch(p, d.cle, i);
+    if (i !== d.choix.length - 1) (j.auto ??= []).push({ nom: ROUTINES[d.cle].nom, texte, par: typeof c === 'number' ? 'votre consigne' : qui ?? 'le responsable' });
+  }
+  // Un seul sujet avant un match ordinaire, deux pour un derby.
+  const ordre = (d: DecisionMatch) => (d.cle === 'tribune' || d.cle === 'grand' ? 0 : 1);
+  const retenus = rng.shuffle(aPoser).sort((x, y) => ordre(x) - ordre(y)).slice(0, grand ? 2 : semaineChargee(p) ? 0 : 1);
+  if (retenus.length) noterSujet(p);
+  j.decisions.push(...retenus);
 }
 
 /** Les décisions encore ouvertes (avant le match le jour même, après le match pendant trois jours). */
@@ -100,15 +175,21 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       return 'Accueil renforcé : chacun à sa place.';
     }
     case 'invite': {
-      const commercant = j.decisions.find((d) => d.cle === 'invite')?.texte.includes('commerçant');
-      if (!oui) return 'Votre invité boit un verre au bar, seul.';
-      if (!commercant) { souvenir(p, 'echevin', 'Le président l’a accueilli personnellement au match', 4); return 'Vous faites le tour du propriétaire avec l’échevin : il repart conquis.'; }
+      const qui = j.decisions.find((d) => d.cle === 'invite')?.invite ?? 'commercant';
+      if (!oui) {
+        if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président ne l’a pas salué au match', -2); return 'L’échevin boit un verre au bar, seul. Il a remarqué que vous n’êtes pas passé.'; }
+        if (qui === 'ancien') return 'Les anciens lui paient un verre. Il demande où est le président.';
+        return qui === 'voisin' ? 'Le président d’en face regarde le match de son côté.' : 'Le commerçant boit un verre au bar et repart à la mi-temps.';
+      }
+      if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président l’a accueilli personnellement au match', 4); return 'Vous faites le tour du propriétaire avec l’échevin : il repart conquis.'; }
+      if (qui === 'ancien') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 3); return 'Vous le menez au centre du terrain avant le coup d’envoi : toute la tribune se lève.'; }
+      if (qui === 'voisin') { const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return 'Vous partagez un café et quelques vérités sur l’arbitrage. Entre présidents, on se comprend.'; }
       const libre = emplacementsLibres(p)[0];
-      if (libre && !v.offre && Rng.fromSeed(`invite:${p.seed}:${p.date}`).chance(0.6)) { const r = demarcherSponsor(p, libre); return r.ok ? `Le commerçant est séduit. ${r.texte}` : 'Le commerçant a passé un bon moment ; il vous rappellera.'; }
+      if (libre && !v.offre && Rng.fromSeed(`invite:${p.seed}:${p.date}`).chance(0.5)) { const r = demarcherSponsor(p, libre); if (r.ok) return `Le commerçant est séduit. ${r.texte}`; }
       return 'Le commerçant a passé un bon moment ; il vous rappellera.';
     }
     case 'enfants': {
-      if (oui) { j.affluence = 1.12; j.payants = 0.9; const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); return 'Entrée gratuite pour les enfants : les familles viennent en nombre.'; }
+      if (oui) { j.affluence = 1.12; j.payants = 0.8; const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); return 'Entrée gratuite pour les enfants : les familles viennent en nombre.'; }
       return 'Tarif normal pour tout le monde.';
     }
     case 'grand': {
@@ -119,8 +200,13 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
     }
     case 'vin': {
       if (!oui) return 'Carte habituelle.';
-      mouvement(p, 'buvette', ar(90 * echelle(p))); mouvement(p, 'achats buvette', -ar(30 * echelle(p)));
-      return 'Le vin chaud part comme des petits pains.';
+      const t = meteoDu(p, p.date).temperature;
+      const c = ar(40 * echelle(p));
+      if (!peutPayer(p, c)) return 'La caisse ne le permet pas.';
+      const f = (t <= 2 ? 2.4 : t <= 6 ? 1.7 : 0.8) * (0.85 + Rng.fromSeed(`vin:${p.seed}:${p.date}`).next() * 0.3);
+      mouvement(p, 'achats buvette', -c); mouvement(p, 'buvette', ar(c * f));
+      for (const b of v.benevoles.filter((x) => x.role === 'buvette')) b.motivation = clamp(b.motivation - 2);
+      return f >= 1.8 ? 'Le vin chaud part comme des petits pains.' : f >= 1.1 ? 'Le vin chaud se vend bien, sans plus.' : 'Il ne fait pas si froid : la moitié du vin chaud finit à l’évier.';
     }
     case 'saison': {
       if (!oui) return 'Carte habituelle.';
@@ -134,8 +220,9 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
     case 'programme': {
       if (!oui) return 'Pas de programme cette fois.';
       const c = ar(40 * echelle(p));
-      mouvement(p, 'matériel', -c); mouvement(p, 'sponsors', ar(c * (1.3 + Rng.fromSeed(`prog:${p.seed}:${p.date}`).next())));
-      return 'Le programme est vendu à l’entrée, les publicités des commerçants le paient largement.';
+      mouvement(p, 'matériel', -c); const f = 0.5 + Rng.fromSeed(`prog:${p.seed}:${p.date}`).next() * 1.4;
+      mouvement(p, 'sponsors', ar(c * f)); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur + 1);
+      return f >= 1.1 ? 'Le programme est vendu à l’entrée, les publicités des commerçants le paient.' : 'Beau livret, mais trop peu de publicités : il coûte plus qu’il ne rapporte. Les supporters le gardent en souvenir.';
     }
     case 'diffusion': {
       if (index === 0) { if (p.courrier) p.courrier.reseau.abonnes += Math.round(8 * echelle(p)); return 'Diffusion gratuite : les expatriés et les grands-parents suivent le match.'; }
@@ -143,7 +230,9 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       return 'Pas de diffusion.';
     }
     case 'arbitre': {
-      if (oui) return 'Un verre avec l’arbitre et ses assistants : on se quitte bons amis.';
+      const perdu = j.decisions.find((d) => d.cle === 'arbitre')?.texte.includes('défaite');
+      if (index === 2) return 'Il finit son verre et s’en va. Personne ne dit rien.';
+      if (oui) { if (perdu) { const s = assurerSupporters(p); s.humeur = clamp(s.humeur - 2); } const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return perdu ? 'Vous trinquez avec lui. Au comptoir, certains supporters ont tourné le dos.' : 'Un verre avec l’arbitre et ses assistants : on se quitte bons amis.'; }
       const rng = Rng.fromSeed(`arbitre:${p.seed}:${p.date}`);
       const s = assurerSupporters(p);
       s.humeur = clamp(s.humeur + 3);
@@ -164,8 +253,8 @@ export function avantCoupEnvoi(p: Partie): void {
 export function apresMatchDomicile(p: Partie, perdu: boolean): void {
   const j = p.jourMatch;
   if (!j || j.date !== p.date) return;
-  if (perdu || Rng.fromSeed(`arbitre-q:${p.seed}:${p.date}`).chance(0.25)) {
-    j.decisions.push({ cle: 'arbitre', apres: true, titre: 'L’arbitre au bar', texte: perdu ? 'Après la défaite, l’arbitre passe au bar. Des supporters le regardent de travers.' : 'L’arbitre et ses assistants passent au bar après le match.', choix: ['Lui offrir un verre', 'Lui dire ce que vous pensez de son match'] });
-  }
+  if (niveau(p) <= 2 || semaineChargee(p)) return; // en pro, les arbitres ne passent pas au bar
+  if (!Rng.fromSeed(`arbitre-q:${p.seed}:${p.date}`).chance(perdu ? 0.35 : 0.08)) return;
+  noterSujet(p);
+  j.decisions.push({ cle: 'arbitre', apres: true, titre: 'L’arbitre au bar', texte: perdu ? 'Après la défaite, l’arbitre passe au bar. Des supporters le regardent de travers et attendent de voir ce que vous faites.' : 'L’arbitre et ses assistants passent au bar après le match.', choix: ['Lui offrir un verre', 'Lui dire ce que vous pensez de son match', 'Le laisser tranquille'] });
 }
-

@@ -10,6 +10,7 @@ import type { Partie } from './types.ts';
 import { assurerMercato, ageDe, tempsDeJeu } from './mercato.ts';
 import { assurerStade } from './stade.ts';
 import { mouvement, peutPayer } from './vie.ts';
+import { noterSujet, semaineChargee } from './rythme.ts';
 
 export type TypeSituation = 'dispute' | 'retards' | 'temps' | 'fete' | 'mariage' | 'douches' | 'jeune';
 
@@ -74,6 +75,8 @@ export function congesDuJour(p: Partie, date: string): string[] {
 interface Choix { label: string; effet: (p: Partie, s: Situation) => string }
 interface Fiche { titre: (p: Partie, s: Situation) => string; texte: (p: Partie, s: Situation) => string; choix: Choix[] }
 
+/** Un même sujet ne se raconte pas toujours avec les mêmes mots. */
+const varier = (s: Situation, textes: string[]) => textes[Number(s.id.replace(/\D/g, '')) % textes.length]!;
 const nom = (p: Partie, id: string) => { const j = p.players[id]; return j ? `${j.firstName} ${j.lastName}` : 'Un joueur'; };
 const moral = (p: Partie, id: string, d: number) => { const j = p.players[id]; if (j) j.morale = clamp(j.morale + d); };
 const amb = (p: Partie, d: number) => { const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance + d); };
@@ -81,16 +84,16 @@ const amb = (p: Partie, d: number) => { const v = assurerVestiaire(p); v.ambianc
 export const SITUATIONS: Record<TypeSituation, Fiche> = {
   dispute: {
     titre: (p, s) => `Accrochage entre ${nom(p, s.joueurs[0]!)} et ${nom(p, s.joueurs[1]!)}`,
-    texte: () => 'Le ton est monté à l’entraînement, il a fallu les séparer. Le groupe attend votre réaction.',
+    texte: (_p, s) => varier(s, ['Le ton est monté à l’entraînement, il a fallu les séparer. Le groupe attend votre réaction.', 'Un tacle de trop à l’entraînement, puis des mots de trop sous la douche. Le vestiaire s’est tu quand vous êtes entré.', 'Ils se disputent le même poste depuis des semaines. Mardi, ça a fini par une bousculade devant tout le monde.']),
     choix: [
       { label: 'Les sanctionner tous les deux', effet: (p, s) => { s.joueurs.forEach((id) => moral(p, id, -10)); amb(p, 4); return 'Sanction acceptée : le groupe apprécie la fermeté.'; } },
-      { label: 'Les réunir pour en parler', effet: (p, s) => { const ok = Rng.fromSeed(`dispute:${s.id}`).chance(0.6); s.joueurs.forEach((id) => moral(p, id, ok ? 4 : -4)); amb(p, ok ? 5 : -3); return ok ? 'Ils se serrent la main. L’affaire est close.' : 'La discussion tourne court : la tension reste.'; } },
+      { label: 'Les réunir pour en parler', effet: (p, s) => { const ok = Rng.fromSeed(`dispute:${p.seed}:${s.id}`).chance(0.6); s.joueurs.forEach((id) => moral(p, id, ok ? 4 : -4)); amb(p, ok ? 5 : -3); return ok ? 'Ils se serrent la main. L’affaire est close.' : 'La discussion tourne court : la tension reste.'; } },
       { label: 'Laisser couler', effet: (p) => { amb(p, -6); return 'Rien n’est réglé et ça se sent dans le vestiaire.'; } },
     ],
   },
   retards: {
     titre: (p, s) => `${nom(p, s.joueurs[0]!)} arrive toujours en retard`,
-    texte: () => 'Troisième retard à l’entraînement ce mois-ci. Le capitaine vous en parle.',
+    texte: (_p, s) => varier(s, ['Troisième retard à l’entraînement ce mois-ci. Le capitaine vous en parle.', 'Mardi, il est arrivé quand les autres rangeaient les ballons. L’entraîneur vous laisse trancher.', '« Un embouteillage », dit-il à chaque fois. Il habite à huit cents mètres du terrain.']),
     choix: [
       { label: 'Amende de 20 € (caisse des joueurs)', effet: (p, s) => { moral(p, s.joueurs[0]!, -6); amb(p, 3); mouvement(p, 'événements', 20); return 'L’amende tombe, le message passe.'; } },
       { label: 'Simple avertissement', effet: (p, s) => { moral(p, s.joueurs[0]!, -2); amb(p, 1); return 'Il promet de faire attention.'; } },
@@ -108,7 +111,7 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
   },
   fete: {
     titre: () => 'Les joueurs veulent fêter la victoire au bar',
-    texte: () => 'Après le match, le groupe propose une troisième mi-temps. Le club offre une tournée ?',
+    texte: (_p, s) => varier(s, ['Après le match, le groupe propose une troisième mi-temps. Le club offre une tournée ?', 'Ça chante encore sous la douche. Le capitaine passe la tête par la porte : « Président, une tournée ? »']),
     choix: [
       { label: 'Offrir une tournée (80 €)', effet: (p) => { if (!peutPayer(p, 80)) return 'La caisse est vide : pas de tournée.'; mouvement(p, 'buvette', -80); amb(p, 8); return 'Belle soirée : le groupe vit bien.'; } },
       { label: 'Les laisser payer eux-mêmes', effet: (p) => { mouvement(p, 'buvette', 60); amb(p, 2); return 'La soirée fait tourner le bar.'; } },
@@ -116,7 +119,7 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
   },
   mariage: {
     titre: (p, s) => `${nom(p, s.joueurs[0]!)} demande congé dimanche`,
-    texte: () => 'Il est témoin à un mariage le jour du prochain match.',
+    texte: (_p, s) => varier(s, ['Il est témoin à un mariage le jour du prochain match.', 'Sa fille est baptisée le jour du prochain match. Il est venu vous le demander lui-même.', 'Il a des places pour le concert de sa vie, le jour du prochain match. Il préfère vous le dire franchement.']),
     choix: [
       { label: 'Accepter', effet: (p, s) => { const d = prochainMatchDate(p); if (d) (assurerVestiaire(p).conges[d] ??= []).push(s.joueurs[0]!); moral(p, s.joueurs[0]!, 8); return 'Il sera absent, mais il vous en remercie.'; } },
       { label: 'Refuser : le club passe d’abord', effet: (p, s) => { moral(p, s.joueurs[0]!, -20); amb(p, -2); return 'Il jouera, la tête ailleurs.'; } },
@@ -127,7 +130,7 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
     texte: () => 'Les joueurs se plaignent : douches froides après l’entraînement depuis une semaine.',
     choix: [
       { label: 'Faire venir le chauffagiste (350 €)', effet: (p) => { if (!peutPayer(p, 350)) return 'Pas assez en caisse pour le chauffagiste.'; mouvement(p, 'travaux', -350); const e = assurerStade(p).installations.vestiaires; e.etat = clamp(e.etat + 15); amb(p, 4); return 'L’eau chaude est revenue.'; } },
-      { label: 'Demander à un bénévole de bricoler', effet: (p) => { const ok = Rng.fromSeed(`douches:${p.date}`).chance(0.5); amb(p, ok ? 2 : -5); return ok ? 'Le bricolage tient. Pour l’instant.' : 'Le bricolage n’a rien donné : ça râle.'; } },
+      { label: 'Demander à un bénévole de bricoler', effet: (p) => { const ok = Rng.fromSeed(`douches:${p.seed}:${p.date}`).chance(0.5); amb(p, ok ? 2 : -5); return ok ? 'Le bricolage tient. Pour l’instant.' : 'Le bricolage n’a rien donné : ça râle.'; } },
       { label: 'Attendre', effet: (p) => { amb(p, -7); return 'Le froid s’installe aussi dans le groupe.'; } },
     ],
   },
@@ -158,7 +161,7 @@ export function vestiaireJour(p: Partie): void {
   const cible = moy + (cap ? (cap.morale - 50) * 0.1 + 3 : -5);
   v.ambiance = clamp(v.ambiance + (cible - v.ambiance) * 0.05);
   if (weekday(p.date) !== 3 || v.situation) return;
-  if (v.derniere && addDays(v.derniere, 9) > p.date) return;
+  if ((v.derniere && addDays(v.derniere, 9) > p.date) || semaineChargee(p)) return;
   const rng = Rng.fromSeed(`situation:${p.seed}:${p.date}`);
   if (!rng.chance(0.55 * (1 - 0.4 * effetStaff(p, 'teamManager')))) return; // le team manager désamorce
   const joueurs = ids.map((id) => p.players[id]!).filter(Boolean);
@@ -181,6 +184,7 @@ export function vestiaireJour(p: Partie): void {
   if (j2 === j1) j2 = joueurs.find((j) => j.id !== j1)!.id;
   v.situation = { id: `sit${v.nextId++}`, type, joueurs: type === 'dispute' ? [j1, j2] : [j1], date: p.date };
   v.derniere = p.date;
+  noterSujet(p);
 }
 
 export function ficheSituation(p: Partie): { titre: string; texte: string; choix: string[] } | null {

@@ -42,6 +42,8 @@ export interface Presidence {
   tension: number;
   /** Soirées par semaine passées au club. */
   soirees: number;
+  /** Soirées déjà prises cette semaine (à partir du lundi) par ce que le président fait en personne. */
+  prises?: { semaine: string; n: number };
   /** Repos imposé par la famille jusqu'à cette date. */
   reposJusqua?: string;
   vacances?: number;
@@ -355,7 +357,6 @@ export function demandesPresidence(p: Partie): string[] {
   const pr = p.presidence;
   if (!pr) return [];
   const out: string[] = [];
-  if (pr.tele) out.push(`La télé régionale veut tourner un reportage sur ${pr.tele.sujet}.`);
   if (pr.tension >= 65) out.push('Ça chauffe à la maison : passez moins de soirées au club.');
   return out;
 }

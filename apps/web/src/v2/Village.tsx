@@ -1,28 +1,12 @@
 /** Les gens du village et les histoires qui durent. */
 import {
-  assurerVillage, choisirHistoire, decisionsJourMatch, deciderJourMatch, histoireDuJour, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, titreHabitant, estPrenomFeminin, type Partie,
+  assurerVillage, nosRivaux, rendreVisite, ROLES_VILLAGE, TITRES_VILLAGE, titreHabitant, estPrenomFeminin, type Partie,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 import { Jauge } from './ClubVie.tsx';
 import { Visage } from './Visage.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
-
-/** Sur l'accueil : l'étape d'histoire à trancher. */
-export function HistoireAccueil({ p, onChange }: Props) {
-  const h = histoireDuJour(p);
-  if (!h) return null;
-  return (
-    <section className="v2-situation" aria-label="Histoire en cours">
-      <small>Histoire en cours</small>
-      <h2>{h.titre}</h2>
-      <p>{h.texte}</p>
-      <div className="v2-actions">
-        {h.choix.map((c, i) => <button key={i} className="v2-ghost" onClick={() => onChange(choisirHistoire(p, h.id, i))}>{c}</button>)}
-      </div>
-    </section>
-  );
-}
 
 /** Sur l'accueil : la dernière chose dite au village cette semaine. */
 export function ParoleAccueil({ p }: { p: Partie }) {
@@ -72,26 +56,6 @@ export function VillageVue({ p, onChange }: Props) {
           <ul className="v2-news">{v.paroles.slice(-8).reverse().map((x, i) => <li key={i}><time>{dateCourte(x.date)}</time>{v.habitants[x.role].nom} : {x.texte}</li>)}</ul>
         </Card>
       )}
-    </>
-  );
-}
-
-/** Sur l'accueil, le jour d'un match à domicile (et après) : les petites décisions du président au stade. */
-export function JourMatchAccueil({ p, onChange }: Props) {
-  const ds = decisionsJourMatch(p);
-  if (!ds.length) return null;
-  return (
-    <>
-      {ds.map((d) => (
-        <section key={d.cle} className="v2-situation" aria-label={d.apres ? 'Après le match' : 'Avant le match'}>
-          <small>{d.apres ? 'Après le match' : 'Avant le coup d’envoi'}</small>
-          <h2>{d.titre}</h2>
-          <p>{d.texte}</p>
-          <div className="v2-actions">
-            {d.choix.map((c, i) => <button key={i} className="v2-ghost" onClick={() => onChange(deciderJourMatch(p, d.cle, i))}>{c}</button>)}
-          </div>
-        </section>
-      ))}
     </>
   );
 }

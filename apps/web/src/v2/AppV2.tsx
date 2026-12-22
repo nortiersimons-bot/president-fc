@@ -4,12 +4,13 @@
  */
 import { Visage } from './Visage.tsx';
 import { CourbePlace } from './Courbe.tsx';
-import { HistoireAccueil, JourMatchAccueil, ParoleAccueil } from './Village.tsx';
+import { ConsignesVue, DecisionsAccueil, SoireesAccueil } from './Decisions.tsx';
+import { ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   avancerVite, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
-  bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, ficheSituation, humeur, trancher,
+  bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, choisirMiTemps, type CauserieMiTemps, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
@@ -23,11 +24,9 @@ import { CarriereVue, OffresAccueil } from './Carriere.tsx';
 import { PresidenceVue } from './Presidence.tsx';
 import { BlessuresLongues } from './Quotidien.tsx';
 import { FicheAdversaireVue } from './Carte.tsx';
-import { CourrierAccueil, GazetteVue, ReseauVue } from './Courrier.tsx';
+import { GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue, ScenarioCarte } from './Defis.tsx';
-import { PresseAccueil } from './Pro.tsx';
 import { RapportLundi } from './Responsables.tsx';
-import { ConseilAccueil } from './Conseil.tsx';
 import { GuideAccueil } from './Guide.tsx';
 import { AideBouton, PourquoiAffluence } from './Aide.tsx';
 import { MiseAJour } from './MiseAJour.tsx';
@@ -344,7 +343,6 @@ function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
 /* ---------- Accueil ---------- */
 
 function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
-  const sit = ficheSituation(p);
   const next = prochainRendezVous(p);
   const meteo = next ? meteoDu(p, next.date) : null;
   const series = p.pyramid.series[p.seriesId]!;
@@ -389,23 +387,9 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
               </section>
             )}
             <OffresAccueil p={p} onChange={onChange} />
-            <PresseAccueil p={p} onChange={onChange} />
             <ComiteAttente p={p} onChange={onChange} />
-            <JourMatchAccueil p={p} onChange={onChange} />
-            <HistoireAccueil p={p} onChange={onChange} />
-            {sit && (
-              <section className="v2-situation" aria-label="À trancher">
-                <small>À trancher</small>
-                <h2>{sit.titre}</h2>
-                <p>{sit.texte}</p>
-                <div className="v2-actions">
-                  {sit.choix.map((c, i) => <button key={i} className="v2-ghost" onClick={() => { const t = trancher(p, i); onChange(t ?? undefined); }}>{c}</button>)}
-                </div>
-              </section>
-            )}
+            <DecisionsAccueil p={p} onChange={onChange} />
             <RapportLundi p={p} onChange={onChange} />
-            <CourrierAccueil p={p} onChange={onChange} />
-            <ConseilAccueil p={p} onChange={onChange} />
             <PreparationSaison p={p} go={go} />
           </FileDecisions>
         </section>
@@ -414,6 +398,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           <div className="v2-zone-corps">
             {prochain}
             <Semaine p={p} />
+            <SoireesAccueil p={p} onChange={onChange} />
             {p.scenario && !p.scenario.fin && <ScenarioCarte p={p} />}
             <DefiSemaine p={p} />
           </div>
@@ -474,7 +459,7 @@ function ClubBadge({ p, id }: { p: Partie; id: string }) {
     <div className={`v2-badge ${id === p.clubId ? 'me' : ''}`}>
       <Crest colors={c.colors} name={c.short} size={52} motif={identiteDe(p, id).motif} />
       <strong>{c.short}</strong>
-      {row > 0 && <small>{row}e</small>}
+      {row > 0 && <small>{row === 1 ? '1er' : `${row}e`}</small>}
     </div>
   );
 }
@@ -729,6 +714,7 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}{p.realisme ? ' · mode réalisme total' : ''}</p>
       </Card>
       <PresidenceVue p={p} onChange={onChange} partie="vous" />
+      <ConsignesVue p={p} onChange={onChange} />
       <CarriereVue p={p} onChange={onChange} />
       </>)}
       {onglet === 'club' && (<>

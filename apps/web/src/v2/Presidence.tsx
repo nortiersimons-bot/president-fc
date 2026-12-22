@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
   apportsPossibles, assurerPresidence, ecrireLettre, lancerCagnotte, lancerVoteMaillot, passerEnSA, peutPasserEnSA, prendreVacances, PROJETS_CAGNOTTE,
-  proposerJumelage, reglerSoirees, repondreTele, type Partie, type ProjetCagnotte, type Resultat, type TonLettre,
+  proposerJumelage, reglerSoirees, type Partie, type ProjetCagnotte, type Resultat, type TonLettre,
 } from '@president-fc/engine';
 import { Card, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
@@ -18,15 +18,6 @@ export function PresidenceVue({ p, onChange, partie }: { p: Partie; onChange: (t
   const vm = pr.voteMaillot;
   return (
     <>
-      {pr.tele && (
-        <Card title="La télé régionale">
-          <p>Elle veut tourner un reportage sur {pr.tele.sujet}.</p>
-          <div className="v2-actions">
-            <button className="v2-primary" onClick={() => act(repondreTele(p, true))}>Accepter</button>
-            <button className="v2-ghost" onClick={() => act(repondreTele(p, false))}>Décliner</button>
-          </div>
-        </Card>
-      )}
       {partie === 'vous' && (<>
       <Card title="Votre vie à côté du club">
         <p>Soirées au club par semaine : <strong>{pr.soirees}</strong> · à la maison : {pr.tension >= 65 ? 'ça chauffe' : pr.tension >= 40 ? 'on vous attend plus souvent' : 'tout va bien'}.</p>
