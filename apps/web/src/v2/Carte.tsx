@@ -9,7 +9,7 @@ export function FicheAdversaireVue({ p, advId }: { p: Partie; advId: string }) {
   return (
     <details className="v2-fiche-adv">
       <summary>Fiche de l’adversaire</summary>
-      <p><strong>{f.nom}</strong> : {f.rang}e sur {f.taille}, {f.points} pts · {f.buts} buts marqués, {f.encaisses} encaissés.</p>
+      <p><strong>{f.nom}</strong> : {f.rang === 1 ? '1er' : `${f.rang}e`} sur {f.taille}, {f.points} pts · {f.buts} but{f.buts > 1 ? 's' : ''} marqué{f.buts > 1 ? 's' : ''}, {f.encaisses} encaissé{f.encaisses > 1 ? 's' : ''}.</p>
       <p className="v2-muted">Forme : {f.forme.length ? f.forme.join(' ') : 'pas encore joué'} · chez lui {f.domicile} · en déplacement {f.exterieur}{f.dernierDuel ? ` · dernier duel : ${f.dernierDuel}` : ''}.</p>
       <p>{f.auteur} : « {f.mot} »</p>
     </details>

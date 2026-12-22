@@ -122,13 +122,14 @@
 .v2-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
 .v2-table th { color: var(--text-3); font-weight: 600; font-size: var(--fs-xs); text-align: center; padding: .3rem .2rem; }
 .v2-table td { text-align: center; padding: .45rem .2rem; border-top: 1px solid var(--line); }
-.v2-table .cl { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.v2-table th, .v2-table td { white-space: nowrap; overflow-wrap: normal; }
+.v2-table .cl { text-align: left; overflow: hidden; text-overflow: ellipsis; width: 100%; max-width: 0; }
 .v2-table .cl svg { vertical-align: middle; margin-right: .3rem; }
 .v2-table .pt { font-weight: 800; }
 .v2-table .ps { box-shadow: inset 3px 0 0 transparent; }
 .v2-table tr.up .ps { box-shadow: inset 3px 0 0 var(--ok); }
 .v2-table tr.down .ps { box-shadow: inset 3px 0 0 var(--danger); }
-.v2-table tr.me td { background: var(--club-soft); font-weight: 700; }
+.v2-table tr.me td { background: color-mix(in srgb, var(--club) 24%, var(--surface)); font-weight: 700; }
 .v2-legend { font-size: var(--fs-xs); color: var(--text-2); display: flex; gap: .6rem; align-items: center; }
 .v2-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .v2-legend .up { background: var(--ok); } .v2-legend .down { background: var(--danger); }
@@ -163,7 +164,7 @@
 .v2-cal li.bye { color: var(--text-3); }
 .v2-pyr { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
 .v2-pyr .lvh { display: flex; gap: .6rem; align-items: center; margin-bottom: .4rem; }
-.v2-pyr li.me .lv { background: var(--club); color: #fff; }
+.v2-pyr li.me .lv { background: var(--club); color: #fff; text-shadow: 0 0 3px #000a; }
 .v2-hist { list-style: none; margin: 0; padding: 0; }
 .v2-hist li { display: grid; grid-template-columns: 4.5em 1fr auto auto; gap: .6rem; padding: .45rem 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
 .v2-hist li.up strong { color: var(--ok-text); } .v2-hist li.down strong { color: var(--danger-text); }
@@ -290,8 +291,9 @@
 .v2-but { animation: v2-but .6s ease-out; }
 @keyframes v2-but { from { opacity: 0; transform: scale(.6); transform-origin: center; } }
 @media (prefers-reduced-motion: reduce) { .v2-but { animation: none; } .v2-live-pitch g { transition: none; } }
-.v2-live-pitch { max-height: 52dvh; margin: 0 auto; width: auto; max-width: 100%; }
-.v2-live .v2-actions { margin-top: .2rem; }
+.v2-live-pitch { max-height: min(52dvh, max(180px, 100dvh - 25rem)); margin: 0 auto; width: auto; max-width: 100%; }
+.v2-live .v2-actions { margin: .2rem -.8rem -.8rem; padding: .6rem .8rem .8rem; position: sticky; bottom: -.8rem; background: var(--surface); border-top: 1px solid var(--line); }
+.v2-feuille:focus { outline: none; }
 .v2-live .v2-seg button { min-width: 44px; }
 @media (max-width: 520px) { .v2-live .v2-actions .v2-primary { flex-basis: 100%; } }
 
@@ -305,7 +307,7 @@
 .v2-devis dt { color: var(--text-2); }
 .v2-devis dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .v2-devis .club dd, .v2-devis .club dt { font-weight: 700; color: var(--text); }
-.v2-seg:has(> :nth-child(5)) { overflow-x: auto; scrollbar-width: none; }
+.v2-seg:has(> :nth-child(5)) { flex-wrap: wrap; }
 .v2-seg:has(> :nth-child(5)) button { flex: 1 0 auto; padding: .6rem .7rem; }
 
 /* Recrutement */

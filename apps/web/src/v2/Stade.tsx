@@ -237,11 +237,11 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
   const act = (r: Resultat) => onChange(r.texte);
   const projets = projetsEnCours(p);
   const l = niveau(p);
-  const ex = l <= 6 ? exigences(p, l - 1) : [];
+  const ex = l > 1 && l <= 6 ? exigences(p, l - 1) : [];
   return (
     <>
       {ex.length > 0 && (
-        <Card title={`Pour monter en ${LEVEL_LABELS[l - 1] ?? 'division supérieure'}`}>
+        <Card title={`Pour monter en ${LEVEL_LABELS[l - 1]}`}>
           <ul className="v2-exig">
             {ex.map((e, i) => <li key={i} className={e.ok ? 'ok' : 'ko'}><span aria-hidden="true">{e.ok ? '✓' : '✗'}</span> {e.quoi}</li>)}
           </ul>

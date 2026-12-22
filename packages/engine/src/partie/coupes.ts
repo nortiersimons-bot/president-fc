@@ -135,7 +135,7 @@ export function nomTour(c: Coupe, k = c.tour): string {
   if (n <= 16) return 'huitièmes de finale';
   if (n <= 32) return 'seizièmes de finale';
   if (n <= 64) return 'trente-deuxièmes de finale';
-  return `${k + 1}e tour`;
+  return k === 0 ? '1er tour' : `${k + 1}e tour`;
 }
 
 /** Tirage du tour suivant : le club de division inférieure reçoit. */

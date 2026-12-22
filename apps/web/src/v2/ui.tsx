@@ -91,6 +91,16 @@ export function contrast(hex: string): string {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#111' : '#fff';
 }
 
+/** Couleur du club utilisée pour repérer sa ligne et ses onglets : la première couleur bien visible en clair comme en sombre. */
+export function couleurRepere([a, b]: [string, string]): string {
+  const visible = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    return l > 0.12 && l < 0.86;
+  };
+  return visible(a) ? a : visible(b) ? b : '#5f7a99';
+}
+
 /** Pastilles de forme (5 derniers). */
 export function Form({ form }: { form: ('V' | 'N' | 'D')[] }) {
   return (

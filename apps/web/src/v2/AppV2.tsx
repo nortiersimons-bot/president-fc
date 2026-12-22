@@ -35,7 +35,7 @@ import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
 import { demanderOnglet, prendreOnglet } from './nav.ts';
-import { Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
+import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
@@ -103,7 +103,7 @@ export function AppV2() {
   }, []);
 
   useEffect(() => {
-    if (partie) document.documentElement.style.setProperty('--club', partie.pyramid.clubs[partie.clubId]!.colors[0]);
+    if (partie) document.documentElement.style.setProperty('--club', couleurRepere(partie.pyramid.clubs[partie.clubId]!.colors));
   }, [partie]);
 
   async function enregistrer(p: Partie, s = slot) {
@@ -582,7 +582,7 @@ function Competition({ p, onFeuille, onChange }: { p: Partie; onFeuille: (m: Mat
       {vue === 'serie' && (
         <Card title={s.name} action={sid !== p.seriesId ? <button className="v2-link" onClick={() => setSid(p.seriesId)}>Ma série</button> : undefined}>
           <TableView p={p} s={s} rows={seriesTable(p.pyramid, sid)} offset={0} />
-          <p className="v2-legend"><i className="up" /> Montée{'  '}{s.level < 9 && <><i className="down" /> Zone de descente</>}</p>
+          <p className="v2-legend">{s.level > 1 && <><i className="up" /> Montée</>}{s.level < 9 && <><i className="down" /> Zone de descente</>}</p>
         </Card>
       )}
       {vue === 'serie' && sid === p.seriesId && <Card title="La saison en courbe"><CourbePlace p={p} /></Card>}
@@ -831,7 +831,7 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
   const apres = p.mode === 'total' && !!p.terrain?.apresEnAttente && p.matchs.at(-1) === m;
   const h = p.pyramid.clubs[m.homeId]!;
   const a = p.pyramid.clubs[m.awayId]!;
-  const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : '—'; };
+  const nom = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : 'un joueur'; };
   const ev = m.result.events.filter((e) => e.type === 'goal' || e.type === 'red' || e.type === 'injury' || e.type === 'yellow' || e.type === 'sub');
   const st = m.result.stats;
   const grosses = (side: 'home' | 'away') => m.result.events.filter((e) => (e.type === 'goal' || e.type === 'shot') && e.side === side && e.xg >= 0.3).length;
@@ -840,7 +840,7 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
   const homme = [...m.result.players].filter((l) => l.minutes >= 30).sort((x, y) => y.rating - x.rating)[0];
   return (
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Feuille de match" onClick={onClose}>
-      <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="v2-sheet v2-feuille" ref={(el) => el?.focus({ preventScroll: true })} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="v2-sheet-score">
           <div><Crest colors={h.colors} name={h.short} size={48} motif={identiteDe(p, m.homeId).motif} /><strong>{h.short}</strong></div>
           <span className="s">{m.result.homeGoals} – {m.result.awayGoals}</span>
@@ -889,7 +889,7 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
           </details>
         )}
         {apres && <CauserieApresMatch p={p} m={m} onDone={(t) => { onApres(t); onClose(); }} />}
-        <button className="v2-primary" onClick={onClose} autoFocus>Fermer</button>
+        <button className="v2-primary" onClick={onClose}>Fermer</button>
       </div>
     </div>
   );

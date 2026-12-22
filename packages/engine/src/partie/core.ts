@@ -243,6 +243,16 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
   return mine;
 }
 
+/** Tous les joueurs que la feuille de match peut nommer, y compris un remplaçant sorti aussitôt entré. */
+function joueursCites(m: MatchJoue | undefined): Set<string> {
+  const ids = new Set(m?.result.players.map((l) => l.playerId));
+  for (const e of m?.result.events ?? []) {
+    if (e.type === 'sub') { ids.add(e.offId); ids.add(e.onId); } else ids.add(e.playerId);
+    if (e.type === 'goal' && e.assistId) ids.add(e.assistId);
+  }
+  return ids;
+}
+
 function jouerMatchCoupe(p: Partie, c: Coupe, paire: Paire): MatchJoue {
   // L'adversaire d'une autre série n'a pas d'effectif suivi : on le crée pour la journée.
   const adv = paire.home === p.clubId ? paire.away : paire.home;
@@ -252,7 +262,8 @@ function jouerMatchCoupe(p: Partie, c: Coupe, paire: Paire): MatchJoue {
     return jouerMatchCoupeAvecEffectifs(p, c, paire);
   } finally {
     if (temporaire) {
-      for (const pid of p.squads[adv] ?? []) if (!p.matchs.at(-1)?.result.players.some((l) => l.playerId === pid)) delete p.players[pid];
+      const cites = joueursCites(p.matchs.at(-1));
+      for (const pid of p.squads[adv] ?? []) if (!cites.has(pid)) delete p.players[pid];
       delete p.squads[adv];
       delete p.coaches[adv];
     }
@@ -294,7 +305,8 @@ function jouerMatchEurope(p: Partie, m: MatchEurope): MatchJoue {
     return mine;
   } finally {
     if (temporaire) {
-      for (const pid of p.squads[adv] ?? []) if (!p.matchs.at(-1)?.result.players.some((l) => l.playerId === pid)) delete p.players[pid];
+      const cites = joueursCites(p.matchs.at(-1));
+      for (const pid of p.squads[adv] ?? []) if (!cites.has(pid)) delete p.players[pid];
       delete p.squads[adv];
       delete p.coaches[adv];
     }

@@ -403,7 +403,7 @@ export function gazette(p: Partie): Gazette | null {
     const buteurs: string[] = [];
     for (const e of m.result.events) if (e.type === 'goal' && e.side === (dom ? 'home' : 'away')) { const j = p.players[e.playerId]; if (j) buteurs.push(j.lastName); }
     const score = `${pour}-${contre}${m.result.extraTime ? ' après prolongation' : ''}${tab ? ` (${tab[0]}-${tab[1]} aux tirs au but)` : ''}`;
-    une = { titre, texte: `${score}${buteurs.length ? `, buts de ${[...new Set(buteurs)].join(', ')}` : ''}.${pos ? ` Le club pointe à la ${pos}e place${pos === 1 ? ', en tête' : ''}.` : ''}` };
+    une = { titre, texte: `${score}${buteurs.length ? `, buts de ${[...new Set(buteurs)].join(', ')}` : ''}.${pos ? ` Le club pointe à la ${pos === 1 ? '1re' : `${pos}e`} place${pos === 1 ? ', en tête' : ''}.` : ''}` };
   } else if (!breves.length) return null;
   else une = { titre: `Semaine calme du côté de ${club.short}`, texte: 'Pas de match, mais le club ne chôme pas.' };
   // Ailleurs dans la série : les scores de la dernière journée.

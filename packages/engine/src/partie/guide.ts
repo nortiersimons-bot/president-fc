@@ -43,6 +43,8 @@ export function etapesGuide(p: Partie): EtapeGuide[] {
 export function guideDuJour(p: Partie): { semaine: number; etapes: EtapeGuide[] } | null {
   const g = p.guide;
   if (!g || g.masque) return null;
+  // Quatre semaines suffisent : ensuite le guide se retire de lui-même, même si une étape n'a pas été ouverte.
+  if (jours(g.debut, p.date) >= 28) return null;
   const semaine = Math.min(3, Math.floor(jours(g.debut, p.date) / 7) + 1);
   const etapes = etapesGuide(p).filter((e) => e.semaine <= semaine && (!e.fait || e.semaine === semaine));
   if (!etapes.some((e) => !e.fait) && semaine === 3) return null;

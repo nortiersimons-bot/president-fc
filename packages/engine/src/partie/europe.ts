@@ -240,7 +240,7 @@ function finPhaseDeLigue(p: Partie): string[] {
     e.etape = 'R16';
     e.journal.push(`Phase de ligue terminée ${rang}e avec ${e.points} points : directement en huitièmes.`);
     planifier(p);
-    return [`Phase de ligue terminée à la ${rang}e place (${e.points} points) : qualifié directement pour les huitièmes de finale !`];
+    return [`Phase de ligue terminée à la ${rang === 1 ? '1re' : `${rang}e`} place (${e.points} points) : qualifié directement pour les huitièmes de finale !`];
   }
   if (rang <= 24) {
     if (rang <= 16) gagner(p, prix.bonus9to16, 'Prime des 9e à 16e');
@@ -248,7 +248,7 @@ function finPhaseDeLigue(p: Partie): string[] {
     e.etape = 'KPO';
     e.journal.push(`Phase de ligue terminée ${rang}e avec ${e.points} points : barrages.`);
     planifier(p);
-    return [`Phase de ligue terminée à la ${rang}e place (${e.points} points) : barrages en février.`];
+    return [`Phase de ligue terminée à la ${rang === 1 ? '1re' : `${rang}e`} place (${e.points} points) : barrages en février.`];
   }
   e.fini = `Éliminé en phase de ligue (${rang}e, ${e.points} points).`;
   e.journal.push(e.fini);
