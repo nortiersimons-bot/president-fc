@@ -1,13 +1,13 @@
 /**
  * Un geste répété s'use : la première visite ou le premier tifo de la saison compte beaucoup, le cinquième presque
- * plus. Le compte se tient par geste et par cible : un autre geste, ou la même attention pour quelqu'un d'autre,
+ * plus, les suivants plus du tout. Le compte se tient par geste et par cible : un autre geste, ou la même attention pour quelqu'un d'autre,
  * garde tout son effet. Tout repart à zéro la saison suivante.
  */
 import type { Partie } from './types.ts';
 
 export interface Gestes { annee: number; faits: Record<string, number> }
 
-const USURE = [1, 0.6, 0.35, 0.2, 0.1];
+const USURE = [1, 0.6, 0.35, 0.2, 0.1, 0];
 
 function gestes(p: Partie): Gestes {
   if (p.gestes?.annee !== p.pyramid.year) p.gestes = { annee: p.pyramid.year, faits: {} };

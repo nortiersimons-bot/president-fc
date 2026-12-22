@@ -126,7 +126,7 @@ export function supportersJour(p: Partie): void {
   const s = assurerSupporters(p);
   const mois = Number(p.date.slice(5, 7));
   // Les supporters pardonnent et s'emballent moins vite qu'on ne croit : l'humeur revient doucement vers la normale.
-  if (weekday(p.date) === 1) s.humeur = clamp(s.humeur + (55 - s.humeur) * 0.04);
+  if (weekday(p.date) === 1) s.humeur = clamp(s.humeur + (55 - s.humeur) * 0.07);
   if (weekday(p.date) !== 1 || (mois !== 7 && mois !== 8)) return;
   if (!s.campagne || s.campagne.annee !== p.pyramid.year) { s.campagne = { annee: p.pyramid.year, vendus: 0 }; s.abonnes = 0; }
   const cible = Math.round(s.noyau * tauxAbonnement(p));
