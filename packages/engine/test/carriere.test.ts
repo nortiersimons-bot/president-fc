@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  accepterOffre, ameliorer, assurerCarriere, assurerComite, assurerVie, continuer, createPyramid, nouvellePartie,
+  accepterOffre, alertes, ameliorer, assurerCarriere, assurerComite, assurerVie, continuer, createPyramid, nouvellePartie,
   refuserOffre, takeoverCandidates, voter,
 } from '../src/index.ts';
 
@@ -20,6 +20,19 @@ describe('carrière du président', () => {
     expect(ameliorer(b, 'gestion').ok).toBe(false);
     for (let i = 0; i < 3; i++) { continuer(a); continuer(b); }
     expect(Math.abs(assurerVie(b).bilan['frais fixes']!)).toBeLessThan(Math.abs(assurerVie(a).bilan['frais fixes']!));
+  });
+
+  it('compétences toutes au maximum : les points en trop ne sont plus réclamés à l’accueil', () => {
+    const p = partie('HT-P4A');
+    const k = assurerCarriere(p);
+    const reclame = () => alertes(p).find((a) => a.texte.includes('de compétence à dépenser'))?.texte;
+    expect(reclame()).toBe('1 point de compétence à dépenser.');
+    k.competences = { negociation: 5, reseau: 5, gestion: 5, communication: 4 };
+    k.points = 3;
+    expect(reclame()).toBe('1 point de compétence à dépenser.');
+    expect(ameliorer(p, 'communication').ok).toBe(true);
+    expect(k.points).toBe(2);
+    expect(reclame()).toBeUndefined();
   });
 
   it('fin de saison : réputation et points évoluent', () => {

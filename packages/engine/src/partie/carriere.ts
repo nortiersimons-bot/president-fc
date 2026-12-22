@@ -52,6 +52,14 @@ export function competence(p: Partie, c: Competence): number {
   return p.carriere?.competences[c] ?? 0;
 }
 
+/** Points encore utilisables : jamais plus que les niveaux qui restent à prendre (zéro quand tout est au maximum). */
+export function pointsUtilisables(p: Partie): number {
+  const k = p.carriere;
+  if (!k) return 0;
+  const reste = Object.values(k.competences).reduce((s, n) => s + Math.max(0, NIVEAU_MAX - n), 0);
+  return Math.min(k.points, reste);
+}
+
 export function ameliorer(p: Partie, c: Competence): { ok: boolean; texte: string } {
   const k = assurerCarriere(p);
   if (k.points <= 0) return { ok: false, texte: 'Plus de point à dépenser : ils se gagnent en fin de saison.' };
