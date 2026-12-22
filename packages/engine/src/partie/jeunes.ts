@@ -68,7 +68,8 @@ export function totalEnfants(j: Jeunes): number {
   return j.equipes.reduce((a, e) => a + e.enfants, 0);
 }
 
-function formateurActif(p: Partie, e: Equipe): boolean {
+/** L'équipe a-t-elle un formateur encore au club et motivé ? */
+export function formateurActif(p: Partie, e: Equipe): boolean {
   const b = e.formateur ? assurerVie(p).benevoles.find((x) => x.id === e.formateur) : undefined;
   return !!b && b.role === 'formateur' && b.motivation >= 25;
 }

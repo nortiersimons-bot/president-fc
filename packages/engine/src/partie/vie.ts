@@ -282,12 +282,12 @@ export function presenceBuvette(p: Partie): number {
 }
 
 /** Affluence attendue pour un match à domicile. */
-export function affluencePrevue(p: Partie, awayId: string): number {
-  return affluenceDetail(p, awayId).total;
+export function affluencePrevue(p: Partie, awayId: string, date = p.date): number {
+  return affluenceDetail(p, awayId, date).total;
 }
 
 /** L'affluence attendue et ce qui la fait monter ou descendre (pour l'expliquer au président). */
-export function affluenceDetail(p: Partie, awayId: string): { base: number; total: number; capacite: number; demande: number; facteurs: { nom: string; f: number }[] } {
+export function affluenceDetail(p: Partie, awayId: string, date = p.date): { base: number; total: number; capacite: number; demande: number; facteurs: { nom: string; f: number }[] } {
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
   const table = seriesTable(p.pyramid, p.seriesId);
@@ -306,7 +306,7 @@ export function affluenceDetail(p: Partie, awayId: string): { base: number; tota
     { nom: 'Installations', f: facteurAffluence(p) },
     { nom: 'Humeur des supporters', f: facteurSupporters(p) },
     { nom: 'Réseaux sociaux', f: bonusReseau(p) },
-    { nom: 'Météo', f: METEO[meteoDu(p, p.date).type].public },
+    { nom: 'Météo', f: METEO[meteoDu(p, date).type].public },
   ];
   const demande = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
   const cap = capacite(p);

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
   ARTICLES, assurerBuvette, assurerComite, assurerMemoire, assurerSupporters, assurerVie, BRASSEURS, CARACTERES, commander, commanderArticle, coutAchat, demarcherSponsor, emplacementsLibres, enPro, lotArticle,
-  EMPLACEMENTS, niveau, nomEmplacement, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, prixRef, reglerCible, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
+  EMPLACEMENTS, niveau, nomEmplacement, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, previsionBuvette, prixRef, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
   type Article, type Emplacement, type Partie, type Produit, type Resultat,
 } from '@president-fc/engine';
 import { dateCourte } from '../ui.tsx';
@@ -51,7 +51,7 @@ export function BuvetteRelief({ p, onChange }: Props) {
         <div className="relief-panneau" role="group" aria-label={nom(sel)}>
           <div className="tete"><div><h3>{nom(sel)}</h3><p>{Math.floor(b.stock[sel]).toLocaleString('fr-BE')} {PRODUITS[sel].unite} en stock · achat {prixFr(coutAchat(p, sel))} €</p></div><button className="x" aria-label="Fermer" onClick={() => setSel(null)}>✕</button></div>
           <Pas label="Prix au comptoir" aide={`Habituel : ${prixFr(prixRef(p, sel))} €`} valeur={prix(sel)} unite="€" pas={0.1} onSet={(n) => { if (sel === 'pils') reglerPrix(p, 'prixBiere', n); else reglerPrixProduit(p, sel, n); onChange(); }} />
-          <Pas label="Stock à garder" aide="Refait chaque lundi" valeur={b.cible[sel]} unite="" pas={lot} onSet={(n) => { reglerCible(p, sel, n); onChange(); }} />
+          <p className="v2-small">Prévu cette semaine : <strong>{Math.ceil(previsionBuvette(p).besoin[sel] ?? 0)}</strong> {PRODUITS[sel].unite}</p>
           <div className="boutons"><button className="go" onClick={() => onChange(commander(p, sel, lot * 2).texte)}>Livrer {lot * 2} {PRODUITS[sel].unite} · {euros(Math.round(coutAchat(p, sel) * lot * 2))}</button></div>
         </div>
       )}

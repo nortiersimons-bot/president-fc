@@ -481,6 +481,8 @@ function dailyRecovery(p: Partie): void {
 export function continuer(p: Partie): Avance {
   bind();
   if (p.comite?.fin) return { jours: 0, arret: 'fin' };
+  // Le rapport des responsables couvre toute l'avance, même si elle saute plusieurs lundis.
+  if (p.responsables && !p.responsables.avanceRapide) p.responsables.debutAvance = p.date;
   if (!p.coupes) coupesNouvelleSaison(p);
   const next = prochainMatch(p);
   // Aujourd'hui est un jour de match du club : on le joue.
@@ -510,6 +512,7 @@ export function continuer(p: Partie): Avance {
     dailyRecovery(p);
     vieJour(p);
     dettesJour(p);
+    buvetteJour(p); // avant les responsables : on commande après avoir jeté les invendus
     responsablesJour(p);
     courbesJour(p);
     villageJour(p);
@@ -517,7 +520,6 @@ export function continuer(p: Partie): Avance {
     placesJour(p);
     businessJour(p);
     histoiresJour(p);
-    buvetteJour(p);
     supportersJour(p);
     benevolesJour(p);
     licenceJour(p);

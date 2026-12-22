@@ -25,11 +25,12 @@ describe('carrière du président', () => {
   it('fin de saison : réputation et points évoluent', () => {
     const p = partie('HT-P4A', true);
     const k = assurerCarriere(p);
-    const rep = k.reputation;
     let n = 0;
-    while (p.historique.length < 1 && n++ < 700) continuer(p);
+    let veille = k.reputation;
+    while (p.historique.length < 1 && n++ < 700) { veille = k.reputation; continuer(p); }
     expect(p.historique.length).toBe(1);
-    expect(k.reputation).not.toBe(rep);
+    // Comparé à la veille : gains et pertes de l'année peuvent s'annuler.
+    expect(k.reputation).not.toBe(veille);
     expect(k.points).toBeGreaterThanOrEqual(2);
   }, 300_000);
 

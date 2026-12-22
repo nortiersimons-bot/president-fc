@@ -36,7 +36,7 @@ export const BRASSEURS: Record<IdBrasseur, { nom: string; pils: number; prime: n
 export interface Buvette {
   prix: Record<Exclude<Produit, 'pils'>, number>;
   stock: Record<Produit, number>;
-  /** Stock visé par le responsable (réassort automatique le lundi). */
+  /** Repère pour dessiner les étagères ; le responsable commande selon le public attendu (previsionBuvette). */
   cible: Record<Produit, number>;
   brasseur: { id: IdBrasseur; jusqua: number; volumeSaison: number } | null;
   cuvee: { nom: string; depuis: string } | null;
@@ -108,6 +108,21 @@ export function coutAchat(p: Partie, x: Produit): number {
   return Math.round(base * e * 100) / 100;
 }
 
+/** Le produit est-il à la carte ? */
+export function alaCarte(b: Buvette, x: Produit): boolean {
+  return (x !== 'snack' || b.friteuse) && (x !== 'cuvee' || !!b.cuvee);
+}
+
+/** Ce qu'un visiteur demande en moyenne d'un produit : prix, installations, monde au bar, brasseur. */
+export function demandeParVisiteur(p: Partie, x: Produit): number {
+  const b = assurerBuvette(p);
+  if (!alaCarte(b, x)) return 0;
+  let conso = PRODUITS[x].conso * (x === 'pils' && b.brasseur?.id === 'artisan' ? 1.05 : 1);
+  if (x === 'speciale' && b.cuvee) conso *= 0.7; // la bière du club prend sa place
+  const facteur = presenceBuvette(p) * facteurBuvette(p) * (1 + savoirBuvette(p)) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
+  return conso * Math.pow(prixRef(p, x) / Math.max(0.3, prixDe(p, b, x)), 1.3) * facteur;
+}
+
 /** Ventes d'un jour d'ouverture pour un nombre de visiteurs. */
 export function vendre(p: Partie, visiteurs: number, quoi: string): number {
   const b = assurerBuvette(p);
@@ -122,17 +137,12 @@ export function vendre(p: Partie, visiteurs: number, quoi: string): number {
     b.derniere = { date: p.date, quoi, visiteurs, recette: Math.round(redevance), ruptures: [] };
     return redevance;
   }
-  const facteur = presenceBuvette(p) * facteurBuvette(p) * (1 + savoirBuvette(p)) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
   let recette = 0;
   const ruptures: Produit[] = [];
   for (const x of Object.keys(PRODUITS) as Produit[]) {
-    if (x === 'snack' && !b.friteuse) continue;
-    if (x === 'cuvee' && !b.cuvee) continue;
-    const ref = prixRef(p, x);
+    if (!alaCarte(b, x)) continue;
     const prix = prixDe(p, b, x);
-    let conso = PRODUITS[x].conso * (x === 'pils' && b.brasseur?.id === 'artisan' ? 1.05 : 1);
-    if (x === 'speciale' && b.cuvee) conso *= 0.7; // la bière du club prend sa place
-    const demande = Math.round(visiteurs * conso * Math.pow(ref / Math.max(0.3, prix), 1.3) * facteur * (0.9 + rng.next() * 0.2));
+    const demande = Math.round(visiteurs * demandeParVisiteur(p, x) * (0.9 + rng.next() * 0.2));
     const vendu = Math.min(demande, Math.max(0, Math.floor(b.stock[x])));
     if (vendu < demande) ruptures.push(x);
     b.stock[x] -= vendu;

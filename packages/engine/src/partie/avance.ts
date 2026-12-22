@@ -40,6 +40,7 @@ function enAttente(p: Partie): { cle: string; texte: string }[] {
 
 export function avancerVite(p: Partie, jusqua: Jusqua): Resume {
   const debut = p.date;
+  if (p.responsables) { p.responsables.debutAvance = debut; p.responsables.avanceRapide = true; }
   const caisse0 = p.vie?.caisse ?? 0;
   const matchs: MatchJoue[] = [];
   let completees = 0;
@@ -54,6 +55,7 @@ export function avancerVite(p: Partie, jusqua: Jusqua): Resume {
     const nouveau = enAttente(p).find((x) => !deja.has(x.cle));
     if (nouveau) { raison = nouveau.texte; break; }
   }
+  if (p.responsables) delete p.responsables.avanceRapide;
   const points = matchs.reduce((s, m) => {
     const dom = m.homeId === p.clubId;
     const [a, b] = dom ? [m.result.homeGoals, m.result.awayGoals] : [m.result.awayGoals, m.result.homeGoals];

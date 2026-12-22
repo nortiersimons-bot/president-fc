@@ -388,6 +388,11 @@
 .v2-budget { align-items: center; }
 .v2-budget span { flex: 1; min-width: 12rem; }
 .v2-rapport h3 { margin-top: .8rem; }
+.v2-ca li.fait, .v2-ca li.rate, .v2-ca li.grave { border-left: 3px solid var(--ok, #1a7f37); padding-left: .6rem; }
+.v2-ca li.rate { border-left-color: var(--line-strong); }
+.v2-ca li.grave { border-left-color: var(--danger, #b42318); }
+.v2-faits summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.v2-situation-pole { font-weight: 600; margin: .3rem 0 .5rem; }
 .v2-confirm { border: 1px solid var(--line-strong); border-radius: 12px; padding: .8rem; background: var(--sunken); }
 .v2-confirm p { margin: 0 0 .5rem; }
 .v2-slot.on { outline: 2px solid var(--club, #2a7); }

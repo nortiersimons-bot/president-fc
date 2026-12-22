@@ -3,7 +3,7 @@ import { CourbeMatchs } from './Courbe.tsx';
 import { useState } from 'react';
 import {
   acheterFriteuse, assurerBuvette, assurerVie, BRASSEURS, commander, coutAchat, creerCuvee, grandNettoyage, PRODUITS, prixRef,
-  reglerCible, reglerPrix, reglerPrixProduit, reglerVendredi, signerBrasseur,
+  previsionBuvette, reglerPrix, reglerPrixProduit, reglerVendredi, responsableDe, signerBrasseur,
   type IdBrasseur, type Partie, type Produit, type Resultat,
 } from '@president-fc/engine';
 import { Card, dateCourte, Pli } from './ui.tsx';
@@ -16,6 +16,7 @@ const prixFr = (x: number) => x.toFixed(2).replace('.', ',');
 export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const b = assurerBuvette(p);
   const v = assurerVie(p);
+  const prev = previsionBuvette(p);
   const act = (r: Resultat) => onChange(r.texte);
   const [nom, setNom] = useState('');
   const produits = (Object.keys(PRODUITS) as Produit[]).filter((x) => (x !== 'snack' || b.friteuse) && (x !== 'cuvee' || b.cuvee));
@@ -30,7 +31,7 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
             {d.ruptures.length > 0 && <span className="v2-neg"> Rupture : {d.ruptures.map((x) => PRODUITS[x].nom.toLowerCase()).join(', ')}.</span>}
           </p>
         ) : <p className="v2-muted">La buvette n’a pas encore ouvert cette saison.</p>}
-        <p className="v2-muted">Chaque lundi, le responsable refait le stock jusqu’au niveau visé, au prix du brasseur.</p>
+        <p className="v2-muted">{responsableDe(p, 'buvette') ? 'Chaque lundi, le responsable commande selon le monde attendu dans la semaine.' : 'Sans responsable, les commandes sont à votre charge.'} {prev.visiteurs > 0 ? `Cette semaine : ${prev.motif}.` : ''}</p>
         <CourbeMatchs p={p} quoi="buvette" />
       </Bloc>
       <Bloc title="Carte et stock">
@@ -46,8 +47,7 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
                 </div>
                 <Pas label="Prix" aide="" valeur={prix} unite="€" pas={0.1}
                   onSet={(n) => { if (x === 'pils') reglerPrix(p, 'prixBiere', n); else reglerPrixProduit(p, x, n); onChange(); }} />
-                <Pas label="Stock visé" aide={`En stock : ${Math.floor(b.stock[x])} ${PRODUITS[x].unite}`} valeur={b.cible[x]} unite="" pas={lot}
-                  onSet={(n) => { reglerCible(p, x, n); onChange(); }} />
+                <p className="v2-small">En stock : <strong>{Math.floor(b.stock[x])}</strong> {PRODUITS[x].unite} · prévu cette semaine : <strong>{Math.ceil(prev.besoin[x] ?? 0)}</strong></p>
                 <button className="v2-ghost" onClick={() => act(commander(p, x, lot * 2))}>Commander {lot * 2} {PRODUITS[x].unite}</button>
               </li>
             );

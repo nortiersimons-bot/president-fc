@@ -275,6 +275,15 @@ function executer(p: Partie, cle: string, i: number): { texte: string; effets: E
   return { texte, effets: differences(p, avant, mesures(p)), suite: suites(p) > s, soiree };
 }
 
+/** Ce qu'une réponse à une lettre ferait sortir de la caisse, essayé sur une copie (0 si elle rapporte ou ne coûte rien). */
+export function coutReponse(p: Partie, lettre: number, choix: number): number {
+  const c = copie(p, p.seed);
+  const total = () => Object.values(assurerVie(c).bilan).reduce((a, x) => a + (x ?? 0), 0);
+  const avant = total();
+  repondre(c, lettre, choix);
+  return Math.max(0, Math.round(avant - total()));
+}
+
 const ESSAIS = 5;
 const SEUILS: Partial<Record<Indicateur, [number, number]>> = { joueur: [8, 15], reputation: [2, 4], benevoles: [2, 5] };
 

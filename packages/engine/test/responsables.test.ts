@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assurerBuvette, assurerResponsables, effetStaff, familleDe, pretables, preter, responsablesNouvelleSaison, assurerVie, chercherResponsable, createPyramid, nommer, nouvellePartie, polesOuverts,
-  prochainRendezVous, previsionBuvette, refuserDemande, reglerDelegation, responsableDe, responsablesJour, takeoverCandidates, validerDemande,
+  previsionBuvette, refuserDemande, reglerDelegation, responsableDe, responsablesJour, takeoverCandidates, validerDemande,
 } from '../src/index.ts';
 
 function partie(level: number) {
@@ -12,11 +12,11 @@ function partie(level: number) {
 }
 const lundi = (p: { date: string }) => { const d = new Date(`${p.date}T12:00:00Z`); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); p.date = d.toISOString().slice(0, 10); };
 /** Avance au lundi d'une semaine avec match à domicile. */
-const lundiAvantDomicile = (p: Parameters<typeof prochainRendezVous>[0]) => {
+const lundiAvantDomicile = (p: Parameters<typeof previsionBuvette>[0]) => {
   lundi(p);
   for (let i = 0; i < 60; i++) {
-    const r = prochainRendezVous(p);
-    if (r && r.homeId === p.clubId && r.date <= new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10)) return;
+    // Le test saute des semaines sans jouer : on lit le calendrier, pas « le prochain match non joué ».
+    if (previsionBuvette(p).motif.includes('attendues')) return;
     p.date = new Date(Date.parse(p.date) + 7 * 864e5).toISOString().slice(0, 10);
   }
   throw new Error('pas de match à domicile');

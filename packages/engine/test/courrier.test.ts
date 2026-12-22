@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assurerCourrier, continuer, createPyramid, gazette, nonLues, nouvellePartie, publier, repondre, takeoverCandidates } from '../src/index.ts';
+import { addDays, assurerCourrier, continuer, createPyramid, gazette, nonLues, nouvellePartie, publier, repondre, takeoverCandidates } from '../src/index.ts';
 
 function partie() {
   const pyr = createPyramid('courrier');
@@ -23,7 +23,8 @@ describe('courrier, gazette, réseaux', () => {
     const p = partie();
     let n = 0;
     while (p.matchs.length < 2 && n++ < 60) continuer(p);
-    while (p.date.length && new Date(p.date).getUTCDay() !== 1 && n++ < 80) continuer(p);
+    // Le lundi qui suit le match : selon le calendrier, l'avance suivante peut sauter trois semaines sans match.
+    while (new Date(p.date).getUTCDay() !== 1) p.date = addDays(p.date, 1);
     const g = gazette(p);
     expect(g).not.toBeNull();
     expect(g!.une.titre.length).toBeGreaterThan(5);

@@ -1,52 +1,104 @@
 /** Responsables du club : pôles, délégation, enveloppes, nominations, rapport du lundi. */
+import { useState } from 'react';
 import { Visage } from './Visage.tsx';
 import {
-  assurerResponsables, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, nommer, POLES, motsPole, POLES_ORDRE, polesOuverts, refuserDemande,
-  reglerBudget, reglerDelegation, remercier, responsableDe, validerDemande, type Delegation, type FamillePole, type Partie, type Pole, type Responsable,
+  assurerResponsables, budgetConseille, CARACTERES_RESP, chercherResponsable, DELEGATIONS, familleDe, feliciter, journalPole, nommer, POLES, motsPole, POLES_ORDRE, polesOuverts, refuserDemande,
+  reglerBudget, reglerDelegation, remercier, responsableDe, situationPole, validerDemande,
+  type Delegation, type Demande, type FamillePole, type LigneRapport, type Partie, type Pole, type Responsable,
 } from '@president-fc/engine';
-import { Card, Pli } from './ui.tsx';
+import { Card, dateCourte, Pli } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
 
-export function RapportLundi({ p, onChange }: Props) {
-  const r = p.responsables;
-  if (!r || (!r.rapport?.lignes.length && !r.demandes.length)) return null;
-  const graves = (r.rapport?.lignes ?? []).filter((l) => l.grave);
-  const faits = (r.rapport?.lignes ?? []).filter((l) => !l.grave);
+/** Une ligne de compte rendu : fait, essayé sans succès ou problème, avec la dépense et la date si elle est donnée. */
+function LigneFaite({ l, nom, date }: { l: LigneRapport; nom?: string; date?: string }) {
   return (
-    <section className="v2-situation v2-rapport" aria-label="Rapport des responsables">
-      <small>Rapport des responsables{r.rapport ? ` · lundi ${r.rapport.date.slice(8)}/${r.rapport.date.slice(5, 7)}` : ''}</small>
-      {!!r.rapport?.lignes.length && (
-        <>
-          {graves.length > 0 && <ul className="v2-ca">{graves.map((l, i) => <li key={i}><strong className="v2-neg">{motsPole(p, l.pole).nom}</strong><small>{l.texte}</small></li>)}</ul>}
-          {faits.length > 0 && (
-            <details>
-              <summary>Fait cette semaine : {[...new Set(faits.map((l) => motsPole(p, l.pole).nom.toLowerCase()))].join(', ')}</summary>
-              <ul className="v2-ca">{faits.map((l, i) => <li key={i}><strong>{motsPole(p, l.pole).nom}</strong><small>{l.texte}</small></li>)}</ul>
-            </details>
-          )}
-        </>
-      )}
-      {r.demandes.length > 0 && (
-        <>
-          <h3 className="v2-sub">À valider</h3>
-          <ul className="v2-ca">
-            {r.demandes.slice(0, 2).map((d) => (
-              <li key={d.id}>
-                <strong>{d.texte}</strong>
-                {d.cout > 0 && <small className="v2-muted">{euros(d.cout)}</small>}
-                <div className="v2-actions">
-                  <button className="v2-ghost" onClick={() => onChange(validerDemande(p, d.id).texte)}>{d.action === 'conflit' ? 'Oui' : 'Valider'}</button>
-                  <button className="v2-ghost" onClick={() => onChange(refuserDemande(p, d.id).texte)}>{d.action === 'conflit' ? 'Non, je ne tranche pas' : 'Refuser'}</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {r.demandes.length > 2 && <p className="v2-muted">{r.demandes.length - 2 === 1 ? 'Une autre demande attend' : `${r.demandes.length - 2} autres demandes attendent`} après celles-ci.</p>}
-        </>
-      )}
+    <li className={l.grave ? 'grave' : l.rate ? 'rate' : 'fait'}>
+      {nom && <strong className={l.grave ? 'v2-neg' : ''}>{nom}</strong>}
+      <small>{l.rate ? 'Essayé sans succès : ' : ''}{l.texte}</small>
+      {(date || (l.cout ?? 0) > 0) && <small className="v2-muted">{[date && dateCourte(date), (l.cout ?? 0) > 0 && `${euros(l.cout!)} dépensés`].filter(Boolean).join(' · ')}</small>}
+    </li>
+  );
+}
+
+function DemandeLigne({ p, d, onChange }: Props & { d: Demande }) {
+  const conflit = d.action === 'conflit';
+  const note = [d.cout > 0 && euros(d.cout), d.depuis && d.depuis !== p.date && `demandé depuis le ${dateCourte(d.depuis)}`].filter(Boolean).join(' · ');
+  return (
+    <li>
+      <strong>{d.texte}</strong>
+      {note && <small className="v2-muted">{note}</small>}
+      <div className="v2-actions">
+        <button className="v2-ghost" onClick={() => onChange(validerDemande(p, d.id).texte)}>{conflit ? 'Oui' : 'Valider'}</button>
+        <button className="v2-ghost" onClick={() => onChange(refuserDemande(p, d.id).texte)}>{conflit ? 'Non, je ne tranche pas' : 'Refuser'}</button>
+      </div>
+    </li>
+  );
+}
+
+/** Ce que les responsables attendent de vous. */
+export function DemandesResponsables({ p, onChange }: Props) {
+  const [tout, setTout] = useState(false);
+  const ds = p.responsables?.demandes ?? [];
+  if (!ds.length) return null;
+  const vues = tout ? ds : ds.slice(0, 2);
+  // Un conflit ou une signature se tranche à la main, jamais en lot ; une rallonge n’est pas une dépense.
+  const lot = ds.filter((d) => !['conflit', 'signerJoueur', 'budget'].includes(d.action));
+  const total = lot.reduce((s, d) => s + d.cout, 0);
+  const valider = () => {
+    const res = lot.map((d) => validerDemande(p, d.id));
+    const ko = res.filter((x) => !x.ok);
+    onChange(ko.length ? `${res.length - ko.length} sur ${res.length} en ordre. ${ko[0]!.texte}` : `${res.length} demandes validées.`);
+  };
+  return (
+    <section className="v2-situation v2-rapport" aria-label="Demandes des responsables">
+      <small>Vos responsables attendent votre accord</small>
+      <ul className="v2-ca">{vues.map((d) => <DemandeLigne key={d.id} p={p} d={d} onChange={onChange} />)}</ul>
+      {ds.length > 1 && <div className="v2-actions">
+        {lot.length > 1 && <button className="v2-ghost" onClick={valider}>Valider les {lot.length} demandes{total > 0 ? ` (${euros(total)})` : ''}</button>}
+        {!tout && ds.length > 2 && <button className="v2-link" onClick={() => setTout(true)}>{ds.length === 3 ? 'Voir l’autre demande' : `Voir les ${ds.length - 2} autres demandes`}</button>}
+      </div>}
     </section>
+  );
+}
+
+/** Ce que les responsables ont fait depuis la dernière avance. */
+export function RapportLundi({ p, go }: { p: Partie; go: () => void }) {
+  const r = p.responsables?.rapport;
+  if (!r?.lignes.length) return null;
+  const graves = r.lignes.filter((l) => l.grave);
+  const reste = r.lignes.filter((l) => !l.grave);
+  const faits = reste.filter((l) => !l.rate).length, rates = reste.length - faits;
+  const cout = reste.reduce((s, l) => s + (l.cout ?? 0), 0);
+  const resume = [faits > 0 && `${faits} tâche${faits > 1 ? 's' : ''} faite${faits > 1 ? 's' : ''}`, rates > 0 && `${rates} sans succès`, cout > 0 && euros(cout)].filter(Boolean).join(' · ');
+  return (
+    <Card title="Vos responsables" action={<button className="v2-link" onClick={go}>Gérer</button>}>
+      {graves.length > 0 && <ul className="v2-ca">{graves.map((l, i) => <LigneFaite key={i} l={l} nom={motsPole(p, l.pole).nom} />)}</ul>}
+      {reste.length > 0 && (
+        <details className="v2-faits">
+          <summary>{resume}</summary>
+          <ul className="v2-ca">{reste.map((l, i) => <LigneFaite key={i} l={l} nom={motsPole(p, l.pole).nom} />)}</ul>
+        </details>
+      )}
+    </Card>
+  );
+}
+
+/** Où en est un pôle : la situation, ce qui attend votre accord, ce qui a été fait. */
+function Suivi({ p, pole, onChange }: Props & { pole: Pole }) {
+  const ds = (p.responsables?.demandes ?? []).filter((d) => d.pole === pole);
+  const faits = journalPole(p, pole, 5);
+  return (
+    <>
+      <p className="v2-situation-pole">{situationPole(p, pole)}</p>
+      {ds.length > 0 && <><h3 className="v2-sub">Attend votre accord</h3><ul className="v2-ca">{ds.map((d) => <DemandeLigne key={d.id} p={p} d={d} onChange={onChange} />)}</ul></>}
+      {responsableDe(p, pole) && (
+        faits.length > 0
+          ? <details className="v2-faits"><summary>Dernière action : {dateCourte(faits[0]!.date)}</summary><ul className="v2-ca">{faits.map((l, i) => <LigneFaite key={i} l={l} date={l.date} />)}</ul></details>
+          : <p className="v2-muted">Rien à son actif pour l’instant.</p>
+      )}
+    </>
   );
 }
 
@@ -79,17 +131,21 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
       <Card title={famille === 'sportif' ? 'Le staff sportif' : 'Déléguer'}>
         {famille === 'sportif' && <p className="v2-muted">Comme les responsables du club : chacun a sa compétence, son caractère et son enveloppe. Leur effet sur l’équipe joue tant qu’ils sont en poste.</p>}
         <p className="v2-muted">
-          Pour chaque pôle : vous décidez tout, le responsable propose et vous validez le lundi, ou il gère seul dans son enveloppe de la saison.
-          Au-delà de l’enveloppe, il vous demande.
+          Chaque lundi, vos responsables font le tour de leurs tâches. « Je décide » : ils ne font rien sans vous. « Il propose » : vous validez ;
+          sans réponse après une semaine, il fait ce qui est gratuit et courant, et ce qui coûte attend. « Il gère seul » : il agit et vous rend compte.
+          {p.bacASable ? ' En bac à sable, l’enveloppe est un simple repère : elle ne bloque rien.' : ' Au-delà de son enveloppe de la saison, il vous demande.'}
         </p>
       </Card>
       {ouverts.map((pole) => {
         const m = responsableDe(p, pole);
         const e = r.poles[pole];
+        const conseil = budgetConseille(p, pole);
+        const attend = r.demandes.filter((d) => d.pole === pole).length;
         const cands = r.candidats.filter((c) => c.pole === pole);
         return (
-          <Pli key={pole} title={motsPole(p, pole).titre} ouvert={!m || !!m.depart || cands.length > 0} resume={<>{m ? m.nom : 'Poste vacant'} · {DELEGATIONS[e.delegation].toLowerCase()}{m?.depart ? ' · veut partir' : ''}</>}>
+          <Pli key={pole} title={motsPole(p, pole).titre} ouvert={!m || !!m.depart || cands.length > 0} resume={<>{m ? m.nom : 'Poste vacant'} · {DELEGATIONS[e.delegation].toLowerCase()}{m?.depart ? ' · veut partir' : ''}{attend ? ` · ${attend} demande${attend > 1 ? 's' : ''}` : ''}</>}>
             <p className="v2-muted">{motsPole(p, pole).taches}</p>
+            <Suivi p={p} pole={pole} onChange={onChange} />
             {POLES[pole].effet && <p className="v2-small">Effet : {POLES[pole].effet}</p>}
             {pole === 'prets' && (r.pretes?.length ?? 0) > 0 && (
               <p className="v2-small">En prêt : {r.pretes!.map((x) => { const j = p.players[x.playerId]; return `${j ? `${j.firstName} ${j.lastName}` : '?'} (${p.pyramid.clubs[x.club]?.short ?? '?'})`; }).join(', ')}.</p>
@@ -104,6 +160,7 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
               <span>Enveloppe : <strong>{euros(e.budget)}</strong> · engagé {euros(e.depense)}</span>
               <button className="v2-ghost" aria-label={`Réduire l’enveloppe ${motsPole(p, pole).nom}`} onClick={() => { reglerBudget(p, pole, e.budget - Math.max(50, e.budget * 0.1)); onChange(); }}>−</button>
               <button className="v2-ghost" aria-label={`Augmenter l’enveloppe ${motsPole(p, pole).nom}`} onClick={() => { reglerBudget(p, pole, e.budget + Math.max(50, e.budget * 0.1)); onChange(); }}>+</button>
+              {conseil > e.budget * 1.05 && <button className="v2-ghost" onClick={() => { reglerBudget(p, pole, conseil); onChange(); }}>Passer à {euros(conseil)} (conseillé)</button>}
             </div>
             {cands.length > 0 ? (
               <ul className="v2-ca">

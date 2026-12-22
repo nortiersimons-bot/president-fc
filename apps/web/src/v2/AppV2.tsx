@@ -27,7 +27,7 @@ import { BlessuresLongues } from './Quotidien.tsx';
 import { FicheAdversaireVue } from './Carte.tsx';
 import { GazetteVue, ReseauVue } from './Courrier.tsx';
 import { DefiSemaine, DefisVue, ScenarioCarte } from './Defis.tsx';
-import { RapportLundi } from './Responsables.tsx';
+import { DemandesResponsables, RapportLundi } from './Responsables.tsx';
 import { GuideAccueil } from './Guide.tsx';
 import { AideBouton, PourquoiAffluence } from './Aide.tsx';
 import { MiseAJour } from './MiseAJour.tsx';
@@ -397,7 +397,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
             <OffresAccueil p={p} onChange={onChange} />
             <ComiteAttente p={p} onChange={onChange} />
             <DecisionsAccueil p={p} onChange={onChange} />
-            <RapportLundi p={p} onChange={onChange} />
+            <DemandesResponsables p={p} onChange={onChange} />
             <PreparationSaison p={p} go={go} />
           </FileDecisions>
         </section>
@@ -405,6 +405,7 @@ function Accueil({ p, onFeuille, go, onChange }: { p: Partie; onFeuille: (m: Mat
           <h2 className="v2-zone-titre">Cette semaine</h2>
           <div className="v2-zone-corps">
             {prochain}
+            <RapportLundi p={p} go={() => { demanderOnglet('responsables'); go('club'); }} />
             <Semaine p={p} />
             <SoireesAccueil p={p} onChange={onChange} />
             {p.scenario && !p.scenario.fin && <ScenarioCarte p={p} />}
