@@ -23,7 +23,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, colorScheme: process.env.DARK ? 'dark' : 'light' });
     const p = await ctx.newPage();
-    p.setDefaultTimeout(10000);
+    p.setDefaultTimeout(30000); // les machines de GitHub calculent la 3D sans carte graphique
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     const shot = (name, full = false) => p.screenshot({ path: path.join(OUT, `v2-${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full });
