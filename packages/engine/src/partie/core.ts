@@ -48,7 +48,7 @@ import { courrierJour } from './courrier.ts';
 import { defisJour } from './defis.ts';
 import { assurerMateriel, materielJour } from './materiel.ts';
 import { proApresMatch, proFinSaison, proJour } from './pro.ts';
-import { bilanSportif, bilanSuite, photoSaison } from './bilan.ts';
+import { bilanObjectif, bilanSportif, bilanSuite, photoSaison, reparerObjectifMontee } from './bilan.ts';
 import { playOffsMontee } from './playoffs.ts';
 import { assurerResponsables, effetStaff, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
@@ -593,8 +593,6 @@ export function finDeSaison(p: Partie): void {
   }
   // Les play-offs se jouent avec l'effectif de la saison, avant les départs et la progression de l'été.
   playOffsMontee(p, refuses);
-  const promu = !refuses.has(p.clubId) && (p.pyramid.montantsForces?.[p.seriesId]?.includes(p.clubId) ?? pos <= upCount(series));
-  const objectifAtteint = vieFinSaison(p, pos, table.length, promu);
   presidenceFinSaison(p, pos, table.length);
   const coupesGagnees = (p.coupes?.liste ?? []).filter((c) => c.vainqueur === p.clubId).map((c) => c.nom);
   progressionFinSaison(p);
@@ -605,7 +603,7 @@ export function finDeSaison(p: Partie): void {
     const q = qualificationEurope(p, table.map((r) => r.clubId), vainqueur);
     if (q) p.nouvelles.push({ date: p.date, type: 'saison', texte: q });
   } else delete p.europeQualif;
-  const bilan = bilanSportif(p, pos, 'maintien', objectifAtteint);
+  const bilan = bilanSportif(p, pos);
   proFinSaison(p);
   const avantIds = [...series.clubIds];
   mondeFinSaison(p);
@@ -617,6 +615,9 @@ export function finDeSaison(p: Partie): void {
     bilan.sportif.issue = mine.kind;
     if (mine.kind === 'montée' && !bilan.recompenses.some((r) => r.startsWith('Champion'))) bilan.recompenses.unshift('Montée');
   }
+  // L'objectif se juge sur le mouvement réel : un deuxième peut monter à la place d'une équipe B ou pour combler une place.
+  const objectifAtteint = vieFinSaison(p, pos, table.length, mine?.kind ?? 'maintien');
+  bilanObjectif(p, bilan, objectifAtteint);
   p.historique.push({
     annee: p.pyramid.year - 1, seriesId: series.id, seriesName: series.name, level: series.level, position: pos,
     points: table[pos - 1]?.points ?? 0, issue: mine?.kind ?? 'maintien', clubId: p.clubId,
@@ -762,5 +763,6 @@ export function validerPartie(data: unknown): Partie {
   if (!p || typeof p !== 'object' || p.version !== PARTIE_VERSION || !p.pyramid?.series || !p.clubId || !p.pyramid.clubs?.[p.clubId]) {
     throw new Error("Ce fichier n'est pas une partie de Président FC.");
   }
+  reparerObjectifMontee(p);
   return p;
 }

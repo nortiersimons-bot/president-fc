@@ -219,6 +219,9 @@
 .v2 select { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px; padding: .35rem; font: inherit; min-height: 36px; }
 .v2-list { list-style: none; margin: 0 0 .6rem; padding: 0; }
 .v2-list li { display: flex; justify-content: space-between; gap: .6rem; padding: .4rem 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+/* Bilan : l'intitulé à gauche, le joueur et son chiffre l'un sous l'autre à droite. */
+.v2-bilan-joueurs li > span:last-child { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.v2-bilan-joueurs small { color: var(--text-2); font-size: var(--fs-sm); }
 .v2-offre { background: var(--club-soft); border: 1px solid var(--club-line); border-radius: 12px; padding: .7rem .9rem; margin-bottom: .8rem; }
 .v2-offre p { margin: 0; }
 .v2-events-grid { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }

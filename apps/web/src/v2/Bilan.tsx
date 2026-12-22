@@ -28,10 +28,10 @@ export function BilanContenu({ b, sable = false }: { b: BilanSaison; sable?: boo
         <p>{s.issue === 'montée' ? 'Le club monte.' : s.issue === 'descente' ? 'Le club descend.' : 'Le club reste dans sa division.'} Objectif du comité ({s.objectif}) : {s.objectifAtteint ? 'atteint' : 'manqué'}.</p>
         <p className="v2-muted">{s.victoires} victoires, {s.nuls} nuls, {s.defaites} défaites · {s.pour} buts marqués, {s.contre} encaissés</p>
         {s.coupes.map((c) => <p key={c.nom} className="v2-muted">{c.nom} : {c.parcours}</p>)}
-        <ul className="v2-list">
-          {s.joueurAnnee && <li>Joueur de l’année : <strong>{s.joueurAnnee.nom}</strong> ({s.joueurAnnee.note} de moyenne sur {s.joueurAnnee.matchs} matchs)</li>}
-          {s.buteur && <li>Meilleur buteur : <strong>{s.buteur.nom}</strong> ({s.buteur.buts} buts)</li>}
-          {s.progression && <li>Plus forte progression : <strong>{s.progression.nom}</strong> (+{s.progression.gain})</li>}
+        <ul className="v2-list v2-bilan-joueurs">
+          {s.joueurAnnee && <li><span>Joueur de l’année</span><span><strong>{s.joueurAnnee.nom}</strong><small>{s.joueurAnnee.note.toLocaleString('fr-BE')} de moyenne sur {s.joueurAnnee.matchs} matchs</small></span></li>}
+          {s.buteur && <li><span>Meilleur buteur</span><span><strong>{s.buteur.nom}</strong><small>{s.buteur.buts} but{s.buteur.buts > 1 ? 's' : ''}</small></span></li>}
+          {s.progression && <li><span>Plus forte progression</span><span><strong>{s.progression.nom}</strong><small>+{s.progression.gain}</small></span></li>}
         </ul>
       </Card>
       <Card title="Les comptes">

@@ -693,10 +693,10 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
   if (v.cotisation > 0) mouvement(p, 'cotisations', joueurs * v.cotisation * facteurMembres(p));
 }
 
-/** Effet de la saison sur le comité : objectif atteint ou manqué. */
-export function vieFinSaison(p: Partie, position: number, taille: number, promu = false): boolean {
+/** Effet de la saison sur le comité : objectif atteint ou manqué. Une montée le remplit toujours, une descente jamais. */
+export function vieFinSaison(p: Partie, position: number, taille: number, issue: 'montée' | 'descente' | 'maintien'): boolean {
   const v = assurerVie(p);
-  const ok = v.comite.objectif === 'montée' ? promu || position <= 1 : v.comite.objectif === 'haut de tableau' ? position <= Math.ceil(taille / 2) : position <= taille - 2;
+  const ok = issue !== 'maintien' ? issue === 'montée' : v.comite.objectif === 'montée' ? position <= 1 : v.comite.objectif === 'haut de tableau' ? position <= Math.ceil(taille / 2) : position <= taille - 2;
   // Selon l'ambition négociée avec le comité en début de saison.
   const a = p.comite?.ambition ?? 'proposé';
   const delta = a === 'ambitieux' ? (ok ? 25 : -30) : a === 'prudent' ? (ok ? 10 : -25) : ok ? 20 : -20;

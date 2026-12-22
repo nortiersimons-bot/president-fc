@@ -67,9 +67,9 @@ export function assurerPhoto(p: Partie): PhotoSaison {
 
 /**
  * Première partie du bilan, à la dernière journée (avant montées et descentes) : ce qui s'est passé sur le terrain et
- * dans les comptes. `issue` vient des mouvements de fin de saison.
+ * dans les comptes. L'issue et l'objectif sont fixés ensuite, une fois les mouvements connus (`bilanObjectif`).
  */
-export function bilanSportif(p: Partie, pos: number, issue: BilanSaison['sportif']['issue'], objectifAtteint: boolean): BilanSaison {
+export function bilanSportif(p: Partie, pos: number): BilanSaison {
   const v = assurerVie(p);
   const photo = assurerPhoto(p);
   const s = p.pyramid.series[p.seriesId]!;
@@ -115,16 +115,14 @@ export function bilanSportif(p: Partie, pos: number, issue: BilanSaison['sportif
   const depenses = lignes.filter(([c, x]) => !RECETTES.includes(c) && x < 0).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([c, x]) => [c, Math.round(-x)] as [string, number]);
   const resultat = Math.round(lignes.reduce((a, [, x]) => a + x, 0));
   const recompenses: string[] = [];
-  if (issue === 'montée') recompenses.push(pos === 1 ? `Champion de ${s.name}` : 'Montée');
-  else if (pos === 1) recompenses.push(`Champion de ${s.name}`);
+  if (pos === 1) recompenses.push(`Champion de ${s.name}`);
   for (const c of coupes) if (c.parcours === 'vainqueur') recompenses.push(`Vainqueur de la ${c.nom}`);
-  if (objectifAtteint) recompenses.push('Objectif du comité atteint');
   if (resultat > 0) recompenses.push('Comptes en positif');
   if (de === 0 && vi + nu > 0) recompenses.push('Invaincu en championnat');
   return {
     annee: p.pyramid.year,
     sportif: {
-      serie: s.name, niveau: s.level, position: pos, taille, points: pts, issue, objectif: nomObjectif(p, v.comite.objectif), objectifAtteint,
+      serie: s.name, niveau: s.level, position: pos, taille, points: pts, issue: 'maintien', objectif: nomObjectif(p, v.comite.objectif), objectifAtteint: false,
       victoires: vi, nuls: nu, defaites: de, pour: bp, contre: bc, coupes,
       ...(buteur ? { buteur: { nom: nomJ(p, buteur[0]), buts: buteur[1] } } : {}),
       ...(joueur ? { joueurAnnee: { nom: nomJ(p, joueur.id), note: Math.round(joueur.note * 10) / 10, matchs: joueur.n } } : {}),
@@ -143,6 +141,37 @@ export function bilanSportif(p: Partie, pos: number, issue: BilanSaison['sportif
     recompenses,
     suite: { serie: s.name, objectif: '', departs: [], contratsFinis: [], priorites: [] },
   };
+}
+
+const OBJECTIF_ATTEINT = 'Objectif du comité atteint';
+
+/** Verdict du comité, une fois les montées et descentes connues. */
+export function bilanObjectif(p: Partie, b: BilanSaison, atteint: boolean): void {
+  b.sportif.objectifAtteint = atteint;
+  b.humain.confiance[1] = Math.round(assurerVie(p).comite.confiance);
+  if (atteint) b.recompenses.push(OBJECTIF_ATTEINT);
+}
+
+/**
+ * Avant la 0.163.1, une montée obtenue sans finir premier pouvait être notée « objectif manqué ». À l'ouverture d'une
+ * partie, le bilan est corrigé et, pour la saison qui vient de finir, la confiance et la réputation perdues sont rendues.
+ */
+export function reparerObjectifMontee(p: Partie): void {
+  for (const b of p.bilansSaison ?? []) {
+    if (b.sportif.issue !== 'montée' || b.sportif.objectifAtteint) continue;
+    b.sportif.objectifAtteint = true;
+    b.recompenses.push(OBJECTIF_ATTEINT);
+    const manque = p.nouvelles.find((n) => n.date.startsWith(`${b.annee + 1}-`) && n.texte.startsWith('Objectif du comité manqué'));
+    if (manque) manque.texte = manque.texte.replace('manqué', 'atteint');
+    if (b.annee !== p.pyramid.year - 1 || p.historique.at(-1)?.clubId !== p.clubId) continue;
+    // Écart entre objectif manqué (−20) et atteint (+20), dont la nouvelle saison ne garde que 70 %.
+    const juste = Math.min(100, b.humain.confiance[1] + 40);
+    const rendu = (juste - b.humain.confiance[1]) * 0.7;
+    b.humain.confiance[1] = juste;
+    if (p.vie) p.vie.comite.confiance = Math.min(100, p.vie.comite.confiance + rendu);
+    if (p.photoSaison) p.photoSaison.confiance = Math.min(100, Math.round(p.photoSaison.confiance + rendu));
+    if (p.carriere) { p.carriere.reputation = Math.min(100, p.carriere.reputation + 8); p.carriere.points++; }
+  }
 }
 
 /** Seconde partie, une fois la nouvelle saison préparée : série, objectif du comité, départs, priorités. */
