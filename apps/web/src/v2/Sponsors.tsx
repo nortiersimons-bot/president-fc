@@ -7,10 +7,13 @@ import {
   type Emplacement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card } from './ui.tsx';
+import { PartenairesRelief } from './relief/Salles.tsx';
+import { reliefPossible } from './relief/Relief.tsx';
 import { euros } from './ClubVie.tsx';
 
 export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const v = assurerVie(p);
+  const relief = reliefPossible();
   const act = (r: Resultat) => onChange(r.texte);
   const libres = emplacementsLibres(p);
   const [cible, setCible] = useState<Emplacement>(libres[0] ?? 'panneau');
@@ -19,7 +22,7 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
   const panneaux = v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === 'panneau').length;
   return (
     <>
-    <NatureVue p={p} onChange={onChange} />
+    {relief && <PartenairesRelief p={p} onChange={onChange} />}
     <Card title={`Sponsors · ${euros(total)} par saison`}>
       {o && (
         <div className="v2-offre">
@@ -37,7 +40,7 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
           </div>
         </div>
       )}
-      {v.sponsors.length > 0 && <details open={v.sponsors.length <= 4}>
+      {v.sponsors.length > 0 && <details open={!relief && v.sponsors.length <= 4}>
       <summary>{v.sponsors.length} contrat{v.sponsors.length > 1 ? 's' : ''} en cours</summary>
       <ul className="v2-ca">
         {[...v.sponsors].sort((a, b) => b.montant - a.montant).map((s) => (
@@ -58,6 +61,7 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
         </div>
       ) : <p className="v2-muted">Tout est vendu.</p>}
     </Card>
+    <NatureVue p={p} onChange={onChange} />
     </>
   );
 }

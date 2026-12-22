@@ -6,7 +6,9 @@ import {
   reglerCible, reglerPrix, reglerPrixProduit, reglerVendredi, signerBrasseur,
   type IdBrasseur, type Partie, type Produit, type Resultat,
 } from '@president-fc/engine';
-import { Card, dateCourte } from './ui.tsx';
+import { Card, dateCourte, Pli } from './ui.tsx';
+import { BuvetteRelief } from './relief/Salles.tsx';
+import { reliefPossible } from './relief/Relief.tsx';
 import { euros, Jauge, Pas } from './ClubVie.tsx';
 
 const prixFr = (x: number) => x.toFixed(2).replace('.', ',');
@@ -17,10 +19,11 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
   const act = (r: Resultat) => onChange(r.texte);
   const [nom, setNom] = useState('');
   const produits = (Object.keys(PRODUITS) as Produit[]).filter((x) => (x !== 'snack' || b.friteuse) && (x !== 'cuvee' || b.cuvee));
-  const d = b.derniere;
+  const d = b.derniere, relief = reliefPossible(), Bloc = relief ? Pli : Card;
   return (
     <>
-      <Card title="Au comptoir">
+      {relief && <BuvetteRelief p={p} onChange={onChange} />}
+      <Bloc title="Au comptoir">
         {d ? (
           <p>
             {d.quoi[0]!.toUpperCase() + d.quoi.slice(1)} ({dateCourte(d.date)}) : {d.visiteurs} personnes, <strong>{euros(d.recette)}</strong> de ventes.
@@ -29,8 +32,8 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
         ) : <p className="v2-muted">La buvette n’a pas encore ouvert cette saison.</p>}
         <p className="v2-muted">Chaque lundi, le responsable refait le stock jusqu’au niveau visé, au prix du brasseur.</p>
         <CourbeMatchs p={p} quoi="buvette" />
-      </Card>
-      <Card title="Carte et stock">
+      </Bloc>
+      <Bloc title="Carte et stock">
         <ul className="v2-carte">
           {produits.map((x) => {
             const prix = x === 'pils' ? v.prixBiere : b.prix[x];
@@ -50,8 +53,8 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
             );
           })}
         </ul>
-      </Card>
-      <Card title="Brasseur">
+      </Bloc>
+      <Bloc title="Brasseur">
         {b.brasseur ? (
           <p>Contrat avec la <strong>{BRASSEURS[b.brasseur.id].nom.toLowerCase()}</strong> jusqu’en {b.brasseur.jusqua}. {BRASSEURS[b.brasseur.id].texte}</p>
         ) : (
@@ -66,8 +69,8 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
             </div>
           </>
         )}
-      </Card>
-      <Card title="Bière du club">
+      </Bloc>
+      <Bloc title="Bière du club">
         {b.cuvee ? <p><strong>{b.cuvee.nom}</strong> est au comptoir depuis le {dateCourte(b.cuvee.depuis)}</p> : (
           <>
             <p className="v2-muted">Une petite brasserie crée la recette et l’étiquette aux couleurs du club. Elle se vend plus cher qu’une spéciale.</p>
@@ -75,22 +78,22 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
             <button className="v2-ghost" onClick={() => act(creerCuvee(p, nom))}>Lancer la bière du club ({euros(b.brasseur?.id === 'artisan' ? 1250 : 2500)})</button>
           </>
         )}
-      </Card>
-      <Card title="Cuisine et hygiène">
+      </Bloc>
+      <Bloc title="Cuisine et hygiène">
         <Jauge value={b.hygiene} label="Hygiène" large />
         {b.controle && <p className="v2-muted">{dateCourte(b.controle.date)} · {b.controle.texte}</p>}
         <div className="v2-actions">
           {!b.friteuse && <button className="v2-ghost" onClick={() => act(acheterFriteuse(p))}>Installer une friteuse</button>}
           <button className="v2-ghost" onClick={() => act(grandNettoyage(p))}>Grand nettoyage</button>
         </div>
-      </Card>
-      <Card title="Soirée du vendredi">
+      </Bloc>
+      <Bloc title="Soirée du vendredi">
         <p className="v2-muted">Ouvrir le vendredi soir (kicker, quiz, matchs à la télé) : il faut deux bénévoles de la buvette motivés.</p>
         <div className="v2-seg" role="radiogroup" aria-label="Soirée du vendredi">
           <button role="radio" aria-checked={b.vendredi} className={b.vendredi ? 'on' : ''} onClick={() => { reglerVendredi(p, true); onChange(); }}>Ouvert</button>
           <button role="radio" aria-checked={!b.vendredi} className={!b.vendredi ? 'on' : ''} onClick={() => { reglerVendredi(p, false); onChange(); }}>Fermé</button>
         </div>
-      </Card>
+      </Bloc>
     </>
   );
 }

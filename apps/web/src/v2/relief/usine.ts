@@ -3,3 +3,4 @@ export { creerClub, type MondeClub } from './club.ts';
 export { creerRegion, creerVestiaire, PLACES_VESTIAIRE, type ClubRegion, type JoueurVestiaire, type MondeRegion, type MondeVestiaire } from './lieux.ts';
 export { etatMoteur, monter, type Monde, type Montage, type Prise } from './moteur.ts';
 export { regionDe } from './region.ts';
+export { creerBoutique, creerBuvette, creerConseil, creerFete, creerPartenaires, creerPresse, type EtatBoutique, type EtatBuvette, type EtatConseil, type EtatFete, type EtatPartenaires, type EtatPresse, type MondeSalle } from './salles.ts';

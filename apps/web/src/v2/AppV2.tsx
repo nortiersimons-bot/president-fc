@@ -39,6 +39,7 @@ import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, j
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch } from './LiveMatch.tsx';
 import { TeteAccueil, VestiaireRelief } from './relief/Ecrans.tsx';
+import { MomentEcran, useMoments } from './relief/Moments.tsx';
 import { precharger, reliefPossible } from './relief/Relief.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
 
@@ -73,6 +74,8 @@ export function AppV2() {
   const [secours, setSecours] = useState<SlotInfo | null>(null);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
+  const [moment, finMoment] = useMoments(ecran === 'jeu' ? partie : null, !!resume);
+  const momentVu = !!moment && !live && !feuille && !resume && !vestiaire;
 
   useEffect(() => {
     if (!msg) return;
@@ -293,8 +296,9 @@ export function AppV2() {
       )}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(miTemps ? { miTemps } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setMiTemps(null); }} />}
-      {!live && !feuille && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
-      {!live && !feuille && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
+      {momentVu && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
+      {!live && !feuille && !momentVu && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
+      {!live && !feuille && !momentVu && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
@@ -818,10 +822,11 @@ function Affichage() {
         ))}
       </div>
       <label className="v2-toggle"><input type="checkbox" checked={r.contraste} onChange={(e) => maj({ contraste: e.target.checked })} /><span><strong>Contraste renforcé</strong><small>Textes secondaires plus foncés, bordures plus nettes.</small></span></label>
-      <p className="v2-muted">Monde en relief (stade, vestiaire, région, match)</p>
+      <p className="v2-muted">Monde en relief (stade, vestiaire, pièces du club, région, match)</p>
       <div className="v2-seg" role="radiogroup" aria-label="Monde en relief">
         {([['auto', 'Normal'], ['leger', 'Allégé'], ['non', 'Dessins']] as [Reglages['relief'], string][]).map(([t, l]) => <button key={t} role="radio" aria-checked={r.relief === t} className={r.relief === t ? 'on' : ''} onClick={() => maj({ relief: t })}>{l}</button>)}
       </div>
+      <label className="v2-toggle"><input type="checkbox" checked={r.moments} onChange={(e) => maj({ moments: e.target.checked })} /><span><strong>Moments forts</strong><small>Présentation des recrues, inaugurations et fêtes en plein écran.</small></span></label>
       <label className="v2-toggle"><input type="checkbox" checked={r.calme} onChange={(e) => maj({ calme: e.target.checked })} /><span><strong>Réduire les animations</strong><small>Pas de mouvements ni d’effets, y compris pendant le direct.</small></span></label>
     </Card>
   );

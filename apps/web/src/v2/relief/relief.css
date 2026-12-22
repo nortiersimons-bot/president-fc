@@ -115,3 +115,21 @@ button.relief-pin.nom { min-height: 34px; }
 button.relief-pin:focus-visible, .relief-lieux button:focus-visible, .relief-hud button:focus-visible, .relief-panneau button:focus-visible, .relief-ordres button:focus-visible { outline: 3px solid #ffc72c; outline-offset: 2px; }
 .relief-hud > button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
 @media (max-height: 520px) { .relief-tete { height: calc(100dvh - 4.6rem - 72px); } .relief-ordres button { min-height: 52px; } .relief-bas .v2-live-fil { display: none; } }
+
+/* Les pièces du club */
+.relief-salle { background: #2a2622; }
+@media (max-width: 899px) { .relief-salle { max-height: 430px; } }
+.relief-panneau .v2-stepper { margin: 0; padding: 0; border: 0; background: none; color: #fff; } .relief-panneau .v2-stepper small { color: #b9c4bb; }
+.relief-panneau .v2-stepper button { background: #ffffff1f; border-color: transparent; color: #fff !important; min-width: 46px; min-height: 46px; } .relief-panneau .v2-stepper output { color: #fff; }
+.relief-panneau .voix { display: flex; flex-wrap: wrap; gap: .3rem .9rem; } .relief-panneau .voix span { border-bottom: 3px solid var(--c); font-weight: 700; color: #fff; }
+.relief-panneau .boutons button.choisi { background: #f7f3e8; color: #12211b; }
+
+/* Moments forts */
+.relief-moment { position: fixed; inset: 0; z-index: 60; background: #12211b; color: #f7f3e8; animation: relief-voile .4s; }
+@keyframes relief-voile { from { opacity: 0; } }
+.relief-plein { position: absolute; inset: 0; background: #15181b; }
+.relief-moment .texte { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 4rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0c1712f2 40%); display: grid; gap: .35rem; justify-items: center; text-align: center; }
+.relief-moment small { font: 700 1.05rem/1 'Barlow Condensed', var(--font); color: #ffc72c; }
+.relief-moment h2 { margin: 0; color: #fff; text-transform: none; font: 800 clamp(2.1rem, 9vw, 3.6rem)/.95 'Barlow Condensed', var(--font); text-wrap: balance; overflow-wrap: anywhere; }
+.relief-moment p { margin: 0 0 .5rem; max-width: 42ch; color: #dfe5df; } .relief-moment .v2-primary { width: min(100%, 340px); }
+@media (prefers-reduced-motion: reduce) { .relief-moment { animation: none; } } .pfc-calme .relief-moment { animation: none; }

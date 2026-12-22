@@ -4,7 +4,9 @@ import {
   assurerComite, assurerVie, CARACTERES, negocierObjectif, nomObjectif, objectifSelon, prendrePosition, voter, pointage, DELAI_REUNION,
   type AmbitionComite, type Partie, enPro,
 } from '@president-fc/engine';
-import { Card, dateCourte } from './ui.tsx';
+import { Card, dateCourte, Pli } from './ui.tsx';
+import { ComiteRelief } from './relief/Salles.tsx';
+import { reliefPossible } from './relief/Relief.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
@@ -107,13 +109,14 @@ function Pointage({ p, i }: { p: Partie; i: number }) {
 }
 
 export function ComiteVue({ p, onChange }: Props) {
-  const c = assurerComite(p);
+  const c = assurerComite(p), relief = reliefPossible(), Bloc = relief ? Pli : Card;
   return (
     <>
       {c.fin && <Card title="Fin de mandat"><p>{c.fin.texte}</p></Card>}
+      {relief && <ComiteRelief p={p} onChange={onChange} />}
       <Objectif p={p} onChange={onChange} />
-      <ReunionVue p={p} onChange={onChange} />
-      <Card title={`Conseil d’administration · ${c.administrateurs.length + 1}`}>
+      {!relief && <ReunionVue p={p} onChange={onChange} />}
+      <Bloc title={`Conseil d’administration · ${c.administrateurs.length + 1}`}>
         <ul className="v2-ca">
           <li><Visage p={p} id="president" nom={p.president.nom} femme={p.president.titre === 'Présidente'} genre="owner" taille={40} /><strong>{p.president.nom}</strong><small className="v2-muted">{p.president.titre.toLowerCase()}</small></li>
           {c.administrateurs.map((m) => (
@@ -125,14 +128,14 @@ export function ComiteVue({ p, onChange }: Props) {
             </li>
           ))}
         </ul>
-      </Card>
+      </Bloc>
       {c.assemblee && (
-        <Card title={`Assemblée générale du ${dateCourte(c.assemblee.date)}`}>
+        <Bloc title={`Assemblée générale du ${dateCourte(c.assemblee.date)}`}>
           <ul className="v2-news">{c.assemblee.lignes.map((l, i) => <li key={i}>{l}</li>)}</ul>
-        </Card>
+        </Bloc>
       )}
       {c.decisions.length > 0 && (
-        <Card title="Décisions du comité">
+        <Bloc title="Décisions du comité">
           <ul className="v2-ca">
             {c.decisions.slice(-8).reverse().map((d, i) => (
               <li key={i}>
@@ -143,7 +146,7 @@ export function ComiteVue({ p, onChange }: Props) {
               </li>
             ))}
           </ul>
-        </Card>
+        </Bloc>
       )}
     </>
   );

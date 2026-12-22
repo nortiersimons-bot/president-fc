@@ -5,17 +5,21 @@ import {
   ARTICLES, lotArticle, selonClub, assurerSupporters, commanderArticle, fonderClubSupporters, financerTifo, organiserCar, prixAbonnementRef, reglerAbonnement,
   reglerPrixArticle, rencontrerSupporters, tauxAbonnement, type Article, type Partie, type Resultat,
 } from '@president-fc/engine';
-import { Card, dateCourte } from './ui.tsx';
+import { Card, dateCourte, Pli } from './ui.tsx';
+import { BoutiqueRelief } from './relief/Salles.tsx';
+import { reliefPossible } from './relief/Relief.tsx';
 import { euros, Jauge, Pas } from './ClubVie.tsx';
 
 export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const s = assurerSupporters(p);
+  const relief = reliefPossible(), Bloc = relief ? Pli : Card;
   const act = (r: Resultat) => onChange(r.texte);
   const [nom, setNom] = useState('');
   const campagneEnCours = !!s.campagne && s.campagne.annee === p.pyramid.year && s.campagne.vendus > 0;
   const mois = Number(p.date.slice(5, 7));
   return (
     <>
+      {relief && <BoutiqueRelief p={p} onChange={onChange} />}
       <SecuriteVue p={p} onChange={onChange} />
       <Card title={`Fidèles · ${s.noyau.toLocaleString('fr-BE')}`}>
         <Jauge value={s.humeur} label="Humeur des supporters" large />
@@ -50,7 +54,7 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
           </>
         )}
       </Card>
-      <Card title={`Boutique · ${euros(s.boutique.ventesSaison)} cette saison`}>
+      <Bloc title={`Boutique · ${euros(s.boutique.ventesSaison)} cette saison`}>
         <ul className="v2-carte">
           {(Object.keys(ARTICLES) as Article[]).map((a) => (
             <li key={a}>
@@ -63,7 +67,7 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
             </li>
           ))}
         </ul>
-      </Card>
+      </Bloc>
     </>
   );
 }

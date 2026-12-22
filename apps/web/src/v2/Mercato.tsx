@@ -8,7 +8,7 @@ import {
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
   type Partie, type Position, type Resultat, type RoleJoueur, selonClub,
 } from '@president-fc/engine';
-import { Card, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
+import { Card, Pli, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
 const RECHERCHE: (Position | '')[] = ['', 'GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
@@ -140,7 +140,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
         </div>
       </Card>
       {pros.length > 0 && (
-        <Card title="Club pro partenaire">
+        <Pli title="Club pro partenaire" resume={mk.partenaire ? p.pyramid.clubs[mk.partenaire.clubId]?.short : 'aucun'}>
           {mk.partenaire ? (
             <>
               <p>Convention avec <strong>{p.pyramid.clubs[mk.partenaire.clubId]?.name}</strong> : {euros(contributionPartenaire(p))} par saison, un ou deux jeunes prêtés chaque été, et une priorité sur nos meilleurs espoirs (avec un pourcentage sur leur future vente).</p>
@@ -155,7 +155,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
               </li>
             ))}
           </ul>
-        </Card>
+        </Pli>
       )}
       {mk.clauses.length > 0 && (
         <Card title="Clauses de revente">

@@ -27,6 +27,19 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     const shot = (name, full = false) => p.screenshot({ path: path.join(OUT, `v2-${W}-${String(++n).padStart(2, '0')}-${name}.png`), fullPage: full });
+    // Les moments forts s'affichent en plein écran dès qu'ils se produisent : on les note et on les referme.
+    const moments = [];
+    const passerMoment = async () => {
+      if (!(await p.locator('.relief-moment').count())) return;
+      const sur = await p.locator('.relief-moment small').innerText();
+      if (!moments.includes(sur)) { await p.waitForTimeout(1500); await shot(`moment-${sur.toLowerCase().replace(/ /g, '-')}`); }
+      moments.push(sur);
+      await p.locator('.relief-moment .v2-primary').evaluate((b) => b.click());
+    };
+    await p.addLocatorHandler(p.getByRole('dialog', { name: 'Moment fort' }), passerMoment);
+    // Sous une pièce en relief, les réglages détaillés sont repliés.
+    const ouvrirPlis = () => p.evaluate(() => { for (const d of document.querySelectorAll('.v2-main details.v2-pli')) d.open = true; });
+    const relief = () => p.locator('.relief-salle.pret').waitFor({ timeout: 8000 }).then(() => true, () => false);
     let directs = 0;
     const passerDirect = async () => {
       if (!(await p.getByRole('dialog', { name: 'Match en direct' }).count())) return;
@@ -122,6 +135,13 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check((await p.locator('.v2-caisse strong').innerText()) === 'Illimitée', 'bac à sable : caisse illimitée');
     check(await p.locator('.v2-bilan li').count() >= 4, 'bilan de la saison par catégorie');
     await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Buvette' }).click();
+    if (await relief()) {
+      await p.locator('button.relief-pin').first().click();
+      check(await p.locator('.relief-panneau').getByRole('button', { name: /^Livrer/ }).count() === 1, 'buvette en relief : un produit ouvre ses commandes');
+      await p.waitForTimeout(1300); await shot('buvette-relief');
+      await p.locator('.relief-panneau .x').click();
+    } else console.log('  (pas de relief sur cet appareil)');
+    await ouvrirPlis();
     const prix = await p.locator('.v2-stepper output').first().innerText();
     await p.getByRole('button', { name: 'Augmenter Prix', exact: true }).first().click();
     check((await p.locator('.v2-stepper output').first().innerText()) !== prix, 'prix de la bière réglable');
@@ -130,6 +150,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/commandés pour/).count() >= 1, 'commande au brasseur');
     check(await noOverflow(), 'Club › Buvette sans défilement horizontal');
     await p.getByRole('radio', { name: 'Public' }).click();
+    await relief(); await shot('boutique-relief'); await ouvrirPlis();
     check(await p.getByText(/^Cartes de saison ·/).count() === 1, 'supporters : cartes de saison');
     await p.getByRole('button', { name: /^Commander/ }).first().click();
     check(await p.getByText(/aux couleurs du club pour/).count() >= 1, 'boutique : commande');
@@ -137,7 +158,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('club-supporters', true);
     await shot('club-buvette', true);
     // Stade illustré : installations, devis, dossier de travaux.
-    await p.getByRole('radio', { name: 'Stade' }).click(); await p.getByRole('tab', { name: 'Installations' }).click();
+    await p.getByRole('radio', { name: 'Stade' }).click(); await p.getByRole('tab', { name: 'Installations' }).click(); await ouvrirPlis();
     // Le stade est en relief ; le dessin prend sa place sur un appareil sans 3D.
     check(await p.locator('.relief-cadre, svg.v2-stade').count() === 1, 'stade affiché');
     check(await p.locator('.v2-devis').count() >= 3, 'devis des installations');
@@ -180,13 +201,13 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await p.getByText(/Acheter 10 ballons : 280/).count() >= 1, 'ballons achetés');
     check(await noOverflow(), 'Club › Matériel sans défilement horizontal');
     await shot('club-materiel', true);
-    await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Sponsors' }).click();
+    await p.getByRole('radio', { name: 'Finances' }).click(); await p.getByRole('tab', { name: 'Sponsors' }).click(); await relief(); await shot('partenaires-relief');
     await p.getByRole('button', { name: 'Faire le tour des commerçants' }).click();
     check(await p.locator('.v2-toast').count() === 1, 'démarche des sponsors : réponse affichée');
     check(await noOverflow(), 'Club › Partenaires sans défilement horizontal');
     await shot('club-partenaires', true);
     // Comité : objectif de la saison, conseil d'administration.
-    await p.getByRole('radio', { name: 'Direction' }).click(); await p.getByRole('tab', { name: 'Comité' }).click();
+    await p.getByRole('radio', { name: 'Direction' }).click(); await p.getByRole('tab', { name: 'Comité' }).click(); await relief(); await shot('comite-relief'); await ouvrirPlis();
     check(await p.getByText('Conseil d’administration', { exact: false }).count() >= 1, 'conseil d’administration affiché');
     const choix = p.locator('.v2-choix button');
     if (await choix.count()) {
@@ -346,7 +367,8 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     for (let i = 0; i < 260 && !bilan; i++) {
       if (await p.locator('.v2-go').isDisabled()) break;
       await p.locator('.v2-go').click();
-      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled') || !!document.querySelector('[aria-label="Bilan de la saison"]') || !!document.querySelector('[aria-label="Soirée de fin de saison"]'));
+      await p.waitForFunction(() => !document.querySelector('.v2-go')?.hasAttribute('disabled') || !!document.querySelector('.relief-moment') || !!document.querySelector('[aria-label="Bilan de la saison"]') || !!document.querySelector('[aria-label="Soirée de fin de saison"]'));
+      await passerMoment(); // le titre ou la montée passe avant la soirée
       if (await p.getByRole('dialog', { name: 'Soirée de fin de saison' }).count()) {
         check(await p.getByText(/% des voix/).count() >= 1, 'soirée : joueur de l’année');
         await shot('soiree-saison', true);
@@ -369,6 +391,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       await p.getByRole('tab', { name: 'Défis' }).click();
       check(await p.getByText('Saisons passées').count() === 1, 'saisons passées dans Président');
     }
+    console.log(`  (moments forts vus : ${moments.join(', ') || 'aucun'})`);
     check(errors.length === 0, `aucune erreur de page ${errors.join(' | ')}`);
   } catch (e) {
     console.error(e);

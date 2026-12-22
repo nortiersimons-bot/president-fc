@@ -1,7 +1,7 @@
 /** Deux autres lieux en relief : le vestiaire et la région. */
 import { Builder, C, choix, clair, clamp, hasard, liberer, melange, solid, T, type V3, type Vue } from './kit.ts';
 
-function lumieres(scene: T.Scene, fond: string, force: number, portee: number): void {
+export function lumieres(scene: T.Scene, fond: string, force: number, portee: number): void {
   scene.background = new T.Color(fond);
   const h = new T.HemisphereLight('#f2eee2', '#6b6250', 1.5), s = new T.DirectionalLight('#fff0d4', force);
   s.position.set(12, 26, 16); s.castShadow = true; s.shadow.mapSize.set(1536, 1536);
@@ -9,7 +9,7 @@ function lumieres(scene: T.Scene, fond: string, force: number, portee: number): 
   s.shadow.bias = -.0005; s.shadow.normalBias = .03;
   scene.add(h, s);
 }
-function maillot(n: number, nom: string, [c1, c2]: [string, string]): T.Mesh {
+export function maillot(n: number, nom: string, [c1, c2]: [string, string]): T.Mesh {
   const c = document.createElement('canvas'); c.width = 128; c.height = 140;
   const x = c.getContext('2d')!;
   x.fillStyle = c1; x.beginPath(); x.moveTo(38, 8); x.quadraticCurveTo(64, 26, 90, 8);

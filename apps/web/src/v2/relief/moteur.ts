@@ -120,6 +120,7 @@ function tour(now: number) {
   if (brume instanceof T.Fog) { brume.near = rig!.dist + 130; brume.far = rig!.dist + 620; }
   if (image++ % (actif.vif ? 2 : 6) === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(actif.monde.scene, rig!.cam);
+  renderer.domElement.style.visibility = '';
   placer();
   // Mesure : temps réel entre deux images quand on veut aller vite, temps de calcul sinon.
   cumul += actif.vif ? dt * 1000 : performance.now() - t0;
@@ -134,6 +135,7 @@ function activer(m: Montage | null) {
   actif = m;
   if (!m) { renderer?.domElement.remove(); return; }
   const r = initialiser();
+  r.domElement.style.visibility = 'hidden'; // jamais l'image de la pièce précédente
   m.hote.prepend(r.domElement);
   if (palier >= 2) m.monde.scene.traverse((o) => { const l = o as T.DirectionalLight; if (l.isDirectionalLight) l.castShadow = false; });
   visible = true; image = 0; mesures = 0; cumul = 0; repos = 0;

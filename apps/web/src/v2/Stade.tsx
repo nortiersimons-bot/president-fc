@@ -8,7 +8,7 @@ import {
 } from '@president-fc/engine';
 import { BatirRelief } from './relief/Ecrans.tsx';
 import { reliefPossible } from './relief/Relief.tsx';
-import { Card, contrast, dateCourte } from './ui.tsx';
+import { Card, contrast, dateCourte, Pli } from './ui.tsx';
 import { euros, Jauge } from './ClubVie.tsx';
 
 /* ---------- Illustration du stade ---------- */
@@ -240,7 +240,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
   const projets = projetsEnCours(p);
   const l = niveau(p);
   const ex = l > 1 && l <= 6 ? exigences(p, l - 1) : [];
-  const relief = reliefPossible();
+  const relief = reliefPossible(), Bloc = relief ? Pli : Card;
   return (
     <>
       {relief && <BatirRelief p={p} onChange={onChange} repli={<StadeDessin p={p} />} />}
@@ -270,7 +270,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
         const e = s.installations[i];
         const d = devis(p, i);
         return (
-          <Card key={i} title={`${f.nom} · ${f.niveaux[e.niveau]}`}>
+          <Bloc key={i} title={`${f.nom} · ${f.niveaux[e.niveau]}`}>
             <Jauge value={e.etat} label={`État : ${f.nom}`} large />
             <p className="v2-muted">{f.effet}</p>
             {d && (
@@ -286,7 +286,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
               {d && <button className="v2-ghost" disabled={projets.some((x) => x.installation === i)} onClick={() => act(lancerProjet(p, i))}>Monter le dossier</button>}
               <button className="v2-ghost" onClick={() => act(remettreEnEtat(p, i))}>{enPro(p) ? 'Faire remettre en état par l’équipe technique' : 'Remise en état par les bénévoles'}</button>
             </div>
-          </Card>
+          </Bloc>
         );
       })}
       {(!enPro(p) || (Object.keys(EQUIPEMENTS) as Equipement[]).some((e) => !s.equipements?.[e])) && <Card title="Équipements">
