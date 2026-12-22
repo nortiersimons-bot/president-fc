@@ -54,7 +54,7 @@ export function etatClub(p: Partie): EtatClub {
     // La durée exacte n'est pas gardée dans la sauvegarde : on compte sur quatre mois de travaux.
     part: x.etape === 'dossier' ? 0 : Math.min(0.95, Math.max(0.08, 1 - joursEntre(p.date, x.fin) / 120)),
   }));
-  for (const x of pl.chantiers) chantiers.push({ ou: 'places', etape: 'travaux', part: Math.min(0.95, Math.max(0.08, 1 - joursEntre(p.date, x.fin) / 200)) });
+  for (const x of pl.chantiers) chantiers.push({ ou: 'places', etape: x.etape ?? 'travaux', part: x.etape === 'dossier' ? 0 : Math.min(0.95, Math.max(0.08, 1 - joursEntre(p.date, x.fin) / 200)) });
   const rdv = prochainRendezVous(p);
   const match = !!rdv && rdv.date === p.date && rdv.homeId === p.clubId;
   const mois = Number(p.date.slice(5, 7)), jour = weekday(p.date);

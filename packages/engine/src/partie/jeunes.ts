@@ -68,6 +68,19 @@ export function totalEnfants(j: Jeunes): number {
   return j.equipes.reduce((a, e) => a + e.enfants, 0);
 }
 
+/** Inscrit de nouveaux enfants dans les équipes les moins remplies ; rend le nombre qui a trouvé une place. */
+export function inscrireEnfants(p: Partie, n: number): number {
+  const j = assurerJeunes(p);
+  let places = 0;
+  while (places < n) {
+    const e = [...j.equipes].sort((a, b) => a.enfants - b.enfants)[0];
+    if (!e || e.enfants >= 22) break;
+    e.enfants++;
+    places++;
+  }
+  return places;
+}
+
 /** L'équipe a-t-elle un formateur encore au club et motivé ? */
 export function formateurActif(p: Partie, e: Equipe): boolean {
   const b = e.formateur ? assurerVie(p).benevoles.find((x) => x.id === e.formateur) : undefined;

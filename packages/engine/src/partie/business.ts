@@ -73,8 +73,9 @@ function demande(p: Partie, prix: number, refPrix: number, offre: number): numbe
 }
 
 /** Campagne de vente de la saison (1er juillet, ou à l'arrivée en pro). */
-function vendreSaison(p: Partie): void {
-  const b = p.business!;
+export function vendreSaison(p: Partie): void {
+  const b = assurerBusiness(p);
+  if (!b) return;
   const r = ref(p);
   b.siegesVendus = demande(p, b.prixSiege, r.siege, b.sieges);
   b.logesVendues = demande(p, b.prixLoge, r.loge, b.loges);
@@ -141,7 +142,6 @@ const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 export function businessJour(p: Partie): void {
   const b = assurerBusiness(p);
   if (b) {
-    if (p.date.slice(5) === '07-01' && b.saison !== p.pyramid.year) vendreSaison(p);
     const mois = Number(p.date.slice(5, 7));
     if (p.date.slice(8) === '01' && (mois >= 8 || mois <= 5)) mouvement(p, 'hospitalité', recetteBusiness(p) / 10);
     if (b.chantier && b.chantier.fin <= p.date) {

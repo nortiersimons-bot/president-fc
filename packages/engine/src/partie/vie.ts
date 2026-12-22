@@ -15,14 +15,16 @@ import { facteurPlan } from './dettes.ts';
 import { admettre, capacite } from './places.ts';
 import { courbeMatch } from './courbes.ts';
 import { souvenir } from './village.ts';
-import { facteurDerby } from './rivalites.ts';
+import { estDerby, facteurDerby } from './rivalites.ts';
 import { reputationClub } from './pro.ts';
 import { controleFilets } from './materiel.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
 import type { MatchJoue, Partie } from './types.ts';
-import { facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
+import { abriPluie, facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
+import { effetGeste, motUsure } from './gestes.ts';
+import { inscrireEnfants } from './jeunes.ts';
 import { METEO, meteoDu } from './coupes.ts';
 import { competence } from './carriere.ts';
 import { vendre } from './buvette.ts';
@@ -30,7 +32,7 @@ import { coutRenforts, facteurCaisse, postesDuMatch, presenceBar } from './benev
 import { bonusReseau } from './courrier.ts';
 import { enPro, evenementPro, nomEmplacementPro, type FicheEvenement } from './grandclub.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
-import { facteurEnergie } from './commune.ts';
+import { facteurEnergie, facteurSubsideCommunal } from './commune.ts';
 import { absentsExamens } from './quotidien.ts';
 
 export type Categorie =
@@ -64,7 +66,7 @@ export const EMPLACEMENTS: Record<Emplacement, { nom: string; valeur: number; ni
   tribune: { nom: 'Nom de la tribune', valeur: 3.5, niveauMax: 6 },
 };
 
-export interface Sponsor { /** Saison de la signature. */ depuis?: number; id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number; /** Renouvelle sans discuter. */ fidele?: boolean; /** Mentions sur les réseaux du club. */ visibilite?: number }
+export interface Sponsor { /** Saison de la signature. */ depuis?: number; id: string; nom: string; montant: number; saison: number; emplacement?: Emplacement; /** Dernière saison payée du contrat. */ jusqua?: number; /** Renouvelle sans discuter. */ fidele?: boolean; /** Mentions sur les réseaux du club. */ visibilite?: number; /** Paie en marchandises ou en travaux : un panneau pour la saison. */ nature?: boolean }
 export interface OffreSponsor {
   nom: string; montant: number; expire: string; emplacement?: Emplacement;
   /** Montant au-delà duquel le sponsor ne suivra pas (caché). */ plafond?: number; tours?: number;
@@ -296,6 +298,10 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
   const n = table.length;
   const forme = table[pos - 1]?.form ?? [];
   const elan = forme.reduce((s, f) => s + (f === 'V' ? 0.05 : f === 'D' ? -0.04 : 0), 0);
+  // Une tribune et un parking gardent une partie de ceux que la pluie ou la neige retiennent chez eux.
+  const temps = meteoDu(p, date).type;
+  const brut = METEO[temps].public;
+  const meteo = temps === 'pluie' || temps === 'neige' ? 1 - (1 - brut) * (1 - abriPluie(p)) : brut;
   const facteurs: { nom: string; f: number }[] = [
     { nom: 'Notre classement', f: 1 + (0.5 - pos / n) * 0.3 },
     { nom: 'Classement de l’adversaire', f: 1 + (0.5 - posAdv / n) * 0.15 },
@@ -306,7 +312,8 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
     { nom: 'Installations', f: facteurAffluence(p) },
     { nom: 'Humeur des supporters', f: facteurSupporters(p) },
     { nom: 'Réseaux sociaux', f: bonusReseau(p) },
-    { nom: 'Météo', f: METEO[meteoDu(p, date).type].public },
+    { nom: 'Météo', f: meteo },
+    ...(p.quotidien?.midi && estDerby(p, awayId) ? [{ nom: 'Coup d’envoi à midi, sans visiteurs', f: 0.8 }] : []),
   ];
   const demande = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
   const cap = capacite(p);
@@ -524,7 +531,7 @@ export function demanderSubside(p: Partie): Resultat {
     souvenir(p, 'echevin', 'Une demande de subside refusée', 0);
     return { ok: false, texte: 'L’échevin vous écoute, mais le budget communal est bouclé. Rien cette année.' };
   }
-  const montant = Math.round((e.subside * (0.6 + v.commune.relation / 100) * (p.realisme ? 0.7 : 1)) / 50) * 50;
+  const montant = Math.round((e.subside * facteurSubsideCommunal(p) * (0.6 + v.commune.relation / 100) * (p.realisme ? 0.7 : 1)) / 50) * 50;
   mouvement(p, 'subsides', montant);
   souvenir(p, 'echevin', `Un subside de ${montant} € accordé au club`, 0);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `La commune accorde un subside de ${montant} €.` });
@@ -538,8 +545,8 @@ export function inviterEchevin(p: Partie): Resultat {
   v.derniers.invitation = p.date;
   v.derniers.commune = p.date;
   mouvement(p, 'événements', -60);
-  v.commune.relation = clamp(v.commune.relation + 8 + competence(p, 'reseau'));
-  return { ok: true, texte: 'L’échevin a apprécié l’accueil au bar et le match.' };
+  v.commune.relation = clamp(v.commune.relation + effetGeste(p, 'invitation:echevin', 8 + competence(p, 'reseau')));
+  return { ok: true, texte: `L’échevin a apprécié l’accueil au bar et le match.${motUsure(p, 'invitation:echevin')}` };
 }
 
 /** Lancer un appel aux bénévoles (toutes les deux semaines). */
@@ -569,8 +576,9 @@ export function remercierBenevoles(p: Partie): Resultat {
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € en caisse.` };
   v.derniers.merci = p.date;
   mouvement(p, 'bénévoles', -cout);
-  for (const b of v.benevoles) b.motivation = clamp(b.motivation + 25);
-  return { ok: true, texte: `Souper offert aux ${v.benevoles.length} bénévoles (${cout} €). Tout le monde repart motivé.` };
+  const gain = effetGeste(p, 'souper:benevoles', 25);
+  for (const b of v.benevoles) b.motivation = clamp(b.motivation + gain);
+  return { ok: true, texte: `Souper offert aux ${v.benevoles.length} bénévoles (${cout} €). Tout le monde repart motivé.${motUsure(p, 'souper:benevoles')}` };
 }
 
 export function changerRole(p: Partie, id: string, role: Role): void {
@@ -621,17 +629,18 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   const echelle = e.spect / 45;
   const recette = enPro(p) ? Math.round(d.cout * (d.rendement ?? 1) * (0.8 + rng.next() * 0.4)) : Math.round(d.cout * (d.rendement ?? 1) * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
   mouvement(p, ev === 'entreprises' ? 'locations' : 'événements', recette - d.cout);
-  if (ev === 'car') { const sp = p.supporters; if (sp) sp.humeur = clamp(sp.humeur + 4); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 3); } }
-  if (ev === 'fete') for (const b of v.benevoles) b.motivation = clamp(b.motivation + 15);
+  const usure = effetGeste(p, `evenement:${ev}`, 1);
+  if (ev === 'car') { const sp = p.supporters; if (sp) sp.humeur = clamp(sp.humeur + 4 * usure); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 3); } }
+  if (ev === 'fete') for (const b of v.benevoles) b.motivation = clamp(b.motivation + 15 * usure);
   else for (const b of v.benevoles) b.motivation = clamp(b.motivation - 6);
   if (ev === 'portes' || ev === 'ecole') {
-    const n = ev === 'portes' ? rng.int(4, 12) : rng.int(2, 6);
+    const n = inscrireEnfants(p, ev === 'portes' ? rng.int(4, 12) : rng.int(2, 6));
     mouvement(p, 'cotisations', n * 120);
-    v.commune.relation = clamp(v.commune.relation + (ev === 'ecole' ? 4 : 1));
-    p.nouvelles.push({ date: p.date, type: 'club', texte: `${d.nom} : ${n} nouveaux jeunes inscrits.` });
+    v.commune.relation = clamp(v.commune.relation + (ev === 'ecole' ? 4 : 1) * usure);
+    p.nouvelles.push({ date: p.date, type: 'club', texte: n ? `${d.nom} : ${n} nouveau${n > 1 ? 'x' : ''} jeune${n > 1 ? 's' : ''} inscrit${n > 1 ? 's' : ''}.` : `${d.nom} : du monde, mais nos équipes de jeunes sont complètes.` });
   }
-  v.commune.relation = clamp(v.commune.relation + 2);
-  if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur + 3);
+  v.commune.relation = clamp(v.commune.relation + 2 * usure);
+  if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur + 3 * usure);
   const net = recette - d.cout;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${d.nom} : ${net >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(net).toLocaleString('fr-BE')} €.` });
   return { ok: true, texte: `${d.nom} réussi : ${recette} € de recettes pour ${d.cout} € de frais.` };
@@ -645,8 +654,11 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     v.bilans.push({ annee: p.pyramid.year - 1, total, detail: v.bilan });
     v.bilan = {};
     v.primes = {};
+    if (p.mecene) mouvement(p, 'comité', p.mecene.montant);
     // Les sponsors renouvellent selon la confiance et les résultats.
     const rng = rngOf(p, 'renouvellement');
+    // Les accords en nature valaient pour une saison.
+    v.sponsors = v.sponsors.filter((s) => !s.nature);
     const avant = v.sponsors.length;
     // Un président qui n'a jamais pris son téléphone pour les sponsors de la saison les voit filer : moins de renouvellements, peu de remplaçants.
     const actif = !!v.derniers.sponsor && addDays(v.derniers.sponsor, 365) > p.date;

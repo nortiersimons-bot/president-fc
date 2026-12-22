@@ -4,6 +4,7 @@
  * fait des pas, le pressé conclut vite. On propose, il contre-propose ; une offre méprisante l'agace, une dernière
  * offre (ultimatum) se prend ou se laisse.
  */
+import { facteurSubsideCommunal } from './commune.ts';
 import { Rng } from '../rng.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -105,7 +106,7 @@ export function ouvrirNegoSubside(p: Partie): Resultat & { nego?: Discussion } {
     souvenir(p, 'echevin', 'Une demande de subside refusée', 0);
     return { ok: false, texte: 'L’échevin vous écoute, mais le budget communal est bouclé. Rien cette année.' };
   }
-  const reserve = ar((e.subside * (0.75 + v.commune.relation / 80)));
+  const reserve = ar((e.subside * facteurSubsideCommunal(p) * (0.75 + v.commune.relation / 80)));
   const t = styleDe(rng);
   const position = ar(reserve * (0.55 + rng.next() * 0.15));
   const n = ranger(p, {

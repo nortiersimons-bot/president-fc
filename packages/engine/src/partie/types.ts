@@ -159,6 +159,10 @@ export interface Partie {
   consignes?: import('./jourdematch.ts').Consignes;
   /** Ordres donnés pendant le dernier match à domicile. */
   ordres?: import('./ordres.ts').OrdresFaits;
+  /** Gestes du président cette saison : répétés, ils s'usent. */
+  gestes?: import('./gestes.ts').Gestes;
+  /** Mécène assis au comité : il paie chaque saison. */
+  mecene?: { nom: string; montant: number };
   /** Dates des sujets posés au président ces derniers jours. */
   sujetsRecents?: string[];
   negociations?: Record<string, import('./negociation.ts').Discussion>;

@@ -12,9 +12,10 @@ import { meteoDu, prochainMatchCoupe } from './coupes.ts';
 import { amende } from './federation.ts';
 import { ageDe } from './mercato.ts';
 import { estDerby } from './rivalites.ts';
+import { facteurRemise } from './stade.ts';
 import { assurerSupporters } from './supporters.ts';
 import type { MatchJoue, Partie } from './types.ts';
-import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
+import { assurerVie, ECHELLE, emplacementsLibres, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export type Soin = 'kine' | 'specialiste' | 'chirurgie';
 export const SOINS: Record<Soin, { nom: string; cout: number; duree: number; rechute: number; texte: string }> = {
@@ -35,6 +36,12 @@ export interface Quotidien {
   /** Offre de sponsoring en nature en attente. */
   nature?: { nom: string; quoi: 'biere' | 'equipement' | 'travaux'; valeur: number; expire: string };
   natureVus?: number;
+  /** Alarme posée au clubhouse après un cambriolage. */
+  alarme?: boolean;
+  /** Le prochain derby à domicile se joue à midi, sans supporters visiteurs. */
+  midi?: boolean;
+  /** Accueil déjà préparé pour le prochain derby à domicile : facteur sur le risque d'incident. */
+  derbyPrevu?: number;
 }
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
@@ -146,7 +153,8 @@ function remises(p: Partie): void {
   const drain = p.commune?.drainage ? 0.3 : 1;
   const synth = (p.stade?.installations.terrain.niveau ?? 0) >= 2;
   const rng = Rng.fromSeed(`remise:${p.seed}:${demain}`);
-  const remis = meteo.type === 'neige' ? rng.chance(synth ? 0.35 : 0.85) : meteo.type === 'froid' && meteo.temperature <= -2 ? rng.chance((synth ? 0.05 : 0.5) * drain) : meteo.type === 'pluie' ? rng.chance(synth ? 0 : 0.06 * drain) : false;
+  const sol = facteurRemise(p);
+  const remis = meteo.type === 'neige' ? rng.chance((synth ? 0.35 : 0.85) * sol) : meteo.type === 'froid' && meteo.temperature <= -2 ? rng.chance((synth ? 0.05 : 0.5) * drain * sol) : meteo.type === 'pluie' ? rng.chance(synth ? 0 : 0.06 * drain * sol) : false;
   if (!remis) return;
   // Le mercredi suivant, s'il reste de la place avant la journée d'après.
   let nouvelle = addDays(demain, 1);
@@ -208,8 +216,11 @@ export function repondreNature(p: Partie, accepter: boolean): Resultat {
   const q = assurerQuotidien(p);
   const o = q.nature;
   if (!o) return { ok: false, texte: 'Plus d’offre en cours.' };
+  if (accepter && !emplacementsLibres(p).includes('panneau')) return { ok: false, texte: 'Tous les panneaux sont pris : il n’y a plus de place pour sa publicité.' };
   delete q.nature;
   if (!accepter) return { ok: true, texte: `Vous remerciez ${o.nom}.` };
+  const v = assurerVie(p);
+  v.sponsors.push({ id: `s${v.nextId++}`, nom: o.nom, montant: 0, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year, depuis: p.pyramid.year, nature: true });
   if (o.quoi === 'biere' && p.buvette) {
     const verres = Math.round(o.valeur / 0.9);
     p.buvette.stock.pils += verres;

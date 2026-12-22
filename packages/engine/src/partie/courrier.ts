@@ -15,7 +15,10 @@ import { souvenir } from './village.ts';
 import { situations } from './situations.ts';
 import { situationsPro } from './situationsPro.ts';
 import { enPro } from './grandclub.ts';
-import { noterSujet, semaineChargee } from './rythme.ts';
+import { effetGeste, motUsure } from './gestes.ts';
+import { inscrireEnfants } from './jeunes.ts';
+import { assurerFederation } from './federation.ts';
+import { matchRecent, noterSujet, semaineChargee } from './rythme.ts';
 
 export interface Lettre { id: number; modele: string; date: string; de: string; objet: string; texte: string; choix: string[]; reponse?: number; resultat?: string; /** Décision passée dont cette lettre est la suite. */ origine?: Origine }
 
@@ -40,7 +43,7 @@ export function assurerCourrier(p: Partie): Courrier {
 
 interface Modele {
   possible: (p: Partie) => boolean;
-  ecrire: (p: Partie, rng: Rng) => { de: string; objet: string; texte: string; choix: string[] };
+  ecrire: (p: Partie, rng: Rng, info?: string) => { de: string; objet: string; texte: string; choix: string[] };
   repondre: (p: Partie, choix: number, rng: Rng, l: Lettre) => string;
   /** Ce qui arrive si personne ne répond dans les trois semaines. */
   silence?: (p: Partie, l: Lettre) => string;
@@ -55,6 +58,8 @@ function programmer(p: Partie, modele: string, jours: number, info?: string): vo
   (assurerCourrier(p).suites ??= []).push({ modele, date: addDays(p.date, jours), ...(info ? { info } : {}) });
 }
 
+/** Les équipes de jeunes jouent (et l'école est ouverte) de septembre à mai. */
+const saisonJeunes = (p: Partie) => { const m = Number(p.date.slice(5, 7)); return m >= 9 || m <= 5; };
 const sansFilets = (p: Partie) => !p.stade?.equipements?.filets;
 
 const MODELES: Record<string, Modele> = {
@@ -84,7 +89,7 @@ const MODELES: Record<string, Modele> = {
     silence: (p) => { if (!sansFilets(p)) return 'elle est passée remercier à la buvette.'; const v = assurerVie(p); v.commune.relation = clamp(v.commune.relation - 6); souvenir(p, 'echevin', 'Le club a ignoré la voisine après lui avoir promis des filets.', -5); return 'promesse non tenue, la commune s’en souvient.'; },
   },
   parent: {
-    possible: (p) => (p.jeunes?.equipes.length ?? 0) > 0,
+    possible: (p) => saisonJeunes(p) && (p.jeunes?.equipes.length ?? 0) > 0,
     ecrire: (p, rng) => {
       const e = rng.pick(p.jeunes!.equipes);
       return { de: `Un parent des ${e.cat}`, objet: 'Mon fils ne joue jamais', texte: `Mon fils reste sur le banc chez les ${e.cat}. Je paie la cotisation comme tout le monde. Je veux une explication.`, choix: ['Recevoir le parent avec le formateur', 'Soutenir le formateur sans discuter', 'Rappeler que tous les enfants jouent'] };
@@ -143,7 +148,7 @@ const MODELES: Record<string, Modele> = {
     },
   },
   amende: {
-    possible: () => true,
+    possible: (p) => !!matchRecent(p),
     ecrire: () => ({ de: 'Le secrétariat de la fédération', objet: 'Amende administrative', texte: 'La feuille de match de votre dernière rencontre était incomplète (numéro d’affiliation manquant). Amende : 25 €.', choix: ['Payer', 'Contester'] }),
     repondre: (p, c, rng) => {
       if (c === 0) { mouvement(p, 'arbitrage', -25); return 'Amende payée.'; }
@@ -195,19 +200,18 @@ const MODELES: Record<string, Modele> = {
     silence: (p, l) => { const id = /\[(.+)\]$/.exec(l.objet)?.[1]; const s = p.vie?.sponsors.find((x) => x.id === id); if (s) s.fidele = false; return 'le sponsor s’est senti oublié.'; },
   },
   ecole: {
-    possible: (p) => (p.jeunes?.equipes.length ?? 0) > 0,
+    possible: (p) => saisonJeunes(p) && (p.jeunes?.equipes.length ?? 0) > 0,
     ecrire: () => ({ de: 'La directrice de l’école communale', objet: 'Initiation au football', texte: 'Nos élèves de 3e primaire aimeraient une matinée d’initiation au football. Un de vos formateurs pourrait-il venir ?', choix: ['Envoyer un formateur', 'Pas le temps'] }),
     repondre: (p, c) => {
       if (c === 1) return 'L’école ira voir le club de la commune voisine.';
-      const e = p.jeunes!.equipes[0]!;
-      e.enfants += 3;
-      return `Matinée réussie : trois enfants s’inscrivent chez les ${e.cat}.`;
+      const n = inscrireEnfants(p, 3);
+      return n ? `Matinée réussie : ${n === 1 ? 'un enfant s’inscrit' : `${n} enfants s’inscrivent`} au club.` : 'Matinée réussie, mais nos équipes sont complètes : les enfants sont sur la liste d’attente.';
     },
   },
   banc: {
     possible: (p) => {
-      const m = p.matchs.at(-1);
-      if (!m || addDays(m.date, 5) < p.date) return false;
+      const m = matchRecent(p, 5);
+      if (!m) return false;
       const dom = m.homeId === p.clubId;
       return (dom ? m.result.homeGoals < m.result.awayGoals : m.result.awayGoals < m.result.homeGoals);
     },
@@ -225,11 +229,12 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c, rng) => {
       const v = assurerVie(p);
       if (c === 1) { const k = Math.round(120 * Math.sqrt(echelle(p))); mouvement(p, 'arbitrage', -k); return `Participation payée : ${k} €.`; }
-      const b = v.benevoles.filter((x) => x.motivation >= 50);
+      const b = v.benevoles.filter((x) => x.motivation >= 50 && x.role !== 'formateur');
       if (!b.length) { mouvement(p, 'arbitrage', -150); return 'Personne n’a voulu s’y coller : participation de 150 € avec la pénalité.'; }
       const choisi = rng.pick(b);
       v.benevoles = v.benevoles.filter((x) => x !== choisi);
-      return `${choisi.nom} quitte la buvette pour le sifflet : un bénévole de moins, mais le club est en règle.`;
+      assurerFederation(p).arbitres++;
+      return `${choisi.nom} quitte ${choisi.role === 'buvette' ? 'la buvette' : choisi.role === 'terrain' ? 'le terrain' : 'son poste'} pour le sifflet : un bénévole de moins, mais un arbitre de plus pour la fédération.`;
     },
     silence: (p) => { mouvement(p, 'arbitrage', -150); return 'aucun candidat : participation de 150 € avec la pénalité.'; },
   },
@@ -292,7 +297,7 @@ export function courrierJour(p: Partie): void {
   // Les suites arrivent à leur date, quel que soit le jour.
   for (const s of (c.suites ?? []).filter((x) => x.date <= p.date)) {
     const m = MODELES[s.modele];
-    if (m) c.lettres.push({ id: c.nextId++, modele: s.modele, date: p.date, ...m.ecrire(p, Rng.fromSeed(`suite:${p.seed}:${p.date}:${s.modele}`)), ...(s.origine ? { origine: s.origine } : {}) });
+    if (m) c.lettres.push({ id: c.nextId++, modele: s.modele, date: p.date, ...m.ecrire(p, Rng.fromSeed(`suite:${p.seed}:${p.date}:${s.modele}`), s.info), ...(s.origine ? { origine: s.origine } : {}) });
     if (m) noterSujet(p);
   }
   c.suites = (c.suites ?? []).filter((x) => x.date > p.date);
@@ -352,7 +357,7 @@ export function publier(p: Partie, type: Publication): Resultat {
   if (lasse) gain = Math.round(gain / 2);
   let texte = '';
   if (type === 'resultat') { if (victoire) gain *= 3; texte = victoire ? 'Victoire partagée, likes en pagaille.' : 'Le résultat est publié, sans enthousiasme.'; }
-  if (type === 'coulisses') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); texte = 'Photos du vestiaire et du bar : les supporters adorent.'; }
+  if (type === 'coulisses') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + effetGeste(p, 'publication:coulisses', 2)); texte = `Photos du vestiaire et du bar : les supporters adorent.${motUsure(p, 'publication:coulisses')}`; }
   if (type === 'sponsors') { for (const s of p.vie?.sponsors ?? []) s.visibilite = (s.visibilite ?? 0) + 1; texte = 'Les sponsors ont partagé la publication.'; }
   if (type === 'benevoles') { const v = assurerVie(p); v.bonusAppel = p.date; texte = 'Publication partagée par les parents : lancez votre appel cette semaine.'; }
   if (type === 'billetterie') { r.billetterie = p.date; texte = 'L’événement est créé : on attend du monde dimanche.'; }
@@ -362,10 +367,9 @@ export function publier(p: Partie, type: Publication): Resultat {
   return { ok: true, texte: `${texte} (+${gain} abonnés)` };
 }
 
-/** Bonus d'affluence d'une publication « billetterie » récente. */
+/** Bonus d'affluence d'une publication « Venez nombreux » : elle vaut pour le prochain match à domicile. */
 export function bonusReseau(p: Partie): number {
-  const b = p.courrier?.reseau.billetterie;
-  return b && addDays(b, 7) >= p.date ? 1.05 : 1;
+  return p.courrier?.reseau.billetterie ? 1.05 : 1;
 }
 
 /* ---------- Gazette locale ---------- */
@@ -409,6 +413,7 @@ export function gazette(p: Partie): Gazette | null {
     const pos = positionAu(p, lundi);
     const ecart = pour - contre;
     const coupe = m.seriesId.startsWith('coupe:');
+    const europe = !coupe && !p.pyramid.series[m.seriesId];
     const tab = m.result.penalties ? (dom ? [m.result.penalties.home, m.result.penalties.away] : [m.result.penalties.away, m.result.penalties.home]) : null;
     const qualifie = ecart > 0 || (ecart === 0 && !!tab && tab[0]! > tab[1]!);
     const titre = coupe
@@ -417,7 +422,7 @@ export function gazette(p: Partie): Gazette | null {
     const buteurs: string[] = [];
     for (const e of m.result.events) if (e.type === 'goal' && e.side === (dom ? 'home' : 'away')) { const j = p.players[e.playerId]; if (j) buteurs.push(j.lastName); }
     const score = `${pour}-${contre}${m.result.extraTime ? ' après prolongation' : ''}${tab ? ` (${tab[0]}-${tab[1]} aux tirs au but)` : ''}`;
-    une = { titre, texte: `${score}${buteurs.length ? `, ${buteurs.length > 1 ? 'buts' : 'but'} de ${[...new Set(buteurs)].join(', ')}` : ''}.${pos ? ` Le club pointe à la ${pos === 1 ? '1re' : `${pos}e`} place${pos === 1 ? ', en tête' : ''}.` : ''}` };
+    une = { titre, texte: `${score}${buteurs.length ? `, ${buteurs.length > 1 ? 'buts' : 'but'} de ${[...new Set(buteurs)].join(', ')}` : ''}.${pos && !europe ? ` Le club pointe à la ${pos === 1 ? '1re' : `${pos}e`} place${pos === 1 ? ', en tête' : ''}.` : ''}` };
   } else if (!breves.length) return null;
   else une = { titre: `Semaine calme du côté de ${club.short}`, texte: 'Pas de match, mais le club ne chôme pas.' };
   // Ailleurs dans la série : les scores de la dernière journée.

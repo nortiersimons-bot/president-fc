@@ -174,3 +174,5 @@ export * from './partie/accueil.ts';
 export * from './partie/rythme.ts';
 export * from './partie/decisions.ts';
 export * from './partie/ordres.ts';
+export * from './partie/gestes.ts';
+export { estFusionne, retirerClub } from './pyramid/moves.ts';

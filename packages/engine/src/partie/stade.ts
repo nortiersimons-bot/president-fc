@@ -46,7 +46,7 @@ export const FICHES: Record<Installation, Fiche> = {
   terrain: {
     nom: 'Terrain', niveaux: ['Herbe fatiguée', 'Herbe drainée', 'Synthétique'],
     couts: [M2_TERRAIN * 25, M2_TERRAIN * 68], durees: [90, 120],
-    effet: 'Moins d’entraînements annulés l’hiver, plus de jeunes inscrits ; le synthétique se loue.',
+    effet: 'Moins d’entraînements annulés l’hiver, plus de jeunes inscrits ; le synthétique se loue. À l’abandon, il blesse, gêne le jeu et fait remettre des matchs.',
     entretien: 1_200, usure: 0.9,
   },
   eclairage: {
@@ -156,6 +156,33 @@ export function facteurBuvette(p: Partie): number {
   return (1 + 0.12 * ecart(p, 'buvette') + 0.03 * ecart(p, 'eclairage')) * facteurEtat(s.installations.buvette) / 0.94;
 }
 
+/** À quel point le terrain est abîmé : 0 tant qu'il est correct (50 et plus), 1 quand il est à l'abandon. */
+function degats(p: Partie): number {
+  return Math.max(0, (50 - assurerStade(p).installations.terrain.etat) / 50);
+}
+
+/** Risque de blessure à domicile : le mauvais terrain blesse tout le monde, de bons vestiaires protègent les nôtres. */
+export function facteurBlessures(p: Partie): { home: number; away: number } {
+  const sol = 1 + 0.8 * degats(p);
+  return { home: sol * (1 - 0.1 * ecart(p, 'vestiaires')), away: sol };
+}
+
+/** Le mauvais terrain gêne le jeu des deux équipes : moins d'occasions. */
+export function facteurJeu(p: Partie): number {
+  return 1 - 0.12 * degats(p);
+}
+
+/** Un terrain abîmé fait remettre plus de matchs l'hiver. */
+export function facteurRemise(p: Partie): number {
+  return 1 + 0.6 * degats(p);
+}
+
+/** Part du public perdu à cause du mauvais temps que les abris et le parking font revenir. */
+export function abriPluie(p: Partie): number {
+  const s = assurerStade(p);
+  return 0.2 * s.installations.tribune.niveau + (s.equipements?.parking ? 0.2 : 0);
+}
+
 /** Multiplicateur des inscriptions (cotisations). */
 export function facteurMembres(p: Partie): number {
   return 1 + 0.08 * ecart(p, 'terrain');
@@ -165,7 +192,7 @@ export function facteurMembres(p: Partie): number {
 export function terrainImpraticable(p: Partie): boolean {
   const s = assurerStade(p);
   const t = s.installations.terrain;
-  if (t.niveau >= 2) return false;
+  if (t.niveau >= 2 || (p.commune?.hall && p.commune.hall <= p.date)) return false; // synthétique, ou repli dans le hall de la commune
   const mois = Number(p.date.slice(5, 7));
   if (![11, 12, 1, 2].includes(mois)) return false;
   const base = t.niveau === 0 ? 0.3 : 0.12;
@@ -182,8 +209,10 @@ export function stadeJour(p: Partie): void {
     for (const i of INSTALLATIONS) {
       const e = s.installations[i];
       let u = FICHES[i].usure;
-      if (i === 'terrain') u *= (hiver && e.niveau < 2 ? 1.8 : 1) * (e.niveau === 2 ? 0.4 : 1) * (benevolesTerrain >= 2 || enPro(p) ? 0.7 : 1.15) * facteurUsureTerrain(p);
+      if (i === 'terrain') u *= (hiver && e.niveau < 2 ? 1.8 : 1) * (e.niveau === 2 ? 0.4 : 1) * (benevolesTerrain >= 2 || enPro(p) ? 0.7 : 1.15) * facteurUsureTerrain(p) * (p.commune?.annexeVendue ? 1.25 : 1);
+      const avant = e.etat;
       e.etat = clamp(e.etat - u);
+      if (i === 'terrain' && avant >= 30 && e.etat < 30) p.nouvelles.push({ date: p.date, type: 'club', texte: 'Le terrain est dans un état dangereux : les joueurs se blessent plus et le jeu en souffre. Une remise en état s’impose (Stade).' });
     }
     // Le synthétique se loue aux clubs voisins, écoles et entreprises.
     if (s.installations.terrain.niveau === 2 && !enPro(p)) mouvement(p, 'locations', 180 + 40 * Math.max(0, 9 - niveau(p)));
