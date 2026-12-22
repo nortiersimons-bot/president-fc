@@ -12,7 +12,7 @@ import { prochainMatchEurope } from './europe.ts';
 import { COMP_NAME } from '../competition/europe.ts';
 import { postesDuMatch } from './benevoles.ts';
 import { EFFECTIF_MIN } from './mercato.ts';
-import { membre } from './encadrement.ts';
+import { finsDeContratStaff, membre, NOMS_POSTES } from './encadrement.ts';
 import { exigences } from './licence.ts';
 import { niveau, offresSponsors } from './vie.ts';
 import { jourDeReunion, jourMiSaison } from './comite.ts';
@@ -69,7 +69,8 @@ export function alertes(p: Partie): Alerte[] {
   const out: Alerte[] = [];
   const v = p.vie;
   if (v && !p.bacASable && v.caisse < 0) out.push({ texte: `La caisse est dans le rouge (${Math.round(v.caisse).toLocaleString('fr-BE')} €).${interditDeRecruter(p) ? ' Le club est interdit de recrutement.' : ''} Des solutions vous attendent.`, menu: 'club', onglet: 'caisse', grave: true });
-  if (p.encadrement && !membre(p, 'entraineur')) out.push({ texte: 'Le club n’a plus d’entraîneur.', menu: 'club', onglet: 'staff', grave: true });
+  if (p.encadrement && !membre(p, 'entraineur')) out.push({ texte: 'Le club n’a plus d’entraîneur : après quatre semaines d’intérim, le comité choisira.', menu: 'club', onglet: 'staff', grave: true });
+  for (const m of finsDeContratStaff(p)) if (m.mensuel > 0) out.push({ texte: `${m.nom} (${NOMS_POSTES[m.poste].toLowerCase()}) : son engagement finit en juin.`, menu: 'club', onglet: 'staff' });
   const effectif = p.squads[p.clubId]?.length ?? 0;
   if (effectif < EFFECTIF_MIN) out.push({ texte: `Effectif trop court : ${effectif} joueurs.`, menu: 'effectif', onglet: 'recrutement', grave: true });
   if (v) for (const x of postesDuMatch(p)) if (x.presents < x.besoin) out.push({ texte: `Jour de match : il manque du monde au poste « ${x.nom.toLowerCase()} ».`, menu: 'club', onglet: 'benevoles' });

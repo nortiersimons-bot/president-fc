@@ -8,7 +8,7 @@ import { enMilliers, enPro, somme } from './grandclub.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Partie } from './types.ts';
-import { assurerMercato, ageDe, tempsDeJeu } from './mercato.ts';
+import { ageDe, promettre, tempsDeJeu } from './mercato.ts';
 import { assurerStade } from './stade.ts';
 import { mouvement, peutPayer } from './vie.ts';
 import { noterSujet, semaineChargee } from './rythme.ts';
@@ -30,13 +30,17 @@ export interface Vestiaire {
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 
+/** Le plus ancien des bons joueurs porte le brassard. */
+function capitaineNaturel(p: Partie, ids: string[]): string | null {
+  const cap = ids.map((id) => p.players[id]!).filter(Boolean)
+    .sort((a, b) => (ageDe(b, p.date) + playerAbility(b)) - (ageDe(a, p.date) + playerAbility(a)))[0];
+  return cap?.id ?? null;
+}
+
 export function assurerVestiaire(p: Partie): Vestiaire {
   if (p.vestiaire) return p.vestiaire;
   const ids = p.squads[p.clubId] ?? [];
-  // Le plus ancien des bons joueurs porte le brassard.
-  const cap = [...ids].map((id) => p.players[id]!).filter(Boolean)
-    .sort((a, b) => (ageDe(b, p.date) + playerAbility(b)) - (ageDe(a, p.date) + playerAbility(a)))[0];
-  p.vestiaire = { capitaine: cap?.id ?? null, ambiance: 60, situation: null, conges: {}, nextId: 1 };
+  p.vestiaire = { capitaine: capitaineNaturel(p, ids), ambiance: 60, situation: null, conges: {}, nextId: 1 };
   return p.vestiaire;
 }
 
@@ -50,11 +54,11 @@ export function choisirCapitaine(p: Partie, id: string): void {
   j.morale = clamp(j.morale + 8);
 }
 
-/** Bonus de match lié à l'ambiance (−2 à +2). */
+/** Bonus de match lié à l'ambiance (−2 à +2), nul pour un groupe ordinaire. */
 export function bonusAmbiance(p: Partie): number {
   const v = p.vestiaire;
   if (!v) return 0;
-  return Math.round(((v.ambiance - 50) / 25) * 10) / 10;
+  return Math.round(clamp((v.ambiance - 70) / 12, -2, 2) * 10) / 10;
 }
 
 const MOTIFS_ADULTES = ['travail', 'garde de nuit', 'enfant malade', 'mariage d’un proche', 'vacances', 'déménagement', 'communion de la filleule'];
@@ -105,7 +109,7 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
     titre: (p, s) => `${nom(p, s.joueurs[0]!)} veut plus de temps de jeu`,
     texte: (p, s) => `Il a joué ${Math.round(tempsDeJeu(p, s.joueurs[0]!) * 100)} % des minutes. Il parle d’aller voir ailleurs en fin de saison.`,
     choix: [
-      { label: 'Lui promettre une place de titulaire', effet: (p, s) => { assurerMercato(p).promesses[s.joueurs[0]!] = 'titulaire'; moral(p, s.joueurs[0]!, 15); return 'Il est content. Il faudra tenir parole.'; } },
+      { label: 'Lui promettre une place de titulaire', effet: (p, s) => { promettre(p, s.joueurs[0]!, 'titulaire'); moral(p, s.joueurs[0]!, 15); return 'Il est content. Il faudra tenir parole.'; } },
       { label: 'Lui dire de se battre à l’entraînement', effet: (p, s) => { moral(p, s.joueurs[0]!, -5); return 'Il l’entend, mais reste frustré.'; } },
       { label: 'Lui proposer de jouer en réserve', effet: (p, s) => { moral(p, s.joueurs[0]!, p.reserve?.active ? 3 : -8); return p.reserve?.active ? 'Il accepte de se relancer en réserve.' : 'Le club n’a pas de réserve : il le prend mal.'; } },
     ],
@@ -139,7 +143,7 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
     titre: (p, s) => `Le père de ${nom(p, s.joueurs[0]!)} vient vous voir`,
     texte: () => 'Il trouve que son fils mérite sa chance en équipe première et le fait savoir à la buvette.',
     choix: [
-      { label: 'Promettre des minutes', effet: (p, s) => { assurerMercato(p).promesses[s.joueurs[0]!] = 'rotation'; moral(p, s.joueurs[0]!, 10); amb(p, -2); return 'Le père est satisfait. Certains anciens grincent des dents.'; } },
+      { label: 'Promettre des minutes', effet: (p, s) => { promettre(p, s.joueurs[0]!, 'rotation'); moral(p, s.joueurs[0]!, 10); amb(p, -2); return 'Le père est satisfait. Certains anciens grincent des dents.'; } },
       { label: 'C’est l’entraîneur qui décide', effet: (p, s) => { moral(p, s.joueurs[0]!, -4); amb(p, 2); return 'Le père repart mécontent, le vestiaire apprécie.'; } },
     ],
   },
@@ -178,7 +182,7 @@ const SITUATIONS_PRO: Partial<Record<TypeSituation, Fiche>> = {
     titre: (p, s) => `L’entourage de ${nom(p, s.joueurs[0]!)} s’impatiente`,
     texte: () => 'Son père et son conseiller demandent un rendez-vous : un club étranger lui promet du temps de jeu tout de suite.',
     choix: [
-      { label: 'Promettre des minutes', effet: (p, s) => { assurerMercato(p).promesses[s.joueurs[0]!] = 'rotation'; moral(p, s.joueurs[0]!, 10); amb(p, -2); return 'L’entourage repart satisfait. Certains anciens grincent des dents.'; } },
+      { label: 'Promettre des minutes', effet: (p, s) => { promettre(p, s.joueurs[0]!, 'rotation'); moral(p, s.joueurs[0]!, 10); amb(p, -2); return 'L’entourage repart satisfait. Certains anciens grincent des dents.'; } },
       { label: 'C’est l’entraîneur qui décide', effet: (p, s) => { moral(p, s.joueurs[0]!, -5); amb(p, 2); return 'Le conseiller prend note. Le vestiaire apprécie.'; } },
     ],
   },
@@ -197,7 +201,11 @@ function prochainMatchDate(p: Partie): string | null {
 export function vestiaireJour(p: Partie): void {
   const v = assurerVestiaire(p);
   const ids = p.squads[p.clubId] ?? [];
-  if (v.capitaine && !ids.includes(v.capitaine)) v.capitaine = null;
+  if (!v.capitaine || !ids.includes(v.capitaine)) {
+    // Le capitaine est parti : le groupe en désigne un autre, que le président peut changer.
+    v.capitaine = capitaineNaturel(p, ids);
+    if (v.capitaine) p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom(p, v.capitaine)} porte désormais le brassard. Vous pouvez choisir un autre capitaine (Effectif › Joueurs).` });
+  }
   const moy = ids.reduce((a, id) => a + (p.players[id]?.morale ?? 50), 0) / Math.max(1, ids.length);
   const cap = v.capitaine ? p.players[v.capitaine] : undefined;
   const cible = moy + (cap ? (cap.morale - 50) * 0.1 + 3 : -5);

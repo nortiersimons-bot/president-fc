@@ -2,7 +2,7 @@
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  negociation, ouvrirNegoJoueur, ageDe, assurerMercato, assurerVie, chancesAccord, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
+  negociation, ouvrirNegoJoueur, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
@@ -23,6 +23,8 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
   const effectif = monEffectif(p);
   const moy = effectif.reduce((a, j) => a + playerAbility(j), 0) / Math.max(1, effectif.length);
   const ouvert = fenetreOuverte(p);
+  const pro = estPro(p);
+  const finFenetre = !pro ? '31 août' : p.date.slice(5) < '03-01' ? '3 février' : '6 septembre';
   const mk = assurerMarche(p);
   const dl = deadlineDuJour(p);
   const [aPreter, setAPreter] = useState('');
@@ -58,10 +60,10 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
       <Card title="Période des transferts">
         <p className={ouvert ? '' : 'v2-muted'}>
           {ouvert
-            ? 'Ouverte jusqu’au 31 août : vous pouvez faire venir des joueurs d’autres clubs.'
-            : 'Fermée : seuls les joueurs sans club peuvent signer. Les démissions se déclarent en avril, les transferts rouvrent en juin.'}
+            ? `Ouverte jusqu’au ${finFenetre} : vous pouvez faire venir des joueurs d’autres clubs.`
+            : pro ? 'Fermée : seuls les joueurs sans club peuvent signer. Elle rouvre en janvier et à la mi-juin.' : 'Fermée : seuls les joueurs sans club peuvent signer. Les démissions se déclarent en avril, les transferts rouvrent en juin.'}
         </p>
-        <p className="v2-muted">Effectif : {effectif.length} joueurs · prime par point du club : {euros(v.defraiement)} (réglable dans Club › {selonClub(p, 'Buvette', 'Billets et bars')}).</p>
+        <p className="v2-muted">Effectif : {effectif.length} joueurs{!pro && <> · prime par point du club : {euros(v.defraiement)} (réglable dans Club › {selonClub(p, 'Buvette', 'Billets et bars')})</>}.</p>
         <div className="v2-actions">
           <select className="v2-ghost" value={poste} onChange={(e) => setPoste(e.target.value as Position | '')} aria-label="Poste recherché">
             {RECHERCHE.map((x) => <option key={x} value={x}>{x ? POSTES[x] : 'Tous les postes'}</option>)}
@@ -94,7 +96,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
             if (!j) return null;
             const role = roles[c.playerId] ?? 'titulaire';
             const ind = indemnite(p, c.playerId);
-            const chance = chancesAccord(p, c.playerId, role);
+            const attente = sousCouleurs(p, c);
             return (
               <li key={c.playerId} className={c.refus ? 'off' : ''}>
                 <div className="hd">
@@ -103,13 +105,14 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                   <small>{ageDe(j, p.date)} ans</small>
                 </div>
                 <p className="v2-muted">
-                  {c.origine ? `${p.pyramid.clubs[c.origine]!.name} · ${LEVEL_LABELS[c.niveauOrigine]}` : mk.etrangers[c.playerId] ? `Frontalier (${mk.etrangers[c.playerId]})` : 'Sans club'} · {c.distanceKm} km · attend {euros(c.attente)} par point
+                  {c.origine ? `${p.pyramid.clubs[c.origine]!.name} · ${LEVEL_LABELS[c.niveauOrigine]}` : mk.etrangers[c.playerId] ? `Frontalier (${mk.etrangers[c.playerId]})` : 'Sans club'} · {c.distanceKm} km · {pro ? `demande ${euros(salaireDemande(p, j))} par mois` : `attend ${euros(c.attente)} par point`}
                 </p>
                 <div className="v2-cand-row">
                   <Stars value={3 + (niveauEstime(p, c) - moy) * 0.9} />
                   <small>{c.observe ? 'vu jouer sur place' : c.essai != null ? 'vu à l’essai' : 'estimation'}</small>
                   {ind > 0 && <small>indemnité {euros(ind)}</small>}
                 </div>
+                {!c.refus && <p className="v2-muted">{attente ?? `Pour une place de ${role} : ${interet(p, c.playerId, role)}.`}</p>}
                 {c.convoite && !c.refus && <p className="v2-warn">Aussi suivi par {p.pyramid.clubs[c.convoite]?.name ?? 'un autre club'} : décidez vite.</p>}
                 {c.refus ? <p className="v2-muted">A décliné votre proposition.</p> : (
                   <div className="v2-actions">
@@ -119,10 +122,10 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                     <select className="v2-ghost" value={role} aria-label={`Rôle proposé à ${j.firstName} ${j.lastName}`} onChange={(e) => setRoles({ ...roles, [c.playerId]: e.target.value as RoleJoueur })}>
                       {ROLES_JOUEUR.map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
-                    {!negociation(p, `joueur:${c.playerId}`) && <button className="v2-ghost" onClick={() => act(ouvrirNegoJoueur(p, c.playerId, role))}>Proposer ({chance} %)</button>}
+                    {!negociation(p, `joueur:${c.playerId}`) && !attente && <button className="v2-ghost" onClick={() => act(ouvrirNegoJoueur(p, c.playerId, role))}>Proposer</button>}
                   </div>
                 )}
-                {!c.refus && <NegoCarte p={p} cle={`joueur:${c.playerId}`} onChange={onChange} aide="Il discute d’une prime à la signature. Trop bas, il se vexe ; trop d’allers-retours, il s’en va." />}
+                {!c.refus && <NegoCarte p={p} cle={`joueur:${c.playerId}`} onChange={onChange} aide={pro ? 'Salaire, durée et prime comptent ensemble. Trop bas, il se vexe ; trop d’allers-retours, il s’en va.' : 'Il discute d’une prime à la signature. Trop bas, il se vexe ; trop d’allers-retours, il s’en va.'} />}
               </li>
             );
           })}
@@ -130,7 +133,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
       </Card>
       <Card title="Prêts">
         {mk.empruntes.length > 0 && <p>Prêtés chez nous jusqu’au 30 juin : {mk.empruntes.map((x) => { const j = p.players[x.playerId]; return `${j ? `${j.firstName} ${j.lastName}` : '?'} (${p.pyramid.clubs[x.club]?.short ?? '?'})`; }).join(', ')}.</p>}
-        <p className="v2-muted">Prêter pour la saison un joueur qui ne joue pas : il reviendra le 1er juillet, plus aguerri. Seulement de juin à août.</p>
+        <p className="v2-muted">Prêter pour la saison un joueur qui ne joue pas : il reviendra le 1er juillet, plus aguerri s’il y joue. Seulement pendant la période des transferts.</p>
         <div className="v2-actions">
           <select className="v2-ghost" value={aPreter} onChange={(e) => setAPreter(e.target.value)} aria-label="Joueur à prêter">
             <option value="">Choisir un joueur</option>

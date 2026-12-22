@@ -37,8 +37,8 @@ describe('gestion totale', () => {
 
   it('la causerie motivante remonte un moral bas', () => {
     const p = partie();
-    for (const j of monEffectif(p)) j.morale = 30;
     jusquAuMatch(p);
+    for (const j of monEffectif(p)) j.morale = 30;
     choisirCauserie(p, 'motivante');
     const avant = moralMoyen(p);
     continuer(p);
