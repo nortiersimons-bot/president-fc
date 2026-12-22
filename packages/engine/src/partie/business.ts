@@ -11,7 +11,7 @@ import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
 import type { Partie } from './types.ts';
-import { assurerVie, debutDeMois, ECHELLE, mouvement, niveau, type Resultat } from './vie.ts';
+import { assurerVie, debutDeMois, ECHELLE, mouvement, niveau, partSaison, resultatSaison, type Resultat } from './vie.ts';
 import { estPro, reputationClub } from './pro.ts';
 
 export interface Business {
@@ -37,6 +37,8 @@ export interface Actionnaire {
   apports: Record<number, number>;
   /** Dernière demande d'augmentation de capital (saison). */
   demande?: number;
+  /** Challenger Pro League : ce qu'il s'est engagé à verser pour la saison. */
+  budget?: { annee: number; montant: number };
   /** L'actionnaire cherche un repreneur. */
   enVente?: boolean;
   /** Jour où un repreneur se présentera. */
@@ -173,11 +175,14 @@ export function businessJour(p: Partie): void {
   const a = assurerActionnaire(p);
   if (!a || p.bacASable) return;
   if (a.enVente && (a.repreneur ??= jourDuRepreneur(p)) <= p.date) { reprise(p, a); return; }
+  budgetActionnaire(p, a);
   if (!debutDeMois(p.date)) return;
   // Chaque mois : l'actionnaire juge le classement et les comptes.
   const t = seriesTable(p.pyramid, p.seriesId);
   const pos = t.findIndex((x) => x.clubId === p.clubId) + 1;
-  if (pos > 0 && t.length) a.patience = clamp(a.patience + (0.5 - pos / t.length) * 4 + (assurerVie(p).caisse < 0 ? -2 : 0.5));
+  const elan = (0.5 - pos / Math.max(1, t.length)) * 4 + (assurerVie(p).caisse < 0 ? -2 : 0.5);
+  // Avec un budget convenu, un mauvais classement ne suffit pas à le fâcher tant que la caisse tient.
+  if (pos > 0 && t.length) a.patience = clamp(a.patience + (a.budget?.annee === p.pyramid.year && assurerVie(p).caisse >= 0 ? Math.max(0, elan) : elan));
   if (a.patience < 10 && !a.enVente) {
     a.enVente = true;
     a.repreneur = jourDuRepreneur(p);
@@ -188,6 +193,53 @@ export function businessJour(p: Partie): void {
     delete a.repreneur;
     p.nouvelles.push({ date: p.date, type: 'club', texte: `Les résultats ont rassuré ${a.nom} : le club n’est plus à vendre.` });
   }
+}
+
+/** Marge laissée au président avant que l'actionnaire parle de dépassement. */
+export const MARGE_BUDGET = 1.25;
+
+/** Ce qu'il verserait pour une saison entière : plus il a confiance, plus il donne ; un club déjà riche n'en a pas besoin. */
+export function budgetPrevu(p: Partie): number {
+  const a = p.actionnaire;
+  if (!a || a.enVente || p.bacASable || niveau(p) !== 2) return 0;
+  const e = ECHELLE[2]!;
+  const besoin = clamp((e.caisse * 4 - assurerVie(p).caisse) / (e.caisse * 2), 0, 1);
+  return Math.round((e.caisse * (0.25 + a.patience / 250) * besoin) / 5_000) * 5_000;
+}
+
+/** Perte d'une saison sans compter les travaux ni l'argent de l'actionnaire. */
+function perteSaison(p: Partie, a: Actionnaire, annee: number): number {
+  const v = assurerVie(p);
+  const b = annee === p.pyramid.year ? { total: resultatSaison(v), detail: v.bilan } : v.bilans.find((x) => x.annee === annee);
+  if (!b) return 0;
+  const recu = (a.apports[annee] ?? 0) + (v.apports?.[annee] ?? 0);
+  return Math.max(0, recu + (b.detail.travaux ?? 0) - b.total);
+}
+
+/** Perte de la saison en cours, à comparer au budget convenu. */
+export function perteEnCours(p: Partie): number {
+  return p.actionnaire ? perteSaison(p, p.actionnaire, p.pyramid.year) : 0;
+}
+
+/** En Challenger Pro League, il juge la saison passée puis verse la somme convenue pour la nouvelle. */
+function budgetActionnaire(p: Partie, a: Actionnaire): void {
+  const an = p.pyramid.year;
+  if (a.budget?.annee === an) return;
+  const ancien = a.budget;
+  delete a.budget;
+  if (ancien?.annee === an - 1 && ancien.montant > 0) {
+    const perte = perteSaison(p, a, an - 1);
+    const tenu = perte <= ancien.montant * MARGE_BUDGET;
+    a.patience = clamp(a.patience + (tenu ? 6 : -Math.min(25, 8 + 12 * (perte / ancien.montant - MARGE_BUDGET))));
+    p.nouvelles.push({ date: p.date, type: 'club', texte: tenu ? `${cap(a.nom)} est satisfait : le budget convenu a été tenu.` : `${cap(a.nom)} est mécontent : le club a perdu ${perte.toLocaleString('fr-BE', { maximumFractionDigits: 0 })} € la saison passée, pour un budget de ${ancien.montant.toLocaleString('fr-BE')} €.` });
+  }
+  if (niveau(p) !== 2) return;
+  const montant = Math.round((budgetPrevu(p) * partSaison(p.date)) / 5_000) * 5_000;
+  a.budget = { annee: an, montant };
+  if (!montant) return;
+  mouvement(p, 'comité', montant);
+  a.apports[an] = (a.apports[an] ?? 0) + montant;
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${cap(a.nom)} verse ${montant.toLocaleString('fr-BE')} € pour la saison. C’est le budget convenu : tant que les pertes restent dans cette enveloppe, il ne dira rien.` });
 }
 
 /** Trouver un acheteur et négocier prend de trois à six mois. */

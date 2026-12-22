@@ -179,7 +179,8 @@ export function statutDuNiveau(level: number): Statut {
 }
 
 /** Coût mensuel d'un responsable de compétence moyenne (5) selon le niveau. */
-const MENSUEL: Record<number, number> = { 5: 90, 4: 130, 3: 700, 2: 1_800, 1: 4_800 };
+/** En Challenger Pro League, les responsables travaillent à mi-temps : le club ne remplit pas dix-sept temps pleins. */
+const MENSUEL: Record<number, number> = { 5: 90, 4: 130, 3: 700, 2: 950, 1: 4_800 };
 
 function echelle(p: Partie): number {
   return Math.sqrt(Math.max(1, ECHELLE[niveau(p)]!.spect / 45));
@@ -208,7 +209,7 @@ function nouveau(p: Partie, r: Responsables, rng: Rng, pole: Pole, base = 5): Re
   const competence = Math.round(clamp(base + rng.normal(0, 1.8), 1, 10));
   const ref = MENSUEL[niveau(p)] ?? 0;
   const mensuel = statut === 'bénévole' ? 0 : Math.round((ref * (0.75 + competence * 0.05)) / 10) * 10;
-  const heures = statut === 'salarié' ? (niveau(p) <= 2 ? 38 : rng.int(10, 20)) : rng.int(3, 12);
+  const heures = statut === 'salarié' ? (niveau(p) === 1 ? 38 : niveau(p) === 2 ? rng.int(16, 22) : rng.int(10, 20)) : rng.int(3, 12);
   return {
     id: `r${r.nextId++}`, nom: `${rng.pick(PRENOMS)} ${rng.pick(NOMS)}`, pole, competence, heures,
     caractere: rng.pick(CARACTERES_LISTE), motivation: rng.int(60, 85), statut, mensuel, depuis: p.date,
@@ -1036,6 +1037,7 @@ export function responsablesNouvelleSaison(p: Partie): void {
     m.motivation = clamp(m.motivation + 10);
     // Le statut et la rémunération suivent la division.
     m.statut = statut;
+    if (niveau(p) === 2) m.heures = Math.min(m.heures, 19); else if (niveau(p) === 1) m.heures = 38;
     m.mensuel = statut === 'bénévole' ? 0 : Math.round(((MENSUEL[niveau(p)] ?? 0) * (0.75 + m.competence * 0.05)) / 10) * 10;
   }
   for (const pole of POLES_ORDRE) { r.poles[pole].budget = Math.max(r.poles[pole].budget, budgetConseille(p, pole)); r.poles[pole].depense = 0; }

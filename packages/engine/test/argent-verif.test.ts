@@ -3,7 +3,7 @@ import {
   agendaSemaine, articlesARecommander, assurerActionnaire, assurerBusiness, assurerComite, assurerDettes, assurerSupporters, assurerVie, businessJour, choisirOffre,
   comiteJour, commanderArticle, comptesEnOrdre, continuer, createPyramid, demarcherSponsor, dettesJour, ECHELLE, emplacementsLibres, emprunterPourInvestir, jourDeReunion, licenceJour, montantsPret, mouvement,
   negocierObjectif, nomObjectif, nouvellePartie, offresSponsors, partSaison, prochaineSanction, recetteBusiness, refusPret, reglerBusiness,
-  assurerResponsables, chercherResponsable, nommer, reglerDelegation, responsableDe, reparerObjectifMontee, repondreMiSaison, repondreSponsor, resultatSaison, sponsorsJour, supportersJour, takeoverCandidates, totalBilan, vieFinSaison, vieNouvelleSaison,
+  assurerResponsables, perteEnCours, chercherResponsable, nommer, reglerDelegation, responsableDe, reparerObjectifMontee, repondreMiSaison, repondreSponsor, resultatSaison, sponsorsJour, supportersJour, takeoverCandidates, totalBilan, vieFinSaison, vieNouvelleSaison,
   type BilanSaison, type Emplacement, type OffreSponsor, type Partie,
 } from '../src/index.ts';
 
@@ -248,6 +248,44 @@ describe('Boutique tenue par un responsable', () => {
     let commande = false;
     for (let i = 0; i < 25; i++) { continuer(p); commande ||= s.boutique.stock.echarpe > 0; }
     expect(commande).toBe(true);
+  });
+});
+
+describe('Budget convenu avec l’actionnaire (Challenger Pro League)', () => {
+  const nouvelleSaison = (p: Partie) => { p.pyramid.year++; p.date = `${p.pyramid.year}-07-02`; vieNouvelleSaison(p, false); businessJour(p); };
+
+  it('verse une fois par saison, et seulement en D1B', () => {
+    const p = partie(2), a = assurerActionnaire(p)!;
+    p.date = '2026-07-02';
+    const caisse = assurerVie(p).caisse;
+    businessJour(p); businessJour(p);
+    expect(a.budget!.montant).toBeGreaterThan(0);
+    expect(assurerVie(p).caisse - caisse).toBe(a.budget!.montant);
+    const q = partie(1); q.date = '2026-07-02'; assurerActionnaire(q); businessJour(q);
+    expect(q.actionnaire!.budget).toBeUndefined();
+    const s = partie(2, true); s.date = '2026-07-02'; assurerActionnaire(s); businessJour(s);
+    expect(s.actionnaire!.budget).toBeUndefined();
+  });
+
+  it('gagne en patience si le budget est tenu, en perd si les pertes le dépassent', () => {
+    for (const depasse of [false, true]) {
+      const p = partie(2), a = assurerActionnaire(p)!;
+      p.date = '2026-07-02';
+      businessJour(p);
+      const m = a.budget!.montant, avant = a.patience;
+      mouvement(p, 'salaires', -resultatSaison(assurerVie(p)) - m * (depasse ? 1 : 0));
+      if (depasse) mouvement(p, 'salaires', -m);
+      expect(perteEnCours(p)).toBeCloseTo(m * (depasse ? 3 : 1), -2);
+      nouvelleSaison(p);
+      expect(a.patience > avant).toBe(!depasse);
+    }
+  });
+
+  it('les travaux ne comptent pas dans les pertes', () => {
+    const p = partie(2); assurerActionnaire(p);
+    const avant = perteEnCours(p);
+    mouvement(p, 'travaux', -200_000);
+    expect(perteEnCours(p)).toBeCloseTo(avant, -1);
   });
 });
 

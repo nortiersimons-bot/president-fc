@@ -4,7 +4,7 @@ import {
  valeurJoueur, type Partie,
 } from '@president-fc/engine';
 import { useState } from 'react';
-import { agrandirBusiness, assurerActionnaire, assurerBusiness, assurerVie, bornesBusiness, campagneBusiness, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
+import { agrandirBusiness, assurerActionnaire, assurerBusiness, assurerVie, bornesBusiness, campagneBusiness, MARGE_BUDGET, perteEnCours, demanderCapital, recetteBusiness, reglerBusiness } from '@president-fc/engine';
 import { Card, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 import { NegoCarte } from './Nego.tsx';
@@ -131,6 +131,7 @@ function ActionnaireCarte({ p, onChange }: Props) {
       <p>Le club appartient à {a.nom}. {a.enVente ? 'Il' : 'Il est'} <strong>{humeur}</strong>.</p>
       {total > 0 && !p.bacASable && <p className="v2-muted">Apports déjà faits : {euros(total)}.</p>}
       <p className="v2-muted">{a.enVente ? 'Il ne remet plus d’argent. Un repreneur devrait se présenter d’ici quelques mois : il paierait les dettes et repartirait avec vous sur de nouvelles bases.' : 'Il comble les trous de trésorerie, mais chaque apport use sa patience. Le classement et des comptes en ordre la font remonter.'}</p>
+      {!!a.budget?.montant && !a.enVente && !p.bacASable && <p>Budget convenu cette saison : <strong>{euros(a.budget.montant)}</strong>, déjà versé. Pertes à ce jour, hors travaux : <strong className={perteEnCours(p) > a.budget.montant * MARGE_BUDGET ? 'v2-warn' : ''}>{euros(perteEnCours(p))}</strong>.</p>}
       <button className="v2-ghost" disabled={a.demande === p.pyramid.year || !!a.enVente} onClick={() => onChange(demanderCapital(p).texte)}>
         {a.demande === p.pyramid.year ? 'Déjà sollicité cette saison' : 'Demander une augmentation de capital'}
       </button>
