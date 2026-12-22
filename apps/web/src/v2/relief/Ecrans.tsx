@@ -214,7 +214,7 @@ export function EssaiRelief({ p }: { p: Partie }) {
           famille="club" cle={empreinte(e)} creer={(x) => x.creerClub(e)} regler={(m) => { m.regler(e); m.remplir(.8); }} vue={(m) => m.vues.club!} cleVue="essai" vif
           suivre={() => (rig, dt) => { rig.az += dt * .35; lancer(); }} label="Essai de l’image" className="relief-essai" repli={null}
         >
-          <div className="relief-hud"><div role="status"><small>{etape === 'essai' ? 'Essai en cours' : 'Finesse retenue'}</small><strong>{FINESSES[palier]}{etape === 'fini' ? ` · ${images} images par seconde` : ''}</strong></div></div>
+          <div className="relief-hud"><div role="status"><small>{etape === 'essai' ? 'Essai en cours' : `Finesse retenue · ${images} images par seconde`}</small><strong>{FINESSES[palier]}</strong></div></div>
         </Scene>
       )}
       {etape === 'rate' && <p className="v2-muted" role="status">L’essai a été interrompu. Gardez l’écran allumé et recommencez.</p>}
