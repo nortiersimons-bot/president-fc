@@ -1,6 +1,7 @@
 /**
  * Vie du vestiaire : capitaine, ambiance, absences avec motif, situations à trancher par le président.
  */
+import { dateDuMatch } from './horaire.ts';
 import { absentsExamens } from './quotidien.ts';
 import { effetStaff } from './responsables.ts';
 import { Rng } from '../rng.ts';
@@ -191,8 +192,8 @@ const SITUATIONS_PRO: Partial<Record<TypeSituation, Fiche>> = {
 const ficheDe = (p: Partie, t: TypeSituation): Fiche => (enPro(p) ? SITUATIONS_PRO[t] : undefined) ?? SITUATIONS[t];
 
 function prochainMatchDate(p: Partie): string | null {
-  for (const r of p.pyramid.rounds[p.seriesId] ?? []) {
-    if (r.date >= p.date && r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0)) return r.date;
+  for (const [k, r] of (p.pyramid.rounds[p.seriesId] ?? []).entries()) {
+    if (r.date >= addDays(p.date, -1) && r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0)) return dateDuMatch(p, k, r.date);
   }
   return null;
 }

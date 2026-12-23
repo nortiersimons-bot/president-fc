@@ -54,7 +54,7 @@ export function nosRivaux(p: Partie): { id: string; niveau: number; derby: boole
     .filter((x) => x.niveau >= 25).sort((a, b) => b.niveau - a.niveau).slice(0, 6);
 }
 
-function attiser(p: Partie, id: string, n: number): void {
+export function attiser(p: Partie, id: string, n: number): void {
   p.rivalites ??= {};
   p.rivalites[id] = clamp((p.rivalites[id] ?? 0) + n, 0, 50);
 }

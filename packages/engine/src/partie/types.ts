@@ -48,6 +48,8 @@ export interface MatchJoue {
   homeId: string;
   awayId: string;
   result: MatchResult;
+  /** Score décidé par la fédération, quand il a remplacé celui du terrain. */
+  tapis?: [number, number];
 }
 
 export interface SaisonPassee {
@@ -177,6 +179,11 @@ export interface Partie {
   speaker?: import('./entree.ts').Speaker;
   hommages?: { date: string; nom: string; type: import('./entree.ts').TypeHommage | null }[];
   tirMilieu?: import('./milieu.ts').TirMilieu;
+  /** Heure convenue avec un visiteur, président et équipe reçus, feuille contrôlée et réclamation en cours. */
+  horaire?: import('./horaire.ts').Horaire;
+  visiteurs?: import('./visiteurs.ts').Visiteurs;
+  controleFeuille?: import('./feuille.ts').Controle;
+  affaireFeuille?: import('./feuille.ts').AffaireFeuille;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */
   gestes?: import('./gestes.ts').Gestes;

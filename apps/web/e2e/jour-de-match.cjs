@@ -35,13 +35,18 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
   };
   const arbitre = async (p, { shot, large, pin }) => {
     await pin('L’arbitre'); await p.getByRole('button', { name: /^Un café/ }).click(); await p.waitForTimeout(1500); await large('arbitre'); await shot('arbitre');
-    await p.getByRole('button', { name: /^Laisser/ }).click(); await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'L’arbitre' }).count() === 0, 'arbitre : salué une seule fois');
+    const doute = p.getByRole('button', { name: 'Contrôler les feuilles' }); if (await doute.count()) { await doute.click(); await p.getByRole('button', { name: /signer/ }).click(); await p.getByRole('button', { name: 'Rendre les feuilles' }).click(); } else await p.getByRole('button', { name: /^Laisser/ }).click();
+    await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'L’arbitre' }).count() === 0, 'arbitre : salué une seule fois');
   };
   const entree = async (p, { shot, large, pin }) => {
     await pin('L’entrée'); const volet = (t) => p.locator('.entree .live-places button', { hasText: t }).click(), choix = (i) => p.locator('.entree-choix button').nth(i).click();
     await volet('Enfants'); await choix(0); await volet('Ballon'); await choix(0); await volet('Speaker'); await choix(1); check(await p.locator('.entree-ok').count() === 3, 'entrée : trois choix cochés'); await large('entrée'); await shot('entree');
     await p.getByRole('button', { name: 'Faire entrer les équipes' }).click(); await p.locator('.entree-voix').waitFor(); await p.waitForTimeout(3000); await shot('entree-film'); await p.getByRole('button', { name: 'Passer' }).click(); await p.getByRole('button', { name: 'Au match', exact: true }).click();
     await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'L’entrée' }).count() === 0, 'entrée : une seule fois par match');
+  };
+  const president = async (p, { shot, large, pin }) => {
+    await pin('Leur président'); await p.getByRole('button', { name: 'Lui faire visiter le club' }).click(); await p.waitForTimeout(1200); await large('président adverse'); await shot('president');
+    await p.getByRole('button', { name: 'Rejoindre la tribune' }).click(); await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'Leur président' }).count() === 0, 'président adverse : reçu une seule fois');
   };
   const milieu = async (p, { shot, large }) => {
     await p.getByRole('button', { name: /Le tir du milieu/ }).click(); await p.locator('.milieu-gens button').first().click(); await large('tir du milieu'); await p.getByRole('button', { name: 'Donner le signal' }).click();
@@ -51,9 +56,11 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
     for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
     const parcours = [
       jouer('village', async (p, x) => {
-        await accueil(p, x); await arbitre(p, x); await entree(p, x); await p.locator('.v2-go').click(); await p.getByRole('radio', { name: '×4' }).click();
+        await accueil(p, x); await arbitre(p, x); await entree(p, x); await president(p, x); await p.locator('.v2-go').click(); await p.getByRole('radio', { name: '×4' }).click();
         await p.getByRole('button', { name: 'Reprendre le match' }).waitFor({ timeout: 120000 }); await x.shot('pause'); await bar(p, x); check(await p.locator('.bar-fait').count() === 1, 'village : le bilan du bar reste affiché'); await milieu(p, x);
         await p.getByRole('button', { name: 'Reprendre le match' }).click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); await p.getByRole('button', { name: 'Voir la feuille de match' }).click(); check(/Mi-temps : \d+ commande/.test(await p.locator('body').innerText()), 'village : les ventes du bar sont annoncées');
+        await p.getByRole('button', { name: 'Voir qui est au bar' }).click(); await p.getByRole('button', { name: /^Payer une tournée/ }).click(); await p.waitForTimeout(3500); await x.large('équipe adverse au bar'); await x.shot('visiteurs'); await p.getByRole('button', { name: 'Fermer le bar' }).click();
+        await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'Au bar' }).count() === 0, 'équipe adverse : reçue une seule fois');
       }),
       jouer('total', async (p, x) => {
         await p.locator('.v2-go').click(); const q = p.getByRole('button', { name: 'Jouer quand même' }); await p.waitForTimeout(800); if (await q.count()) await q.click();
@@ -67,7 +74,16 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       await p.locator('.tab-rang li.oui, .tab-rang li.non').first().waitFor({ timeout: 60000 }); await x.large('tirs au but'); await x.shot('tirs'); await p.getByRole('button', { name: 'Passer' }).click(); await p.getByRole('button', { name: 'Voir la feuille de match' }).click();
       check(/aux tirs au but/.test(await p.locator('.v2-feuille').innerText()), 'coupe : la feuille donne le score des tirs au but');
     });
-    await jouer('pro', async (p, x) => { await accueil(p, x); await entree(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
+    await jouer('feuille', async (p, x) => {
+      await x.pin(/L’arbitre|Les feuilles/); if (await p.getByRole('button', { name: 'Une poignée de main' }).count()) { await p.getByRole('button', { name: 'Une poignée de main' }).click(); await p.getByRole('button', { name: 'Contrôler les feuilles' }).click(); }
+      await p.locator('.feuille-papier button').nth(2).click(); check(await p.locator('.licence').count() === 1, 'feuille : la licence s’ouvre à côté de la ligne'); await x.large('feuille'); await x.shot('feuille'); await p.locator('.feuille-papier button').nth(2).click();
+      await p.getByRole('button', { name: /signer/ }).click(); await p.getByRole('button', { name: 'Rendre les feuilles' }).click(); await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'Les feuilles' }).count() === 0, 'feuille : signée une seule fois');
+    });
+    await jouer('horaire', async (p, x) => {
+      await p.getByRole('button', { name: 'Changer l’heure du match' }).click(); await p.getByRole('radio', { name: /Samedi/ }).click(); await p.waitForTimeout(1500); await x.large('horaire'); await x.shot('horaire');
+      const appel = p.getByRole('button', { name: /^Appeler/ }); if (!(await appel.count())) await p.getByRole('radio', { name: /Dimanche/ }).click(); await appel.click(); await p.getByRole('button', { name: 'Raccrocher' }).click(); check(await p.getByRole('button', { name: 'Changer l’heure du match' }).count() === 0, 'horaire : une seule demande par match');
+    });
+    await jouer('pro', async (p, x) => { await accueil(p, x); await entree(p, x); await president(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
   } finally { await browser.close(); try { process.kill(-server.pid); } catch {} }
   console.log(failed ? `${failed} échec(s)` : 'OK'); process.exit(failed ? 1 : 0);
 })();

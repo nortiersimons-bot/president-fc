@@ -163,9 +163,11 @@ function remises(p: Partie): void {
   if (prochainMatchCoupe(p)?.date === nouvelle) nouvelle = addDays(nouvelle, 7);
   if (suivante && nouvelle >= addDays(suivante, -1)) nouvelle = addDays(nouvelle, 7);
   if (suivante && nouvelle >= suivante) return;
+  const notre = p.horaire && p.horaire.annee === p.pyramid.year && p.horaire.k === k && !p.horaire.refus && p.horaire.date !== demain && p.horaire.base === demain;
   r.date = nouvelle;
+  if (notre) p.horaire!.base = nouvelle;
   assurerQuotidien(p).remises.push({ date: demain, nouvelle });
-  p.nouvelles.push({ date: p.date, type: 'club', texte: `${meteo.type === 'neige' ? 'Neige' : meteo.type === 'froid' ? 'Terrains gelés' : 'Terrains inondés'} : la fédération remet la journée de demain. Elle sera rejouée le mercredi ${nouvelle.split('-').reverse().slice(0, 2).join('/')}.` });
+  p.nouvelles.push({ date: p.date, type: 'club', texte: `${meteo.type === 'neige' ? 'Neige' : meteo.type === 'froid' ? 'Terrains gelés' : 'Terrains inondés'} : la fédération remet la journée de demain. Elle sera rejouée le mercredi ${nouvelle.split('-').reverse().slice(0, 2).join('/')}.${notre ? ' Votre match, lui, garde l’heure convenue avec le visiteur.' : ''}` });
 }
 
 /* ---------------------------------------------------------------- sécurité */

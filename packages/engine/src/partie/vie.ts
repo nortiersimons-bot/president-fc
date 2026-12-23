@@ -11,6 +11,7 @@
  * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
+import { effetHoraire } from './horaire.ts';
 import { famillesDuJour, reglerEntree } from './entree.ts';
 import { facteurPlan } from './dettes.ts';
 import { admettre, capacite } from './places.ts';
@@ -404,6 +405,7 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
   const temps = meteoDu(p, date).type;
   const brut = METEO[temps].public;
   const meteo = temps === 'pluie' || temps === 'neige' ? 1 - (1 - brut) * (1 - abriPluie(p)) : brut;
+  const heure = effetHoraire(p, date, awayId);
   const facteurs: { nom: string; f: number }[] = [
     { nom: 'Notre classement', f: 1 + (0.5 - pos / n) * 0.3 },
     { nom: 'Classement de l’adversaire', f: 1 + (0.5 - posAdv / n) * 0.15 },
@@ -415,6 +417,7 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
     { nom: 'Humeur des supporters', f: facteurSupporters(p) },
     { nom: 'Réseaux sociaux', f: bonusReseau(p) },
     { nom: 'Météo', f: meteo },
+    ...(heure ? [{ nom: heure.quand === 'samedi' ? 'Samedi, 20 h' : 'Dimanche, 15 h', f: heure.public }] : []),
     ...(p.quotidien?.midi && estDerby(p, awayId) ? [{ nom: 'Coup d’envoi à midi, sans visiteurs', f: 0.8 }] : []),
   ];
   const demande = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
@@ -455,7 +458,9 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     if (facteurCaisse(p) < 1) notes.push('Pas assez de monde à l’entrée : des spectateurs sont passés sans payer.');
     const postes = postesDuMatch(p);
     if (!postes.find((x) => x.role === 'délégué')!.presents) { mouvement(p, 'arbitrage', -25); notes.push('Pas de délégué du club : amende de 25 €.'); }
-    const recetteBuvette = vendre(p, aff + 30, 'jour de match');
+    const heure = effetHoraire(p, m.date, m.awayId);
+    const recetteBuvette = vendre(p, Math.round((aff + 30) * (heure?.buvette ?? 1)), 'jour de match');
+    if (heure?.lumiere) { mouvement(p, 'frais fixes', -heure.lumiere); notes.push(`Match en nocturne : ${heure.lumiere} € d’électricité pour les projecteurs.`); }
     courbeMatch(p, aff, recetteBuvette, m.awayId);
     const foule = reglerAccueil(p, m, aff);
     if (foule) notes.push(foule);

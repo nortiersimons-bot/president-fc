@@ -1,6 +1,8 @@
 /**
  * Boucle de jeu de la nouvelle partie : création, bouton Continuer, matchs du club, fin de saison.
  */
+import { dateDuMatch } from './horaire.ts';
+import { feuilleApresMatch, feuilleJour } from './feuille.ts';
 import { arbitreApresMatch, severiteArbitre } from './arbitres.ts';
 import { choisirPasse } from './personnage.ts';
 import { courbePlace, courbesJour } from './courbes.ts';
@@ -247,7 +249,7 @@ export function prochainMatch(p: Partie): { date: string; round: number; homeId:
   const rounds = p.pyramid.rounds[p.seriesId] ?? [];
   for (let k = 0; k < rounds.length; k++) {
     const m = rounds[k]!.matches.find((x) => (x[0] === p.clubId || x[1] === p.clubId) && x[2] < 0);
-    if (m) return { date: rounds[k]!.date, round: k + 1, homeId: m[0], awayId: m[1] };
+    if (m) return { date: dateDuMatch(p, k, rounds[k]!.date), round: k + 1, homeId: m[0], awayId: m[1] };
   }
   return null;
 }
@@ -257,9 +259,11 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
   const rounds = p.pyramid.rounds[p.seriesId] ?? [];
   let mine: MatchJoue | undefined;
   rounds.forEach((round, k) => {
-    if (round.date !== p.date) return;
+    // Notre match peut avoir été avancé ou reculé d'un jour, en accord avec le visiteur.
+    const notre = dateDuMatch(p, k, round.date);
+    if (round.date !== p.date && notre !== p.date) return;
     round.matches.forEach((m, i) => {
-      if (m[2] >= 0) return;
+      if (m[2] >= 0 || (m[0] === p.clubId || m[1] === p.clubId ? notre : round.date) !== p.date) return;
       const seed = `match:${p.seed}:${p.pyramid.year}:${p.seriesId}:${k}:${i}`;
       if (m[0] === p.clubId || m[1] === p.clubId) {
         mine = jouerMatchClub(p, m[0], m[1], { seed, kind: 'league', seriesId: p.seriesId, round: k + 1, label: `journée ${k + 1}` });
@@ -482,6 +486,7 @@ export function jouerMatchClub(
   for (const texte of quotidienApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of memoireApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   arbitreApresMatch(p, mine);
+  const feuille = feuilleApresMatch(p, mine); if (feuille) p.nouvelles.push({ date: p.date, type: 'club', texte: feuille });
   if (dom) apresMatchDomicile(p, gf < ga);
   proApresMatch(p, gf, ga);
   if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
@@ -586,6 +591,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     communeJour(p);
     presidenceJour(p);
     quotidienJour(p);
+    feuilleJour(p);
     jeunesJour(p);
     reserveJour(p);
     encadrementJour(p);
@@ -636,8 +642,8 @@ function jouerJournee(p: Partie, sansClub = false): MatchJoue | undefined {
   const n = prochainMatch(p);
   if (sansClub && n && n.date === p.date) return undefined;
   // Les suspendus de ce jour purgent leur journée (relevés avant le match, pour ne pas purger un rouge du jour).
-  const today = (p.pyramid.rounds[p.seriesId] ?? []).find((r) => r.date === p.date);
-  const suspended = today ? today.matches.flatMap((m) => [m[0], m[1]]).flatMap((cid) => p.squads[cid] ?? []).filter((id) => p.players[id]!.suspensionMatches > 0) : [];
+  const today = (p.pyramid.rounds[p.seriesId] ?? []).flatMap((r, k) => r.matches.filter((m) => m[2] < 0 && (m[0] === p.clubId || m[1] === p.clubId ? dateDuMatch(p, k, r.date) : r.date) === p.date));
+  const suspended = today.length ? today.flatMap((m) => [m[0], m[1]]).flatMap((cid) => p.squads[cid] ?? []).filter((id) => p.players[id]!.suspensionMatches > 0) : [];
   const mine = playSeriesDay(p);
   if (mine) courbePlace(p);
   for (const id of suspended) p.players[id]!.suspensionMatches--;

@@ -1,6 +1,7 @@
 /**
  * Accueil : la semaine du club en un coup d'œil (agenda) et ce qui demande l'attention du président (alertes).
  */
+import { dateDuMatch } from './horaire.ts';
 import { pointsUtilisables } from './carriere.ts';
 import { interditDeRecruter } from './dettes.ts';
 import { delegue } from './responsables.ts';
@@ -39,8 +40,7 @@ export function agendaSemaine(p: Partie): JourAgenda[] {
     const d = addDays(p.date, i);
     const j = weekday(d);
     const ev: string[] = [];
-    const r = rounds.find((x) => x.date === d);
-    const m = r?.matches.find((x) => x[0] === p.clubId || x[1] === p.clubId);
+    const m = rounds.flatMap((x, k) => (dateDuMatch(p, k, x.date) === d ? x.matches : [])).find((x) => x[0] === p.clubId || x[1] === p.clubId);
     if (m) { const adv = m[0] === p.clubId ? m[1] : m[0]; ev.push(`${estDerby(p, adv) ? 'Derby' : 'Match'} ${m[0] === p.clubId ? 'à domicile' : 'en déplacement'} contre ${p.pyramid.clubs[adv]!.short}`); }
     if (europe && europe.date === d && p.europe) ev.push(`${COMP_NAME[p.europe.comp]} contre ${p.pyramid.clubs[europe.adversaire]?.short ?? 'un club étranger'}${europe.domicile ? ' (à domicile)' : ''}`);
     if (coupe && coupe.date === d) ev.push(`${coupe.coupe.nom} contre ${p.pyramid.clubs[coupe.paire.home === p.clubId ? coupe.paire.away : coupe.paire.home]!.short}`);

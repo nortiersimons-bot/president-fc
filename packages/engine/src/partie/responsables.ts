@@ -10,6 +10,7 @@
  *   moyens, se disputent, et démissionnent quand on les ignore trop.
  * - Chaque lundi, un rapport : ce qui a été fait, l'argent engagé, les demandes à trancher.
  */
+import { dateDuMatch, effetHoraire } from './horaire.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
@@ -291,7 +292,7 @@ function recus(p: Partie, jours: number): { adv: string; date: string }[] {
   const fin = addDays(p.date, jours);
   const dans = (d: string) => d >= p.date && d < fin;
   const out: { adv: string; date: string }[] = [];
-  for (const r of p.pyramid.rounds[p.seriesId] ?? []) if (dans(r.date)) for (const m of r.matches) if (m[0] === p.clubId && m[2] < 0) out.push({ adv: m[1], date: r.date });
+  for (const [k, r] of (p.pyramid.rounds[p.seriesId] ?? []).entries()) { const date = dateDuMatch(p, k, r.date); if (dans(date)) for (const m of r.matches) if (m[0] === p.clubId && m[2] < 0) out.push({ adv: m[1], date }); }
   const c = prochainMatchCoupe(p);
   if (c && dans(c.date) && c.paire.home === p.clubId) out.push({ adv: c.paire.away, date: c.date });
   const eu = prochainMatchEurope(p);
@@ -311,7 +312,7 @@ export function previsionBuvette(p: Partie, qualite = 1): { visiteurs: number; m
   const motifs: string[] = [];
   for (const { adv, date } of recus(p, 7)) {
     const aff = affluencePrevue(p, adv, date) + 30;
-    visiteurs += aff;
+    visiteurs += Math.round(aff * (effetHoraire(p, date, adv)?.buvette ?? 1));
     motifs.push(`${aff} personnes attendues contre ${p.pyramid.clubs[adv]?.name ?? 'l’adversaire'}`);
   }
   const enSaison = (p.pyramid.rounds[p.seriesId] ?? []).some((r) => r.date >= p.date && r.date <= addDays(p.date, 21));

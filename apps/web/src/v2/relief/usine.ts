@@ -12,3 +12,4 @@ export { creerBoutique, creerBuvette, creerConseil, creerFete, creerPartenaires,
 export { creerTirs, type EtatTirs, type MondeTirs, type TirRelief } from './tirs.ts';
 export { creerArbitre, type EtatArbitre } from './arbitre.ts';
 export { creerEntree, type EtatEntree, type MiseEnScene, type MondeEntree } from './entree.ts';
+export { creerBar, type EtatBar } from './bar.ts';

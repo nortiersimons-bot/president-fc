@@ -71,6 +71,9 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
         mitemps++;
       }
       await p.getByRole('button', { name: 'Aller au résultat' }).click();
+      // Un match de coupe peut finir aux tirs au but.
+      const tirs = p.getByRole('button', { name: 'Place aux tirs au but' });
+      if (await tirs.count()) { await tirs.click(); await p.getByRole('button', { name: 'Passer' }).click(); }
       await p.getByRole('button', { name: 'Voir la feuille de match' }).click();
     };
     let mitemps = 0;

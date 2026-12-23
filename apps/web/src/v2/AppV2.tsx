@@ -10,7 +10,7 @@ import { ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  avancerVite, reglerMiTemps, reglerTirMilieu, arbitreDuMatch, STYLES_ARBITRE, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
+  avancerVite, equipeAuBar, dateDuMatch, effetHoraire, HEURES_MATCH, horairePossible, reglerMiTemps, reglerTirMilieu, arbitreDuMatch, STYLES_ARBITRE, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -392,7 +392,7 @@ function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
 
 function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { onPhoto: () => void; onBalade: () => void; onSeance: () => void; p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
   const next = prochainRendezVous(p);
-  const meteo = next ? meteoDu(p, next.date) : null;
+  const meteo = next ? meteoDu(p, next.date) : null, heure = next ? effetHoraire(p, next.date, next.awayId) : null;
   const series = p.pyramid.series[p.seriesId]!;
   const table = seriesTable(p.pyramid, p.seriesId);
   const idx = table.findIndex((r) => r.clubId === p.clubId);
@@ -409,7 +409,8 @@ function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { 
         <span className="v2-vs">contre</span>
         <ClubBadge p={p} id={next.awayId} />
       </div>
-      <p className="v2-next-foot">{next.homeId === p.clubId ? 'À domicile' : 'En déplacement'}{meteo && joursEntre(p.date, next.date) <= 5 ? ` · ${METEO[meteo.type].nom}, ${meteo.temperature} °C` : ''}</p>
+      <p className="v2-next-foot">{next.homeId === p.clubId ? 'À domicile' : 'En déplacement'}{meteo && joursEntre(p.date, next.date) <= 5 ? ` · ${METEO[meteo.type].nom}, ${meteo.temperature} °C` : ''}{heure ? ` · ${HEURES_MATCH[heure.quand].toLowerCase()}` : ''}</p>
+      {next.homeId === p.clubId && !next.coupe && next.date > p.date && horairePossible(p)?.adversaire === next.awayId && <button className="v2-ghost" onClick={() => allerA({ quoi: 'horaire' })}>Changer l’heure du match</button>}
       {next.homeId === p.clubId && <PourquoiAffluence p={p} awayId={next.awayId} />}
       <FicheAdversaireVue p={p} advId={next.homeId === p.clubId ? next.awayId : next.homeId} />
     </section>
@@ -700,7 +701,7 @@ function Calendrier({ p, onFeuille }: { p: Partie; onFeuille: (m: MatchJoue) => 
           const res = m[2] >= 0 ? (home ? m[2] - m[3] : m[3] - m[2]) : null;
           return (
             <li key={k} className={res === null ? '' : res > 0 ? 'win' : res < 0 ? 'loss' : 'draw'}>
-              <time>{dateCourte(r.date)}</time>
+              <time>{dateCourte(mj?.date ?? dateDuMatch(p, k, r.date))}</time>
               <span><small>{home ? 'Dom.' : 'Ext.'}</small> {adv.short}</span>
               {m[2] >= 0 ? (
                 <button className="v2-link" disabled={!mj} onClick={() => mj && onFeuille(mj)}>{m[2]} – {m[3]}</button>
@@ -902,6 +903,7 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
           <div><Crest colors={a.colors} name={a.short} size={48} motif={identiteDe(p, m.awayId).motif} /><strong>{a.short}</strong></div>
         </div>
         {m.result.penalties && <p className="center"><strong>{m.result.penalties.home} – {m.result.penalties.away} aux tirs au but</strong></p>}
+        {m.tapis && <p className="center"><strong>{m.tapis[0]} – {m.tapis[1]} sur tapis vert</strong></p>}
         <p className="v2-muted center">{nomCompetition(p, m)} · {tourOuJournee(p, m)} · {dateCourte(m.date)}</p>
         <p className="v2-muted center">Au sifflet : {sifflet.nom} ({STYLES_ARBITRE[sifflet.style].nom.toLowerCase()})</p>
         <ul className="v2-events">
@@ -946,6 +948,7 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
           </details>
         )}
         {apres && <CauserieApresMatch p={p} m={m} onDone={(t) => { onApres(t); onClose(); }} />}
+        {p.matchs.at(-1) === m && equipeAuBar(p) && <button className="v2-ghost" onClick={() => { onClose(); allerA({ quoi: 'bar' }); }}>Voir qui est au bar</button>}
         <button className="v2-primary" onClick={onClose}>Fermer</button>
       </div>
     </div>

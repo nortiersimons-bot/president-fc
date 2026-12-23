@@ -12,7 +12,7 @@ import { addDays } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
-import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, promettre, type Candidat } from './mercato.ts';
+import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, lienAvec, promettre, type Candidat } from './mercato.ts';
 import { INTERDIT, interditDeRecruter } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -134,6 +134,7 @@ export function chancesPret(p: Partie, playerId: string): number {
   const j = p.players[playerId]!;
   let s = 45 + (niveau(p) - c.niveauOrigine) * -10 + (ageDe(j, p.date) <= 22 ? 15 : 0);
   s -= Math.max(0, c.distanceKm - 20) * 0.4;
+  s += (lienAvec(p, c.origine) - 50) * 0.5;
   return Math.round(clamp(s, 5, 85));
 }
 

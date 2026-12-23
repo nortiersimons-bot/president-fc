@@ -202,6 +202,9 @@ export function inviterEssai(p: Partie, playerId: string): Resultat {
   return { ok: true, texte: `${j.firstName} ${j.lastName} est venu à l’entraînement : niveau observé ${c.essai.toFixed(1)}.` };
 }
 
+/** Entre présidents qui s'apprécient, on s'arrange plus facilement. */
+export const lienAvec = (p: Partie, club: string | null | undefined): number => (club ? p.entourage?.liens[`club:${club}`] : undefined) ?? 50;
+
 /** Chances qu'un joueur accepte (0 à 100), pour l'affichage. */
 export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): number {
   const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
@@ -219,6 +222,7 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
   s += c.origine ? -8 : 12;
   s += (v.comite.confiance - 50) * 0.1;
   if (ageDe(j, p.date) >= 32) s += 6;
+  s += (lienAvec(p, c.origine) - 50) * 0.16;
   return Math.round(clamp(s, 3, 95));
 }
 
@@ -236,7 +240,7 @@ export function indemnite(p: Partie, playerId: string): number {
   }
   // Un bon joueur ne part pas pour rien : l'ancien club demande un geste.
   const ecart = playerAbility(j) - p.pyramid.clubs[c.origine]!.strength;
-  return ecart > 0.8 ? Math.round((300 + ecart * 400) / 50) * 50 : 0;
+  return ecart > 0.8 ? Math.round(((300 + ecart * 400) * (1 - (lienAvec(p, c.origine) - 50) / 250)) / 50) * 50 : 0;
 }
 
 /** Hors de la période des transferts, un joueur affilié ailleurs ne peut pas signer. */

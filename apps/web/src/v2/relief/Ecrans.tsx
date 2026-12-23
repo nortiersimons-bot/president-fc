@@ -1,7 +1,7 @@
 /** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
+  equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
@@ -46,7 +46,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   const e = etatClub(p), v = assurerVie(p), s = assurerSupporters(p);
   const [lieu, setLieu] = useState<string>('club');
   const reperes: Repere<MondeClub>[] = [], pris = new Set<Endroit>();
-  const poser = (ou: Endroit, r: Omit<Repere<MondeClub>, 'at'>) => { if (pris.has(ou) || reperes.length >= 6) return; pris.add(ou); reperes.push({ ...r, at: (m) => m.at[ou] }); };
+  const poser = (ou: Endroit, r: Omit<Repere<MondeClub>, 'at'>) => { if (pris.has(ou) || reperes.length >= (e.match ? 7 : 6)) return; pris.add(ou); reperes.push({ ...r, at: (m) => m.at[ou] }); };
   const versDecisions = (ou: Endroit) => {
     setLieu(ou === 'vestiaire' ? 'vestiaires' : ou === 'buvette' || ou === 'tribune' ? ou : 'club');
     setTimeout(() => { document.querySelector('.v2-zone-decider .v2-situation')?.scrollIntoView({ behavior: animationsReduites() ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => setLieu('club'), 900); }, animationsReduites() ? 0 : 750);
@@ -55,8 +55,11 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (visiteAFaire(p)) poser('pelouse', { id: 'visite', ton: 'or', contenu: bulle('pied', 'La visite'), label: 'On vous attend pour faire le tour du club', onClick: () => allerA({ quoi: 'visite' }) });
   if (grandMatchDuJour(p)) poser('parking', { id: 'accueil', ton: 'or', contenu: bulle('public', 'L’accueil'), label: 'Grand match : préparer l’accueil du public', onClick: () => allerA({ quoi: 'accueil' }) });
   if (entreeDuJour(p)) poser('jeunes', { id: 'entree', ton: 'or', contenu: bulle('public', 'L’entrée'), label: 'Préparer l’entrée des joueurs', onClick: () => allerA({ quoi: 'entree' }) });
+  if (presidentARecevoir(p)) poser('buvette', { id: 'president', contenu: bulle('cafe', 'Leur président'), label: 'Le président adverse est arrivé : le recevoir', onClick: () => allerA({ quoi: 'president' }) });
+  if (equipeAuBar(p)) poser('buvette', { id: 'bar', ton: 'or', contenu: bulle('biere', 'Au bar'), label: 'L’équipe adverse est à la porte du bar', onClick: () => allerA({ quoi: 'bar' }) });
   if (arbitreASaluer(p)) poser('tribune', { id: 'arbitre', contenu: bulle('sifflet', 'L’arbitre'), label: 'L’arbitre est arrivé : passer le saluer', onClick: () => allerA({ quoi: 'arbitre' }) });
   if (jourDeMatch(p) && motsEnReserve(p) > 0) poser('vestiaire', { id: 'mots', ton: 'or', contenu: bulle('maillot', 'Leur parler'), label: 'Parler aux joueurs avant le match', onClick: () => allerA({ quoi: 'mots' }) });
+  if (feuilleAControler(p) && !arbitreASaluer(p)) poser('tribune', { id: 'feuille', ton: 'or', contenu: bulle('lettre', 'Les feuilles'), label: 'Contrôler les feuilles de match', onClick: () => allerA({ quoi: 'arbitre' }) });
   const decisions = decisionsOuvertes(p), parLieu = new Map<Endroit, { n: number; icone: string; titre: string }>();
   for (const d of decisions) { const [ou, icone] = LIEU_DECISION[d.source] ?? ['bureau', 'lettre']; const x = parLieu.get(ou); if (x) x.n++; else parLieu.set(ou, { n: 1, icone, titre: d.categorie }); }
   for (const [ou, x] of parLieu) poser(ou, { id: `d-${ou}`, ton: 'alerte', label: `${x.n > 1 ? `${x.n} décisions` : x.titre} : y aller`, contenu: bulle(x.icone, x.n > 1 ? `${x.n} décisions` : x.titre), onClick: () => versDecisions(ou) });
