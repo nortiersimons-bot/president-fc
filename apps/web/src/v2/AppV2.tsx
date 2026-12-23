@@ -33,6 +33,7 @@ import { GuideAccueil } from './Guide.tsx';
 import { AideBouton, PourquoiAffluence } from './Aide.tsx';
 import { MiseAJour } from './MiseAJour.tsx';
 import { FicheJoueurSheet } from './Fiche.tsx';
+import { vibrationPossible, vibrer } from './vibration.ts';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
 import { allerA, demanderOnglet, demanderSerie, prendreSerie, ecouterLieux, prendreOnglet, suivreOnglet, type Lieu } from './nav.ts';
@@ -900,6 +901,10 @@ function Affichage({ p }: { p: Partie }) {
       </div>
       {r.relief === 'auto' && <EssaiRelief p={p} />}
       <label className="v2-toggle"><input type="checkbox" checked={r.moments} onChange={(e) => maj({ moments: e.target.checked })} /><span><strong>Moments forts</strong><small>Présentation des recrues, inaugurations et fêtes en plein écran.</small></span></label>
+      {vibrationPossible() && <><p className="v2-muted">Vibrations (but, poteau, signature, téléphone)</p>
+      <div className="v2-seg" role="radiogroup" aria-label="Vibrations">
+        {([[0, 'Aucune'], [1, 'Douces'], [2, 'Franches']] as [Reglages['vibre'], string][]).map(([t, l]) => <button key={t} role="radio" aria-checked={r.vibre === t} className={r.vibre === t ? 'on' : ''} onClick={() => { maj({ vibre: t }); vibrer('but', t); }}>{l}</button>)}
+      </div></>}
       <label className="v2-toggle"><input type="checkbox" checked={r.calme} onChange={(e) => maj({ calme: e.target.checked })} /><span><strong>Réduire les animations</strong><small>Pas de mouvements ni d’effets, y compris pendant le direct.</small></span></label>
     </Card>
   );

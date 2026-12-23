@@ -1,4 +1,5 @@
 /** Les tirs au but un par un, et le supporter qui tente sa chance du rond central à la mi-temps. */
+import { vibrer } from '../vibration.ts';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { estPrenomFeminin, enPro, preparerTirMilieu, assurerVie, tirerMilieu, type MatchJoue, type Partie, type ResultatMilieu, type TireurMilieu } from '@president-fc/engine';
 import { autrui } from '../moi.ts';
@@ -30,7 +31,7 @@ export function TirsAuBut({ p, m, kit, onFin }: { p: Partie; m: MatchJoue; kit: 
   const gardien = (s: 'home' | 'away') => { const l = m.result.players.find((x) => x.side === s && x.position === 'GK' && x.minutes > 0) ?? null, id = l?.playerId ?? `${s}-gardien`, haut = s === 'home' ? '#3fa968' : '#e6b62e'; return { ...autrui(p, id, '', 'player', { type: 'joueur', haut, bas: '#22272b' }), couleurs: [haut, '#22272b'] as [string, string] }; };
   const g = k ? grain(`${k.playerId}${i}${m.date}`) : 0;
   const tir: TirRelief | null = k ? { cle: `${serie}-${i}`, tireur: autrui(p, k.playerId, '', 'player', habit(k.side)), couleurs: kit[k.side], gardien: gardien(k.side === 'home' ? 'away' : 'home'), issue: k.scored ? 'but' : g % 5 < 3 ? 'arret' : 'dehors', cote: g % 2 ? 1 : -1, joie: k.scored === (k.side === nous) } : null;
-  const regler = useTir(tir, () => { if (!k) return; setSu(i + 1); if (k.scored) clameur(k.side === nous); else if (k.side === nous) occasion(); else clameur(true); });
+  const regler = useTir(tir, () => { if (!k) return; setSu(i + 1); vibrer(k.scored ? (k.side === nous ? 'but' : 'contre') : 'poteau'); if (k.scored) clameur(k.side === nous); else if (k.side === nous) occasion(); else clameur(true); });
   // On souffle un instant, puis le suivant s'avance.
   useEffect(() => {
     if (fini) return;

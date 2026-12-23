@@ -1,4 +1,5 @@
 /** Sponsors : emplacements à vendre, offre en cours, négociation, contrats. */
+import { vibrer } from './vibration.ts';
 import { NatureVue } from './Quotidien.tsx';
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
@@ -43,7 +44,7 @@ export function SponsorsVue({ p, onChange }: { p: Partie; onChange: (t?: string)
           </div>
           <div className="v2-actions">
             {[1, 2, 3].map((d) => (
-              <button key={d} className={d === 1 ? 'v2-primary' : 'v2-ghost'} onClick={() => act(repondreSponsor(p, true, d))}>
+              <button key={d} className={d === 1 ? 'v2-primary' : 'v2-ghost'} onClick={() => { const r = repondreSponsor(p, true, d); if (r.ok) vibrer('signature'); act(r); }}>
                 Signer {d} saison{d > 1 ? 's' : ''}{d > 1 ? ` (${euros(montantSigne(o, d))})` : ''}
               </button>
             ))}

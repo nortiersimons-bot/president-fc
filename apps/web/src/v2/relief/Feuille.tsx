@@ -1,4 +1,5 @@
 /** Le contrôle des feuilles : la feuille d'un côté, la licence de l'autre, et le doigt du président sur ce qui cloche. */
+import { vibrer } from '../vibration.ts';
 import { useEffect, useRef, useState } from 'react';
 import { feuilleAControler, feuillesDuJour, montrerErreur, signerFeuilles, trancherErreur, type Cote, type Partie } from '@president-fc/engine';
 import { Visage } from '../Visage.tsx';
@@ -30,7 +31,7 @@ export function FeuillePanneau({ p, onChange, onFin }: { p: Partie; onChange: (t
           {x.licence.suspendu && <strong className="tampon">Suspendu</strong>}
           <button onClick={montrer}>Ça ne va pas</button>
         </div>
-      ) : <div className="choix"><button className="go" onClick={() => { setFin(signerFeuilles(p)); onChange(); }}>Tout est en ordre : signer</button></div>}
+      ) : <div className="choix"><button className="go" onClick={() => { vibrer('signature'); setFin(signerFeuilles(p)); onChange(); }}>Tout est en ordre : signer</button></div>}
     </div>
   );
 }

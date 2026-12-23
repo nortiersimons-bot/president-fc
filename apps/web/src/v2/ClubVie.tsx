@@ -28,6 +28,7 @@ import { FederationVue } from './Federation.tsx';
 import { SectionsVue } from './Sections.tsx';
 import { CommuneVue } from './Commune.tsx';
 import { InstallesCarte } from './relief/Installes.tsx';
+import { MainsCarte } from './relief/Mains.tsx';
 import { HorizonCarte } from './relief/Horizon.tsx';
 import { SiegeCarte } from './relief/Siege.tsx';
 import { VoisinageCarte } from './relief/Voisinage.tsx';
@@ -98,7 +99,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'acquis' && <AcquisVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}
       {onglet === 'supporters' && <SupportersVue p={p} onChange={onChange} />}
-      {onglet === 'stade' && <><InstallesCarte p={p} /><StadeVue p={p} onChange={onChange} /></>}
+      {onglet === 'stade' && <><MainsCarte p={p} /><InstallesCarte p={p} /><StadeVue p={p} onChange={onChange} /></>}
       {onglet === 'staff' && <StaffVue p={p} onChange={onChange} />}
       {onglet === 'benevoles' && <BenevolesVue p={p} onChange={onChange} />}
       {onglet === 'materiel' && <MaterielVue p={p} onChange={onChange} />}

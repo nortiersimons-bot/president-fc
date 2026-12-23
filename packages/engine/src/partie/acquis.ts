@@ -25,7 +25,7 @@ export type IdAcquis =
   | 'tribuneVendue' | 'actionnaireSportif' | 'stewards' | 'policePayee' | 'quartier' | 'cameras' | 'remiseJeunes' | 'ligneAbonnes'
   | 'muscu' | 'repasJeudi' | 'covoiturage' | 'echarpes' | 'marquoir' | 'jeunesArbitres' | 'defibrillateur' | 'journalClub' | 'salleLouee' | 'citerne' | 'robot' | 'kineLundi' | 'musee' | 'fanfare' | 'garderie' | 'parrains' | 'solidarite'
   | 'restaurant' | 'labo' | 'ecranGeant' | 'boutiqueVille' | 'reseauMonde' | 'studio' | 'psychologue' | 'residence' | 'prixVariables' | 'accueilJoueurs' | 'visites' | 'clubFrere' | 'sansLiquide' | 'laboPelouse' | 'carClub'
-  | 'apprenti' | 'champion' | 'potager' | 'camp' | 'jumeauPro' | 'fresqueEcole' | 'veillee' | 'marcheClub' | 'collecte' | 'brocante' | 'documentaire' | 'maillotHopital' | 'tableCapitaines' | 'arbitrageOuvert' | 'chantreTribune' | 'conseilSupporters' | 'pariPropre' | 'donneesPartagees' | 'stadePrete' | 'cuisinierLocal';
+  | 'apprenti' | 'champion' | 'potager' | 'camp' | 'jumeauPro' | 'fresqueEcole' | 'veillee' | 'marcheClub' | 'collecte' | 'brocante' | 'documentaire' | 'maillotHopital' | 'tableCapitaines' | 'arbitrageOuvert' | 'chantreTribune' | 'conseilSupporters' | 'pariPropre' | 'donneesPartagees' | 'stadePrete' | 'cuisinierLocal' | 'chien';
 
 /** Où l'effet se fait sentir. Les valeurs sont des parts (0,05 = 5 %), sauf la préparation (points d'entraîneur). */
 export type Levier = 'preparation' | 'recrutement' | 'blessures' | 'recuperation' | 'public' | 'sponsors';
@@ -38,7 +38,7 @@ export const MENSUELS: Record<Mensuel, string> = {
   vestiaire: 'Vestiaire', supporters: 'Supporters', commune: 'Commune', comite: 'Comité', benevoles: 'Bénévoles', reputation: 'Réputation', jeunes: 'Niveau des jeunes', enfants: 'Inscriptions', abonnes: 'Abonnés en ligne', terrain: 'Terrain', actionnaire: 'Actionnaire',
 };
 /** L'objet posé sur la table du club (écran « Né de vos décisions »). */
-export type ObjetNe = 'ecran' | 'maison' | 'coeur' | 'verre' | 'micro' | 'journal' | 'banc' | 'haltere' | 'ballon' | 'sifflet' | 'camion' | 'livre' | 'arbre' | 'euro' | 'lampe' | 'plaque' | 'casserole' | 'gilet' | 'camera' | 'echarpe';
+export type ObjetNe = 'ecran' | 'maison' | 'coeur' | 'verre' | 'micro' | 'journal' | 'banc' | 'haltere' | 'ballon' | 'sifflet' | 'camion' | 'livre' | 'arbre' | 'euro' | 'lampe' | 'plaque' | 'casserole' | 'gilet' | 'camera' | 'echarpe' | 'chien';
 
 export type Mission = 'adversaires' | 'recrues' | 'blessures';
 export const MISSIONS: Record<Mission, { nom: string; note: string }> = {
@@ -162,6 +162,8 @@ export const ACQUIS: Record<IdAcquis, FicheAcquis> = {
   donneesPartagees: { nom: 'Le partenariat avec l’université', lieu: 'Centre d’entraînement', objet: 'livre', note: 'Des doctorants comptent les sprints. L’entraîneur lit leurs rapports.', argent: k(-2), cat: 'personnel', leviers: { blessures: 0.08, preparation: 0.2 }, jours: 730, fermer: 'Les doctorants plient leurs trépieds.' },
   stadePrete: { nom: 'Le stade prêté aux associations', lieu: 'Stade', objet: 'maison', note: 'Une journée par mois, le stade est à la ville.', argent: k(-3), cat: 'événements', mois: { commune: 1, terrain: -0.5 }, jours: 365, fermer: 'Le bourgmestre l’apprend en réunion.' },
   cuisinierLocal: { nom: 'Les producteurs du coin', lieu: 'Bars du stade', objet: 'casserole', note: 'Des frites d’ici, un peu plus chères, beaucoup meilleures.', argent: k(-3), cat: 'buvette', mois: { commune: 0.5, supporters: 0.5 }, jours: 540, fermer: 'Les frites congelées reviennent.' },
+  /* ---------- Trouvé sur le parking ---------- */
+  chien: { nom: 'Le chien du club', lieu: 'Devant la buvette', objet: 'chien', note: 'Il dort dans le rond central et connaît l’heure des saucisses.', argent: a(-22), cat: 'frais fixes', mois: { supporters: 0.4, enfants: 0.4 }, fermer: 'Il retourne chez une dame du village. Les petits ne vous parlent plus.' },
 };
 
 /* ---------- Lire ---------- */

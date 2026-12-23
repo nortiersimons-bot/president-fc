@@ -5,6 +5,7 @@
 import { Rng } from '../rng.ts';
 import { facteurSite } from './amenagement.ts';
 import { facteurTerminal } from './installes.ts';
+import { facteurKicker, facteurPompe } from './mains.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Produit } from './buvette.ts';
 import { meteoDu } from './coupes.ts';
@@ -98,7 +99,7 @@ export function effetTerrasse(p: Partie, date = p.date): number {
 
 /** Multiplicateur des ventes d'un produit : les familles qui restent, et la terrasse. */
 export function facteurDecor(p: Partie, x: Produit): number {
-  const place = facteurSite(p) * facteurTerminal(p), d = p.decor; if (!d) return place;
+  const place = facteurSite(p) * facteurTerminal(p) * facteurPompe(p) * facteurKicker(p), d = p.decor; if (!d) return place;
   const jeux = d.jeux ? (x === 'soft' || x === 'cafe' || x === 'snack' ? 0.12 : 0.03) : 0;
   return (1 + jeux + effetTerrasse(p) * (x === 'cafe' ? 0.5 : 1)) * place;
 }

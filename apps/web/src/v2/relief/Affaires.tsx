@@ -1,4 +1,5 @@
 /** Les affaires qui se jouent en direct : la table à trois, le dernier soir au bureau, et les recrues de la saison en rang. */
+import { vibrer } from '../vibration.ts';
 import { useEffect, useRef, useState } from 'react';
 import {
   assurerMemoire, bureauDe, appelEnCours, assurerAffaires, assurerVie, commencerSoir, decrocher, enchereEnCours, enPro, HEURES_SOIR, heureSoir, jouerEnchere, monEffectif, motFlair, ouvrirEnchere, penche, playerAbility, portraitOf, presidentDe, repondreSoir, soirEnCours, visagePresident,
@@ -61,6 +62,8 @@ export function SoirEcran({ p, onChange, onFin }: Props) {
   const [, redraw] = useState(0), [refus, setRefus] = useState(''), bouton = useRef<HTMLButtonElement>(null), s = soirEnCours(p);
   useEffect(() => { if (!init) onFin(); else onChange(); }, []);
   useEffect(() => { bouton.current?.focus({ preventScroll: true }); }, [s?.reponse, s?.fini]);
+  // Les deux téléphones sonnent à chaque nouvelle heure de la dernière soirée.
+  useEffect(() => { if (s && !s.fini && !s.ligne) vibrer('telephone'); }, [s?.heure]);
   if (!init || !s) return null;
   const a = appelEnCours(s), j = a?.playerId ? p.players[a.playerId] : undefined, h = Math.min(s.heure, HEURES_SOIR.length - 1), dernier = s.heure === HEURES_SOIR.length - 1, eff = monEffectif(p), moy = eff.reduce((x, y) => x + playerAbility(y), 0) / Math.max(1, eff.length);
   const maj = () => { redraw((v) => v + 1); onChange(); }, prendre = (l: 'fixe' | 'mobile') => { if (s.ligne || s.fini) return; decrocher(p, l); setRefus(''); maj(); }, dire = (x: ReponseSoir) => { const r = repondreSoir(p, x); setRefus(r.ok ? '' : r.texte); maj(); }, passer = () => { heureSoir(p); setRefus(''); maj(); };

@@ -1,4 +1,5 @@
 /** Une discussion en plusieurs tours (joueur, sponsor, commune), face à face. */
+import { vibrer } from './vibration.ts';
 import { useState } from 'react';
 import { accepterPosition, CARACTERES_NEGO, estPrenomFeminin, commissionAgent, negociation, proposerContrat, proposerMontant, quitterNego, type Partie } from '@president-fc/engine';
 import { Visage } from './Visage.tsx';
@@ -32,7 +33,7 @@ export function NegoCarte({ p, cle, onChange, aide }: { p: Partie; cle: string; 
   const variantes = ['visage-h-01', 'visage-h-02', 'visage-h-03'], tete = variantes[graineDe(cle) % 3]!;
   const image = tete === 'visage-h-01' && humeur !== 'content' ? `${tete}-${humeur}` : tete === 'visage-h-01' ? 'visage-h-01-content' : tete;
   const dit = [...n.lignes].reverse().find((l) => l.qui === 'eux')?.texte;
-  const agir = (r: { texte: string }) => { setMontant(null); onChange(r.texte); };
+  const agir = (r: { texte: string }) => { setMontant(null); if (n.fin === 'accord') vibrer('signature'); onChange(r.texte); };
   return (
     <div className="relief-nego" aria-label={`Discussion avec ${n.nom}`}>
       <div className="scene" style={{ backgroundImage: `url(${BASE}art/${joueur ? 'bureau-journee-paysage' : 'bureau-soir-paysage'}.webp)` }}>

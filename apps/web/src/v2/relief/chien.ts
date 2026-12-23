@@ -1,0 +1,45 @@
+/** Le chien du club : son portrait devant la buvette, puis le jour où il entre sur le terrain. */
+import { Builder, C, hasard, liberer, melange, People, T, type V3, type Vue } from './kit.ts';
+import { personnage } from './personnage.ts';
+import { but, haie, MANTEAUX, plaine } from './pre.ts';
+import { poser, type MondeSalle } from './salles.ts';
+import type { Quelquun } from './soirees.ts';
+
+export type Robe = 'fauve' | 'noir' | 'blanc';
+const ROBES: Record<Robe, [string, string]> = { fauve: ['#b9783f', '#f1e2c8'], noir: ['#2f2d30', '#e9e4da'], blanc: ['#ece6d8', '#8a5f3c'] };
+/** Un chien d'environ 0,9 de haut, qui regarde vers +z. */
+export function dessinerChien(robe: Robe, collier: string | null) {
+  const [c, d] = ROBES[robe], g = new T.Group(), corps = new Builder(), nuit = '#1a1614'; corps.add('ball', c, 0, .56, -.05, .4, .42, .86).add('ball', d, 0, .5, .24, .3, .36, .34); if (robe !== 'noir') corps.add('ball', robe === 'blanc' ? d : melange(c, '#3a2212', .35), .06, .68, -.2, .3, .24, .4); g.add(corps.mesh());
+  const tete = new T.Group(), q = new Builder(); q.add('ball', c, 0, .06, 0, .36, .34, .36).add('box', d, 0, -.02, .22, .17, .15, .24).add('ball', nuit, 0, .04, .35, .09, .07, .07); for (const s of [-1, 1]) q.add('ball', nuit, s * .09, .1, .155, .055, .065, .04).add('box', melange(c, '#1a120d', .35), s * .2, .08, -.02, .06, .26, .16, 0, 0, s * .35); q.add('box', '#d9636b', .03, -.11, .3, .07, .02, .13, 0, .5); if (collier) q.add('cyl', collier, 0, -.13, -.07, .3, .07, .3, 0, -.5).add('ball', '#e8c56b', 0, -.2, .1, .07, .07, .05); tete.add(q.mesh()); tete.position.set(0, .84, .4); g.add(tete);
+  const queue = new T.Group(); queue.add(new Builder().add('cyl', c, 0, .16, 0, .07, .34, .07).add('ball', d, 0, .34, 0, .1, .12, .1).mesh()); queue.position.set(0, .68, -.42); queue.rotation.x = -.7; g.add(queue);
+  const pattes = ([[-.12, .24], [.12, .24], [-.12, -.3], [.12, -.3]] as const).map(([x, z]) => { const p = new T.Group(); p.add(new Builder().block(c, 0, -.42, 0, .11, .42, .12).block(d, 0, -.44, .02, .12, .09, .16).mesh()); p.position.set(x, .45, z); g.add(p); return p; });
+  return { g, tete, queue, /** v : vitesse ; assis : 0 à 1. */ bouge(t: number, v: number, assis = 0) { pattes.forEach((p, i) => { p.rotation.x = v ? Math.sin(t * 14 + (i === 0 || i === 3 ? 0 : Math.PI)) * .75 : i > 1 ? -assis * 1.35 : 0; }); g.children[0]!.rotation.x = -assis * .42; g.children[0]!.position.set(0, 0, assis * .25); queue.rotation.z = Math.sin(t * (v ? 16 : 9)) * .6; queue.position.y = .68 - assis * .36; queue.position.z = -.42 + assis * .06; tete.position.y = .84 + (v ? Math.abs(Math.sin(t * 14)) * .05 : assis * .07); } };
+}
+
+export interface EtatChien { graine: number; couleurs: [string, string]; robe: Robe; collier: boolean; mode: 'parking' | 'terrain'; moi: Pick<Quelquun, 'traits' | 'habit'> }
+export interface MondeChien extends MondeSalle { vues: Record<string, Vue>; lancer: (x: number, z: number) => boolean; regler: (r: { joue: boolean; adopte: boolean; quand: (() => void) | null }) => void }
+export function creerChien(e: EtatChien): MondeChien {
+  const jeu = e.mode === 'terrain', { scene, b, r } = plaine(e.graine, { ciel: jeu ? '#bfe0ee' : '#d9dde0', portee: 15, sol: jeu }), [c1, c2] = e.couleurs, ch = dessinerChien(e.robe, e.collier ? c1 : null), moi = personnage(e.moi.traits, e.moi.habit, e.couleurs), at: Record<string, V3> = {}; scene.add(ch.g, moi.g); if (jeu) b.block('#66a448', 0, -.2, 0, 80, .12, 100);
+  if (!jeu) {
+    b.block('#8b8c88', 0, -.1, 0, 40, .1, 40); for (let i = 0; i < 40; i++) b.add('rock', i % 2 ? '#9a9b96' : '#7c7d79', (r() - .5) * 14, .01, (r() - .5) * 12, .22, .08, .2, r() * 3); b.block('#d8c7a0', 0, 0, -4, 7, 3, 2).add('prism', C.roof2, 0, 3, -4, 7.6, 1.1, 2.8).block('#5b4030', -.4, .95, -2.98, 3.4, 1.25, .06).block('#8a6240', -.4, .85, -2.75, 3.8, .1, .55).block(c1, -.4, 2.3, -2.85, 3.8, .3, .3).block(c2, -.4, 2.22, -2.8, 3.8, .08, .36).block('#4a3526', 2.4, 0, -2.98, .9, 2.1, .06); haie(b, r, -7, 12); b.add('cyl', '#4a5a4e', -2.9, .45, -2.5, .7, .9, .7).add('cyl', '#c9d2d6', .9, .05, .55, .5, .1, .5).add('cyl', '#7fc4e8', .9, .105, .55, .42, .01, .42); scene.add(b.mesh()); ch.g.scale.setScalar(1.35); moi.g.scale.setScalar(1.15); poser(scene, moi.g, -1.5, 0, .1, 1.35);
+  } else { for (const s of [-1, 1]) b.block('#fff', s * 6.6, .01, 0, .12, .01, 19).block('#fff', 0, .01, s * 9.5, 13.3, .01, .12); b.block('#fff', 0, .01, 0, 13.2, .01, .12); for (let i = 0; i < 30; i++) b.block('#fff', Math.cos(i * .21) * 2, .01, Math.sin(i * .21) * 2, .3, .01, .12, -i * .21); but(b, 0, -9.5, 0, 3.4, 1.8); but(b, 0, 9.5, Math.PI, 3.4, 1.8); b.block('#b9b4a6', 0, 0, -13.5, 16, .7, 1.6).block('#a7a294', 0, 0, -15, 16, 1.4, 1.6); scene.add(b.mesh()); ch.g.scale.setScalar(1.7); moi.g.scale.setScalar(1.15); poser(scene, moi.g, 0, 0, 8, Math.PI); }
+  const foule = new People(jeu ? 26 : 1, r, 1.3, true); scene.add(foule.g); foule.a.forEach((q, i) => { foule.dress(i, { shirt: i % 3 ? MANTEAUX[i % 6]! : c1, hair: i % 2 ? '#4a3a2c' : '#d9d5cc' }); q.on = jeu; q.x = -7 + (i % 13) * 1.15; q.y = i > 12 ? 1.4 : .7; q.z = i > 12 ? -15 : -13.5; });
+  const joueurs = new People(jeu ? 5 : 1, r, 1.4, true); scene.add(joueurs.g); joueurs.a.forEach((q, i) => { joueurs.dress(i, { shirt: i % 2 ? c1 : '#f3efe4', shorts: c2 }); q.on = jeu; q.x = [-4.6, 4.8, -5, 4.2, 0][i]!; q.z = [-6, -4, 3.5, 5, -8][i]!; });
+  const saucisse = new Builder().add('cyl', '#a5402c', 0, .12, 0, .2, .55, .2, .4, 0, Math.PI / 2).mesh(); saucisse.visible = false; saucisse.scale.setScalar(1.5); scene.add(saucisse); const ballon = new T.Mesh(new T.SphereGeometry(.24, 14, 10), new T.MeshStandardMaterial({ color: '#fbfbf6' })); ballon.visible = jeu; scene.add(ballon); hasard(1);
+  let J = false, adopte = false, quand: (() => void) | null = null, x = -2, z = -3, tx = 3, tz = 2, h = 0, mange = 0, pris = false, lance = 9, sx = 0, sz = 0, la = false, vit = 0;
+  return {
+    scene, at, vues: { parking: { t: [-.25, 1.05, 0], az: .12, el: .16, p: 4.6, l: 9 }, haut: { t: [0, 0, -.6], az: 0, el: .86, p: 15, l: 30 } },
+    lancer(a, d) { if (!J || la || pris) return false; sx = Math.max(-6.4, Math.min(6.4, a)); sz = Math.max(-9, Math.min(9, d)); la = true; lance = 0; return true; }, regler(q) { J = q.joue; adopte = q.adopte; quand = q.quand; },
+    update(dt, t) {
+      lance += dt; if (!jeu) { ch.g.position.set(.35, 0, .2); ch.g.rotation.y = -.85 + Math.sin(t * .5) * .08; ch.bouge(t, 0, adopte ? 0 : 1); ch.tete.rotation.set(-.12, -.25 + Math.sin(t * .7) * .25, Math.sin(t * .4) > .5 ? .28 : 0); if (adopte) ch.g.position.y = Math.abs(Math.sin(t * 6)) * .16; moi.tete.rotation.set(.42, 0, 0); moi.bras[1].rotation.x = adopte ? -.9 + Math.sin(t * 6) * .12 : -.2; return; }
+      const g = moi.g.position; if (J && !pris) {
+        if (la && lance > .5 && Math.hypot(sx - x, sz - z) < 7.5) { tx = sx; tz = sz; } else if (Math.hypot(tx - x, tz - z) < .8 || (la && mange > 0 && lance > 8)) { const a = r() * 6.28; tx = Math.max(-5.6, Math.min(5.6, x + Math.cos(a) * 6)); tz = Math.max(-8, Math.min(7, z + Math.sin(a) * 6)); }
+        const arrive = la && lance > .5 && Math.hypot(sx - x, sz - z) < .55; if (arrive) { mange += dt; vit = 0; if (mange > 1.9) { la = false; mange = 0; } } else { const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; vit = la ? 4.4 : 5.6; x += (dx / d) * vit * dt; z += (dz / d) * vit * dt; const w = Math.atan2(dx, dz); h += Math.atan2(Math.sin(w - h), Math.cos(w - h)) * Math.min(1, dt * 9); if (la && lance > 7) { la = false; mange = 0; } }
+        const dx = x - g.x, dz = z - g.z, d = Math.hypot(dx, dz) || 1; if (d > .9) { const v = Math.min(d, 3.1 * dt); g.x += (dx / d) * v; g.z += (dz / d) * v; g.y = Math.abs(Math.sin(t * 11)) * .1; } else g.y = 0; moi.g.rotation.y = Math.atan2(dx, dz); if (d < 1.25 && (arrive || vit < 1)) { pris = true; vit = 0; quand?.(); }
+      } else if (!pris) { vit = 5; const a = t * .9; x = Math.cos(a) * 4; z = Math.sin(a) * 5 - .5; h = Math.atan2(-Math.sin(a) * 4, Math.cos(a) * 5); }
+      if (pris) { x += (g.x + Math.sin(moi.g.rotation.y) * .62 - x) * Math.min(1, dt * 8); z += (g.z + Math.cos(moi.g.rotation.y) * .62 - z) * Math.min(1, dt * 8); } ch.g.position.set(x, pris ? 1.05 : vit ? Math.abs(Math.sin(t * 12)) * .14 : 0, z); ch.g.rotation.y = pris ? moi.g.rotation.y + Math.PI / 2 : h; ch.bouge(t, vit); ch.tete.rotation.x = mange > 0 ? .9 + Math.sin(t * 14) * .12 : 0; moi.bras[0].rotation.x = moi.bras[1].rotation.x = pris ? -1.35 : lance < .4 ? -2.4 : -.8;
+      ballon.position.set(x + Math.sin(h) * 1.05, pris ? .24 : .24, z + Math.cos(h) * 1.05); saucisse.visible = la; const u = Math.min(1, lance / .5); saucisse.position.set(g.x + (sx - g.x) * u, Math.sin(u * Math.PI) * 2.4, g.z + (sz - g.z) * u); foule.a.forEach((q, i) => { q.up = pris || Math.sin(t * 1.3 + i * 2.1) > .7 ? 1 : 0; }); foule.update(t); joueurs.a.forEach((q) => { q.h = Math.atan2(x - q.x, z - q.z); q.up = pris ? 1 : 0; }); joueurs.update(t);
+    },
+    liberer() { liberer(scene); },
+  };
+}

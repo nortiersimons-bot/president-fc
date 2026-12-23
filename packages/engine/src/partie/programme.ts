@@ -14,6 +14,7 @@ import { venteRetroOuverte } from './garderobe.ts';
 import { nicolasPossible, samediPossible } from './gamins.ts';
 import { departTournoi, jeudiDevoirs, lavagePossible } from './jeunesse.ts';
 import { mercrediAVoir } from './racines.ts';
+import { pompePossible } from './mains.ts';
 import { equipeU23, pretesU23 } from './sorties.ts';
 import { lundiPossible } from './tablee.ts';
 import { SOIRS } from './terrain.ts';
@@ -45,6 +46,7 @@ const RENDEZ_VOUS: [id: string, nom: (p: Partie) => string, ouvert: (p: Partie) 
   ['lavage', () => 'Le lavage de voitures', lavagePossible],
   ['centre', () => 'Une matinée au centre', (p) => [2, 3].includes(weekday(p.date)) && matineePossible(p)],
   ['u23', () => 'Le bus des U23', (p) => weekday(p.date) === 5 && !!equipeU23(p) && !pretesU23(p).length],
+  ['pompe', () => 'Vous, derrière la pompe', pompePossible],
   ['seance', () => 'L’entraînement du soir', (p) => enSaison(p) && SOIRS.some((s) => s.jour === weekday(p.date))],
 ];
 
@@ -71,7 +73,7 @@ export function allerAuJour(p: Partie, date: string): boolean {
 
 /* ---------- les nouveautés arrivent peu à peu ---------- */
 /** Les petites choses que l'on peut laisser passer sans suite, dans l'ordre où un nouveau président les découvre. */
-const DOUCEUR = ['visite', 'photo', 'seance', 'mots', 'tonte', 'president', 'samedi', 'entree', 'brassard', 'bar', 'lundi', 'arbitre', 'feuille', 'budget', 'accueil', 'detection', 'rue', 'cote', 'gobelets', 'journal', 'devant', 'repas', 'radio', 'fanzone', 'gamin', 'album', 'voyage', 'tuyau', 'arrosage', 'brocante-plan', 'menage', 'curieux', 'kop'];
+const DOUCEUR = ['visite', 'photo', 'seance', 'mots', 'tonte', 'president', 'samedi', 'entree', 'brassard', 'bar', 'lundi', 'arbitre', 'feuille', 'budget', 'accueil', 'detection', 'rue', 'cote', 'gobelets', 'journal', 'devant', 'repas', 'radio', 'fanzone', 'gamin', 'album', 'voyage', 'tuyau', 'arrosage', 'brocante-plan', 'menage', 'curieux', 'kop', 'pompe', 'ronde', 'kicker'];
 const PAR_JOUR = 2, DUREE = 150;
 const jours = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 

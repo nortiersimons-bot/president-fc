@@ -23,6 +23,7 @@ import type { Position } from '../world/types.ts';
 import { assurerCommune } from './commune.ts';
 import { assurerQuotidien } from './quotidien.ts';
 import { assure, perteApresVol } from './protege.ts';
+import { clubGarde } from './mains.ts';
 import { inscrireEnfants } from './jeunes.ts';
 import { matchRecent } from './rythme.ts';
 
@@ -136,7 +137,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       silence: (p) => { const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance - 4); return 'personne n’a réagi : le groupe le remarque.'; },
     },
     vol: {
-      possible: (p) => niveau(p) >= 3 && !p.quotidien?.alarme,
+      possible: (p) => niveau(p) >= 3 && !p.quotidien?.alarme && !clubGarde(p),
       delai: 300,
       ecrire: (p, rng) => ({ de: 'Le responsable de la buvette', objet: 'Cambriolage au clubhouse', texte: `La porte a été forcée cette nuit : la caisse de la buvette, ${rng.pick(['les fûts', 'la télé', 'les maillots neufs'])} et des boissons ont disparu. Perte estimée : ${echelle(p, 400)} €.`, choix: ['Porter plainte et déclarer à l’assurance', 'Installer une alarme', 'Lancer un appel aux dons'] }),
       repondre: (p, c) => {

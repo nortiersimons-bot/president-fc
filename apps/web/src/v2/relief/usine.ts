@@ -102,6 +102,11 @@ export { creerToiture, type EtatToiture, type MondeToiture } from './toiture.ts'
 export { creerVeille, type EtatVeille, type MondeVeille } from './veille.ts';
 export { creerPadel, type EtatPadel, type MondePadel } from './padel.ts';
 export { creerComptoir, type EtatComptoir, type MondeComptoir } from './comptoir.ts';
+export { creerTirage, type EtatTirage, type MondeTirage } from './tirage.ts';
+export { creerRonde, type EtatRonde, type MondeRonde } from './ronde.ts';
+export { creerRaclette, type EtatRaclette, type MondeRaclette } from './raclette.ts';
+export { creerBabyfoot, type EtatBabyfoot, type MondeBabyfoot } from './babyfoot.ts';
+export { creerChien, type EtatChien, type MondeChien } from './chien.ts';
 export { creerArrosoir, type EtatArrosoir, type MondeArrosoir } from './arrosoir.ts';
 export { creerTapis, type EtatTapis, type MondeTapis } from './tapis.ts';
 export { creerBoulier, type EtatBoulier, type MondeBoulier } from './boulier.ts';

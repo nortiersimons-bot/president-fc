@@ -1,4 +1,5 @@
 /** Le club en relief : terrain, tribunes, bâtiments, chantiers et gens qui vivent, selon l'état réel de la partie. */
+import { dessinerChien } from './chien.ts';
 import { Builder, C, choix, clair, clamp, crowd, crowdU, glow, goTo, hasard, lamp, lerp, liberer, melange, People, smooth, T, textPlane, type Foule, type Perso, type V3, type Vue } from './kit.ts';
 import { creerBalade, type Balade, type Obstacle } from './balade.ts';
 import { fete as feteVillage, fresque, plaineDeJeux, sieges, terrasse } from './decor.ts';
@@ -430,6 +431,8 @@ export function creerClub(e0: EtatClub): MondeClub {
   if (e.equipements.includes('tableau')) { const z = 30, x = prendre.has('E') ? 59 : 62; b.block('#1d2a22', x, 4, z, 1, 6, 11).block(C.steel, x, 0, z - 4, .5, 4, .5).block(C.steel, x, 0, z + 4, .5, 4, .5); }
   scene.add(b.mesh(), w.mesh(glow, false), l.mesh(lamp, false));
 
+  /* Le chien du club, devant la buvette */
+  const chien = e.poses.chien ? dessinerChien(e.poses.chien, c1) : null; if (chien) { chien.g.scale.setScalar(2.6); chien.g.position.set(BX - (nb ? 9 : 5), 0, -17 + OB); chien.g.rotation.y = .5; scene.add(chien.g); }
   /* Le padel et la citerne, posés par le président */
   if (e.poses.padel || e.poses.citerne) {
     const q = new Builder(), rue = e.poses.padel === 'maisons', X = rue ? -88 : -78, Z = rue ? -48 : 60;
@@ -651,7 +654,7 @@ export function creerClub(e0: EtatClub): MondeClub {
       if (pluie.visible) { const v = e.meteo === 'neige' ? 9 : 70; pluie.position.y = -((t * v) % 90); pluie.scale.y = 1; }
       if (match.actif !== enMatch) { enMatch = match.actif; pleinM.visible = enMatch || e.match; attente = enMatch ? 14 : clamp(Math.round(e.affluence / 60), 2, 8); }
       if (arr) venue?.avancer(arr, dt, t);
-      if (match.actif) match.update(dt, t);
+      chien?.bouge(t, 0, 1); if (match.actif) match.update(dt, t);
       crowdU.uJump.value = lerp(crowdU.uJump.value, match.actif ? match.ambiance : 0, Math.min(1, dt * 5));
       gens.update(t);
     },

@@ -1,5 +1,6 @@
 /** Le bureau du président, à toucher : le téléphone sonne, le courrier s'empile, les coupes et les photos s'ouvrent. */
-import { useState, type ReactNode } from 'react';
+import { vibrer } from '../vibration.ts';
+import { useEffect, useState, type ReactNode } from 'react';
 import { assurerMemoire, assurerVie, bureauDe, decisionsOuvertes, portraitDuLook, type Partie, type PhotoEquipe, type ResultatDecision, type SourceDecision } from '@president-fc/engine';
 import { DecisionCarte, ResultatCarte } from '../Decisions.tsx';
 import { Carnet } from '../Entourage.tsx';
@@ -26,6 +27,7 @@ export function BureauRelief({ p, onChange, go, repli }: { p: Partie; onChange: 
   const ouvrir = (o: Objet) => { setVu(null); setQuelle(0); setSel(o); }, fermer = () => { setSel(null); setVu(null); };
   const file = sel === 'telephone' ? appels : sel === 'courrier' ? plis : [], photo = photos[Math.min(quelle, photos.length - 1)];
   const pin = (id: Objet, icone: string, label: string, n: number, texte: string): Repere<MondeSalle> => ({ id, on: sel === id, ...(n && (id === 'telephone' || id === 'courrier') ? { ton: 'alerte' as const } : {}), at: (m) => (sel && sel !== id ? null : m.at[id] ?? null), label, contenu: <><span className="r"><Icone n={icone} /></span>{texte}</>, onClick: () => ouvrir(id) });
+  useEffect(() => { if (nAppels) vibrer('telephone'); }, []);
   return (
     <>
       <Scene<MondeSalle>

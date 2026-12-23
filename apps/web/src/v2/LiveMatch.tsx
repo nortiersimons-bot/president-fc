@@ -22,6 +22,7 @@ import { Elan, MatchEnRelief, type Camera } from './relief/Match.tsx';
 import type { MatchRelief } from './relief/match.ts';
 import { Visage } from './Visage.tsx';
 import { Icone, reliefPossible } from './relief/Relief.tsx';
+import { vibrer } from './vibration.ts';
 import { clameur, occasion, reglerSon, sifflet, sonActif } from './son.ts';
 
 /** Places de base (en % du terrain, l'équipe attaque vers le haut) dans l'ordre des postes de la formation. */
@@ -139,6 +140,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
     for (const e of r.events) {
       if (e.minute <= avant || e.minute > minute) continue;
       if (e.type === 'goal' || e.type === 'red') annoncer(phraseRadio(voix?.style ?? 'pose', e.type === 'red' ? 'rouge' : e.side === nous ? 'pour' : 'contre', e.minute, { j: nomCourt(e.playerId) }), `${e.type}${e.minute}`, true);
+      if (e.type === 'goal') vibrer(e.side === nous ? 'but' : 'contre'); else if (e.type === 'red' && e.side === nous) vibrer('rouge');
       if (matchHuisClos(p, m0)) continue;
       if (e.type === 'goal') clameur(e.side === nous);
       else if (e.type === 'shot' && e.xg >= 0.3) occasion();

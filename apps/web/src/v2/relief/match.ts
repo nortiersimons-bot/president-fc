@@ -2,6 +2,7 @@
  * Le match en relief : les joueurs et le ballon rejouent les vraies actions du résultat (tireur, minute, issue).
  * Le direct tient le chrono ; il attend que le ballon soit au fond avant d'annoncer un but.
  */
+import { vibrer } from '../vibration.ts';
 import { clamp, goTo, lerp, People, T, type V3 } from './kit.ts';
 
 export interface ActionMatch { m: number; camp: 0 | 1; issue: 'but' | 'arret' | 'poteau' | 'dehors' | 'annule'; tireur: number; passeur?: number }
@@ -61,7 +62,7 @@ export function creerMatch(scene: T.Scene, r: () => number): MatchRelief {
     envoyer({ x: s * (dedans ? L + 2 : e.issue === 'arret' ? L - 2 : e.issue === 'poteau' ? L : L + 7), y: e.issue === 'arret' ? 1.2 : 2, z }, .7, 1.6, () => {
       gk.dive = 0; minuteFaite = Math.max(minuteFaite, e.m); retard = 0;
       if (dedans) { annule = e.issue === 'annule'; etat = 'but'; reste = 4.6; api.fete = { camp: e.camp, cote: s }; }
-      else if (e.issue === 'poteau') { frisson = 1.3; envoyer({ x: s * (L - 20), y: .6, z: -z * 3 }, .8, 3, () => { camp = (1 - e.camp) as 0 | 1; tenant = pres(camp, false); souffle = .5; }); }
+      else if (e.issue === 'poteau') { frisson = 1.3; vibrer('poteau'); envoyer({ x: s * (L - 20), y: .6, z: -z * 3 }, .8, 3, () => { camp = (1 - e.camp) as 0 | 1; tenant = pres(camp, false); souffle = .5; }); }
       else { frisson = 1; camp = (1 - e.camp) as 0 | 1; tenant = e.camp ? 0 : 11; b.x = s * (L - 3); b.y = .6; b.z = 0; souffle = 1; }
     });
   };

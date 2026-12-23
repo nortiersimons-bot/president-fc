@@ -14,6 +14,7 @@ import { amende } from './federation.ts';
 import { ageDe } from './mercato.ts';
 import { estDerby } from './rivalites.ts';
 import { rembourserRemise, rembourserSoins } from './protege.ts';
+import { proposerDeblai } from './mains.ts';
 import { matchHuisClos, sanctionHuisClos } from './huisclos.ts';
 import { facteurRemise } from './stade.ts';
 import { assurerSupporters } from './supporters.ts';
@@ -170,7 +171,7 @@ function remises(p: Partie): void {
   r.date = nouvelle;
   if (notre) p.horaire!.base = nouvelle;
   assurerQuotidien(p).remises.push({ date: demain, nouvelle });
-  if (r.matches.some((x) => x[0] === p.clubId)) rembourserRemise(p);
+  if (r.matches.some((x) => x[0] === p.clubId)) { rembourserRemise(p); if (!notre) proposerDeblai(p, k, demain, nouvelle, meteo.type); }
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${meteo.type === 'neige' ? 'Neige' : meteo.type === 'froid' ? 'Terrains gelés' : 'Terrains inondés'} : la fédération remet la journée de demain. Elle sera rejouée le mercredi ${nouvelle.split('-').reverse().slice(0, 2).join('/')}.${notre ? ' Votre match, lui, garde l’heure convenue avec le visiteur.' : ''}` });
 }
 

@@ -1,4 +1,5 @@
 /** Protéger le club : la table du courtier, le toit de la buvette au soleil, et la nuit devant quatre écrans. */
+import { vibrer } from '../vibration.ts';
 import { useEffect, useRef, useState } from 'react';
 import {
   ATTENTE_POLICE, assurerVie, caseLibre, COLONNES_TOIT, COUVERTURES, couverturesOffertes, daysBetween, enPro, finirNuit, nuitAgitee, OMBRES, ombreToit, PANNEAUX, passagesNuit, poserAlarme, poserCameras, poserPanneaux, primeMois, prixAlarme, prixCameras, prixToit, RANGS_TOIT, rendementToit, signerPolices, soleilCase, toitureDe, volInutile,
@@ -21,7 +22,7 @@ export function AssurancesEcran({ p, onChange, onFin }: Props) {
   const e = p.protege, offertes = couverturesOffertes(p), avant = Object.keys(e?.polices ?? {}) as Couverture[], [choix, setChoix] = useState<Couverture[]>(avant), [dit, setDit] = useState(''), [fin, setFin] = useState('');
   const total = choix.reduce((s, c) => s + primeMois(p, c), 0), change = choix.length !== avant.length || choix.some((c) => !avant.includes(c)), derniere = e?.indemnites?.at(-1);
   const toucher = (c: Couverture | null) => { if (!c || fin) return; if (c === 'vol' && volInutile(p)) { setDit('« Avec votre alarme ? Je vous vendrais du vent. Gardez votre argent. »'); return; } const a = choix.includes(c); setChoix(a ? choix.filter((x) => x !== c) : [...choix, c]); setDit(a ? '' : COUVERTURES[c].couvre); };
-  const signer = () => { const r = signerPolices(p, choix); if (r.ok) { setFin(r.texte); onChange(); } else setDit(r.texte); };
+  const signer = () => { const r = signerPolices(p, choix); if (r.ok) { vibrer('signature'); setFin(r.texte); onChange(); } else setDit(r.texte); };
   const etat: EtatCourtier = { graine: graineDe(p.clubId), couleurs: couleurs(p), offertes, courtier: autrui(p, 'courtier', '', 'staff', { type: 'costume', haut: '#3d4a5c', bas: '#28303d' }, 54) };
   const corps = (
     <Cadre titre="Chez le courtier" sous={insecable(`${euros(total)} par mois`)!} sortie="Plus tard" fin={fin} bouton="Reprendre votre stylo" onFin={onFin}>

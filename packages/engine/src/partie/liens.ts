@@ -42,6 +42,7 @@ export function relier(p: Partie, x: Acquis): void {
 
 /** Une chose a fermé : ce qui en dépendait s'arrête aussi. */
 export function delier(p: Partie, id: IdAcquis): void {
+  if (id === 'chien' && p.mains) { delete p.mains.chien; p.mains.chienRefuse = p.date; }
   if (id === 'psychologue' && p.racines) delete p.racines.mental;
   if (id === 'jumeauPro' && p.marche) delete p.marche.partenaire;
   if (id === 'jeunesArbitres' && p.federation) p.federation.arbitres = Math.max(0, p.federation.arbitres - 1);

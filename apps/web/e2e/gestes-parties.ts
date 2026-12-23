@@ -1,0 +1,18 @@
+/** Une partie prête par geste à essayer (voir gestes.cjs). */
+import { writeFileSync } from 'node:fs';
+import * as E from '../../../packages/engine/src/index.ts';
+
+const dossier = process.argv[2]!, seul = process.env.SEUL?.split(',');
+const partie = (seed: string, n: number) => { const pyramid = E.createPyramid(seed), s = Object.values(pyramid.series).find((x) => x.level === n)!, p = E.nouvellePartie({ seed, presidentNom: 'Test', titre: 'Président', clubId: s.clubIds.find((x) => !pyramid.clubs[x]!.reserveOf)!, mode: 'gestion', pyramid }); E.continuer(p, 1); delete p.visite; return p; };
+const jusqua = (p: E.Partie, f: () => unknown, n = 700) => { for (let i = 0; i < n; i++) { if (f()) return true; E.continuer(p, 1); } return false; };
+const faire: Record<string, () => E.Partie> = {
+  pompe: () => { const p = partie('pompe', 7); E.assurerBuvette(p).stock.pils = 300; jusqua(p, () => E.pompePossible(p)); return p; },
+  ronde: () => { const p = partie('ronde', 7); jusqua(p, () => p.date.slice(5) > '11-05' && p.date.slice(5) < '12-25' && E.rondePossible(p) && [1, 4].includes(E.weekday(p.date))); return p; },
+  carte: () => faire.pompe!(),
+  neige: () => { for (let k = 0; ; k++) { const p = partie(`neige${k}`, 5); if (jusqua(p, () => E.deblaiPossible(p)?.type === 'neige', 260)) return p; } },
+  eau: () => { for (let k = 0; ; k++) { const p = partie(`eau${k}`, 5); if (jusqua(p, () => E.deblaiPossible(p), 260)) { p.mains!.deblai!.type = 'pluie'; return p; } } },
+  kicker: () => { const p = partie('kicker', 7); p.site = { ...p.site, salle: { fond: 'kicker' } } as unknown as NonNullable<E.Partie['site']>; jusqua(p, () => E.kickerPossible(p)); return p; },
+  chien: () => { const p = partie('chien', 7); jusqua(p, () => E.chienPropose(p)); return p; },
+  fugue: () => { const p = partie('chien', 7); jusqua(p, () => E.chienPropose(p)); E.repondreChien(p, 'Corner'); jusqua(p, () => E.chienDehors(p)); return p; },
+};
+for (const [nom, f] of Object.entries(faire)) if (!seul || seul.includes(nom)) writeFileSync(`${dossier}/${nom}.json`, JSON.stringify(f()));

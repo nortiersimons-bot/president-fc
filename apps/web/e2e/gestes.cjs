@@ -1,0 +1,61 @@
+/**
+ * Les gestes du président, joués comme un joueur : tirer une bière, faire la ronde, dégager la neige, le kicker, le chien…
+ * VITE_ROBOT=1 npx vite build --outDir dist-robot && node e2e/gestes.cjs (SEUL=pompe,ronde pour n'en jouer que quelques-uns).
+ */
+const { chromium } = require('playwright');
+const { execFileSync, spawn } = require('node:child_process');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const PORT = Number(process.env.PORT || 4336), BASE = `http://localhost:${PORT}/president-fc/`, W = Number(process.env.W || 390), H = Number(process.env.H || 844), OUT = process.env.OUT || path.join(os.tmpdir(), 'gestes');
+let rates = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${l}`); if (!ok) rates++; };
+const cliquer = (p, t) => p.getByRole('button', { name: t }).first().click(), dit = (p) => p.locator('.mots-bas h3').first().innerText(), ecran = (p) => p.locator('.relief-plein canvas').boundingBox();
+
+const GESTES = {
+  pompe: ['pompe', async (p, { shot }) => {
+    await cliquer(p, 'Nouer le tablier'); const b = p.getByRole('button', { name: 'Tirer' });
+    for (let k = 0; k < 9 && await b.count(); k++) { const r = await b.boundingBox(); await p.mouse.move(r.x + 40, r.y + 20); await p.mouse.down(); if (k === 2) await shot('coule'); await p.waitForFunction((x) => parseFloat(document.querySelector('.barre-tonte i')?.style.width || '0') >= x, 88, { polling: 'raf', timeout: 15000 }).catch(() => {}); await p.mouse.up(); if (k === 3) await shot('verre'); await p.waitForTimeout(1500); }
+    await p.locator('.mots-haut', { hasText: 'La soirée' }).waitFor(); await shot('fin'); check(/[3-6] bien servi/.test(await p.locator('.mots-haut').innerText()), 'pompe : des verres bien servis'); for (let k = 0; k < 3; k++) { const n = p.getByRole('button', { name: /oreille|Essuyer/ }); if (await n.count()) await n.click(); } await cliquer(p, 'Rendre le tablier');
+  }],
+  ronde: ['ronde', async (p, { shot }) => {
+    await cliquer(p, 'Allumer la lampe'); const c = await ecran(p); await p.mouse.move(100, 200); await p.mouse.down(); await p.mouse.move(120, 260, { steps: 6 }); await p.waitForTimeout(700); await shot('lampe'); await p.mouse.up();
+    for (let y = .12; y < .74; y += .055) for (let x = .06; x < .98; x += .11) { if (await p.getByRole('button', { name: 'Tourner la clé' }).count()) break; await p.mouse.click(c.x + c.width * x, c.y + c.height * y); }
+    await shot('regle'); await p.getByRole('button', { name: 'Tourner la clé' }).waitFor({ timeout: 45000 }); console.log('  ', await p.locator('.mots-haut').innerText(), '|', await dit(p)); check(/[3-4] sur 4/.test(await p.locator('.mots-haut').innerText()), 'ronde : ce qui cloche se touche'); await cliquer(p, 'Tourner la clé');
+  }],
+  carte: [null, async (p, { shot }) => {
+    await p.locator('nav button').filter({ hasText: 'Club' }).first().click(); await p.getByText('Stade', { exact: true }).first().click(); const c = p.locator('.v2-ecoles li', { hasText: 'La pompe à bière' }); await c.scrollIntoViewIfNeeded(); await shot('club'); check(await p.locator('.v2-ecoles li', { hasText: 'Le tournoi de kicker' }).count() === 1, 'carte : ce que font vos mains');
+    await p.evaluate(() => { navigator.vibrate ??= () => true; }); await p.locator('nav button').filter({ hasText: 'Président' }).first().click(); await p.getByText('Réglages', { exact: false }).first().click(); const v = p.getByRole('radio', { name: 'Douces' }); await v.scrollIntoViewIfNeeded(); await v.click(); await shot('reglages'); check(await v.getAttribute('aria-checked') === 'true', 'vibrations : réglables');
+  }],
+  neige: ['deblai', balayer], eau: ['deblai', balayer],
+  kicker: ['kicker', async (p, { shot }) => {
+    await cliquer(p, /^La lessive/); await cliquer(p, 'Cracher'); await p.waitForTimeout(1500); await shot('jeu'); await p.mouse.move(195, 420); await p.mouse.down(); const t0 = Date.now();
+    while (Date.now() - t0 < 120000 && !(await p.getByRole('button', { name: /veste|suivant/ }).count())) { const s = Date.now() / 420; await p.mouse.move(195 + Math.sin(s) * 90, 420, { steps: 2 }); await p.waitForTimeout(40); }
+    await p.mouse.up(); await shot('apres'); console.log('  ', await p.locator('.mots-haut').innerText()); check(await p.getByRole('button', { name: /veste|suivant/ }).count() > 0, `kicker : une partie se finit en ${Math.round((Date.now() - t0) / 1000)} s`);
+  }],
+  chien: ['chien', async (p, { shot }) => { await p.waitForTimeout(900); await cliquer(p, 'Boulette'); await shot('assis'); await cliquer(p, /Viens/); await p.waitForTimeout(700); await shot('adopte'); check(/Boulette/.test(await dit(p)), 'chien : il a son nom'); await cliquer(p, 'Lui lancer un ballon'); await p.waitForTimeout(2500); await shot('club'); }],
+  fugue: ['chien', async (p, { shot }) => {
+    await cliquer(p, 'Prendre les saucisses'); await p.waitForTimeout(1200); await shot('court'); for (let k = 0; k < 6 && !(await p.getByRole('button', { name: 'Saluer' }).count()); k++) { await p.mouse.click(195, 380); await p.waitForTimeout(5500); if (k === 0) await shot('saucisse'); }
+    await p.getByRole('button', { name: 'Saluer' }).waitFor({ timeout: 45000 }); await shot('pris'); check(/dans vos bras/.test(await dit(p)), 'chien : attrapé avec une saucisse');
+  }],
+};
+async function balayer(p, { shot }) {
+  await shot('avant'); await p.locator('.mots-bas .v2-primary').click(); const fini = () => p.locator('.mots-bas h3', { hasText: /hauteur|Le ballon|L’inspecteur/ }).count(); await p.waitForTimeout(300);
+  for (let k = 0; k < 14 && !(await fini()); k++) for (let y = 110; y < 600 && !(await fini()); y += 38) { const s = (y / 38 + k) % 2 < 1; await p.mouse.move(195, y); await p.mouse.down(); await p.mouse.move(s ? 372 : 18, y, { steps: 9 }); await p.mouse.up(); if (k === 0 && y > 300 && y < 340) await shot('pousse'); }
+  await shot('inspecteur'); await p.locator('.mots-bas .v2-primary').waitFor({ timeout: 50000 }); console.log('  ', await p.locator('.mots-haut').innerText(), '|', await dit(p)); check(/rebondit|roule/.test(await dit(p)), 'terrain : dégagé au doigt, le match se joue');
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true }); execFileSync('node', ['--experimental-strip-types', '--no-warnings', path.join(__dirname, 'gestes-parties.ts'), OUT], { stdio: 'inherit' });
+  const serveur = spawn('npx', ['vite', 'preview', '--outDir', 'dist-robot', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' }), nav = await chromium.launch(), seul = process.env.SEUL?.split(',');
+  try {
+    for (let i = 0; i < 60; i++) { if (await fetch(BASE).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 300)); }
+    const file = Object.entries(GESTES).filter(([n]) => !seul || seul.includes(n)); await Promise.all([0, 1, 2].map(async () => { while (file.length) {
+      const [nom, [quoi, f]] = file.shift(), p = await (await nav.newContext({ viewport: { width: W, height: H } })).newPage(), erreurs = []; p.setDefaultTimeout(25000); p.on('pageerror', (e) => erreurs.push(String(e.stack ?? e).slice(0, 300)));
+      const shot = (n) => p.screenshot({ path: path.join(OUT, `${nom}-${n}.png`) });
+      try {
+        await p.goto(BASE); await p.locator('input[type=file]').setInputFiles(path.join(OUT, `${nom}.json`)); await p.waitForSelector('.v2-top'); if (quoi) { await p.evaluate((l) => window.__jeu.aller(l), typeof quoi === 'string' ? { quoi } : quoi); await p.waitForSelector('.relief-balade .relief-plein.pret'); } await p.waitForTimeout(500);
+        await f(p, { shot }); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${nom} : rien ne déborde`); check(!erreurs.length, `${nom} : aucune erreur de page ${erreurs.slice(0, 2).join(' | ')}`);
+      } catch (e) { check(false, `${nom} : ${String(e).slice(0, 260)} ${erreurs.slice(0, 2).join(' | ')}`); await shot('erreur').catch(() => {}); }
+      await p.context().close();
+    } }));
+  } finally { await nav.close(); try { process.kill(-serveur.pid); } catch { /* déjà arrêté */ } }
+  if (rates) process.exitCode = 1;
+})();

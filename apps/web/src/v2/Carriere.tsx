@@ -1,4 +1,5 @@
 /** Carrière du président : réputation, compétences, palmarès, mandats et offres de clubs. */
+import { vibrer } from './vibration.ts';
 import {
   accepterOffre, ameliorer, assurerCarriere, COMPETENCES, LEVEL_LABELS, NIVEAU_MAX, pointsUtilisables, refuserOffre, titreReputation,
   type Competence, type Partie,
@@ -19,7 +20,7 @@ function Offres({ p, onChange }: Props) {
           <span>{o.texte}</span>
           <div className="v2-actions">
             <button className="v2-ghost" onClick={() => { refuserOffre(p, o.clubId); onChange('Offre déclinée.'); }}>Décliner</button>
-            <button className="v2-primary" onClick={() => onChange(accepterOffre(p, o.clubId).texte)}>Accepter la présidence</button>
+            <button className="v2-primary" onClick={() => { const r = accepterOffre(p, o.clubId); if (r.ok) vibrer('signature'); onChange(r.texte); }}>Accepter la présidence</button>
           </div>
         </li>
       ))}

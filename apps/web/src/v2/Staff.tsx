@@ -1,4 +1,5 @@
 /** Staff : qui encadre l'équipe, ce que ça coûte, recherche et engagement. */
+import { vibrer } from './vibration.ts';
 import { Visage } from './Visage.tsx';
 import { useState } from 'react';
 import {
@@ -85,7 +86,7 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
                           onChange={(ev) => setOffres({ ...offres, [c.id]: Math.max(0, Number(ev.target.value)) })} /> €
                       </label>
                     )}
-                    <button className="v2-ghost" onClick={() => act(engager(p, c.id, offre))}>Engager</button>
+                    <button className="v2-ghost" onClick={() => { const r = engager(p, c.id, offre); if (r.ok) vibrer('signature'); act(r); }}>Engager</button>
                   </div>
                   <FinDeListe date={finCandidatStaff(c)} />
                 </li>

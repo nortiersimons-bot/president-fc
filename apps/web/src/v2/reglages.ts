@@ -1,13 +1,13 @@
 /** Réglages d'affichage (appareil) : taille du texte, contraste renforcé, animations réduites. */
-export interface Reglages { texte: 1 | 1.15 | 1.3; contraste: boolean; calme: boolean; /** Monde en relief : selon l'appareil, allégé ou remplacé par des dessins. */ relief: 'auto' | 'leger' | 'non'; /** Présentations, inaugurations et fêtes en plein écran. */ moments: boolean }
+export interface Reglages { texte: 1 | 1.15 | 1.3; contraste: boolean; calme: boolean; /** Monde en relief : selon l'appareil, allégé ou remplacé par des dessins. */ relief: 'auto' | 'leger' | 'non'; /** Présentations, inaugurations et fêtes en plein écran. */ moments: boolean; /** Vibrations du téléphone : coupées, douces, franches. */ vibre: 0 | 1 | 2 }
 const CLE = 'pfc2-affichage';
 
 export function lireReglages(): Reglages {
   try {
     const r = JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<Reglages>;
-    return { texte: r.texte ?? 1, contraste: !!r.contraste, calme: !!r.calme, relief: r.relief ?? 'auto', moments: r.moments ?? true };
+    return { texte: r.texte ?? 1, contraste: !!r.contraste, calme: !!r.calme, relief: r.relief ?? 'auto', moments: r.moments ?? true, vibre: r.vibre ?? 2 };
   } catch {
-    return { texte: 1, contraste: false, calme: false, relief: 'auto', moments: true };
+    return { texte: 1, contraste: false, calme: false, relief: 'auto', moments: true, vibre: 2 };
   }
 }
 

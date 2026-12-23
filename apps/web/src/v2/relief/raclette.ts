@@ -1,0 +1,39 @@
+/** La veille du match, le terrain est blanc (ou sous l'eau) : on pousse, ça s'accumule, et il faut le sortir des lignes. */
+import { Builder, liberer, People, T, type Vue } from './kit.ts';
+import { personnage } from './personnage.ts';
+import { but, plaine } from './pre.ts';
+import { poser, type MondeSalle } from './salles.ts';
+import type { Quelquun } from './soirees.ts';
+
+export interface EtatRaclette { graine: number; couleurs: [string, string]; type: 'neige' | 'pluie'; bras: number; moi: Pick<Quelquun, 'traits' | 'habit'> }
+export interface MondeRaclette extends MondeSalle { vues: Record<string, Vue>; aller: (x: number, z: number, debut?: boolean) => void; part: () => number; regler: (r: { actif: boolean; fini: boolean | null }) => void }
+const LX = 12, LZ = 18, NX = 24, NZ = 36, P = .5, BORD = 5;
+export function creerRaclette(e: EtatRaclette): MondeRaclette {
+  const neige = e.type === 'neige', { scene, b, r } = plaine(e.graine, { ciel: neige ? '#dfe7ee' : '#a9b6bd', portee: 16, sol: true }), W = NX + BORD * 2, D = NZ + 6;
+  const K = (i: number, j: number) => (j + 3) * W + i + BORD, m = new Float32Array(W * D), dedans = (i: number, j: number) => i >= 0 && j >= 0 && i < NX && j < NZ; let total = 0;
+  // Des congères ou des mares : épais au milieu, presque rien sur les bords
+  for (let q = 0; q < 8; q++) { const cx = r() * NX, cz = (q + r()) * NZ / 8, R = 5 + r() * 4; for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const d = Math.hypot(i - cx, j - cz) / R; if (d < 1) m[K(i, j)] = Math.min(1, m[K(i, j)]! + (1 - d) * 1.3); } } if (neige) for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) m[K(i, j)] = Math.max(.22, m[K(i, j)]!); for (const x of m) total += x;
+  if (neige) b.block('#f4f8fb', 0, -.02, 0, 60, .03, 70); b.block('#69a64a', 0, 0, 0, LX, .03, LZ); for (let k = 0; k < 9; k++) if (k % 2) b.block('#73b152', 0, .005, -LZ / 2 + 1 + k * 2, LX, .03, 2); if (!neige) b.block('#66a448', 0, -.2, 0, 80, .12, 100); const L = '#ffffff';
+  for (const s of [-1, 1]) b.block(L, s * (LX / 2 - .3), .03, 0, .1, .012, LZ - .6).block(L, 0, .03, s * (LZ / 2 - .3), LX - .6, .012, .1).block(L, s * 2.6, .03, LZ / 2 - 1.7, .1, .012, 2.8).block(L, s * 2.6, .03, -LZ / 2 + 1.7, .1, .012, 2.8).block(L, 0, .03, s * (LZ / 2 - 3.1), 5.3, .012, .1); b.block(L, 0, .03, 0, LX - .6, .012, .1); but(b, 0, -LZ / 2 + .3, 0); but(b, 0, LZ / 2 - .3, Math.PI); for (let i = 0; i < 2; i++) b.block('#3f4c5e', -LX / 2 - 2.2, 0, -4 + i * 8, .12, 3.2, .12).block('#fff6dc', -LX / 2 - 2.1, 3.1, -4 + i * 8, .5, .26, .8); scene.add(b.mesh());
+  const tas = new T.InstancedMesh(neige ? new T.BoxGeometry(P * 1.02, 1, P * 1.02) : new T.CylinderGeometry(P * .72, P * .72, 1, 8), new T.MeshStandardMaterial(neige ? { color: '#ffffff', roughness: .95 } : { color: '#7fa9bd', roughness: .12, metalness: .15, transparent: true, opacity: .72, depthWrite: false }), W * D), M = new T.Matrix4(); tas.frustumCulled = false; tas.castShadow = tas.receiveShadow = neige; scene.add(tas); let sale = true;
+  const dessiner = () => { sale = false; let n = 0; for (let j = -3; j < NZ + 3; j++) for (let i = -BORD; i < NX + BORD; i++) { const v = m[K(i, j)]!; if (v < .03) continue; const h = neige ? .06 + Math.min(2.2, v) * .52 : .02 + Math.min(1.4, v) * .05, k = neige ? 1 : Math.min(1.25, .5 + v); M.makeScale(k, h, k); M.setPosition((i + .5) * P - LX / 2, h / 2 + .02, (j + .5) * P - LZ / 2); tas.setMatrixAt(n++, M); } tas.count = n; tas.instanceMatrix.needsUpdate = true; };
+  /** Un coup de raclette : ce qui est sous l'outil part devant lui, et ce qui sort des lignes est sorti. */
+  const pousser = (x: number, z: number, dx: number, dz: number, R: number, f: number) => { const d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, i0 = (x + LX / 2) / P, j0 = (z + LZ / 2) / P; for (let j = Math.max(0, Math.floor(j0 - R)); j < Math.min(NZ, j0 + R); j++) for (let i = Math.max(0, Math.floor(i0 - R)); i < Math.min(NX, i0 + R); i++) { const v = m[K(i, j)]!; if (!v || Math.hypot(i + .5 - i0, j + .5 - j0) > R) continue; const q = v * f, a = Math.round(i + ux * 3), c = Math.round(j + uz * 3); m[K(i, j)] = v - q < .04 ? 0 : v - q; const A = Math.max(-BORD, Math.min(NX + BORD - 1, a)), C = Math.max(-3, Math.min(NZ + 2, c)); m[K(A, C)] = Math.min(4, m[K(A, C)]! + q * (dedans(A, C) ? .82 : .5)); sale = true; } };
+  const outil = () => (neige ? new Builder().add('cyl', '#8a6240', 0, 0, 0, .07, 2, .07).block('#c8453a', 0, -1.12, .06, 1.1, .5, .07) : new Builder().add('cyl', '#8a6240', 0, 0, 0, .07, 2, .07).block('#2b3338', 0, -1.08, .04, 1.3, .18, .09)).mesh();
+  const moi = personnage(e.moi.traits, e.moi.habit, e.couleurs); moi.g.scale.setScalar(1.15); poser(scene, moi.g, 0, 0, 7.5, Math.PI); const mo = outil(); mo.position.set(0, .95, .72); mo.rotation.x = -.42; moi.g.add(mo);
+  const n = Math.max(1, Math.min(6, e.bras)), gens = new People(n, r, 1.35, true); scene.add(gens.g); const pel = gens.a.map((q, i) => { gens.dress(i, { shirt: ['#d98a2b', '#5e7a5a', '#4b6a7d', '#a0644a', '#7a4c5e', '#8a7a4a'][i]!, hair: i % 2 ? '#d9d5cc' : '#4a3a2c' }); q.on = true; q.x = (i % 2 ? 1 : -1) * (LX / 2 - 1); q.z = -7 + (i / n) * 14; const o = outil(); scene.add(o); return { o, s: i % 2 ? 1 : -1, z: q.z, u: r() * 6 }; });
+  const flocons = new T.InstancedMesh(new T.SphereGeometry(neige ? .05 : .025, 5, 4), new T.MeshBasicMaterial({ color: neige ? '#ffffff' : '#d3e6ef' }), 90); flocons.frustumCulled = false; scene.add(flocons); const balle = new T.Mesh(new T.SphereGeometry(.3, 16, 12), new T.MeshStandardMaterial({ color: '#f58a2c', roughness: .6 })); balle.visible = false; scene.add(balle);
+  let cx = 0, cz = 6, vx = 0, vz = -1, A = false, F: boolean | null = null, tf = 0;
+  return {
+    scene, at: {}, vues: { haut: { t: [0, 0, .3], az: 0, el: 1, p: 14.4, l: 32 } }, part() { let s = 0; for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) s += m[K(i, j)]!; return Math.max(0, Math.min(1, 1 - s / total)); },
+    regler(q) { A = q.actif; if (q.fini !== F) tf = 0; F = q.fini; },
+    aller(x, z, debut) { if (!A) return; const X = Math.max(-LX / 2 - 1, Math.min(LX / 2 + 1, x)), Z = Math.max(-LZ / 2 - 1, Math.min(LZ / 2 + 1, z)); if (debut) { cx = X; cz = Z; return; } const dx = X - cx, dz = Z - cz, d = Math.hypot(dx, dz); if (d < .12) return; vx = dx / d; vz = dz / d; const pas = Math.min(40, Math.ceil(d / .4)); for (let q = 1; q <= pas; q++) pousser(cx + dx * q / pas, cz + dz * q / pas, dx, dz, 3, .8); cx = X; cz = Z; },
+    update(dt, t) {
+      const g = moi.g.position; g.x += (cx - vx * 1.1 - g.x) * Math.min(1, dt * 12); g.z += (cz - vz * 1.1 - g.z) * Math.min(1, dt * 12); moi.g.rotation.y = Math.atan2(vx, vz); moi.bras[0].rotation.x = moi.bras[1].rotation.x = -1.05;
+      gens.a.forEach((q, i) => { const w = pel[i]!; if (A) { w.u += dt * .55; const x = w.s * (LX / 2) * (.35 + .65 * ((w.u) % 1)); if ((w.u % 1) < dt) { w.z += 1.1; if (w.z > LZ / 2 - .6) w.z = -LZ / 2 + .8; } q.x = x; q.z += (w.z - q.z) * Math.min(1, dt * 3); q.h = w.s * Math.PI / 2; q.v = 2; pousser(q.x + w.s * .5, q.z, w.s, 0, 1.6, .28 * Math.min(1, dt * 14)); } else { q.v = 0; q.up = F && tf < 3 ? 1 : 0; q.h = 0; } w.o.position.set(q.x + Math.sin(q.h) * .7, 1, q.z + Math.cos(q.h) * .7); w.o.rotation.set(-.42, q.h, 0, 'YXZ'); }); gens.update(t);
+      if (sale) dessiner(); for (let i = 0; i < 90; i++) { const u = (t * (neige ? .16 : 1.1) + i * .618) % 1; M.makeScale(1, neige ? 1 : 7, 1); M.setPosition(((i * 7.31) % 16) - 8 + (neige ? Math.sin(t + i) * .3 : 0), 8 - u * 8, ((i * 3.77) % 24) - 12); flocons.setMatrixAt(i, M); } flocons.instanceMatrix.needsUpdate = true;
+      tf += dt; balle.visible = F !== null; if (F !== null) { const u = tf * 1.4; balle.position.set(0, F ? .32 + Math.abs(Math.cos(u * 2.4)) * 3.4 * Math.exp(-u * .55) : u < 1 ? 3.6 * (1 - u * u) + .1 : .1, 1.5); }
+    },
+    liberer() { liberer(scene); },
+  };
+}
