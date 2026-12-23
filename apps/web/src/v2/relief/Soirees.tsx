@@ -1,5 +1,6 @@
 /** Les lieux où le président se rend : chez lui, à table avec un confrère, à la maison communale, et la visite du premier jour. */
 import { HuisClosEcran, RadioEcran } from './Antenne.tsx';
+import { FanzoneEcran, GobeletsEcran, StadeCoupeEcran } from './Public.tsx';
 import { EntreeEcran } from './Entree.tsx';
 import { EquipeEcran, HoraireEcran, PresidentEcran } from './Visiteurs.tsx';
 import { ArbitreEcran } from './Arbitre.tsx';
@@ -44,6 +45,9 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'horaire') return <HoraireEcran {...x} />;
   if (lieu.quoi === 'radio') return <RadioEcran {...x} />;
   if (lieu.quoi === 'huisclos') return <HuisClosEcran {...x} />;
+  if (lieu.quoi === 'fanzone') return <FanzoneEcran {...x} />;
+  if (lieu.quoi === 'stadecoupe') return <StadeCoupeEcran {...x} />;
+  if (lieu.quoi === 'gobelets') return <GobeletsEcran {...x} />;
   if (lieu.quoi === 'arbitre') return <ArbitreEcran {...x} />;
   return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
 }

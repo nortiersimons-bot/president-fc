@@ -4,6 +4,7 @@
 import { dateDuMatch } from './horaire.ts';
 import { resumerAilleurs, type MatchAilleurs } from './ailleurs.ts';
 import { radioApresMatch } from './radio.ts';
+import { stadeLoue } from './grandstade.ts';
 import { tireursDuClub } from './tireurs.ts';
 import { feuilleApresMatch, feuilleJour } from './feuille.ts';
 import { arbitreApresMatch, severiteArbitre } from './arbitres.ts';
@@ -456,6 +457,7 @@ export function jouerMatchClub(
   const c = appliquerCauserie(p);
   if (c) p.nouvelles.push({ date: p.date, type: 'club', texte: c });
   if (dom) avantCoupEnvoi(p);
+  const loue = dom && !!stadeLoue(p, awayId, p.date);
   const result = simulateMatch({
     seed: o.seed,
     home: clubForMatch(p, homeId, dom ? absents : undefined),
@@ -467,7 +469,7 @@ export function jouerMatchClub(
     severity: severiteArbitre(p, homeId, awayId),
     ...(tireursDuClub(p) ? { takers: { side: dom ? 'home' as const : 'away' as const, ...tireursDuClub(p) } } : {}),
     ...(o.knockout ? { knockout: o.knockout } : {}),
-    ...(dom ? { injury: facteurBlessures(p), pitch: facteurJeu(p) } : {}),
+    ...(loue ? { neutralVenue: true } : dom ? { injury: facteurBlessures(p), pitch: facteurJeu(p) } : {}),
     ...(compo ? (dom ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
     // « Attaquer » et « fermer » passent par les ordres : une consigne donnée plus tard les remplace.
     ...(p.terrain?.miTemps === 'secouer' ? { secondHalf: { side: dom ? 'home' as const : 'away' as const, ...effetMiTemps(p, 'secouer') } } : {}),
@@ -788,6 +790,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   // Tout ce qui appartient au club quitté reste au club quitté.
   entourageDepart(p);
   delete p.horaire; delete p.reports; delete p.huisClos; delete p.radio; delete p.radioProposee;
+  delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard;
   delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;

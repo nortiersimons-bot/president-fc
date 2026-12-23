@@ -16,3 +16,5 @@ export { creerBar, type EtatBar } from './bar.ts';
 export { creerTableau, type EtatTableau, type MondeTableau, type VueTableau } from './tableau.ts';
 export { creerSalut, type EtatSalut, type MondeSalut } from './salut.ts';
 export { creerAntenne, type EtatAntenne } from './antenne.ts';
+export { creerPlace, type EtatPlace, type MondePlace } from './place.ts';
+export { creerVerres, type EtatVerres, type MondeVerres, type ReglageVerres } from './verres.ts';

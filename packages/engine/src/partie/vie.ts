@@ -14,8 +14,11 @@
 import { aHuisClos, apresHuisClos, matchHuisClos } from './huisclos.ts';
 import { effetHoraire } from './horaire.ts';
 import { famillesDuJour, reglerEntree } from './entree.ts';
+import { publicZone, reglerZone } from './fanzone.ts';
+import { gobeletsApresMatch } from './gobelets.ts';
+import { capacitePour, facteurGrandVisiteur, stadeLoue } from './grandstade.ts';
 import { facteurPlan } from './dettes.ts';
-import { admettre, capacite } from './places.ts';
+import { admettre } from './places.ts';
 import { courbeMatch } from './courbes.ts';
 import { souvenir } from './village.ts';
 import { estDerby, facteurDerby } from './rivalites.ts';
@@ -413,6 +416,9 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
     { nom: 'Forme récente', f: 1 + elan },
     { nom: 'Rivalité (derby)', f: facteurDerby(p, awayId) },
     { nom: 'Coupe', f: !table.some((r) => r.clubId === awayId) ? 1.25 : 1 },
+    ...(facteurGrandVisiteur(p, awayId) > 1 ? [{ nom: 'Un club professionnel en visite', f: facteurGrandVisiteur(p, awayId) }] : []),
+    ...(publicZone(p, date) > 1 ? [{ nom: 'Fan-zone avant le match', f: publicZone(p, date) }] : []),
+    ...(stadeLoue(p, awayId, date) ? [{ nom: 'Un plus grand stade', f: 1.12 }] : []),
     { nom: 'Prix d’entrée', f: Math.min(1.6, Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6)) },
     { nom: 'Installations', f: facteurAffluence(p) },
     { nom: 'Humeur des supporters', f: facteurSupporters(p) },
@@ -422,7 +428,7 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
     ...(p.quotidien?.midi && estDerby(p, awayId) ? [{ nom: 'Coup d’envoi à midi, sans visiteurs', f: 0.8 }] : []),
   ];
   const demande = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
-  const cap = capacite(p);
+  const cap = capacitePour(p, awayId);
   if (aHuisClos(p, awayId)) return { base: e.spect, total: 0, capacite: cap, demande: 0, facteurs: [{ nom: 'Match à huis clos', f: 0 }] };
   return { base: e.spect, total: Math.min(demande, cap), capacite: cap, demande, facteurs };
 }
@@ -449,16 +455,20 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     if (total > 0) mouvement(p, 'défraiements', -total);
   }
   const ferme = matchHuisClos(p, m);
+  let public_ = 0;
   if (dom && ferme) {
     const t = apresHuisClos(p, m.awayId); if (t) notes.push(t);
     mouvement(p, 'arbitrage', -e.arbitre);
   } else if (dom) {
     const rng = rngOf(p, 'match');
+    const loue = stadeLoue(p, m.awayId, m.date);
     const jm = p.jourMatch?.date === p.date ? p.jourMatch : null;
-    const admis = admettre(p, Math.round(affluenceDetail(p, m.awayId).demande * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1)) + famillesDuJour(p));
+    const admis = admettre(p, Math.round(affluenceDetail(p, m.awayId).demande * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1)) + famillesDuJour(p), loue?.capacite);
     const aff = admis.public;
+    public_ = aff;
     if (admis.note) notes.push(admis.note);
-    v.derniereAffluence = aff;
+    // Dans un stade loué, le chiffre du jour ne dit rien de nos soirées à nous.
+    if (!loue) v.derniereAffluence = aff;
     // Les abonnés ont déjà payé : seuls les autres paient l'entrée.
     mouvement(p, 'entrées', Math.max(0, aff - Math.min(aff, abonnesPresents(p))) * v.prixEntree * 0.8 * facteurCaisse(p) * (jm?.payants ?? 1));
     if (facteurCaisse(p) < 1) notes.push('Pas assez de monde à l’entrée : des spectateurs sont passés sans payer.');
@@ -467,6 +477,9 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     const heure = effetHoraire(p, m.date, m.awayId);
     const recetteBuvette = vendre(p, Math.round((aff + 30) * (heure?.buvette ?? 1)), 'jour de match');
     if (heure?.lumiere) { mouvement(p, 'frais fixes', -heure.lumiere); notes.push(`Match en nocturne : ${heure.lumiere} € d’électricité pour les projecteurs.`); }
+    if (loue) { mouvement(p, 'buvette', -recetteBuvette / 2); notes.push(`Stade loué : ${aff.toLocaleString('fr-BE')} spectateurs, et la moitié des ventes du bar pour ceux qui nous reçoivent.`); }
+    else { const z = reglerZone(p, m, aff); if (z) notes.push(z); }
+    const gob = gobeletsApresMatch(p, loue ? 0 : aff); if (gob) notes.push(gob);
     courbeMatch(p, aff, recetteBuvette, m.awayId);
     const foule = reglerAccueil(p, m, aff);
     if (foule) notes.push(foule);
@@ -488,7 +501,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   const poids = v.comite.objectif === 'montée' ? 1.3 : v.comite.objectif === 'maintien' ? 0.7 : 1;
   v.comite.confiance = clamp(v.comite.confiance + (gf > ga ? 2 : gf < ga ? -2.5 * poids : -0.5 * poids));
   if (dom) { const f = controleFilets(p); if (f) notes.push(f); }
-  supportersMatch(p, m, dom && !ferme ? v.derniereAffluence : null);
+  supportersMatch(p, m, dom && !ferme ? public_ : null);
   return notes;
 }
 

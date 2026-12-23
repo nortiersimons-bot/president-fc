@@ -158,11 +158,11 @@ export function placesJour(p: Partie): void {
 }
 
 /** Le public ne peut pas dépasser la capacité. Renvoie le public admis et une note si c'est complet. */
-export function admettre(p: Partie, demande: number): { public: number; note?: string } {
-  const cap = capacite(p);
+export function admettre(p: Partie, demande: number, ailleurs?: number): { public: number; note?: string } {
+  const cap = ailleurs ?? capacite(p);
   if (demande <= cap) return { public: demande };
   const pl = assurerPlaces(p);
-  pl.complets++;
+  if (ailleurs === undefined) pl.complets++;
   const refoules = demande - cap;
   assurerVie(p);
   return { public: cap, note: `Guichets fermés : ${cap.toLocaleString('fr-BE')} spectateurs, environ ${refoules.toLocaleString('fr-BE')} personnes n’ont pas pu entrer.` };

@@ -107,6 +107,18 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       await partir(p); await p.locator('.ailleurs > button').click(); check(await p.locator('.ailleurs li').count() > 9, 'dernière journée : le classement en direct'); await x.large('dernière journée'); await x.shot('direct');
       await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: 'Voir la feuille de match' }).waitFor().then(() => true), 'dernière journée : jouée');
     });
+    await Promise.all([jouer('fanzone', async (p, x) => {
+      await x.pin('Fan-zone'); const stand = (t) => p.locator('.zone-stands button', { hasText: t }).click(); await stand('Notre bar'); await stand('fanfare'); await stand('frites');
+      check(await p.locator('.relief-balade .relief-pin b').count() === 2, 'fan-zone : trois emplacements pris, deux libres'); await x.large('fan-zone'); await x.shot('fanzone');
+      await p.getByRole('button', { name: /Réserver la place|Ouvrir la place/ }).click(); await p.waitForTimeout(6000); await x.shot('place'); await p.getByRole('button', { name: 'Passer' }).click(); await p.getByRole('button', { name: 'Retour au club' }).click(); await p.waitForTimeout(600);
+      check(await p.locator('.relief-pin', { hasText: 'Fan-zone' }).count() === 0, 'fan-zone : préparée une seule fois');
+    }), jouer('gobelets', async (p, x) => {
+      await x.pin('Les gobelets'); await p.getByRole('button', { name: 'Voir les gobelets' }).click(); await p.getByRole('tab', { name: 'Caution' }).click(); await p.getByRole('radio', { name: /2 €/ }).click(); await x.large('gobelets'); await x.shot('gobelets');
+      await p.getByRole('button', { name: /Commander pour/ }).click(); await p.getByRole('button', { name: 'Retour au club' }).click(); await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'Les gobelets' }).count() === 0, 'gobelets : choisis une seule fois');
+    }), jouer('grandecoupe', async (p, x) => {
+      await x.pin('Grand match'); await p.locator('.feuille-cotes button').nth(1).click(); await p.waitForTimeout(2500); await x.large('stade à louer'); await x.shot('stade'); await p.getByRole('button', { name: /Louer pour/ }).click(); await p.getByRole('button', { name: 'Retour au club' }).click(); await p.waitForTimeout(600);
+      check(await p.locator('.relief-pin', { hasText: 'Grand match' }).count() === 0, 'grande coupe : stade choisi une seule fois');
+    })]);
     await jouer('pro', async (p, x) => { await accueil(p, x); await entree(p, x); await president(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
   } finally { await browser.close(); try { process.kill(-server.pid); } catch {} }
   console.log(failed ? `${failed} échec(s)` : 'OK'); process.exit(failed ? 1 : 0);

@@ -1,4 +1,5 @@
 /** Buvette complète : carte et prix, stock, brasseur, bière du club, cuisine, soirée du vendredi. */
+import { allerA } from './nav.ts';
 import { CourbeMatchs } from './Courbe.tsx';
 import { useState } from 'react';
 import {
@@ -85,6 +86,7 @@ export function BuvetteVue({ p, onChange }: { p: Partie; onChange: (t?: string) 
         <div className="v2-actions">
           {!b.friteuse && <button className="v2-ghost" onClick={() => act(acheterFriteuse(p))}>Installer une friteuse</button>}
           <button className="v2-ghost" onClick={() => act(grandNettoyage(p))}>Grand nettoyage</button>
+          <button className="v2-ghost" onClick={() => allerA({ quoi: 'gobelets' })}>{p.gobelets ? 'Les gobelets' : 'Des gobelets que l’on rend'}</button>
         </div>
       </Bloc>
       <Bloc title="Soirée du vendredi">

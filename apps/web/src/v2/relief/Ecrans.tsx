@@ -1,7 +1,7 @@
 /** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  huisClosATrancher, radioAEcouter, radioAProposer,
+  huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
@@ -62,6 +62,9 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (jourDeMatch(p) && motsEnReserve(p) > 0) poser('vestiaire', { id: 'mots', ton: 'or', contenu: bulle('maillot', 'Leur parler'), label: 'Parler aux joueurs avant le match', onClick: () => allerA({ quoi: 'mots' }) });
   if (feuilleAControler(p) && !arbitreASaluer(p)) poser('tribune', { id: 'feuille', ton: 'or', contenu: bulle('lettre', 'Les feuilles'), label: 'Contrôler les feuilles de match', onClick: () => allerA({ quoi: 'arbitre' }) });
   if (huisClosATrancher(p)) poser('tribune', { id: 'huisclos', ton: 'alerte', contenu: bulle('alerte', 'Huis clos'), label: 'La commission ordonne un huis clos : répondre', onClick: () => allerA({ quoi: 'huisclos' }) });
+  if (stadeAChoisir(p)) poser('pelouse', { id: 'stadecoupe', ton: 'or', contenu: bulle('billet', 'Grand match'), label: 'Un club professionnel tiré en coupe : choisir le stade', onClick: () => allerA({ quoi: 'stadecoupe' }) });
+  if (fanzonePossible(p)) poser('parking', { id: 'fanzone', ton: 'or', contenu: bulle('chant', 'Fan-zone'), label: 'Grand match cette semaine : préparer la place', onClick: () => allerA({ quoi: 'fanzone' }) });
+  if (gobeletsManquent(p) || (!e.match && gobeletsAProposer(p))) poser('buvette', { id: 'gobelets', contenu: bulle('biere', 'Les gobelets'), label: p.gobelets ? 'Il manque des gobelets au bar' : 'Des gobelets que l’on rend au bar', onClick: () => allerA({ quoi: 'gobelets' }) });
   if (radioAEcouter(p) || (!e.match && radioAProposer(p))) poser('terrasse', { id: 'radio', ton: 'or', contenu: bulle('chant', 'La webradio'), label: p.radio ? 'La webradio du club attend une réponse' : 'Quelqu’un veut commenter les matchs en ligne', onClick: () => allerA({ quoi: 'radio' }) });
   const decisions = decisionsOuvertes(p), parLieu = new Map<Endroit, { n: number; icone: string; titre: string }>();
   for (const d of decisions) { const [ou, icone] = LIEU_DECISION[d.source] ?? ['bureau', 'lettre']; const x = parLieu.get(ou); if (x) x.n++; else parLieu.set(ou, { n: 1, icone, titre: d.categorie }); }

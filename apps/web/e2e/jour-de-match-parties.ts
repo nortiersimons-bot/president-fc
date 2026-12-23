@@ -46,4 +46,9 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   for (let i = 0; i < 80 && !h.huisClos; i++) { E.sanctionHuisClos(h, 'des jets de projectiles vers le banc adverse', 2); if (!h.huisClos) continuer(h, 1); }
   garder('huis', h); for (let i = 0; i < 60 && !(chez(h) && E.aHuisClos(h, prochainRendezVous(h)!.awayId)); i++) continuer(h, 1); garder('huisjour', h);
   const r = partie('r182', 8); while (!E.radioAProposer(r) || jourDeMatch(r)) continuer(r, 1); garder('radio', r);
+  // Le public : une fan-zone à préparer, des gobelets à choisir, un club professionnel tiré en coupe.
+  const z = partie('z183', 8); for (let i = 0; i < 300 && !(E.fanzonePossible(z) && !jourDeMatch(z)); i++) continuer(z, 1); garder('fanzone', z);
+  const o = partie('g183', 8); for (let i = 0; i < 300 && (!E.gobeletsAProposer(o) || jourDeMatch(o) || E.equipeAuBar(o)); i++) continuer(o, 1); garder('gobelets', o);
+  const c = partie('c183', 5); for (let i = 0; i < 300 && !E.prochainMatchCoupe(c); i++) continuer(c, 1);
+  const tire = E.prochainMatchCoupe(c)!; tire.paire.home = c.clubId; tire.paire.away = Object.values(c.pyramid.series).find((x) => x.level === 1)!.clubIds[3]!; garder('grandecoupe', c);
 }

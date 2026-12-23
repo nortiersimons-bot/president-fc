@@ -194,6 +194,13 @@ export interface Partie {
   salut?: string;
   radio?: import('./radio.ts').Radio;
   radioProposee?: string;
+  /** Fan-zone du prochain grand match, date refusée, et humeur des camions (-3 à 2). */
+  fanzone?: import('./fanzone.ts').Zone;
+  fanzoneRefusee?: string;
+  camions?: number;
+  grandStade?: import('./grandstade.ts').GrandStade;
+  gobelets?: import('./gobelets.ts').Gobelets;
+  gobeletsPlusTard?: number;
   affaireFeuille?: import('./feuille.ts').AffaireFeuille;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */

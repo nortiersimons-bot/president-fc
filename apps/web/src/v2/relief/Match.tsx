@@ -1,6 +1,6 @@
 /** Le décor du match en direct : le stade de l'hôte, les vraies actions du résultat et la caméra. */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { matchDuSoir, matchHuisClos, niveau, portraitOf, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
+import { matchDuSoir, matchHuisClos, niveau, portraitOf, stadeLoue, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
 import type { MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
@@ -14,12 +14,18 @@ const DEHORS: Camera[] = ['stade', 'loge', 'hote'];
 /** Le stade de l'hôte : le nôtre tel qu'il est, celui d'un adversaire à l'allure de son niveau. */
 function stadeHote(p: Partie, m: MatchJoue, sombre = false): EtatClub {
   const e = etatClub(p), heure = matchDuSoir(p, m) ? 20.7 : sombre ? 18 : 14.2;
-  if (m.homeId === p.clubId) return { ...e, match: true, entrainement: false, heure };
-  const c = p.pyramid.clubs[m.homeId]!, l = Object.values(p.pyramid.series).find((s) => s.clubIds.includes(m.homeId))?.level ?? niveau(p);
+  // Un grand match de coupe se joue parfois dans un stade loué.
+  const loue = m.homeId === p.clubId ? stadeLoue(p, m.awayId, m.date) : null;
+  if (loue) return { ...stadeDe(p, loue.club!, heure, loue.capacite), couleurs: e.couleurs };
+  return m.homeId === p.clubId ? { ...e, match: true, entrainement: false, heure } : stadeDe(p, m.homeId, heure);
+}
+/** Le stade d'un autre club, à l'allure de son niveau, ou à sa vraie taille quand on la connaît. */
+export function stadeDe(p: Partie, id: string, heure: number, capacite?: number): EtatClub {
+  const e = etatClub(p), c = p.pyramid.clubs[id]!, l = Object.values(p.pyramid.series).find((s) => s.clubIds.includes(id))?.level ?? niveau(p);
   const n = l <= 2 ? 2 : l <= 6 ? 1 : 0, etat = 70;
-  const [assises, debout] = [[14000, 2500], [14000, 2500], [6500, 1500], [1500, 1200], [600, 900], [350, 700], [200, 450], [120, 300], [60, 220], [0, 160]][l] ?? [0, 160];
+  const [assises, debout] = capacite ? [capacite * .55, capacite * .45] : [[14000, 2500], [14000, 2500], [6500, 1500], [1500, 1200], [600, 900], [350, 700], [200, 450], [120, 300], [60, 220], [0, 160]][l] ?? [0, 160];
   return {
-    ...e, graine: graineDe(m.homeId), couleurs: [...c.colors] as [string, string], village: l > 2, assises: placesDessinees(assises!), debout: placesDessinees(debout!),
+    ...e, graine: graineDe(id), couleurs: [...c.colors] as [string, string], village: l > 2, assises: placesDessinees(assises!), debout: placesDessinees(debout!),
     inst: { terrain: { niveau: l <= 2 ? 1 : n, etat }, eclairage: { niveau: n, etat }, vestiaires: { niveau: n, etat }, tribune: { niveau: assises! >= 500 ? 2 : assises ? 1 : 0, etat }, buvette: { niveau: n, etat } },
     chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
   };

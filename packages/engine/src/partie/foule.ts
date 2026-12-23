@@ -3,6 +3,9 @@
  * le nombre de caisses et le parking, puis regarde la foule arriver. Ceux qui sont encore dehors au coup d'envoi râlent ou
  * font demi-tour ; ceux qui entrent tôt passent au bar. Sans préparation, tout se passe comme avant : ni gain ni perte.
  */
+import { meteoDu } from './coupes.ts';
+import { attraitZone, zoneDuJour } from './fanzone.ts';
+import { stadeLoue } from './grandstade.ts';
 import { aHuisClos } from './huisclos.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { modeJourMatch, tarifJobiste } from './benevoles.ts';
@@ -18,19 +21,25 @@ export interface ChoixAccueil { ouverture: 60 | 90 | 120; plus: number; parking:
 export interface Accueil { date: string; choix: ChoixAccueil; retard: number; minutes: number; retard0: number; minutes0: number }
 /** Une minute avant (négatif) ou après le coup d'envoi : qui est là. */
 export interface InstantFoule { t: number; venus: number; voitures: number; file: number; dedans: number }
-export interface GrandMatch { adversaire: string; attendus: number; habitude: number; caisses: number; derby: boolean }
+export interface GrandMatch { adversaire: string; attendus: number; habitude: number; caisses: number; derby: boolean; /** Part du public déjà sur la fan-zone. */ tot?: number }
 export const ACCUEIL_HABITUEL: ChoixAccueil = { ouverture: 90, plus: 0, parking: 'habitude' };
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
 /** Le grand match du jour, à domicile ; null si c'est un match comme un autre ou si l'accueil est déjà réglé. */
+/** Ce match à domicile sort-il de l'ordinaire : un derby, ou bien plus de monde que d'habitude ? */
+export function grandMatchA(p: Partie, n: { date: string; awayId: string }): GrandMatch | null {
+  if (aHuisClos(p, n.awayId) || stadeLoue(p, n.awayId, n.date)) return null;
+  const habitude = Math.max(20, assurerVie(p).derniereAffluence || ECHELLE[niveau(p)]!.spect), attendus = affluencePrevue(p, n.awayId, n.date), derby = estDerby(p, n.awayId);
+  if (!derby && attendus < habitude * 1.3) return null;
+  const z = zoneDuJour(p, n.date);
+  return { adversaire: n.awayId, attendus, habitude, caisses: clamp(1 + Math.floor(habitude / 350), 1, 12), derby, ...(z ? { tot: attraitZone(z.plan, meteoDu(p, n.date).type) } : {}) };
+}
 export function grandMatchDuJour(p: Partie): GrandMatch | null {
   const n = prochainRendezVous(p);
-  if (!n || n.date !== p.date || n.homeId !== p.clubId || p.accueil?.date === p.date || aHuisClos(p, n.awayId) || p.matchs.some((m) => m.date === p.date)) return null;
-  const habitude = Math.max(20, assurerVie(p).derniereAffluence || ECHELLE[niveau(p)]!.spect), attendus = affluencePrevue(p, n.awayId), derby = estDerby(p, n.awayId);
-  if (!derby && attendus < habitude * 1.3) return null;
-  return { adversaire: n.awayId, attendus, habitude, caisses: clamp(1 + Math.floor(habitude / 350), 1, 12), derby };
+  if (!n || n.date !== p.date || n.homeId !== p.clubId || p.accueil?.date === p.date || p.matchs.some((m) => m.date === p.date)) return null;
+  return grandMatchA(p, n);
 }
 
 /** Minute par minute, de l'ouverture des portes à la vingtième minute de jeu. */
@@ -39,7 +48,8 @@ export function arriveeFoule(g: GrandMatch, c: ChoixAccueil): InstantFoule[] {
   // Tout est en parts du public attendu. En temps normal, les caisses avalent le public habituel en trois quarts d'heure ; la route d'accès, elle,
   // se bouche avant le parking.
   const caisse = (1 + c.plus * 0.42) / (46 * force), route = { habitude: 1, guides: 1.35, prairie: 1.9 }[c.parking] / (56 * force);
-  const tot = c.ouverture === 120 ? 0.3 : c.ouverture === 90 ? 0.12 : 0, densite = (t: number, m: number, s: number) => Math.exp(-(((t - m) / s) ** 2) / 2) / (s * 2.5066);
+  // Une fan-zone fait venir plus tôt : la file s'étale.
+  const tot = (c.ouverture === 120 ? 0.3 : c.ouverture === 90 ? 0.12 : 0) + (g.tot ?? 0) * (c.ouverture === 60 ? 0 : 0.45), densite = (t: number, m: number, s: number) => Math.exp(-(((t - m) / s) ** 2) / 2) / (s * 2.5066);
   let route_ = 0, garees = 0, file = 0, dedans = 0;
   for (let t = -c.ouverture; t <= 20; t++) {
     const arrive = t === -c.ouverture ? 0.02 : (1 - tot) * densite(t, -27, 13) + tot * densite(t, -c.ouverture + 25, 12);
