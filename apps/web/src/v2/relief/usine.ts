@@ -64,6 +64,9 @@ export { creerVitrine, type EtatVitrine, type MondeVitrine } from './vitrine.ts'
 export { creerGalerie, type EtatGalerie, type MondeGalerie } from './galerie.ts';
 export { creerGateau, type EtatGateau, type MondeGateau } from './gateau.ts';
 export { creerPrintemps, type EtatPrintemps, type MondePrintemps } from './printemps.ts';
+export { creerJournal, type EtatJournal, type MondeJournal } from './journal.ts';
+export { creerAccoude, type EtatAccoude, type MondeAccoude } from './accoude.ts';
+export { creerChevalet, type EtatChevalet, type MondeChevalet } from './chevalet.ts';
 export { creerSalon, type EtatSalon, type MondeSalon } from './salon.ts';
 export { creerDon, type EtatDon, type MondeDon } from './don.ts';
 export { creerCrue, type EtatCrue, type MondeCrue } from './crue.ts';

@@ -10,6 +10,7 @@ import { JoggingEcran, LocationEcran, VeilleeEcran } from './Veillees.tsx';
 import { ArrosageEcran, ControleEcran, PadelEcran, TerminalEcran } from './Installes.tsx';
 import { ExterieurEcran, RetroEcran, VenteRetroEcran, WebEcran } from './Garderobe.tsx';
 import { AnniversaireEcran, MenageEcran, MuseeEcran } from './Souvenirs.tsx';
+import { AncienEcran, CoachEcran, JournalEcran } from './Lundi.tsx';
 import { CrueEcran, ReposEcran, SangEcran } from './Entraide.tsx';
 import { KopEcran, TribuneEcran } from './Kop.tsx';
 import { CarteMembreEcran, CercleEcran, JourneeEcran, TourneeEcran } from './Commerces.tsx';
@@ -125,6 +126,9 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'musee') return <MuseeEcran {...x} />;
   if (lieu.quoi === 'anniversaire') return <AnniversaireEcran {...x} />;
   if (lieu.quoi === 'menage') return <MenageEcran {...x} />;
+  if (lieu.quoi === 'journal') return <JournalEcran {...x} />;
+  if (lieu.quoi === 'ancien') return <AncienEcran {...x} />;
+  if (lieu.quoi === 'coachrival') return <CoachEcran {...x} />;
   if (lieu.quoi === 'repos') return <ReposEcran {...x} />;
   if (lieu.quoi === 'sang') return <SangEcran {...x} />;
   if (lieu.quoi === 'crue') return <CrueEcran {...x} />;

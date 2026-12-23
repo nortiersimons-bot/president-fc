@@ -242,6 +242,8 @@ export interface Partie {
   souvenirs?: import('./souvenirs.ts').EtatSouvenirs;
   /** La maison de repos, la collecte de sang et la crue. */
   entraide?: import('./entraide.ts').EtatEntraide;
+  /** Le journal du lundi : équipe type, anciens suivis, ancien entraîneur en face. */
+  lundi?: import('./lundi.ts').EtatLundi;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

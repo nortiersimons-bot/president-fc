@@ -2,6 +2,7 @@
 import {
   assurerCourrier, enPro, gazette, publier, PUBLICATIONS, type Partie, type Publication, type Resultat,
 } from '@president-fc/engine';
+import { allerA } from './nav.ts';
 import { Card, dateCourte, Pli } from './ui.tsx';
 
 type Props = { p: Partie; onChange: (t?: string) => void };
@@ -14,6 +15,7 @@ export function GazetteVue({ p }: { p: Partie }) {
       <small>La gazette locale · {dateCourte(g.date)}</small>
       <h2>{g.une.titre}</h2>
       <p>{g.une.texte}</p>
+      <button className="v2-ghost" onClick={() => allerA({ quoi: 'journal' })}>Feuilleter le journal</button>
       {(g.breves.length > 0 || g.ailleurs.length > 0) && (
         <details>
           <summary>Lire la suite</summary>

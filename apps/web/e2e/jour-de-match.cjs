@@ -381,6 +381,23 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
         for (const [x, y] of W > 900 ? [[420, 400], [480, 200]] : [[60, 390], [80, 215]]) { await p.mouse.click(x, y); await p.getByRole('button', { name: 'Y aller' }).click(); await p.waitForTimeout(5200); }
         await shot('crue'); await p.getByRole('button', { name: 'Regarder l’eau descendre' }).click(); await p.getByRole('button', { name: 'Rincer les bottes' }).click(); await p.waitForTimeout(600); check(await p.locator('.relief-pin[aria-label*="rivière"]').count() === 0, 'crue : le village est aidé, une seule fois');
       }),
+      jouer('gazettelundi', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.getByRole('button', { name: 'Feuilleter le journal' }).first().evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await p.getByRole('button', { name: /Choisir la photo/ }).click(); await large('journal'); await p.locator('.entree-choix.quatre button').first().click();
+        check(await p.locator('.relief-balade h3[role=status]').count() === 1, 'journal : la photo de lundi prochain est choisie'); for (let i = 0; i < 3; i++) { await p.getByRole('button', { name: 'Page suivante' }).click(); await p.waitForTimeout(700); } await shot('journal');
+        check(/4 \/ 4/.test(await p.locator('.relief-balade').innerText()), 'journal : les quatre pages se tournent'); await p.getByRole('button', { name: 'Replier' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-balade').count() === 0, 'journal : replié, retour à l’accueil');
+      }),
+      jouer('coachrival', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="ancien entraîneur"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await p.getByRole('button', { name: /S’approcher/ }).click(); await p.locator('.entree-choix.trois button').first().waitFor({ timeout: 15000 }); await large('ancien entraîneur');
+        await p.locator('.entree-choix.trois button').first().click(); await shot('coachrival'); await p.getByRole('button', { name: 'Prévenir l’équipe' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="ancien entraîneur"]').count() === 0, 'ancien entraîneur : son tableau se lit une seule fois');
+      }),
+      jouer('passage', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="de passage"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('ancien de passage'); await p.locator('.entree-choix.trois button').first().click(); await p.getByRole('button', { name: 'Regagner sa place' }).click({ timeout: 20000 }); await shot('passage');
+        await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="de passage"]').count() === 0, 'ancien de passage : accueilli une seule fois');
+      }),
+      jouer('casier', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="casier"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('casier'); await p.locator('.entree-choix.trois button').first().click(); await shot('casier'); await p.getByRole('button', { name: 'Refermer la grille' }).click({ timeout: 20000 });
+        await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="casier"]').count() === 0, 'casier : la réponse est donnée une fois');
+      }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');
         check(/Moral/.test(await p.locator('.convocation .zone-bilan').innerText()), 'entretien : le moral du joueur réagit'); await p.getByRole('button', { name: 'Le raccompagner' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="perdu son ami"]').count() === 0, 'entretien : reçu une seule fois');

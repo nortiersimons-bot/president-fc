@@ -12,6 +12,7 @@ import { commercesJour, rendezVousCommerces } from './commerces.ts';
 import { garderobeJour, rendezVousGarderobe } from './garderobe.ts';
 import { kopJour } from './kop.ts';
 import { rendezVousSouvenirs, souvenirsJour } from './souvenirs.ts';
+import { lundiJour, noterJournee } from './lundi.ts';
 import { entraideJour, rendezVousEntraide } from './entraide.ts';
 import { amenagementJour } from './amenagement.ts';
 import { jeunesseJour, jeunesseNouvelleSaison } from './jeunesse.ts';
@@ -299,7 +300,7 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
       if (m[0] === p.clubId || m[1] === p.clubId) {
         mine = jouerMatchClub(p, m[0], m[1], { seed, kind: 'league', seriesId: p.seriesId, round: k + 1, label: `journée ${k + 1}` });
         m[2] = mine.result.homeGoals;
-        m[3] = mine.result.awayGoals;
+        m[3] = mine.result.awayGoals; noterJournee(p, k, m[0], m[1], mine.result);
         return;
       }
       const result = simulateMatch({
@@ -308,7 +309,7 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
       m[2] = result.homeGoals;
       m[3] = result.awayGoals;
       if (k === rounds.length - 1) ailleurs.push(resumerAilleurs(m[0], m[1], result));
-      afterMatch(p, result);
+      noterJournee(p, k, m[0], m[1], result); afterMatch(p, result);
     });
   });
   if (mine && ailleurs.length) mine.ailleurs = ailleurs;
@@ -653,7 +654,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     staffvieJour(p);
     gaminsJour(p);
     ecolesJour(p);
-    jeunesseJour(p); amenagementJour(p); agapesJour(p); veilleesJour(p); installesJour(p); protegeJour(p); commercesJour(p); garderobeJour(p); kopJour(p); souvenirsJour(p); entraideJour(p);
+    jeunesseJour(p); amenagementJour(p); agapesJour(p); veilleesJour(p); installesJour(p); protegeJour(p); commercesJour(p); garderobeJour(p); kopJour(p); souvenirsJour(p); entraideJour(p); lundiJour(p);
     acquisJour(p);
     groupesJour(p);
     equipeJour(p);
@@ -846,7 +847,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   // Tout ce qui appartient au club quitté reste au club quitté.
   entourageDepart(p);
   delete p.horaire; delete p.reports; delete p.huisClos; delete p.radio; delete p.radioProposee;
-  delete p.metiers; delete p.racines; delete p.vieStaff; delete p.gamins; delete p.ecoles; delete p.jeunesse; delete p.site; delete p.agapes; delete p.veillees; delete p.installes; delete p.protege; delete p.commerces; delete p.garderobe; delete p.kop; delete p.souvenirs; delete p.entraide; delete p.acquis; delete p.acquisRattrapes; delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection; delete p.affaires; delete p.cabine; delete p.clinique;
+  delete p.metiers; delete p.racines; delete p.vieStaff; delete p.gamins; delete p.ecoles; delete p.jeunesse; delete p.site; delete p.agapes; delete p.veillees; delete p.installes; delete p.protege; delete p.commerces; delete p.garderobe; delete p.kop; delete p.souvenirs; delete p.entraide; delete p.lundi; delete p.acquis; delete p.acquisRattrapes; delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection; delete p.affaires; delete p.cabine; delete p.clinique;
   delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;

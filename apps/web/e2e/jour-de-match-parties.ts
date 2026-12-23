@@ -130,6 +130,15 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const sv = partie('l201', 8); for (let i = 0; i < 4; i++) continuer(sv, 1); delete sv.visite; assurerVie(sv).caisse += 12000; garder('musee', sv);
   { const q = structuredClone(sv); q.entraide = { crue: { date: q.date } }; garder('crue', q); } { const q = structuredClone(sv); q.entraide = { sang: { poches: 0, habitues: 0, accord: { jour: q.date, salle: 'toute' } } }; garder('sang', q); }
   { const q = structuredClone(sv); jusquA(q, () => q.date.slice(5) >= '03-15' && q.date.slice(5) < '04-05' && !jourDeMatch(q)); garder('menage', q); jusquA(q, () => E.anniversaireOuvert(q) !== null && !jourDeMatch(q)); garder('anniversaire', q); }
+  // Le lundi : le journal avec un élu et un ancien, l'ancien entraîneur en face, l'ancien à la main courante, puis sans club.
+  {
+    const lu = partie('l201', 8), jusque = (q: Partie, f: () => unknown) => { for (let i = 0; i < 400 && !f(); i++) { continuer(q, 1); delete q.visite; } }; jusque(lu, () => lu.date.slice(5) >= '10-10' && E.weekday(lu.date) === 1 && lu.lundi?.journee?.notes.length); assurerVie(lu).caisse += 9000;
+    const ids = lu.squads[lu.clubId]!, ancien = (i: number, etat: 'joue' | 'libre') => { const j = lu.players[ids[i]!]!; return { id: `x${i}`, nom: `${j.firstName} ${j.lastName}`, poste: 'ST', naissance: j.birthDate, force: 8, club: 'Huy', niveau: 7, depuis: E.addDays(lu.date, -200), matchs: 7, buts: 3, etat, faits: [{ date: E.addDays(lu.date, -9), texte: 'Un but pour Huy' }], joueur: { ...structuredClone(j), id: `x${i}` } } as NonNullable<Partie['lundi']>['anciens'][number]; };
+    lu.lundi!.anciens = [ancien(4, 'joue')]; const n = lu.lundi!.journee!.notes.find((x) => x.ligne === 'attaque')!, e = lu.players[ids[9]!]!; Object.assign(n, { id: e.id, nom: `${e.firstName} ${e.lastName}`, club: lu.clubId }); garder('gazettelundi', lu);
+    { const q = structuredClone(lu); q.lundi!.anciens[0]!.etat = 'libre'; garder('casier', q); }
+    { const q = structuredClone(lu), r = E.prochainMatch(q)!; q.lundi!.rival = { nom: 'Roger Lambert', clubId: r.homeId === q.clubId ? r.awayId : r.homeId, competence: 9, style: 0, depuis: q.date, juste: 0 }; jusque(q, () => E.ancienCoachEnFace(q)); garder('coachrival', q); }
+    { const q = structuredClone(lu); jusque(q, () => { const x = prochainRendezVous(q); return x && x.date === q.date && x.homeId === q.clubId; }); q.lundi!.visite = { id: 'x4', date: q.date }; garder('passage', q); }
+  }
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);
