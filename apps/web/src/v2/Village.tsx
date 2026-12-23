@@ -1,4 +1,5 @@
 /** Les gens du village et les histoires qui durent. */
+import { EntraideCarte } from './relief/Entraide.tsx';
 import {
   assurerVillage, nosRivaux, rendreVisite, ROLES_VILLAGE, selonClub, texteHabitant, titreHabitant, estPrenomFeminin, type Partie,
 } from '@president-fc/engine';
@@ -28,6 +29,7 @@ export function VillageVue({ p, onChange }: Props) {
       <Card title={selonClub(p, 'Les gens du village', 'Ceux qui comptent en ville')}>
         <p className="v2-muted">Ils reviennent, ils jugent, et ils se souviennent de ce que vous avez fait. Une visite de temps en temps entretient la relation.</p>
       </Card>
+      <EntraideCarte p={p} />
       {ROLES_VILLAGE.map((role) => {
         const h = v.habitants[role];
         return (

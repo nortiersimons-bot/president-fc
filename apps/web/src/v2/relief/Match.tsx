@@ -27,7 +27,7 @@ export function stadeDe(p: Partie, id: string, heure: number, capacite?: number)
   return {
     ...e, graine: graineDe(id), couleurs: [...c.colors] as [string, string], village: l > 2, assises: placesDessinees(assises!), debout: placesDessinees(debout!),
     inst: { terrain: { niveau: l <= 2 ? 1 : n, etat }, eclairage: { niveau: n, etat }, vestiaires: { niveau: n, etat }, tribune: { niveau: assises! >= 500 ? 2 : assises ? 1 : 0, etat }, buvette: { niveau: n, etat } },
-    drap: null, chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
+    drap: null, propre: [], fanions: false, crue: false, chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
   };
 }
 

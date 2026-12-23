@@ -28,6 +28,7 @@ import { FederationVue } from './Federation.tsx';
 import { SectionsVue } from './Sections.tsx';
 import { CommuneVue } from './Commune.tsx';
 import { InstallesCarte } from './relief/Installes.tsx';
+import { SouvenirsCarte } from './relief/Souvenirs.tsx';
 import { MemoireClub } from './Memoire.tsx';
 import { CarteVue } from './Carte.tsx';
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
@@ -84,7 +85,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'sections' && <SectionsVue p={p} onChange={onChange} />}
       {onglet === 'commune' && <CommuneVue p={p} onChange={onChange} />}
       {onglet === 'carte' && <CarteVue p={p} onChange={onChange} />}
-      {onglet === 'histoire' && <><ParcoursClub p={p} /><MemoireClub p={p} /></>}
+      {onglet === 'histoire' && <><SouvenirsCarte p={p} /><ParcoursClub p={p} /><MemoireClub p={p} /></>}
       {onglet === 'caisse' && <Caisse p={p} onChange={onChange} />}
       {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
       {onglet === 'acquis' && <AcquisVue p={p} onChange={onChange} />}

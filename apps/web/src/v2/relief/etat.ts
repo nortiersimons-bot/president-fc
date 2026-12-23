@@ -1,6 +1,6 @@
 /** Ce que le monde en relief doit savoir de la partie : des données simples, sans rien de la bibliothèque de dessin. */
 import {
-  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, lignesDuPresident, maisonDe, padelOuvert, aDeja, banderoleDuMatch, planDuSite, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
+  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, lignesDuPresident, maisonDe, padelOuvert, aDeja, banderoleDuMatch, fanionsDehors, propreDehors, eauAuVillage, planDuSite, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
   type Decor, type ElementSite, type IdFete, type PlanSite, type Installation, type Meteo, type Partie, enPro } from '@president-fc/engine';
 import { joursEntre } from '../ui.tsx';
 
@@ -36,6 +36,7 @@ export interface EtatClub {
   decor: { jeux: boolean; terrasse: Decor['terrasse'] | null; fresque: import('@president-fc/engine').ThemeFresque | null; tribunes: import('@president-fc/engine').Tribunes };
   /** Où le président a posé la buvette, le parking et le second terrain ; un déménagement en cours. */
   /** Ce que le président a fait poser. */ poses: { padel: 'maisons' | 'champ' | null; mur: boolean; ouvert: boolean; citerne: boolean; solaire: boolean; cameras: boolean; local: boolean };
+  /** Ce que le nettoyage de printemps a laissé dehors, et les fanions de l'anniversaire. */ propre: import('@president-fc/engine').Corvee[]; fanions: boolean; /** L'eau dans le bas du village. */ crue: boolean;
   /** Le drap du kop, les jours de match ici. */ drap: { texte: string; contre: boolean } | null;
   plan: PlanSite; demenage: { quoi: ElementSite; vers: string } | null;
   /** Ses lignes à la chaux, tordues ou non. */
@@ -91,6 +92,7 @@ export function etatClub(p: Partie): EtatClub {
     nomClub: c.short || c.name, maison: maisonDe(p).rang,
     decor: { jeux: !!d?.jeux, terrasse: d?.terrasse ? { ...d.terrasse } : null, fresque: d?.fresque?.theme ?? null, tribunes: d?.tribunes ?? TRIBUNES_DEPART },
     plan: planDuSite(p), demenage: p.site?.travaux ? { quoi: p.site.travaux.quoi, vers: p.site.travaux.vers } : null, lignes: lignesDuPresident(p),
+    propre: propreDehors(p), fanions: fanionsDehors(p), crue: eauAuVillage(p),
     poses: { padel: p.installes?.padel?.place ?? null, mur: !!p.installes?.padel?.mur, ouvert: !!padelOuvert(p), citerne: aDeja(p, 'citerne'), solaire: !enPro(p) && !!p.commune?.energie.solaire, cameras: !!p.protege?.cameras, local: !enPro(p) && !!p.kop?.local },
     drap: match ? drapDuJour(p) : null,
     fete: fete ? { id: fete.id, stand: !!standTenu(p, fete) } : null,

@@ -8,6 +8,8 @@ import { rendezVousInstalles } from './installes.ts';
 import { rendezVousProtege } from './protege.ts';
 import { rendezVousCommerces } from './commerces.ts';
 import { rendezVousGarderobe } from './garderobe.ts';
+import { rendezVousSouvenirs } from './souvenirs.ts';
+import { rendezVousEntraide } from './entraide.ts';
 import { demandesCommune } from './commune.ts';
 import { addDays } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
@@ -63,7 +65,7 @@ export function avancerVite(p: Partie, jusqua: Jusqua): Resume {
     const a = continuer(p);
     if (a.match) matchs.push(a.match);
     if (a.arret === 'fin' || a.arret === 'reunion' || a.arret === 'nouvelle-saison') { raison = a.arret === 'reunion' ? 'Réunion du comité.' : a.arret === 'fin' ? 'Le comité a tranché.' : 'Nouvelle saison.'; break; }
-    const rdv = rendezVousDuJour(p) ?? rendezVousVeillee(p) ?? rendezVousInstalles(p) ?? rendezVousProtege(p) ?? rendezVousCommerces(p) ?? rendezVousGarderobe(p); if (rdv) { raison = rdv; break; }
+    const rdv = rendezVousDuJour(p) ?? rendezVousVeillee(p) ?? rendezVousInstalles(p) ?? rendezVousProtege(p) ?? rendezVousCommerces(p) ?? rendezVousGarderobe(p) ?? rendezVousSouvenirs(p) ?? rendezVousEntraide(p); if (rdv) { raison = rdv; break; }
     const nouveau = enAttente(p).find((x) => !deja.has(x.cle));
     if (nouveau) { raison = nouveau.texte; break; }
   }

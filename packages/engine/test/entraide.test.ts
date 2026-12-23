@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import * as E from '../src/index.ts';
+const neuve = (level = 8, seed = 'ent') => { const pyramid = E.createPyramid(seed), s = Object.values(pyramid.series).find((x) => x.level === level)!; const p = E.nouvellePartie({ seed, presidentNom: 'Test', titre: 'Président', clubId: s.clubIds.find((x) => !pyramid.clubs[x]!.reserveOf)!, pyramid } as Parameters<typeof E.nouvellePartie>[0]); E.assurerVie(p).caisse += 20_000; return p; };
+describe('le club et ceux qui l’entourent', () => {
+  it('maison de repos : deux visites au plus, la recette et la boîte restent au club, la promesse se tient', () => {
+    const p = neuve(); expect(E.visiterRepos(p, { gardien: 0, cuisiniere: 0, delegue: 0 }).ok).toBe(false); expect(E.visiterRepos(p, { cuisiniere: 0, delegue: 0 }).ok).toBe(true); expect(p.entraide!.repos!.recette).toBe(true); expect(E.objetsMusee(p).some((x) => x.id === 'boite')).toBe(true); expect(E.obstacleRepos(p)).not.toBeNull();
+    p.date = E.addDays(p.date, 70); expect(E.visiterRepos(p, { cuisiniere: 2 }).ok).toBe(true); expect(E.promesseRepos(p)).not.toBeNull(); const a = p.entraide!.repos!.amitie.cuisiniere; p.date = E.addDays(p.date, 101); E.entraideJour(p); expect(E.promesseRepos(p)).toBeNull(); expect(p.entraide!.repos!.amitie.cuisiniere).toBeLessThan(a);
+  });
+  it('collecte de sang : refuser ne coûte rien, accepter coûte une soirée de bar et rapporte des habitués', () => {
+    const p = neuve(); p.entraide = { sang: { poches: 0, habitues: 0, demande: { recue: p.date, jour: E.addDays(p.date, 17) } } }; const q = (JSON.parse(JSON.stringify(p)) as typeof p), c = E.assurerVie(q).caisse; expect(E.repondreSang(q, 'non').ok).toBe(true); expect(E.assurerVie(q).caisse).toBe(c); expect(E.demandeSang(q)).toBeNull();
+    E.repondreSang(p, 'toute'); expect(E.sangDuJour(p)).toBeNull(); p.date = E.addDays(p.date, 17); expect(E.sangDuJour(p)).not.toBeNull(); const r = E.assurerVie(p).commune.relation, k = E.assurerVie(p).caisse; expect(E.finirSang(p, 1).ok).toBe(true); expect(E.assurerVie(p).caisse).toBe(k - E.manqueBuvette(p, 'toute')); expect(E.assurerVie(p).commune.relation).toBeGreaterThanOrEqual(r); expect(p.entraide!.sang!.habitues).toBeGreaterThan(10); expect(E.sangDuJour(p)).toBeNull();
+  });
+  it('collecte de sang : sans vous, elle a quand même lieu', () => { const p = neuve(); p.entraide = { sang: { poches: 0, habitues: 0, accord: { jour: p.date, salle: 'moitie' } } }; p.date = E.addDays(p.date, 1); E.entraideJour(p); expect(p.entraide.sang!.poches).toBeGreaterThan(0); expect(p.entraide.sang!.accord).toBeUndefined(); });
+  it('crue : trois demi-journées, chaque maison aidée laisse une trace', () => {
+    const p = neuve(); p.entraide = { crue: { date: p.date } }; expect(E.crueAFaire(p)).toBe(true); expect(E.finirCrue(p, ['boulangerie', 'ecole']).ok).toBe(false); expect(E.ouvrirRefuge(p, 'tout').ok).toBe(true); expect(E.ouvrirRefuge(p, 'tout').ok).toBe(false); const v = E.assurerVie(p), s = v.sponsors.length; expect(E.finirCrue(p, ['dame', 'boulangerie']).ok).toBe(true); expect(v.sponsors.length).toBe(s + 1); expect(p.entraide.merci!.map((x) => x.porte)).toEqual(['dame', 'boulangerie']); expect(p.entraide.crue!.perdues).toEqual(expect.arrayContaining(['ecole', 'garage', 'famille'])); expect(E.crueAFaire(p)).toBe(false); expect(E.eauAuVillage(p)).toBe(true);
+    const q = neuve(); q.entraide = { crue: { date: q.date } }; const b = E.assurerVie(q).benevoles.length; E.finirCrue(q, ['famille', 'garage']); expect(E.assurerVie(q).benevoles.length).toBe(b + 1);
+  });
+  it('crue : rare, jamais en ville', () => { const p = neuve(); let n = 0; for (let a = 2026; a < 2326; a++) if (E.dateCrue(p, a)) n++; expect(n).toBeGreaterThan(30); expect(n).toBeLessThan(80); expect(E.dateCrue(neuve(1), 2030)).toBeNull(); });
+});

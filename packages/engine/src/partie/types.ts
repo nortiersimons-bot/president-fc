@@ -238,6 +238,10 @@ export interface Partie {
   garderobe?: import('./garderobe.ts').EtatGarderobe;
   /** Les meneurs du kop, leur local, leur drap, et le nom de la tribune. */
   kop?: import('./kop.ts').EtatKop;
+  /** Le petit musée, l'anniversaire du club et le nettoyage de printemps. */
+  souvenirs?: import('./souvenirs.ts').EtatSouvenirs;
+  /** La maison de repos, la collecte de sang et la crue. */
+  entraide?: import('./entraide.ts').EtatEntraide;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

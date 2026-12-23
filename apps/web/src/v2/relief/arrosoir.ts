@@ -6,7 +6,7 @@ import { poser, type MondeSalle } from './salles.ts';
 import type { Quelquun } from './soirees.ts';
 
 export interface EtatArrosoir { graine: number; couleurs: [string, string]; citerne: boolean; moi: Pick<Quelquun, 'traits' | 'habit'> }
-export interface MondeArrosoir extends MondeSalle { vues: Record<string, Vue>; aller: (x: number, z: number) => void; part: () => number; regler: (r: { actif: boolean; eau: number }) => void }
+export interface MondeArrosoir extends MondeSalle { vues: Record<string, Vue>; aller: (x: number, z: number, debut?: boolean) => void; part: () => number; regler: (r: { actif: boolean; eau: number }) => void }
 const LX = 13, LZ = 19, NX = 26, NZ = 38;
 export function creerArrosoir(e: EtatArrosoir): MondeArrosoir {
   const { scene, b } = plaine(e.graine, { ciel: '#dcebe9', portee: 30 }), r = hasard(e.graine), sec = new Float32Array(NX * NZ); for (let k = 0; k < 9; k++) { const cx = r() * NX, cz = r() * NZ, R = 4 + r() * 5; for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const d = Math.hypot(i - cx, j - cz) / R; if (d < 1) sec[j * NX + i] = Math.min(1, sec[j * NX + i]! + (1 - d) * 1.6); } } let total = 0; for (const s of sec) total += s;
@@ -17,7 +17,9 @@ export function creerArrosoir(e: EtatArrosoir): MondeArrosoir {
   const gouttes = new T.InstancedMesh(new T.SphereGeometry(.07, 5, 4), new T.MeshBasicMaterial({ color: '#d8f1ff' }), 60), M = new T.Matrix4(); gouttes.frustumCulled = false; scene.add(gouttes); const src: V3 = [-LX / 2 - 1, .3, 1]; let cx = 0, cz = 2, jet = 0, actif = false, eau = 1, tr = 9;
   return {
     scene, at: {}, vues: { haut: { t: [0, 0, .4], az: 0, el: 1.02, p: 15.4, l: 34 } }, part() { let s = 0; for (const x of sec) s += x; return total ? 1 - s / total : 1; }, regler(q) { actif = q.actif; eau = q.eau; },
-    aller(x, z) { if (!actif || eau <= 0) return; cx = Math.max(-LX / 2, Math.min(LX / 2, x)); cz = Math.max(-LZ / 2, Math.min(LZ / 2, z)); jet = .35; const i0 = ((cx + LX / 2) / LX) * NX, j0 = ((cz + LZ / 2) / LZ) * NZ; for (let j = Math.max(0, Math.floor(j0 - 4)); j < Math.min(NZ, j0 + 4); j++) for (let i = Math.max(0, Math.floor(i0 - 4)); i < Math.min(NX, i0 + 4); i++) { const d = Math.hypot(i - i0, j - j0); if (d < 3.6 && sec[j * NX + i]) { sec[j * NX + i] = Math.max(0, sec[j * NX + i]! - .34 * (1.2 - d / 3.6)); sale = true; } } },
+    aller(x, z, debut) { if (!actif || eau <= 0) return; const X = Math.max(-LX / 2, Math.min(LX / 2, x)), Z = Math.max(-LZ / 2, Math.min(LZ / 2, z)), pas = debut ? 1 : Math.max(1, Math.min(60, Math.round(Math.hypot(X - cx, Z - cz) / .45))), ax = debut ? X : cx, az = debut ? Z : cz; jet = .35;
+      // L'eau suit tout le trajet du doigt, même quand le téléphone n'en voit que quelques points
+      for (let q = 1; q <= pas; q++) { cx = ax + (X - ax) * q / pas; cz = az + (Z - az) * q / pas; const i0 = ((cx + LX / 2) / LX) * NX, j0 = ((cz + LZ / 2) / LZ) * NZ; for (let j = Math.max(0, Math.floor(j0 - 4)); j < Math.min(NZ, j0 + 4); j++) for (let i = Math.max(0, Math.floor(i0 - 4)); i < Math.min(NX, i0 + 4); i++) { const d = Math.hypot(i - i0, j - j0); if (d < 3.6 && sec[j * NX + i]) { sec[j * NX + i] = Math.max(0, sec[j * NX + i]! - .34 * (1.2 - d / 3.6)); sale = true; } } } },
     update(dt, t) {
       jet -= dt; if (sale) dessiner(); const g0 = moi.g.position, dx = cx - g0.x, dz = cz + 2.6 - g0.z, k = Math.min(1, dt * 2.2); if (actif) { g0.x += dx * k; g0.z += dz * k; } g0.y = Math.hypot(dx, dz) > .4 && actif ? Math.abs(Math.sin(t * 9)) * .08 : 0; moi.g.rotation.y = Math.atan2(cx - g0.x, cz - g0.z); moi.bras[1].rotation.x = -1.35; moi.bras[0].rotation.x = -1;
       tr += dt; if (tr > .12) { tr = 0; const cb = new T.CatmullRomCurve3([new T.Vector3(...src), new T.Vector3((src[0] + g0.x) / 2, .08, Math.max(src[2], g0.z) + 1.6), new T.Vector3(g0.x + .3, .1, g0.z + .7), new T.Vector3(g0.x + .3, 1.1, g0.z)]); tuyau.geometry.dispose(); tuyau.geometry = new T.TubeGeometry(cb, 24, .07, 5); }

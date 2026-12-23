@@ -126,6 +126,10 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   E.commanderRetro(gr, 1988); jusquA(gr, () => E.venteRetroOuverte(gr) !== null); garder('venteretro', gr);
   // Le kop : la doyenne ou un meneur demande quelque chose ; la tribune n'a pas encore de nom.
   const kp = partie('l201', 8); for (let i = 0; i < 4; i++) continuer(kp, 1); delete kp.visite; assurerVie(kp).caisse += 9000; { const s = E.assurerSupporters(kp); s.noyau = 60; s.humeur = 60; } E.fonderClubSupporters(kp, 'Les Fidèles'); jusquA(kp, () => E.demandeKop(kp) !== null && !jourDeMatch(kp)); garder('kop', kp);
+  // La mémoire et l'entraide : un musée vide, un centenaire, le printemps, un salon, une collecte, une crue.
+  const sv = partie('l201', 8); for (let i = 0; i < 4; i++) continuer(sv, 1); delete sv.visite; assurerVie(sv).caisse += 12000; garder('musee', sv);
+  { const q = structuredClone(sv); q.entraide = { crue: { date: q.date } }; garder('crue', q); } { const q = structuredClone(sv); q.entraide = { sang: { poches: 0, habitues: 0, accord: { jour: q.date, salle: 'toute' } } }; garder('sang', q); }
+  { const q = structuredClone(sv); jusquA(q, () => q.date.slice(5) >= '03-15' && q.date.slice(5) < '04-05' && !jourDeMatch(q)); garder('menage', q); jusquA(q, () => E.anniversaireOuvert(q) !== null && !jourDeMatch(q)); garder('anniversaire', q); }
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

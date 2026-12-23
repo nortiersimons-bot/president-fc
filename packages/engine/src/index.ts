@@ -219,6 +219,8 @@ export * from './partie/protege.ts';
 export * from './partie/commerces.ts';
 export * from './partie/garderobe.ts';
 export * from './partie/kop.ts';
+export * from './partie/souvenirs.ts';
+export * from './partie/entraide.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';
 export * from './partie/video.ts';

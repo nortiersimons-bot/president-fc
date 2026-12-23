@@ -119,7 +119,7 @@ export function ArrosageEcran({ p, onChange, onFin }: Props) {
   );
   return (
     <div className="relief-balade mots foule" role="dialog" aria-modal="true" aria-label="Arroser le terrain">
-      <Scene<MondeArrosoir> famille="arrosoir" cle={JSON.stringify(etat)} creer={(u) => u.creerArrosoir(etat)} regler={(m) => { monde.current = m; m.regler({ actif: ph === 'jeu', eau }); }} vif glisser={(m, x, z) => m.aller(x, z)} vue={(m) => m.vues.haut!} cleVue="haut" label="Le terrain jauni, vu d’en haut" className="relief-plein" marge={marge(fin ? 180 : 210)} repli={corps}>{corps}</Scene>
+      <Scene<MondeArrosoir> famille="arrosoir" cle={JSON.stringify(etat)} creer={(u) => u.creerArrosoir(etat)} regler={(m) => { monde.current = m; m.regler({ actif: ph === 'jeu', eau }); }} vif glisser={(m, x, z, d) => m.aller(x, z, d)} vue={(m) => m.vues.haut!} cleVue="haut" label="Le terrain jauni, vu d’en haut" className="relief-plein" marge={marge(fin ? 180 : 210)} repli={corps}>{corps}</Scene>
     </div>
   );
 }

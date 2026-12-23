@@ -292,12 +292,15 @@ export function creerClub(e0: EtatClub): MondeClub {
   if (PX) gnd.block(C.path, 74, 0, PZ - 1, 60, .08, 8);
   gnd.block('#6f9a48', 0, 0, 0, 118, .05, 80);
   const loin = e.plan.annexe === 'parking', TX = loin ? 26 : grand ? -128 : -98, TZ = loin ? PZ + 58 : 4;
+  if (e.crue) { gnd.block('#7f7a62', 0, .1, -101, 900, .55, 66).block('#8d8870', -60, .1, -101, 90, .6, 30).block('#8d8870', 70, .1, -112, 120, .6, 22); for (let i = 0; i < 14; i++) gnd.block('#a39e86', -150 + i * 23, .66, -76 - (i * 13) % 26, 9, .03, .5); }
   scene.add(gnd.mesh(sol, false));
 
   /* Main courante */
   const rl = new Builder();
   for (const s of [-1, 1]) {
-    rl.add('box', '#f1ede0', 0, 1.5, s * 37, 114, .18, .18);
+    if (e.propre.includes('cloture')) for (let i = 0; i < 30; i++) rl.add('box', i % 2 ? c2 : c1, -55.1 + i * 3.8, 1.5, s * 37, 3.8, .34, .3); else rl.add('box', '#f1ede0', 0, 1.5, s * 37, 114, .18, .18);
+    if (e.fanions) for (let i = 0; i < 38; i++) rl.add('cone', [c1, c2, '#f5b81f'][i % 3]!, -55.5 + i * 3, 5.2 - Math.sin(((i % 9.5) / 9.5) * Math.PI) * 1.1, s * 37.6, 2.3, 2.2, .1, 0, Math.PI);
+    if (e.fanions) for (let x = -57; x <= 57; x += 28.5) rl.block(C.steel, x, 0, s * 37.6, .25, 5.6, .25);
     // Côté bâtiments, un passage vers la pelouse.
     if (s < 0) rl.add('box', '#f1ede0', -57, 1.5, 0, .18, .18, 74); else rl.add('box', '#f1ede0', 57, 1.5, -17.2, .18, .18, 39.6).add('box', '#f1ede0', 57, 1.5, 24.2, .18, .18, 25.6);
     for (let x = -57; x <= 57; x += 4.75) rl.block('#d9d4c4', x, 0, s * 37, .16, 1.5, .16);
@@ -398,6 +401,7 @@ export function creerClub(e0: EtatClub): MondeClub {
   ens.position.set(BX, nb === 2 ? 8 : 4.7, (nb === 2 ? -23.2 : -20.4) + OB); scene.add(ens);
   if (e.poses.solaire) { const n = nb ? 5 : 4, lp = nb ? 3.3 : 2.5; for (let i = 0; i < n; i++) for (let j = 0; j < (nb ? 2 : 1); j++) { const x = BX + (i - (n - 1) / 2) * (lp + .3), y = nb ? hb + 1.4 : 4.55, z = (nb ? -28 - j * 4.4 : -24.5) + OB; b.add('box', '#dfe6e8', x, y, z, lp + .14, .12, 3.3, 0, nb ? .5 : .46).add('box', '#1c3c70', x, y + .1, z + .04, lp, .12, 3.1, 0, nb ? .5 : .46).add('box', '#6f92c4', x, y + .17, z + .07, .07, .1, 3.1, 0, nb ? .5 : .46); } }
   if (e.poses.local) { const X = -66, Z = 24; for (let i = 0; i < 6; i++) b.block(i % 2 ? c2 : c1, X, 0, Z - 5 + i * 2, 5, 4.6, 2); b.block('#2c3440', X, 4.6, Z, 5.2, .25, 12.2).block('#22282f', X + 2.55, 0, Z - 2, .1, 3.4, 1.8).block('#dfe9ee', X + 2.55, 1.8, Z + 2.5, .1, 1.4, 3).block('#6d4c33', X + 5, 0, Z + 3, 1, .9, 4); }
+  if (e.propre.includes('fleurs')) for (const [x, z, n] of [[BX - 9, -17 + OB, 9], [BX + 7, -17 + OB, 7], [40 + PX, PZ - 14.4, 26]] as const) { b.block('#5a4331', x, 0, z, n * 1.3, .5, 2.2); for (let i = 0; i < n * 2; i++) b.add('ball', ['#f0c42c', c1, '#ef9cb8', '#ffffff'][i % 4]!, x - n * .62 + i * .64, 1.05, z + (i % 2 ? .5 : -.5), 1.15, 1.1, 1.15); }
   if (e.poses.cameras) for (const s of [-1, 1]) { const x = BX + s * (nb ? 13.4 : 7.4), z = -20.6 + OB; b.block(C.steel, x, 0, z, .3, 7.4, .3).block('#f4f6f2', x - s * .6, 7, z + .4, 1.6, .7, .8).block('#1a1e22', x - s * 1.5, 7.15, z + .4, .3, .45, .5).block('#e8c42e', x, 2.4, z + .2, 1.2, 1, .1); }
   const tr3 = e.decor.terrasse, mursDecor: Obstacle[] = tr3 ? terrasse(b, BX + 6, -15.5 + OB, tr3, e.couleurs) : [];
   if (nb >= 1 && !tr3) for (let i = 0; i < nb * 2; i++) { const x = BX + 9.5, z = -15 + OB + i * 5.6; b.block(C.wood, x, 0, z, 2.6, 1, 1.4).block('#444', x, 0, z, .16, 3.8, .16).add('cone', i % 2 ? c2 : c1, x, 4.2, z, 5, 1.3, 5, .78); }
