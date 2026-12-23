@@ -2,7 +2,7 @@
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
+  liensDe, negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
@@ -80,6 +80,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
               return (
                 <li key={d.playerId}>
                   <div className="hd"><strong>{j.firstName} {j.lastName}</strong><small>{POSTES[j.position]} · motif : {d.raison}</small></div>
+                  {liensDe(p, d.playerId).amis.length > 0 && !d.convaincu && <p className="v2-muted">Ses amis au club : {liensDe(p, d.playerId).amis.slice(0, 2).map((x) => p.players[x]!.lastName).join(' et ')}.</p>}
                   <p className="v2-muted">{d.convaincu ? 'Il reste finalement.' : d.tente ? 'Il partira le 1er juillet.' : `Temps de jeu cette saison : ${Math.round(tempsDeJeu(p, d.playerId) * 100)} %.`}</p>
                   {!d.convaincu && !d.tente && <div className="v2-actions"><button className="v2-ghost" onClick={() => act(convaincre(p, d.playerId))}>Le convaincre de rester</button></div>}
                 </li>

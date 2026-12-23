@@ -1,5 +1,6 @@
 /** Les lieux où le président se rend : chez lui, à table avec un confrère, à la maison communale, et la visite du premier jour. */
 import { HuisClosEcran, RadioEcran } from './Antenne.tsx';
+import { ConvocationEcran, TravailEcran } from './Joueur.tsx';
 import { DevantEcran } from './Devant.tsx';
 import { FanzoneEcran, GobeletsEcran, StadeCoupeEcran } from './Public.tsx';
 import { EntreeEcran } from './Entree.tsx';
@@ -15,7 +16,7 @@ import { Effets, Signe } from '../Decisions.tsx';
 import { autrui, moiDe } from '../moi.ts';
 import { allerA, type Lieu } from '../nav.ts';
 import { animationsReduites } from '../reglages.ts';
-import { dateCourte } from '../ui.tsx';
+import { insecable, dateCourte } from '../ui.tsx';
 import { Visage } from '../Visage.tsx';
 import type { MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe } from './etat.ts';
@@ -25,7 +26,6 @@ import type { MondeSoiree } from './soirees.ts';
 
 type Props = { p: Partie; onChange: (t?: string) => void; onFin: () => void };
 /** Le point d'interrogation ne passe pas seul à la ligne. */
-const insecable = (t: string | undefined) => t?.replace(/ ([?!:;»€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const deux = (c: readonly string[]) => [...c] as [string, string];
 
 function Cadre({ nom, onEchap, children }: { nom: string; onEchap: () => void; children: ReactNode }) {
@@ -50,6 +50,8 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'stadecoupe') return <StadeCoupeEcran {...x} />;
   if (lieu.quoi === 'gobelets') return <GobeletsEcran {...x} />;
   if (lieu.quoi === 'devant') return <DevantEcran {...x} />;
+  if (lieu.quoi === 'travail') return <TravailEcran {...x} {...(lieu.id ? { id: lieu.id } : {})} />;
+  if (lieu.quoi === 'convoquer') return <ConvocationEcran key={lieu.id} {...x} id={lieu.id} />;
   if (lieu.quoi === 'arbitre') return <ArbitreEcran {...x} />;
   return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
 }

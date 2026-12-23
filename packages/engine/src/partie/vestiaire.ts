@@ -1,6 +1,7 @@
 /**
  * Vie du vestiaire : capitaine, ambiance, absences avec motif, situations à trancher par le président.
  */
+import { liensDuGroupe } from './groupes.ts';
 import { dateDuMatch } from './horaire.ts';
 import { absentsExamens } from './quotidien.ts';
 import { effetStaff } from './responsables.ts';
@@ -233,7 +234,9 @@ export function vestiaireJour(p: Partie): void {
   const j1 = type === 'temps' ? choisir(frustres) : type === 'jeune' ? choisir(jeunes) : choisir(joueurs);
   let j2 = choisir(joueurs);
   if (j2 === j1) j2 = joueurs.find((j) => j.id !== j1)!.id;
-  v.situation = { id: `sit${v.nextId++}`, type, joueurs: type === 'dispute' ? [j1, j2] : [j1], date: p.date };
+  // On se dispute d'abord avec celui qu'on ne supporte pas.
+  const froid = type === 'dispute' ? liensDuGroupe(p, joueurs.map((j) => j.id)).filter((l) => l.v < 0)[Number(p.date.slice(8)) % 3] : undefined;
+  v.situation = { id: `sit${v.nextId++}`, type, joueurs: froid ? [froid.a, froid.b] : type === 'dispute' ? [j1, j2] : [j1], date: p.date };
   v.derniere = p.date;
   noterSujet(p);
 }

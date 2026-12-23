@@ -53,7 +53,7 @@ export interface Candidat {
   suivi?: string;
 }
 
-export type RaisonDepart = 'temps de jeu' | 'ambition' | 'déménagement' | 'fin de carrière' | 'prime';
+export type RaisonDepart = 'temps de jeu' | 'ambition' | 'déménagement' | 'fin de carrière' | 'prime' | 'départ d’un ami';
 
 export interface Depart { playerId: string; raison: RaisonDepart; convaincu?: boolean; tente?: boolean }
 
@@ -473,7 +473,7 @@ export function convaincre(p: Partie, playerId: string): Resultat {
   if (d.tente) return { ok: false, texte: 'Vous lui avez déjà parlé.' };
   d.tente = true;
   const j = p.players[playerId]!;
-  const chance = { 'temps de jeu': 0.5, ambition: 0.25, 'déménagement': 0.05, 'fin de carrière': 0.3, prime: 0.45 }[d.raison];
+  const chance = { 'temps de jeu': 0.5, ambition: 0.25, 'déménagement': 0.05, 'fin de carrière': 0.3, prime: 0.45, 'départ d’un ami': 0.5 }[d.raison];
   const rng = Rng.fromSeed(`convaincre:${p.seed}:${playerId}:${p.date}`);
   if (rng.chance(chance + (assurerVie(p).comite.confiance - 50) / 300)) {
     d.convaincu = true;

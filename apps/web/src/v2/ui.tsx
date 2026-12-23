@@ -185,3 +185,6 @@ export function Ecarter({ nom, onClick }: { nom: string; onClick: () => void }) 
 export function FinDeListe({ date, texte = 'Sans démarche de votre part, quitte la liste après le' }: { date: string; texte?: string | undefined }) {
   return <p className="v2-muted v2-small">{texte} {dateCourte(date)}</p>;
 }
+
+/** La ponctuation française ne passe jamais seule à la ligne. */
+export const insecable = (t: string | undefined) => t?.replace(/ ([?!:;»€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');

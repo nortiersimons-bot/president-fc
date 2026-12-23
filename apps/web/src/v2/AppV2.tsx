@@ -9,7 +9,7 @@ import { ConsignesVue, DecisionsAccueil, SoireesAccueil } from './Decisions.tsx'
 import { ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
+  auTravail, placesTravail, assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   avancerVite, equipeAuBar, dateDuMatch, effetHoraire, HEURES_MATCH, horairePossible, reglerMiTemps, reglerTirMilieu, arbitreDuMatch, STYLES_ARBITRE, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
@@ -599,6 +599,7 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
             {joueurs.map((j) => <option key={j.id} value={j.id}>{j.firstName} {j.lastName}</option>)}
           </select>
         </label>
+        <button className="v2-ghost" onClick={() => allerA({ quoi: 'travail' })}>Travail en plus · {auTravail(p).length} sur {placesTravail(p)}</button>
       </div>
       <ul className="v2-squad">
         {joueurs.map((j) => {

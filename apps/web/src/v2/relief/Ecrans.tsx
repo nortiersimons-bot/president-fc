@@ -1,7 +1,7 @@
 /** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
+  empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
@@ -62,6 +62,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (jourDeMatch(p) && motsEnReserve(p) > 0) poser('vestiaire', { id: 'mots', ton: 'or', contenu: bulle('maillot', 'Leur parler'), label: 'Parler aux joueurs avant le match', onClick: () => allerA({ quoi: 'mots' }) });
   if (feuilleAControler(p) && !arbitreASaluer(p)) poser('tribune', { id: 'feuille', ton: 'or', contenu: bulle('lettre', 'Les feuilles'), label: 'Contrôler les feuilles de match', onClick: () => allerA({ quoi: 'arbitre' }) });
   if (huisClosATrancher(p)) poser('tribune', { id: 'huisclos', ton: 'alerte', contenu: bulle('alerte', 'Huis clos'), label: 'La commission ordonne un huis clos : répondre', onClick: () => allerA({ quoi: 'huisclos' }) });
+  if (p.groupes?.suivre && !empechementBureau(p, p.groupes.suivre.id)) { const id = p.groupes.suivre.id; poser('bureau', { id: 'ami', ton: 'alerte', contenu: bulle('maillot', p.players[id]!.lastName), label: `${p.players[id]!.lastName} a perdu son ami et pense à partir : le recevoir`, onClick: () => allerA({ quoi: 'convoquer', id }) }); }
   if (stadeAChoisir(p)) poser('pelouse', { id: 'stadecoupe', ton: 'or', contenu: bulle('billet', 'Grand match'), label: 'Un club professionnel tiré en coupe : choisir le stade', onClick: () => allerA({ quoi: 'stadecoupe' }) });
   if (fanzonePossible(p)) poser('parking', { id: 'fanzone', ton: 'or', contenu: bulle('chant', 'Fan-zone'), label: 'Grand match cette semaine : préparer la place', onClick: () => allerA({ quoi: 'fanzone' }) });
   if (fideleASaluer(p) || (!e.match && abordsAProposer(p))) poser('parking', { id: 'devant', ...(fideleASaluer(p) ? { ton: 'or' as const } : {}), contenu: bulle('fauteuil', vieuxFidele(p).prenom), label: fideleASaluer(p) ? `${vieuxFidele(p).nom} revient au stade` : `${vieuxFidele(p).nom} est arrêté devant les marches`, onClick: () => allerA({ quoi: 'devant' }) });
@@ -162,26 +163,30 @@ export function joueursAssis(p: Partie): Assis[] {
   });
 }
 export function VestiaireRelief({ p, onChange, repli }: { p: Partie; onChange: Changer; repli: ReactNode }) {
-  const [sel, setSel] = useState(-1), [fiche, setFiche] = useState<string | null>(null);
+  const [sel, setSel] = useState(-1), [fiche, setFiche] = useState<string | null>(null), [tous, setTous] = useState(false);
   const l = joueursAssis(p), v = assurerVestiaire(p), inst = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 };
   const c = p.pyramid.clubs[p.clubId]!.colors, choisi = l[sel];
   const dispute = v.situation && v.situation.joueurs.length > 1 ? v.situation.joueurs.map((id) => l.findIndex((x) => x.id === id)) : [];
+  const rang = new Map(l.map((x, i) => [x.id, i] as const)), eux = choisi ? liensDe(p, choisi.id) : null, nom = (id: string) => p.players[id]!.lastName, plusDe = (x: string[]) => x.slice(0, 3).map(nom).join(', ');
+  const traits: [number, number, 1 | -1][] = eux ? [...eux.amis.map((x) => [x, 1] as const), ...eux.tensions.map((x) => [x, -1] as const)].flatMap(([x, k]) => (rang.has(x) ? [[sel, rang.get(x)!, k] as [number, number, 1 | -1]] : []))
+    : tous ? liensDuGroupe(p, l.map((x) => x.id)).slice(0, 18).map((x) => [rang.get(x.a)!, rang.get(x.b)!, x.v > 0 ? 1 : -1]) : dispute.length > 1 && dispute.every((i) => i >= 0) ? [[dispute[0]!, dispute[1]!, -1]] : [];
   const cle = CLE_VESTIAIRE(p, l);
   return (
     <>
       <Scene<MondeVestiaire>
         famille="vestiaire" cle={cle} creer={(u) => u.creerVestiaire(l, [...c] as [string, string], inst.niveau, inst.etat)}
-        regler={(m) => { m.choisir(sel); m.lier(dispute.length > 1 && dispute.every((i) => i >= 0) ? [[dispute[0]!, dispute[1]!, -1]] : []); }}
+        regler={(m) => { m.choisir(sel); m.lier(traits); }}
         vue={(m) => (sel >= 0 ? m.vueDe(sel) : m.vues.equipe!)} cleVue={String(sel)} label="Le vestiaire" className="relief-cadre relief-vestiaire" repli={repli}
         marge={() => (sel >= 0 && innerWidth < 900 ? [0, 210] : sel >= 0 ? [260, 0] : [0, 0])}
         reperes={l.map((x, i) => ({ id: x.id, ton: 'moral' as const, on: sel === i, at: (m: MondeVestiaire) => (sel >= 0 && sel !== i ? null : m.at[i] ?? null), label: `${x.j.firstName} ${x.nom}, moral ${Math.round(x.moral)}`, contenu: <span style={{ '--c': COULEUR_MORAL(x.moral) } as React.CSSProperties}>{v.capitaine === x.id ? '★ ' : ''}{x.blesse ? '✚' : Math.round(x.moral)}</span>, onClick: () => setSel(sel === i ? -1 : i) }))}
       >
-        <div className="relief-hud"><div><small>Ambiance du vestiaire</small><strong>{Math.round(v.ambiance)} %</strong>{barre(v.ambiance)}</div>{dispute.length > 1 && <div><small>Dispute</small><strong>À trancher sur l’accueil</strong></div>}</div>
+        <div className="relief-hud"><div><small>Ambiance du vestiaire</small><strong>{Math.round(v.ambiance)} %</strong>{barre(v.ambiance)}</div>{dispute.length > 1 && <div><small>Dispute</small><strong>À trancher sur l’accueil</strong></div>}{sel < 0 && <button className="sortir" aria-pressed={tous} onClick={() => setTous(!tous)}>{tous ? 'Cacher les liens' : 'Qui s’entend ?'}</button>}</div>
         {choisi && (
           <div className="relief-panneau" role="group" aria-label={`${choisi.j.firstName} ${choisi.nom}`}>
             <div className="tete"><Visage p={p} id={choisi.id} nom={`${choisi.j.firstName} ${choisi.nom}`} genre="player" moral={choisi.moral} taille={58} /><div><h3>{choisi.j.firstName} {choisi.nom}</h3><p>{POSTES[choisi.j.position]} · {humeur(p, choisi.id)}{v.capitaine === choisi.id ? ' · capitaine' : ''}</p></div><button className="x" aria-label="Fermer" onClick={() => setSel(-1)}>✕</button></div>
             <div className="faits relief-hud-faits"><div>Moral<strong>{Math.round(choisi.moral)}</strong></div><div>Forme<strong>{choisi.j.form > 0 ? '+' : ''}{Math.round(choisi.j.form)}</strong></div><div>{choisi.blesse ? 'Blessé' : 'Fatigue'}<strong>{choisi.blesse ? `${choisi.j.injuryDays} j` : Math.round(choisi.j.fatigue)}</strong></div></div>
-            <div className="boutons"><button onClick={() => setFiche(choisi.id)}>Fiche complète</button>{v.capitaine !== choisi.id && <button className="go" onClick={() => { choisirCapitaine(p, choisi.id); onChange(`${choisi.nom} porte le brassard.`); }}>Donner le brassard</button>}</div>
+            {eux && (eux.amis.length > 0 || eux.tensions.length > 0) && <p className="vestiaire-liens">{eux.amis.length > 0 && <span className="ami">Proche de {plusDe(eux.amis)}</span>}{eux.tensions.length > 0 && <span className="froid">En froid avec {plusDe(eux.tensions)}</span>}</p>}
+            <div className="boutons serre"><button onClick={() => setFiche(choisi.id)}>Fiche</button><button disabled={!!empechementBureau(p, choisi.id)} onClick={() => allerA({ quoi: 'convoquer', id: choisi.id })}>Au bureau</button><button onClick={() => allerA({ quoi: 'travail', id: choisi.id })}>Travail en plus</button>{eux?.tensions[0] && <button onClick={() => onChange(reconcilier(p, choisi.id, eux.tensions[0]!).texte)}>À table avec {nom(eux.tensions[0])}</button>}{v.capitaine !== choisi.id && <button className="go" onClick={() => { choisirCapitaine(p, choisi.id); onChange(`${choisi.nom} porte le brassard.`); }}>Donner le brassard</button>}</div>
           </div>
         )}
       </Scene>

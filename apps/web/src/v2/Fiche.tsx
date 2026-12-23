@@ -1,17 +1,20 @@
 /** Fiche joueur : caractéristiques, saison en chiffres, rôle, contrat, état et souhait. */
 import { Visage } from './Visage.tsx';
-import { ficheJoueur, type Partie } from '@president-fc/engine';
+import { empechementBureau, EXERCICES, ficheJoueur, liensDe, travailDe, type Partie } from '@president-fc/engine';
+import { allerA } from './nav.ts';
 import { POSTES } from './ui.tsx';
 
 export function FicheJoueurSheet({ p, id, onClose }: { p: Partie; id: string; onClose: () => void }) {
   const f = ficheJoueur(p, id);
   if (!f) return null;
-  const s = f.saison;
+  const s = f.saison, ici = (p.squads[p.clubId] ?? []).includes(id), t = travailDe(p, id), vu = ici ? empechementBureau(p, id) : null, l = ici ? liensDe(p, id) : null, noms = (x: string[]) => x.slice(0, 3).map((y) => p.players[y]!.lastName).join(', ');
   return (
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label={`Fiche de ${f.nom}`} onClick={onClose}>
       <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="v2-tete"><Visage p={p} id={id} nom={f.nom} age={f.age} genre="player" moral={f.moral} taille={64} /><h2>{f.nom}</h2></div>
         <p className="v2-muted">{POSTES[f.poste]} · {f.age} ans · {f.role}</p>
+        {ici && <div className="v2-actions"><button className="v2-ghost" disabled={!!vu} onClick={() => { onClose(); allerA({ quoi: 'convoquer', id }); }}>Le convoquer au bureau</button><button className="v2-ghost" onClick={() => { onClose(); allerA({ quoi: 'travail', id }); }}>{t ? `Travail en plus : ${EXERCICES[t.ex].nom.toLowerCase()}` : 'Travail en plus'}</button></div>}
+        {vu && <p className="v2-muted">{vu} Laissez-lui un peu de temps.</p>}
         <div className="v2-carac">
           {f.caracteristiques.map((c) => (
             <div key={c.nom}>
@@ -43,6 +46,8 @@ export function FicheJoueurSheet({ p, id, onClose }: { p: Partie; id: string; on
           <li>{f.contrat}</li>
           <li>{f.souhait}</li>
           <li>{f.vie}</li>
+          {l && l.amis.length > 0 && <li>Ses amis au club : {noms(l.amis)}</li>}
+          {l && l.tensions.length > 0 && <li>Ne s’entend pas avec {noms(l.tensions)}</li>}
           {f.auClub && <li>Au club : {f.auClub.matchs} match{f.auClub.matchs > 1 ? 's' : ''}, {f.auClub.buts} but{f.auClub.buts > 1 ? 's' : ''}, {f.auClub.saisons} saison{f.auClub.saisons > 1 ? 's' : ''}</li>}
         </ul>
         <button className="v2-ghost" onClick={onClose}>Fermer</button>

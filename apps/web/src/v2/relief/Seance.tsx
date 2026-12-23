@@ -1,6 +1,7 @@
 /** Assister à l'entraînement : on regarde qui court et qui traîne, puis on glisse un mot à quelques joueurs. */
 import { useEffect, useRef, useState } from 'react';
 import { dejaParle, direSeance, membre, MOTS_SEANCE, motsRestants, portraitOf, SEANCES, seanceDuSoir, type MotSeance, type Partie } from '@president-fc/engine';
+import { allerA } from '../nav.ts';
 import { animationsReduites } from '../reglages.ts';
 import { POSTES } from '../ui.tsx';
 import { Visage } from '../Visage.tsx';
@@ -59,6 +60,7 @@ export function SeanceEcran({ p, onChange, onFin }: { p: Partie; onChange: () =>
             <div className="choix">
               {!dejaParle(p, choisi.id) && reste > 0 ? (Object.keys(MOTS_SEANCE) as MotSeance[]).map((x) => <button key={x} onClick={() => dire(choisi.id, x)}>{MOTS_SEANCE[x]}</button>)
                 : <button className="go" onClick={() => setSel(null)}>{reste > 0 ? 'Regarder les autres' : 'Laisser l’entraîneur travailler'}</button>}
+              <button onClick={() => { onFin(); allerA({ quoi: 'travail', id: choisi.id }); }}>Le faire travailler en plus</button>
             </div>
           </div>
         )}

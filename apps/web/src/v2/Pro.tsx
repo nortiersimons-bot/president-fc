@@ -1,6 +1,6 @@
 /** Football professionnel : contrats, salaires, droits TV, offres pour nos joueurs, licence, presse. */
 import {
-  assurerPro, contratDe, deposerDossier, dossierDepose, droitsTV, estPro, masseSalariale, negociation, niveau, ouvrirNegoContrat, repondreOffre,
+  liensDe, assurerPro, contratDe, deposerDossier, dossierDepose, droitsTV, estPro, masseSalariale, negociation, niveau, ouvrirNegoContrat, repondreOffre,
  valeurJoueur, type Partie,
 } from '@president-fc/engine';
 import { useState } from 'react';
@@ -33,6 +33,7 @@ export function ProVue({ p, onChange }: Props) {
                     <li key={o.id}>
                       <strong>{j.firstName} {j.lastName} : {euros(o.montant)}</strong>
                       <small className="v2-muted">{o.club} · valeur estimée {euros(valeurJoueur(p, j))} · réponse avant le {o.jusqua.split('-').reverse().join('/')}</small>
+                      {liensDe(p, o.playerId).amis.length > 0 && <small className="v2-muted">Son départ toucherait {liensDe(p, o.playerId).amis.slice(0, 2).map((x) => p.players[x]!.lastName).join(' et ')}, {liensDe(p, o.playerId).amis.length > 1 ? 'ses amis' : 'son ami'} au club.</small>}
                       <div className="v2-actions">
                         <button className="v2-ghost" onClick={() => onChange(repondreOffre(p, o.id, true).texte)}>Vendre</button>
                         <button className="v2-ghost" onClick={() => onChange(repondreOffre(p, o.id, false).texte)}>Refuser</button>

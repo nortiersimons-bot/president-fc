@@ -201,6 +201,10 @@ export interface Partie {
   grandStade?: import('./grandstade.ts').GrandStade;
   gobelets?: import('./gobelets.ts').Gobelets;
   gobeletsPlusTard?: number;
+  /** Travail en plus après la séance, amitiés du vestiaire, entretiens au bureau. */
+  travail?: Record<string, import('./travail.ts').Travail>;
+  groupes?: import('./groupes.ts').Groupes;
+  convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;
   affaireFeuille?: import('./feuille.ts').AffaireFeuille;

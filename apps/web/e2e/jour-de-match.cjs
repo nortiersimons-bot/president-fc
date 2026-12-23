@@ -55,6 +55,13 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
   try {
     for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
     const parcours = [
+      jouer('equipe', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');
+        check(/Moral/.test(await p.locator('.convocation .zone-bilan').innerText()), 'entretien : le moral du joueur réagit'); await p.getByRole('button', { name: 'Le raccompagner' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="perdu son ami"]').count() === 0, 'entretien : reçu une seule fois');
+        await p.locator('.v2-nav button, nav button').filter({ hasText: 'Effectif' }).first().click(); await p.getByRole('button', { name: /Travail en plus/ }).click(); await p.locator('.exos button').nth(1).click(); await large('travail en plus'); await p.getByRole('button', { name: 'Le garder après chaque séance' }).click();
+        await p.waitForTimeout(600); await shot('travail'); await p.getByRole('button', { name: 'Fermer' }).click(); check(/1 sur/.test(await p.getByRole('button', { name: /Travail en plus/ }).innerText()), 'travail en plus : un joueur gardé');
+        await p.getByRole('tab', { name: 'Vestiaire' }).or(p.locator('button', { hasText: /^Vestiaire$/ })).first().click(); await p.getByRole('button', { name: 'Qui s’entend ?' }).click(); await large('vestiaire'); await shot('liens');
+      }),
       jouer('village', async (p, x) => {
         await accueil(p, x); await arbitre(p, x); await entree(p, x); await president(p, x); await p.locator('.v2-go').click(); await p.getByRole('radio', { name: '×4' }).click();
         await p.getByRole('button', { name: 'Reprendre le match' }).waitFor({ timeout: 120000 }); await x.shot('pause'); await bar(p, x); check(await p.locator('.bar-fait').count() === 1, 'village : le bilan du bar reste affiché'); await milieu(p, x);
