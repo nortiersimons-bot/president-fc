@@ -66,6 +66,11 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   // Le vestiaire : deux joueurs pour un numéro, le souper du vendredi, un conseil de discipline.
   const cb = partie('l188', 8); for (let i = 0; i < 4; i++) continuer(cb, 1); delete (cb as { visite?: unknown }).visite; E.assurerVie(cb).caisse = 15_000; for (let i = 0; i < 60 && !(E.conflitEnCours(cb) && !jourDeMatch(cb)); i++) continuer(cb, 1); garder('cabine', cb);
   for (let i = 0; i < 90 && !(E.repasPossible(cb) && !jourDeMatch(cb)); i++) continuer(cb, 1); E.assurerCabine(cb).conseil = { id: E.monEffectif(cb)[4]!.id, faute: 'rouge', date: cb.date }; garder('souper', cb);
+  // Le corps : une visite médicale, l'hôpital et un retour de blessure, puis un dernier match.
+  const cl = partie('l189', 8); for (let i = 0; i < 4; i++) continuer(cl, 1); delete (cl as { visite?: unknown }).visite; E.assurerVie(cl).caisse = 15_000; for (let i = 0; i < 8; i++) { delete E.assurerMercato(cl).prospections; delete E.assurerMercato(cl).dernierePropection; E.prospecter(cl); }
+  { const c = E.assurerMercato(cl).candidats; E.assurerMercato(cl).candidats = [c.find((x) => ['genou', 'cheville', 'cuisse'].includes(E.faiblesseDe(cl, x.playerId) ?? ''))!]; } garder('medical', cl);
+  for (let i = 0; i < 80 && (cl.date.slice(5) < '08-20' || jourDeMatch(cl)); i++) continuer(cl, 1); { const l = E.monEffectif(cl); l[3]!.injuryDays = 90; l[6]!.injuryDays = 30; E.cliniqueJour(cl); l[6]!.injuryDays = 6; } garder('soins', cl); E.monEffectif(cl).forEach((j) => { j.injuryDays = 0; });
+  for (let i = 0; i < 700 && cl.date.slice(5) !== '04-02'; i++) continuer(cl, 1); E.assurerMercato(cl).departs = [{ playerId: E.monEffectif(cl).sort((a, b) => (a.birthDate < b.birthDate ? -1 : 1))[0]!.id, raison: 'fin de carrière' }]; for (let i = 0; i < 90 && !E.adieuDuJour(cl); i++) continuer(cl, 1); garder('adieu', cl);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

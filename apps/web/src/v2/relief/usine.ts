@@ -28,3 +28,6 @@ export { creerTable, type EtatTable, type MondeTable, type ReglageTable } from '
 export { creerSoir, type EtatSoir, type MondeSoir, type ReglageSoir } from './soir.ts';
 export { creerRecrues, type EtatRecrues, type MondeRecrues } from './recrues.ts';
 export { creerTablee, type EtatTablee, type MondeTablee, type ReglageTablee } from './tablee.ts';
+export { creerCabinet, type EtatCabinet, type MondeCabinet } from './cabinet.ts';
+export { creerChambre, type EtatChambre, type MondeChambre } from './chambre.ts';
+export { creerAdieu, type EtatAdieu, type MondeAdieu } from './adieu.ts';

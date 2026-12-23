@@ -2,7 +2,7 @@
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  encherePossible, inviterAmical, leverOption, optionsOuvertes, prochainAmical, prixOption, soirPossible, arreterSuivi, coutDetection, detectionPossible, faireSuivre, nomRecruteur, precision, rapport, suiviDe, suivisEnCours, suivisMax, videoPrete, liensDe, negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
+  faiblesseVue, prixVisite, ZONES, encherePossible, inviterAmical, leverOption, optionsOuvertes, prochainAmical, prixOption, soirPossible, arreterSuivi, coutDetection, detectionPossible, faireSuivre, nomRecruteur, precision, rapport, suiviDe, suivisEnCours, suivisMax, videoPrete, liensDe, negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
@@ -124,6 +124,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                 </div>
                 {c.recale && !c.refus && <p className="v2-muted">Recalé par le centre de {c.recale}. Le talent est là, la confiance est partie.</p>}
                 {c.amical && !c.refus && <p className="v2-muted">Il jouera l’amical du {dateCourte(c.amical)} avec vous.</p>}
+                {faiblesseVue(p, c.playerId) && !c.refus && <p className="v2-warn">{ZONES[faiblesseVue(p, c.playerId)!].nom} est fragile.{c.rabais ? ' Le prix a baissé.' : ''}</p>}
                 {c.mecontent && !c.refus && <p className="v2-muted">On dit qu’il ne se plaît plus dans son club.</p>}
                 {(suiviDe(p, c.playerId)?.passages ?? 0) > 0 && <div className="v2-suivi" role="group" aria-label={`Rapport sur ${j.lastName}`}>{rapport(p, c.playerId).filter((x) => x.texte && x.rubrique !== 'niveau').map((x) => <div key={x.rubrique}><b>{x.titre}</b><span>{x.texte}{x.douteux && <i> À confirmer.</i>}</span></div>)}<div><b>Matchs vus</b><span>{suiviDe(p, c.playerId)!.passages} sur 5</span></div></div>}
                 {!c.refus && <p className="v2-muted">{attente ?? `Pour une place de ${role} : ${interet(p, c.playerId, role)}.`}</p>}
@@ -134,6 +135,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                   <div className="v2-actions">
                     {suiviDe(p, c.playerId) ? <button className="v2-ghost" onClick={() => { const s = suiviDe(p, c.playerId)!; arreterSuivi(p, c.playerId); onChange(s.fini ? 'Rapport rangé.' : 'On ne le suit plus.'); }}>{suiviDe(p, c.playerId)!.fini ? 'Ranger le rapport' : 'Ne plus le suivre'}</button> : <button className="v2-ghost" disabled={suivisEnCours(p) >= suivisMax(p)} onClick={() => act(faireSuivre(p, c.playerId))}>Le faire suivre</button>}
                     {videoPrete(p, c.playerId) && <button className="v2-ghost" onClick={() => allerA({ quoi: 'extrait', id: c.playerId })}>Voir trois actions</button>}
+                    {!attente && <button className="v2-ghost" onClick={() => allerA({ quoi: 'medical', id: c.playerId })}>{p.clinique?.visites[c.playerId] ? 'Retour au cabinet' : `Visite médicale, ${euros(prixVisite(p))}`}</button>}
                     {!c.observe && <button className="v2-ghost" onClick={() => act(observer(p, c.playerId))}>Aller le voir jouer</button>}
                     {c.essai == null && <button className="v2-ghost" onClick={() => act(inviterEssai(p, c.playerId))}>Inviter à l’essai</button>}
                     {amical && !c.amical && !c.vuAmical && <button className="v2-ghost" onClick={() => act(inviterAmical(p, c.playerId))}>À l’essai dans l’amical</button>}

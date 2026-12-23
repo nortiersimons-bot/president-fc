@@ -4,7 +4,7 @@ import {
   bilanAVoirRecrues, offresListe, optionsOuvertes, soirPossible, detectionPossible, tuyauEnCours, assurerInformateurs, empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
-  brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, repasPossible,
+  adieuDuJour, alHopital, brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, quiRevient, repasPossible,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
 import { allerA, demanderOnglet } from '../nav.ts';
@@ -54,6 +54,9 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
     setTimeout(() => { document.querySelector('.v2-zone-decider .v2-situation')?.scrollIntoView({ behavior: animationsReduites() ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => setLieu('club'), 900); }, animationsReduites() ? 0 : 750);
   };
   if (e.match) poser('pelouse', { id: 'match', ton: 'or', contenu: bulle('ballon', 'Jour de match') });
+  if (adieuDuJour(p)) { const n = p.players[adieuDuJour(p)!]!.lastName; poser('terrasse', { id: 'adieu', ton: 'or', contenu: bulle('coeur', n), label: `Le dernier match de ${n} : l’accompagner`, onClick: () => allerA({ quoi: 'adieu' }) }); }
+  if (alHopital(p) && !e.match) { const n = p.players[alHopital(p)!]!.lastName; poser('village', { id: 'hopital', ton: 'or', contenu: bulle('coeur', n), label: `${n} est à l’hôpital : aller le voir`, onClick: () => allerA({ quoi: 'hopital' }) }); }
+  if (quiRevient(p) && !e.match) { const n = p.players[quiRevient(p)!]!.lastName; poser('jeunes', { id: 'retour', contenu: bulle('pied', n), label: `${n} revient de blessure : le voir à l’essai`, onClick: () => allerA({ quoi: 'retour' }) }); }
   if (visiteAFaire(p)) poser('pelouse', { id: 'visite', ton: 'or', contenu: bulle('pied', 'La visite'), label: 'On vous attend pour faire le tour du club', onClick: () => allerA({ quoi: 'visite' }) });
   if (grandMatchDuJour(p)) poser('parking', { id: 'accueil', ton: 'or', contenu: bulle('public', 'L’accueil'), label: 'Grand match : préparer l’accueil du public', onClick: () => allerA({ quoi: 'accueil' }) });
   if (entreeDuJour(p)) poser('jeunes', { id: 'entree', ton: 'or', contenu: bulle('public', 'L’entrée'), label: 'Préparer l’entrée des joueurs', onClick: () => allerA({ quoi: 'entree' }) });

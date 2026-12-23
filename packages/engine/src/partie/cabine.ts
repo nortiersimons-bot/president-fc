@@ -207,7 +207,7 @@ export function elanCabine(p: Partie): number {
 }
 export function cabineJour(p: Partie): void {
   const c = assurerCabine(p), md = p.date.slice(5), eff = new Set(p.squads[p.clubId] ?? []);
-  for (const [id, n] of Object.entries(c.numeros)) if (!eff.has(id)) { const l = legendes(p, 12).find((x) => x.id === id); if (l?.legende && !c.retires.some((x) => x.num === n)) c.hommage = { num: n, nom: l.nom, date: p.date }; delete c.numeros[id]; }
+  for (const [id, n] of Object.entries(c.numeros)) if (!eff.has(id)) { const l = legendes(p, 12).find((x) => x.id === id), q = p.players[id]; if ((l?.legende || (p.clinique?.adieux?.[id] && q)) && !c.retires.some((x) => x.num === n)) c.hommage = { num: n, nom: l?.nom ?? `${q!.firstName} ${q!.lastName}`, date: p.date }; delete c.numeros[id]; }
   c.numeros = numerosDe(p);
   if (md === '07-01') { delete c.charte; delete c.conseil; c.fautes = {}; }
   // Un numéro qu'on s'arrache, une fois par été.

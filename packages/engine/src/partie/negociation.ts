@@ -4,6 +4,7 @@
  * fait des pas, le pressé conclut vite. On propose, il contre-propose ; une offre méprisante l'agace, une dernière
  * offre (ultimatum) se prend ou se laisse.
  */
+import { corpsSigne } from './clinique.ts';
 import { facteurSubsideCommunal } from './commune.ts';
 import { Rng } from '../rng.ts';
 import type { Partie } from './types.ts';
@@ -128,7 +129,7 @@ export function ouvrirNegoJoueur(p: Partie, playerId: string, role: RoleJoueur):
   if (estPro(p)) return ouvrirPro(p, j, 'joueur', chance, salaireDemande(p, j), role);
   const unite = 60 * echelle(p);
   const reserve = chance >= 85 ? 0 : ar(((85 - chance) / 10) * unite);
-  if (reserve === 0) return proposer(p, playerId, role, true);
+  if (reserve === 0) { const r = proposer(p, playerId, role, true); if (r.ok) corpsSigne(p, playerId); return r; }
   const rng = Rng.fromSeed(`nego-joueur:${p.seed}:${playerId}:${role}`);
   const t = styleDe(rng);
   const position = ar(reserve * (1.3 + rng.next() * 0.4) + unite);
@@ -212,12 +213,14 @@ function conclure(p: Partie, n: Discussion, montant: number): string {
     if (n.pro) {
       const r = proposer(p, n.playerId!, n.role!, true, n.pro.termes);
       if (!r.ok) { n.fin = undefined; return r.texte; }
+      corpsSigne(p, n.playerId!);
       if (n.pro.termes.prime > 0) mouvement(p, 'transferts', -n.pro.termes.prime);
       return r.texte;
     }
     if (montant > 0 && !peutPayer(p, montant)) { n.fin = undefined; return `Il faut ${eur(montant)} en caisse pour la prime.`; }
     const r = proposer(p, n.playerId!, n.role!, true);
     if (!r.ok) { n.fin = undefined; return r.texte; }
+    corpsSigne(p, n.playerId!);
     if (montant > 0) mouvement(p, 'transferts', -montant);
     return `${r.texte}${montant > 0 ? ` Prime à la signature : ${eur(montant)}.` : ''}`;
   }

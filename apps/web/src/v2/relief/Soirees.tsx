@@ -1,6 +1,7 @@
 /** Les lieux où le président se rend : chez lui, à table avec un confrère, à la maison communale, et la visite du premier jour. */
 import { HuisClosEcran, RadioEcran } from './Antenne.tsx';
 import { EnchereEcran, RecruesEcran, SoirEcran } from './Affaires.tsx';
+import { AdieuEcran, GardiensEcran, HopitalEcran, RetourEcran, VisiteMedicaleEcran } from './Clinique.tsx';
 import { CabineEcran, ConseilEcran, RepasEcran } from './Cabine.tsx';
 import { ConvocationEcran, TravailEcran } from './Joueur.tsx';
 import { DetectionEcran, ExtraitEcran, TuyauEcran } from './Recrues.tsx';
@@ -64,6 +65,11 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'cabine') return <CabineEcran {...x} {...(lieu.onglet ? { onglet: lieu.onglet } : {})} />;
   if (lieu.quoi === 'conseil') return <ConseilEcran {...x} />;
   if (lieu.quoi === 'repas') return <RepasEcran {...x} />;
+  if (lieu.quoi === 'medical') return <VisiteMedicaleEcran key={lieu.id} {...x} id={lieu.id} />;
+  if (lieu.quoi === 'hopital') return <HopitalEcran {...x} />;
+  if (lieu.quoi === 'retour') return <RetourEcran {...x} />;
+  if (lieu.quoi === 'gardiens') return <GardiensEcran {...x} />;
+  if (lieu.quoi === 'adieu') return <AdieuEcran {...x} />;
   if (lieu.quoi === 'arbitre') return <ArbitreEcran {...x} />;
   return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
 }

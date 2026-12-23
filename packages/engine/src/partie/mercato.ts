@@ -50,6 +50,8 @@ export interface Candidat {
   mecontent?: boolean;
   /** Indemnité convenue dans un échange. */
   arrange?: number;
+  /** Prix revu après la visite médicale. */
+  rabais?: number;
   /** Bonus promis s'il signe. */
   bonus?: import('./affaires.ts').CleBonus[];
   /** Centre professionnel qui ne l'a pas gardé. */
@@ -243,6 +245,10 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
 
 /** Indemnité due à l'ancien club (formation des jeunes ou arrangement entre clubs). */
 export function indemnite(p: Partie, playerId: string): number {
+  const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
+  return c?.rabais ? Math.round((indemnitePleine(p, playerId) * c.rabais) / 10) * 10 : indemnitePleine(p, playerId);
+}
+function indemnitePleine(p: Partie, playerId: string): number {
   const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
   if (!c?.origine) return 0;
   if (c.arrange !== undefined) return c.arrange;

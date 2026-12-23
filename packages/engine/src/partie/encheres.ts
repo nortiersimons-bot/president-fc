@@ -2,6 +2,7 @@
  * Se battre pour un joueur, puis voir ce qu'il devient. Deux présidents à la même table et un joueur qui hésite ; les jeunes que les centres
  * professionnels ne gardent pas ; l'essai en vrai, dans un amical ; et en juin, les comptes : cette recrue, c'était une bonne idée ?
  */
+import { corpsSigne } from './clinique.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
@@ -72,7 +73,7 @@ export function jouerEnchere(p: Partie, coup: Coup): Resultat {
   if (e.sorti && e.moi === 0 && e.coeur < -2) return perdu(`${j.lastName} préfère encore attendre une autre offre.`);
   const pro = estPro(p), termes = pro ? { salaire: salaireDemande(p, j), annees: 2, prime: e.moi } : undefined;
   if (!pro && !peutPayer(p, e.moi + indemnite(p, e.id) + 12.5)) return { ok: false, texte: `Vous n’avez pas ${eur(e.moi)} en caisse.` };
-  const x = proposer(p, e.id, 'rotation', true, termes); if (!x.ok) return x;
+  const x = proposer(p, e.id, 'rotation', true, termes); if (!x.ok) return x; corpsSigne(p, e.id);
   if (e.moi > 0) { mouvement(p, 'transferts', -e.moi); const l = assurerAffaires(p).recrues.find((y) => y.id === e.id); if (l) l.cout += e.moi; }
   if (p.entourage) { const c = `club:${e.club}`; p.entourage.liens[c] = clamp((p.entourage.liens[c] ?? 50) - 3); }
   e.fin = 'gagne'; e.qui = 'joueur'; e.mot = `${nom(j)} prend votre stylo et signe.`; return { ok: true, texte: e.mot };
