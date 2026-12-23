@@ -6,6 +6,7 @@
  * L'enjeu n'est pas écrit à la main : chaque choix est essayé sur des copies de la partie, avec d'autres tirages au sort
  * que le vrai. Ce qui varie d'un essai à l'autre est annoncé comme incertain, et le résultat réel n'est jamais dévoilé.
  */
+import { arbitreDuJour } from './arbitres.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
 import { assurerVie } from './vie.ts';
@@ -199,7 +200,7 @@ function personneDuMatch(p: Partie, cle: CleDecision): PersonneDecision {
     return { id: `invite-${i}`, nom: i === 'ancien' ? 'Une légende du club' : i === 'voisin' ? 'Le président d’en face' : enPro(p) ? 'Un chef d’entreprise' : 'Un commerçant', genre: i === 'ancien' ? 'supporter' : 'partner' };
   }
   if (cle === 'tribune' && enPro(p)) return { id: 'securite', nom: responsableDe(p, 'benevoles')?.nom ?? 'Le responsable de la sécurité', genre: 'staff' };
-  if (cle === 'arbitre') return { id: `arbitre-${p.date}`, nom: 'L’arbitre', genre: 'partner' };
+  if (cle === 'arbitre') { const a = arbitreDuJour(p); return a ? { id: a.id, nom: a.nom, genre: 'staff' } : { id: `arbitre-${p.date}`, nom: 'L’arbitre', genre: 'partner' }; }
   if (cle === 'grand') return { id: 'village-doyen', nom: assurerVillage(p).habitants.doyen.nom, genre: 'supporter' };
   if (cle === 'tribune') return { id: 'securite', nom: 'Le délégué du club', genre: 'staff' };
   if (cle === 'enfants') return { id: 'parents', nom: 'Les parents des jeunes', genre: 'supporter' };

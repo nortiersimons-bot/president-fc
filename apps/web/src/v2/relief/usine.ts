@@ -8,3 +8,6 @@ export { creerCeremonie, creerMaison, creerRepas, type EtatCeremonie, type EtatM
 export { creerPersonne, type EtatPersonne } from './personnage.ts';
 export { creerPhoto, type EtatPhoto, type MondePhoto } from './photo.ts';
 export { creerBoutique, creerBuvette, creerConseil, creerFete, creerPartenaires, creerPresse, type EtatBoutique, type EtatBuvette, type EtatConseil, type EtatFete, type EtatPartenaires, type EtatPresse, type MondeSalle } from './salles.ts';
+
+export { creerTirs, type EtatTirs, type MondeTirs, type TirRelief } from './tirs.ts';
+export { creerArbitre, type EtatArbitre } from './arbitre.ts';

@@ -15,8 +15,8 @@ export function moiDe(p: Partie): { traits: Traits; habit: Habit } {
 }
 /** Quelqu'un d'autre, avec le visage de son portrait et des vêtements à lui. */
 const VESTES = ['#39424f', '#5a4a3b', '#2f4a3d', '#4a3b52', '#7a4038', '#3f5566'];
-export function autrui(p: Partie, visage: string, nom: string, genre: 'player' | 'staff' | 'supporter' | 'partner' | 'owner', habit: Partial<Habit> = {}): Quelquun {
+export function autrui(p: Partie, visage: string, nom: string, genre: 'player' | 'staff' | 'supporter' | 'partner' | 'owner', habit: Partial<Habit> = {}, age?: number): Quelquun {
   let n = 0; for (const c of visage) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-  const t = portraitOf(`${p.seed}:${visage}`, { kind: genre, ...(genre !== 'player' && estPrenomFeminin(nom) ? { femme: true } : {}) });
+  const t = portraitOf(`${p.seed}:${visage}`, { kind: genre, ...(age !== undefined ? { age } : {}), ...(genre !== 'player' && estPrenomFeminin(nom) ? { femme: true } : {}) });
   return { traits: traitsDe(t), habit: { type: 'veste', haut: VESTES[n % VESTES.length]!, bas: '#2c3440', ...habit } };
 }

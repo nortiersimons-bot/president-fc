@@ -12,7 +12,7 @@ import { Rng } from '../rng.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position } from '../world/types.ts';
 import { matchReadiness, selectLineup } from './lineup.ts';
-import type { Lineup, MatchEvent, MatchResult, PlayerMatchLine, Side, TeamStats } from './types.ts';
+import type { Lineup, MatchEvent, MatchResult, PenaltyKick, PlayerMatchLine, Side, TeamStats } from './types.ts';
 
 /** Paramètres de calibrage, ajustés par le script de simulation de masse. */
 export const MATCH_TUNING = {
@@ -143,6 +143,8 @@ export interface MatchInput {
   pitch?: number;
   /** Apport du banc (entraîneur, automatismes, ambiance) de chaque côté, en points de niveau. Seul l'écart compte. */
   bench?: Record<Side, number>;
+  /** Sévérité de l'arbitre envers chaque équipe (1 : habituelle) : joue sur les cartons, pas sur les buts. */
+  severity?: Record<Side, number>;
   /** Ordres en direct. Ils n'utilisent aucun tirage : ce qui précède un ordre reste identique. */
   orders?: TeamOrders;
 }
@@ -326,7 +328,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
       // Cartons : plus fréquents pour l'équipe dominée, qui défend davantage.
       const pressure = clamp(1 - 0.15 * diff, 0.6, 1.5);
       const actives = activeOf(team);
-      if (actives.length && rng.chance(T.yellowPerSegment * pressure)) {
+      if (actives.length && rng.chance(T.yellowPerSegment * pressure * (input.severity?.[team.side] ?? 1))) {
         let slot = rng.weighted(actives, actives.map((s) => CARD_WEIGHT[s.position]));
         // Un joueur déjà averti se retient le plus souvent : la faute est alors commise par un coéquipier.
         const unbooked = actives.filter((s) => !s.yellow);
@@ -346,7 +348,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
           events.push({ minute, type: 'yellow', side: team.side, playerId: slot.playerId });
         }
       }
-      if (actives.length && rng.chance(T.directRedPerSegment * pressure)) {
+      if (actives.length && rng.chance(T.directRedPerSegment * pressure * (input.severity?.[team.side] ?? 1))) {
         const slot = rng.weighted(actives, actives.map((s) => CARD_WEIGHT[s.position]));
         if (!slot.sentOff) {
           slot.sentOff = true;
@@ -407,8 +409,8 @@ export function simulateMatch(input: MatchInput): MatchResult {
     }
   }
 
-  let penalties: { home: number; away: number } | null = null;
-  if (input.knockout && tiedOnAggregate()) penalties = shootout(rng, home, away, players);
+  let penalties: MatchResult['penalties'] = null;
+  if (input.knockout && tiedOnAggregate()) { const { kicks, ...score } = shootout(rng, home, away, players); penalties = input.detail ? { ...score, kicks } : score; }
 
   return {
     seed: input.seed,
@@ -425,7 +427,7 @@ export function simulateMatch(input: MatchInput): MatchResult {
 }
 
 /** Séance de tirs au but : 5 tirs chacun, puis mort subite. */
-function shootout(rng: Rng, home: TeamState, away: TeamState, players: Record<string, Player>): { home: number; away: number } {
+function shootout(rng: Rng, home: TeamState, away: TeamState, players: Record<string, Player>): { home: number; away: number; kicks: PenaltyKick[] } {
   const takers = (team: TeamState) =>
     team.onPitch
       .filter((s) => s.minuteOff === null && !s.sentOff)
@@ -440,22 +442,24 @@ function shootout(rng: Rng, home: TeamState, away: TeamState, players: Record<st
   const gkHome = keeper(home);
   const gkAway = keeper(away);
   const kick = (p: Player, gk: number) => rng.chance(Math.min(0.92, Math.max(0.55, 0.76 + (p.attributes.finishing + p.attributes.composure - 2 * gk) * 0.008)));
+  const kicks: PenaltyKick[] = [];
+  const tir = (side: Side, i: number): boolean => { const p = side === 'home' ? th[i % th.length]! : ta[i % ta.length]!, scored = kick(p, side === 'home' ? gkAway : gkHome); kicks.push({ side, playerId: p.id, scored }); return scored; };
   let h = 0;
   let a = 0;
   for (let i = 0; i < 5; i++) {
-    if (kick(th[i % th.length]!, gkAway)) h++;
+    if (tir('home', i)) h++;
     if (h > a + (5 - i)) break;
-    if (kick(ta[i % ta.length]!, gkHome)) a++;
+    if (tir('away', i)) a++;
     if (a > h + (4 - i) || h > a + (4 - i)) break;
   }
   let i = 5;
   while (h === a) {
-    const sh = kick(th[i % th.length]!, gkAway);
-    const sa = kick(ta[i % ta.length]!, gkHome);
+    const sh = tir('home', i);
+    const sa = tir('away', i);
     if (sh) h++;
     if (sa) a++;
     i++;
-    if (i > 60) { h++; break; }
+    if (i > 60) { h++; if (kicks.at(-2)) kicks.at(-2)!.scored = true; break; }
   }
-  return { home: h, away: a };
+  return { home: h, away: a, kicks };
 }

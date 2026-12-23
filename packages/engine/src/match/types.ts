@@ -47,6 +47,9 @@ export interface PlayerMatchLine {
   shots: number;
 }
 
+/** Un tir au but de la séance, dans l'ordre. */
+export interface PenaltyKick { side: Side; playerId: string; scored: boolean }
+
 export interface MatchResult {
   seed: string;
   /** Buts après 90 minutes, ou après prolongation si elle a eu lieu. */
@@ -54,7 +57,7 @@ export interface MatchResult {
   awayGoals: number;
   extraTime: boolean;
   /** Tirs au but, s'il y en a eu. */
-  penalties: { home: number; away: number } | null;
+  penalties: { home: number; away: number; /** Tir par tir (matchs du club du joueur). */ kicks?: PenaltyKick[] } | null;
   events: MatchEvent[];
   stats: { home: TeamStats; away: TeamStats };
   players: PlayerMatchLine[];

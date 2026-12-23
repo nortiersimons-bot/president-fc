@@ -126,7 +126,7 @@ export function PreparationSaison({ p, go }: { p: Partie; go: (m: 'effectif' | '
 
 /** La soirée de fin de saison, avant le bilan. */
 export function SoireeEcran({ p, onFin }: { p: Partie; onFin: (t: string) => void }) {
-  const s = soireeEnAttente(p)!;
+  const [s] = useState(() => soireeEnAttente(p)!); // gardée : le discours la termine pendant qu’on lit encore
   const [discours, setDiscours] = useState<Discours>('merci');
   const [benevole, setBenevole] = useState<string | null>(s.benevoles[0]?.id ?? null);
   const [fin, setFin] = useState<string | null>(s.faite ? s.resume ?? '' : null);

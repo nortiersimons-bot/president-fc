@@ -10,7 +10,7 @@ import { ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  avancerVite, reglerMiTemps, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
+  avancerVite, reglerMiTemps, reglerTirMilieu, arbitreDuMatch, STYLES_ARBITRE, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -335,7 +335,7 @@ export function AppV2() {
       {balade && !seance && !live && <BaladeEcran p={p} go={setMenu} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
       {lieu && !live && <LieuEcran p={p} lieu={lieu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setLieu(null)} />}
       {vestiaire && <CauserieAvant p={p} onChange={() => { refresh(); void enregistrer(p); }} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
-      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres, places, service) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places), bar = service && reglerMiTemps(p, m, service, ordres.includes('comptoir')); if (bar) suites.push(bar); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
+      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres, places, service, milieu) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places), bar = service && reglerMiTemps(p, m, service, ordres.includes('comptoir')); if (bar) suites.push(bar); const tir = milieu && reglerTirMilieu(p, m, milieu); if (tir) suites.push(tir); if (milieu) void enregistrer(p); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
       {momentVu && !balade && !seance && !photo && !lieu && !retour && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
@@ -891,6 +891,7 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
   const grosses = (side: 'home' | 'away') => m.result.events.filter((e) => (e.type === 'goal' || e.type === 'shot') && e.side === side && e.xg >= 0.3).length;
   const nosLignes = m.result.players.filter((l) => l.side === (m.homeId === p.clubId ? 'home' : 'away') && l.minutes > 0)
     .sort((x, y) => Number(!!y.started) - Number(!!x.started) || y.minutes - x.minutes);
+  const sifflet = arbitreDuMatch(p, m);
   const homme = [...m.result.players].filter((l) => l.minutes >= 30).sort((x, y) => y.rating - x.rating)[0];
   return (
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Feuille de match" onClick={onClose}>
@@ -900,7 +901,9 @@ function FeuilleMatch({ p, m, onClose, onApres }: { p: Partie; m: MatchJoue; onC
           <span className="s">{m.result.homeGoals} – {m.result.awayGoals}</span>
           <div><Crest colors={a.colors} name={a.short} size={48} motif={identiteDe(p, m.awayId).motif} /><strong>{a.short}</strong></div>
         </div>
+        {m.result.penalties && <p className="center"><strong>{m.result.penalties.home} – {m.result.penalties.away} aux tirs au but</strong></p>}
         <p className="v2-muted center">{nomCompetition(p, m)} · {tourOuJournee(p, m)} · {dateCourte(m.date)}</p>
+        <p className="v2-muted center">Au sifflet : {sifflet.nom} ({STYLES_ARBITRE[sifflet.style].nom.toLowerCase()})</p>
         <ul className="v2-events">
           {ev.map((e, i) => (
             <li key={i} className={e.side}>

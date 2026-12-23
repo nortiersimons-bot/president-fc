@@ -3,9 +3,10 @@
  * Le match est déjà calculé par le moteur ; le direct le raconte minute par minute (on peut accélérer ou sauter).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FORMATIONS, MI_TEMPS, buvettePossible, ordresPossibles, placesDuMatch, proposDuMatch, type PlaceMatch, type CauserieMiTemps, type MatchJoue, type OrdreJeu, type OrdreMatch, type Partie } from '@president-fc/engine';
+import { FORMATIONS, MI_TEMPS, STYLES_ARBITRE, arbitreDuMatch, tirMilieuPossible, type ResultatMilieu, buvettePossible, ordresPossibles, placesDuMatch, proposDuMatch, type PlaceMatch, type CauserieMiTemps, type MatchJoue, type OrdreJeu, type OrdreMatch, type Partie } from '@president-fc/engine';
 import { Banc } from './Banc.tsx';
 import { MiTempsEcran, type ServiceFait } from './relief/MiTemps.tsx';
+import { TirMilieuEcran, TirsAuBut } from './relief/Tirs.tsx';
 import { contrast } from './ui.tsx';
 import { animationsReduites } from './reglages.ts';
 import { commentaires, tempsForts } from './commentaire.ts';
@@ -51,7 +52,7 @@ export interface Pilote {
   jouer: (jeu: OrdreJeu[], miTemps: CauserieMiTemps | null) => MatchJoue | null;
 }
 
-export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue; onFin: (m: MatchJoue, ordres: OrdreMatch[], places: TempsAuxPlaces, service: ServiceFait | null) => void; pilote?: Pilote }) {
+export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue; onFin: (m: MatchJoue, ordres: OrdreMatch[], places: TempsAuxPlaces, service: ServiceFait | null, milieu: ResultatMilieu | null) => void; pilote?: Pilote }) {
   const [m, setM] = useState(m0);
   const [consigne, setConsigne] = useState<CauserieMiTemps | null>(null);
   const [jeu, setJeu] = useState<OrdreJeu[]>([]);
@@ -73,7 +74,10 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
   const cible = revoir !== null ? forts[revoir] : undefined;
   // La mi-temps : au vestiaire en gestion totale, et derrière le bar dans les clubs qui le tiennent eux-mêmes.
   const barOuvert = useMemo(() => buvettePossible(p, m0), [m0]), [repris, setRepris] = useState(false), [service, setService] = useState<ServiceFait | null>(null), [auBar, setAuBar] = useState(false);
-  const pauseBar = !pilote && barOuvert && !repris;
+  // Une fois par mois, un supporter descend tirer depuis le rond central.
+  const tirPossible = useMemo(() => tirMilieuPossible(p, m0), [m0]), [milieu, setMilieu] = useState<ResultatMilieu | null>(null), [auMilieu, setAuMilieu] = useState(false);
+  const [auxTirs, setAuxTirs] = useState(false), [tirsVus, setTirsVus] = useState(false), arbitre = useMemo(() => arbitreDuMatch(p, m0), [m0]);
+  const pauseBar = !pilote && (barOuvert || tirPossible) && !repris;
   const butee = cible ? Math.min(fin, cible.minute + 1.5) : attente || pauseBar ? 45 : fin;
   const reduit = animationsReduites();
   const [son, setSon] = useState(sonActif());
@@ -203,6 +207,8 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
   const auRepos = pauseBar && minute >= 45 && revoir === null;
   const auVestiaire = attente && minute >= 45, aLaPause = auVestiaire || auRepos;
   const boutonBar = barOuvert && !service && <button className="live-bar" onClick={() => setAuBar(true)}><Icone n="biere" /><span>Aider à la buvette{auRepos && <small>Tout le monde arrive en même temps</small>}</span></button>;
+  const boutonMilieu = tirPossible && (milieu ? <p className="bar-fait">{milieu.nom} a tiré du milieu : {milieu.reussi ? 'dedans !' : 'raté.'}</p> : <button className="live-bar" onClick={() => setAuMilieu(true)}><Icone n="ballon" /><span>Le tir du milieu<small>Un supporter, un ballon, un but vide</small></span></button>);
+  const tirsAVoir = termine && !tirsVus && !!r.penalties?.kicks?.length, finir = () => onFin(m, ordres, temps.current, service, milieu);
   const choisir = (c: CauserieMiTemps) => { setConsigne(c); const x = pilote?.rejouer(jeu, c); if (x) setM(x); };
   const ordonner = (o: OrdreJeu) => {
     // Une nouvelle consigne pour la même tranche remplace la précédente.
@@ -229,6 +235,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
         {revoir !== null && <p className="v2-live-tf" aria-live="polite">Temps fort {revoir + 1} sur {forts.length}</p>}
         {propos && place && <div className="live-propos" key={propos.cle}><Visage p={p} id={place.voisin.visage} nom={place.voisin.nom} genre={place.voisin.genre} taille={46} /><p><small>{place.voisin.nom}</small>{propos.texte}</p></div>}
         {!(relief && aLaPause) && <ul className="v2-live-fil" aria-live="polite">
+          {minute < 5 && revoir === null && <li className="amb"><span className="mn"><Icone n="sifflet" /></span><span>{arbitre.nom} au sifflet. {STYLES_ARBITRE[arbitre.style].nom}.</span></li>}
           {fil.map((l, i) => (
             <li key={`${l.minute}-${i}`} className={`${l.side}${l.fort ? ' fort' : ''}${l.type === 'ambiance' ? ' amb' : ''}`}>
               <span className="mn">{l.minute}'</span>
@@ -238,7 +245,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
         </ul>}
         {auVestiaire && (
           <div className="v2-mitemps" role="group" aria-label="Mi-temps">
-            {boutonBar}
+            {boutonBar}{boutonMilieu}
             <strong>Mi-temps : que dites-vous au vestiaire ?</strong>
             <div className="v2-choice">
               {(Object.keys(MI_TEMPS) as CauserieMiTemps[]).map((c) => (
@@ -249,7 +256,8 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
         )}
         {auRepos && (
           <div className="v2-mitemps" role="group" aria-label="Mi-temps">
-            {boutonBar || <p className="bar-fait">{service!.servis} commandes servies, {service!.partis} client{service!.partis > 1 ? 's' : ''} reparti{service!.partis > 1 ? 's' : ''} sans rien.</p>}
+            {boutonBar || (service && <p className="bar-fait">{service.servis} commandes servies, {service.partis} client{service.partis > 1 ? 's' : ''} reparti{service.partis > 1 ? 's' : ''} sans rien.</p>)}
+            {boutonMilieu}
             <button className="v2-primary" onClick={() => setRepris(true)}>Reprendre le match</button>
           </div>
         )}
@@ -278,7 +286,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
           {(termine || aLaPause) && boutonSon}
           {termine && forts.length > 0 && <button className="v2-ghost" onClick={lancerRevoir}>Revoir les temps forts</button>}
           {revoir !== null && <button className="v2-ghost" onClick={() => { setRevoir(null); setMinute(fin); }}>Passer</button>}
-          {!aLaPause && revoir === null && <button className="v2-primary" onClick={() => (termine ? onFin(m, ordres, temps.current, service) : (setRepris(true), setMinute(attente ? 45 : fin)))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
+          {!aLaPause && revoir === null && <button className="v2-primary" onClick={() => (tirsAVoir ? setAuxTirs(true) : termine ? finir() : (setRepris(true), setMinute(attente ? 45 : fin)))}>{tirsAVoir ? 'Place aux tirs au but' : termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
         </div>}
     </>
   );
@@ -290,6 +298,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
           <span className="t" style={{ background: kit.home[0], color: contrast(kit.home[0]) }}>{home.short}</span>
           <span className="s" aria-live="polite">{score.h} – {score.a}</span>
           <span className="t" style={{ background: kit.away[0], color: contrast(kit.away[0]) }}>{away.short}</span>
+          {r.penalties && termine && tirsVus && <span className="clock">{r.penalties.home}–{r.penalties.away} t.a.b.</span>}
           <span className="clock">{termine ? 'Fin' : aLaPause ? 'Mi-temps' : `${Math.floor(minute)}'`}</span>
         </div>
         {relief ? <Elan m={m} minute={minute} fin={fin} couleurs={[kit.home[0], kit.away[0]]} /> : <>
@@ -331,6 +340,8 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
         {relief ? <div className="relief-bas" ref={bas}>{contenu}</div> : contenu}
       </div>
       {auBar && <MiTempsEcran p={p} m={m} renfort={ordres.includes('comptoir')} onFin={(x) => { setAuBar(false); if (x) setService(x); }} />}
+      {auMilieu && <TirMilieuEcran p={p} m={m} onFin={(x) => { setAuMilieu(false); if (x) setMilieu(x); }} />}
+      {auxTirs && <TirsAuBut p={p} m={m} kit={kit} onFin={() => { setAuxTirs(false); setTirsVus(true); finir(); }} />}
     </div>
   );
 }

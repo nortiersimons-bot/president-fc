@@ -171,6 +171,9 @@ export interface Partie {
   mots?: import('./mots.ts').MotsVestiaire;
   miTemps?: import('./mitemps.ts').MiTempsFaite;
   accueil?: import('./foule.ts').Accueil;
+  /** Ce que les arbitres gardent de nous. */
+  arbitres?: Record<string, import('./arbitres.ts').SouvenirArbitre>;
+  tirMilieu?: import('./milieu.ts').TirMilieu;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */
   gestes?: import('./gestes.ts').Gestes;

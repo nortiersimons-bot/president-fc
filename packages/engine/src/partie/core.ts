@@ -1,6 +1,7 @@
 /**
  * Boucle de jeu de la nouvelle partie : création, bouton Continuer, matchs du club, fin de saison.
  */
+import { arbitreApresMatch, severiteArbitre } from './arbitres.ts';
 import { choisirPasse } from './personnage.ts';
 import { courbePlace, courbesJour } from './courbes.ts';
 import { villageJour } from './village.ts';
@@ -453,6 +454,7 @@ export function jouerMatchClub(
     competitionKind: o.kind,
     detail: true,
     bench: banc(p, homeId, awayId),
+    severity: severiteArbitre(p, homeId, awayId),
     ...(o.knockout ? { knockout: o.knockout } : {}),
     ...(dom ? { injury: facteurBlessures(p), pitch: facteurJeu(p) } : {}),
     ...(compo ? (dom ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
@@ -479,6 +481,7 @@ export function jouerMatchClub(
   for (const texte of rivaliteApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of quotidienApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of memoireApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
+  arbitreApresMatch(p, mine);
   if (dom) apresMatchDomicile(p, gf < ga);
   proApresMatch(p, gf, ga);
   if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;

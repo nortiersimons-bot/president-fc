@@ -33,21 +33,34 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
     const bras = async () => Number((await p.getByRole('button', { name: /^Caisse :/ }).getAttribute('aria-label')).match(/(\d+) qui servent/)[1]), avant = await bras();
     await p.getByRole('button', { name: /^Caisse :/ }).click(); await p.waitForTimeout(600); check(await bras() === avant + 1, 'bar : quelqu’un court à la caisse'); await large('bar'); await shot('bar'); await p.locator('.mitemps').getByRole('button', { name: 'Quitter' }).click();
   };
+  const arbitre = async (p, { shot, large, pin }) => {
+    await pin('L’arbitre'); await p.getByRole('button', { name: /^Un café/ }).click(); await p.waitForTimeout(1500); await large('arbitre'); await shot('arbitre');
+    await p.getByRole('button', { name: /^Laisser/ }).click(); await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'L’arbitre' }).count() === 0, 'arbitre : salué une seule fois');
+  };
+  const milieu = async (p, { shot, large }) => {
+    await p.getByRole('button', { name: /Le tir du milieu/ }).click(); await p.locator('.milieu-gens button').first().click(); await large('tir du milieu'); await p.getByRole('button', { name: 'Donner le signal' }).click();
+    await p.getByRole('button', { name: 'Retour au match' }).waitFor({ timeout: 60000 }); await shot('milieu'); await p.getByRole('button', { name: 'Retour au match' }).click(); check(/a tiré du milieu/.test(await p.locator('.v2-mitemps').innerText()), 'tir du milieu : le résultat reste affiché');
+  };
   try {
     for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
     const parcours = [
       jouer('village', async (p, x) => {
-        await accueil(p, x); await p.locator('.v2-go').click(); await p.getByRole('radio', { name: '×4' }).click();
-        await p.getByRole('button', { name: 'Reprendre le match' }).waitFor({ timeout: 120000 }); await x.shot('pause'); await bar(p, x); check(await p.locator('.bar-fait').count() === 1, 'village : le bilan du bar reste affiché');
+        await accueil(p, x); await arbitre(p, x); await p.locator('.v2-go').click(); await p.getByRole('radio', { name: '×4' }).click();
+        await p.getByRole('button', { name: 'Reprendre le match' }).waitFor({ timeout: 120000 }); await x.shot('pause'); await bar(p, x); check(await p.locator('.bar-fait').count() === 1, 'village : le bilan du bar reste affiché'); await milieu(p, x);
         await p.getByRole('button', { name: 'Reprendre le match' }).click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); await p.getByRole('button', { name: 'Voir la feuille de match' }).click(); check(/Mi-temps : \d+ commande/.test(await p.locator('body').innerText()), 'village : les ventes du bar sont annoncées');
       }),
       jouer('total', async (p, x) => {
         await p.locator('.v2-go').click(); const q = p.getByRole('button', { name: 'Jouer quand même' }); await p.waitForTimeout(800); if (await q.count()) await q.click();
         await p.getByRole('button', { name: /^Rien/ }).click(); await p.getByRole('button', { name: 'Aller à la mi-temps' }).click(); await p.waitForTimeout(800); await x.shot('vestiaire'); await bar(p, x);
-        await p.getByRole('group', { name: 'Mi-temps' }).getByRole('button').first().click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: 'Voir la feuille de match' }).waitFor().then(() => true, () => false), 'total : le match va au bout');
+        await p.locator('.v2-mitemps .v2-choice button').first().click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: 'Voir la feuille de match' }).waitFor().then(() => true, () => false), 'total : le match va au bout');
       }),
     ];
     await Promise.all(parcours);
+    await jouer('coupe', async (p, x) => {
+      await p.locator('.v2-go').click(); await p.getByRole('button', { name: /^Rien/ }).click({ timeout: 4000 }).catch(() => {}); await p.getByRole('button', { name: 'Aller au résultat' }).click(); await p.getByRole('button', { name: 'Place aux tirs au but' }).click();
+      await p.locator('.tab-rang li.oui, .tab-rang li.non').first().waitFor({ timeout: 60000 }); await x.large('tirs au but'); await x.shot('tirs'); await p.getByRole('button', { name: 'Passer' }).click(); await p.getByRole('button', { name: 'Voir la feuille de match' }).click();
+      check(/aux tirs au but/.test(await p.locator('.v2-feuille').innerText()), 'coupe : la feuille donne le score des tirs au but');
+    });
     await jouer('pro', async (p, x) => { await accueil(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
   } finally { await browser.close(); try { process.kill(-server.pid); } catch {} }
   console.log(failed ? `${failed} échec(s)` : 'OK'); process.exit(failed ? 1 : 0);

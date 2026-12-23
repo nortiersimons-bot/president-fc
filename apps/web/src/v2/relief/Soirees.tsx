@@ -1,4 +1,5 @@
 /** Les lieux où le président se rend : chez lui, à table avec un confrère, à la maison communale, et la visite du premier jour. */
+import { ArbitreEcran } from './Arbitre.tsx';
 import { AccueilEcran } from './Foule.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -34,6 +35,7 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'visite') return <VisiteEcran {...x} />;
   if (lieu.quoi === 'mots') return null;
   if (lieu.quoi === 'accueil') return <AccueilEcran {...x} />;
+  if (lieu.quoi === 'arbitre') return <ArbitreEcran {...x} />;
   return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
 }
 

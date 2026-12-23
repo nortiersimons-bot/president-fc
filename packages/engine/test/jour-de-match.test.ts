@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assurerEntourage, assurerSupporters, assurerVestiaire, assurerVie, caractereJoueur, contacts, continuer, createPyramid, direUnMot, joueurAuVestiaire, jourDeMatch, monEffectif, motsEnReserve, nouvellePartie, placesDuMatch, placeTenue, proposDuMatch, reglerPlace,
-  takeoverCandidates, ACCUEIL_HABITUEL, appeler, arriveeFoule, avancerFile, bilanFoule, coutAccueil, grandMatchDuJour, preparerAccueil, reglerAccueil, prochainRendezVous, type GrandMatch, buvettePossible, depenseParVisiteur, fileDe, ouvrirFile, reglerMiTemps, type FileBar, type PosteBar, type MatchJoue, type Partie, type TonMot,
+  takeoverCandidates, simulateMatch, arbitreASaluer, arbitreDuMatch, arbitresDuNiveau, bonjourArbitre, motsStyle, noterArbitre, rapportArbitre, saluerArbitre, preparerTirMilieu, tirerMilieu, tirMilieuPossible, reglerTirMilieu, ACCUEIL_HABITUEL, appeler, arriveeFoule, avancerFile, bilanFoule, coutAccueil, grandMatchDuJour, preparerAccueil, reglerAccueil, prochainRendezVous, type GrandMatch, buvettePossible, depenseParVisiteur, fileDe, ouvrirFile, reglerMiTemps, type FileBar, type PosteBar, type MatchJoue, type Partie, type TonMot,
 } from '../src/index.ts';
 
 const partie = (niv: number, mode: 'president' | 'total' = 'president'): Partie => { const pyramid = createPyramid('jdm'), s = Object.values(pyramid.series).find((x) => x.level === niv)!; return nouvellePartie({ seed: 'jdm', presidentNom: 'Test', titre: 'Présidente', clubId: takeoverCandidates(pyramid, s.id)[0]!.id, mode, bacASable: false, pyramid, guide: false }); };
@@ -87,5 +87,28 @@ describe('l’accueil d’un grand match', () => {
   });
   it('préparer comme d’habitude ne change rien', () => {
     const p = derby(8); preparerAccueil(p, ACCUEIL_HABITUEL); const k = assurerVie(p).caisse; reglerAccueil(p, { ...jouer(partie(8), true), date: p.date, homeId: p.clubId }, 200); expect(assurerVie(p).caisse).toBe(k);
+  });
+});
+
+describe('arbitres, tirs au but et tir du milieu', () => {
+  it('la séance de tirs au but est racontée tir par tir', () => {
+    const p = partie(8), ids = Object.values(p.pyramid.series).find((s) => s.level === 8)!.clubIds, club = (id: string) => ({ ...p.pyramid.clubs[id]!, playerIds: p.squads[id]!, coach: { tactics: 8, attackingBias: 0, manManagement: 8 } }) as never; let vus = 0;
+    for (let i = 0; i < 40; i++) {
+      const base = { seed: `tab-${i}`, home: club(ids[0]!), away: club(ids[1]!), players: p.players, knockout: { noExtraTime: true } }, r = simulateMatch({ ...base, detail: true }); if (!r.penalties) continue; vus++;
+      const k = r.penalties.kicks!; expect(k.filter((x) => x.scored && x.side === 'home').length).toBe(r.penalties.home); expect(k.filter((x) => x.scored && x.side === 'away').length).toBe(r.penalties.away); expect(k[0]!.side).toBe('home');
+      const s = simulateMatch(base); expect({ home: s.penalties!.home, away: s.penalties!.away }).toEqual({ home: r.penalties.home, away: r.penalties.away }); expect(s.penalties!.kicks).toBeUndefined();
+    }
+    expect(vus).toBeGreaterThan(4);
+  });
+  it('un arbitre a un nom, un style, et se souvient de l’accueil', () => {
+    const p = partie(8), l = arbitresDuNiveau(p); expect(new Set(l.map((a) => a.nom)).size).toBe(l.length); expect(l).toEqual(arbitresDuNiveau(p));
+    for (let i = 0; i < 160 && !arbitreASaluer(p); i++) continuer(p);
+    const a = arbitreASaluer(p)!; expect(bonjourArbitre(p, a)).not.toMatch(/\{/); expect(saluerArbitre(p, 'cafe')).toBeTruthy(); expect(rapportArbitre(p, a)).toBeGreaterThan(0); expect(arbitreASaluer(p)).toBeNull(); expect(saluerArbitre(p, 'cafe')).toBeNull();
+    const m = continuer(p).match!; expect(arbitreDuMatch(p, m).id).toBe(a.id); expect(p.arbitres![a.id]!.fois).toBe(1); noterArbitre(p, a, -9); expect(rapportArbitre(p, a)).toBe(-3); for (const x of l) expect(motsStyle(p, x)).not.toMatch(/\{/);
+  });
+  it('le tir du milieu : une fois par mois, avec le lot d’un partenaire', () => {
+    const p = partie(8), m = jouer(p, true); assurerVie(p).sponsors = []; expect(tirMilieuPossible(p, m)).toBe(false); assurerVie(p).sponsors = [{ id: 'x', nom: 'Boulangerie Piron', montant: 500, saison: p.pyramid.year }]; expect(tirMilieuPossible(p, m)).toBe(true);
+    const x = preparerTirMilieu(p, m); expect(x.tireurs).toHaveLength(3); expect(x.sponsor).toBe('Boulangerie Piron'); const r = tirerMilieu(p, m, 'ancien', 1)!; expect(r.texte).not.toMatch(/\{/); expect(p.tirMilieu).toBeUndefined(); reglerTirMilieu(p, m, r); expect(p.tirMilieu!.nom).toBe(r.nom); expect(reglerTirMilieu(p, m, r)).toBeNull(); expect(tirerMilieu(p, m, 'ancien', 1)).toBeNull();
+    let ok = 0; for (let i = 0; i < 200; i++) { delete p.tirMilieu; if (tirerMilieu(p, { ...m, date: `2030-01-${i}` } as MatchJoue, 'sportif', 1)?.reussi) ok++; } expect(ok).toBeGreaterThan(80); expect(ok).toBeLessThan(150);
   });
 });

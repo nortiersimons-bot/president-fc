@@ -3,6 +3,7 @@
  * buvette, tribune, invité, entrée des enfants), puis, après le match, l'arbitre à recevoir. Sans réponse, ce qui
  * se fait d'habitude se fait.
  */
+import { arbitreDuJour, noterArbitre } from './arbitres.ts';
 import { Rng } from '../rng.ts';
 import { enMilliers, enPro, somme } from './grandclub.ts';
 import { addDays } from '../world/dates.ts';
@@ -291,6 +292,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       return 'Pas de diffusion.';
     }
     case 'arbitre': {
+      const sifflet = arbitreDuJour(p); if (sifflet && index < 2) noterArbitre(p, sifflet, oui ? 0.8 : -1.5);
       const perdu = j.decisions.find((d) => d.cle === 'arbitre')?.texte.includes('défaite');
       if (index === 2) return 'Il finit son verre et s’en va. Personne ne dit rien.';
       if (oui) { if (perdu) { const s = assurerSupporters(p); s.humeur = clamp(s.humeur - 2); } const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return perdu ? 'Vous trinquez avec lui. Au comptoir, certains supporters ont tourné le dos.' : 'Un verre avec l’arbitre et ses assistants : on se quitte bons amis.'; }
@@ -298,7 +300,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       const s = assurerSupporters(p);
       s.humeur = clamp(s.humeur + 3);
       if (rng.chance(0.4)) { const a = ar(60 * echelle(p)); mouvement(p, 'arbitrage', -a); return `Vous lui dites ce que vous pensez… le rapport arrive à la fédération : ${a} € d’amende.`; }
-      return 'Vous lui dites ce que vous pensez. Les supporters ont apprécié.';
+      return 'Vous lui dites ce que vous pensez. Les supporters ont apprécié. Votre interlocuteur, lui, a pris note.';
     }
   }
 }
