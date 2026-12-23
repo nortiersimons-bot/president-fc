@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applySeasonMoves, continuer, creerPyramideFrance, monEffectif, nouvellePartie, playLightUntil, qualificationEurope, scheduleSeason, seriesOf, takeoverCandidates, type Partie, type Pyramid } from '../src/index.ts';
+import { applySeasonMoves, continuer, creerPyramideFrance, garderLigues, LIGUES_JOUEES, monEffectif, nouvellePartie, playLightUntil, qualificationEurope, scheduleSeason, seriesOf, takeoverCandidates, type Partie, type Pyramid } from '../src/index.ts';
 
 const neuve = (seed: string, serie: string, club = 0): Partie => { const pyramid = creerPyramideFrance(seed); return nouvellePartie({ seed, presidentNom: 'Ana', titre: 'Présidente', clubId: takeoverCandidates(pyramid, serie)[club]!.id, mode: 'president', bacASable: false, pyramid }); };
 const saison = (p: Partie) => { const an = p.pyramid.year; for (let i = 0; i < 500 && p.pyramid.year === an; i++) { continuer(p); if (p.comite) p.comite.reunion = null; } };
@@ -9,7 +9,7 @@ describe('le club français', () => {
   it('neuf niveaux, du district à la Ligue 1, et chaque réserve a son club', () => {
     const p = creerPyramideFrance('a'), tous = Object.values(p.series).flatMap((s) => s.clubIds);
     expect(new Set(tous).size).toBe(tous.length);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => taille(p, l))).toEqual([18, 18, 18, 48, 112, 56, 108, 216, 168]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => taille(p, l))).toEqual([18, 18, 18, 48, 112, 317, 645, 1198, 168]);
     for (const c of Object.values(p.clubs)) {
       if (!c.reserveOf) continue;
       expect(p.clubs[c.reserveOf]).toBeDefined();
@@ -17,9 +17,10 @@ describe('le club français', () => {
     }
   });
 
-  it('douze étés de montées et de descentes gardent la taille des divisions', () => {
-    const p = creerPyramideFrance('b'), avant = [1, 2, 3, 4, 5, 6].map((l) => taille(p, l));
-    for (let k = 0; k < 12; k++) {
+  it.each(LIGUES_JOUEES)('dans la ligue %s, huit étés de montées et de descentes gardent la taille des divisions', (ligue) => {
+    const entiere = creerPyramideFrance('b'), p = garderLigues(entiere, [Object.values(entiere.series).find((s) => s.province === ligue)!.clubIds[0]!]), avant = [1, 2, 3, 4, 5, 6].map((l) => taille(p, l));
+    expect(Object.keys(p.clubs).length).toBeLessThan(1100);
+    for (let k = 0; k < 8; k++) {
       scheduleSeason(p, 'b'); playLightUntil(p, `${p.year + 1}-06-30`, 'b');
       const l1 = p.series['FR-L1']!.clubIds; applySeasonMoves(p, 'b');
       expect(p.series['FR-L1']!.clubIds.filter((x) => !l1.includes(x))).toHaveLength(2);

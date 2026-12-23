@@ -58,7 +58,7 @@ import { createPyramid, seriesOf } from '../pyramid/build.ts';
 import { placerClubsPro } from '../pyramid/positionsPro.ts';
 import { ajouterProvinces } from '../pyramid/complement.ts';
 import { PROVINCE_NAMES } from '../pyramid/types.ts';
-import { enFrance } from '../pyramid/france.ts';
+import { enFrance, garderLigues } from '../pyramid/france.ts';
 import { applySeasonMoves, estFusionne, retirerClub, upCount } from '../pyramid/moves.ts';
 import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
 import type { Pyramid } from '../pyramid/types.ts';
@@ -167,7 +167,7 @@ export interface NouvellePartieParams {
 }
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
-  const pyramid = params.pyramid ?? createPyramid(params.seed);
+  const entiere = params.pyramid ?? createPyramid(params.seed), pyramid = enFrance(entiere) ? garderLigues(entiere, [params.clubId, params.enfance]) : entiere;
   bind(pyramid, params.clubId);
   scheduleSeason(pyramid, params.seed);
   const series = seriesOf(pyramid, params.clubId);

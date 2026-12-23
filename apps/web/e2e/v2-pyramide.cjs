@@ -59,8 +59,10 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
           await banc.getByRole('button', { name: /Presser haut/ }).click();
           await banc.getByLabel('Sort').selectOption({ index: 5 });
           await banc.getByLabel('Entre').selectOption({ index: 1 });
+          // Un blessé a pu sortir avant : on compte à partir de ce qui reste.
+          const reste = Number((await banc.innerText()).match(/(\d) restant/i)?.[1]) - 1;
           await banc.getByRole('button', { name: 'Faire le changement' }).click();
-          check(await banc.getByText('4 restants').waitFor({ timeout: 15000 }).then(() => true, () => false), 'remplacement et consigne donnés en direct');
+          check(await banc.getByText(new RegExp(`${reste} restant`)).waitFor({ timeout: 15000 }).then(() => true, () => false), 'remplacement et consigne donnés en direct');
           check(await noOverflow(), 'banc sans défilement horizontal');
           await shot('banc');
           await banc.getByRole('button', { name: 'Reprendre le match' }).click();
@@ -112,6 +114,9 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     { const b = await p.locator('.depart-carte > svg').boundingBox(); await p.locator('.depart-carte > svg').click({ position: { x: b.width * 0.53, y: b.height * 0.13 } }); }
     check(await p.locator('.depart-titre strong').innerText() === 'Hauts-de-France', 'France : la ligue touchée s’agrandit');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'France : sans défilement horizontal'); await shot('carte-france');
+    await p.getByLabel('Chercher un club ou un village').fill('Ploufragan');
+    check(await p.locator('.depart-carte .enfance li').count() === 1, 'France : un club de Régional breton se trouve par son nom');
+    await p.getByRole('button', { name: 'Effacer' }).click();
     await p.getByRole('radio', { name: 'Belgique' }).click(); await p.getByRole('button', { name: /Provinciale 4/ }).waitFor();
     await p.locator('.v2-level').first().click();
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'carte de départ sans défilement horizontal');

@@ -176,7 +176,13 @@ function preparer(m: Monde) {
   if (enPreparation.has(m)) return;
   enPreparation.add(m);
   const suite = () => { if (prets.has(m)) return; prets.add(m); if (actif?.monde === m) reveiller(); };
-  try { renderer!.compileAsync(m.scene, rig!.cam).then(suite, suite); } catch { suite(); return; }
+  // Un décor peut changer pendant qu'on attend : une matière jetée entre-temps n'a plus de programme, on ne l'attend plus.
+  const r = renderer!, su = r.properties as unknown as { get: (x: T.Material) => { currentProgram?: { isReady: () => boolean } } };
+  try {
+    const reste = r.compile(m.scene, rig!.cam) as unknown as Set<T.Material>;
+    const voir = () => { if (prets.has(m)) return; for (const x of reste) if (su.get(x).currentProgram?.isReady() ?? true) reste.delete(x); if (reste.size) setTimeout(voir, 10); else suite(); };
+    setTimeout(voir, 10);
+  } catch { suite(); return; }
   setTimeout(suite, 2500); // au pire, on l'apprend en dessinant
 }
 function tour(now: number) {

@@ -40,6 +40,8 @@ import { Programme } from './Programme.tsx';
 import { Loupe, montrer } from './Loupe.tsx';
 import { RetrouvaillesEcran } from './relief/Retour.tsx';
 import { TableauPromesses } from './Entourage.tsx';
+import { activitesDuJour } from './relief/activites.ts';
+import { etatClub } from './relief/etat.ts';
 import { LieuEcran, VisiteCarte } from './relief/Soirees.tsx';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
 import { lierPartie, pannePrevue, reglerPanne, remettreMatch } from '@president-fc/engine';
@@ -82,6 +84,8 @@ export function AppV2() {
   const [seance, setSeance] = useState(false), [photo, setPhoto] = useState(false);
   /** Il est chez lui, à table, à une cérémonie, ou fait le tour du club. */
   const [lieu, setLieu] = useState<Lieu | null>(null);
+  // Le robot qui joue chaque mini-jeu (e2e/mini-jeux.cjs) ouvre un lieu directement. Absent du jeu publié.
+  if (import.meta.env.VITE_ROBOT) (window as unknown as { __jeu: unknown }).__jeu = { p: partie, lieu, vestiaire, aller: allerA, fermer: () => { setLieu(null); setVestiaire(false); }, activites: activitesDuJour, etat: etatClub };
   useEffect(() => { ecouterLieux((x) => (x.quoi === 'mots' ? setVestiaire(true) : setLieu(x))); return () => ecouterLieux(null); }, []);
   const [vite, setVite] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);

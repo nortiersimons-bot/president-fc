@@ -5,7 +5,7 @@
  * - Namur, Luxembourg, Brabant wallon et Bruxelles : L'Avenir (séries du 2, 4 et 15/06/2026, classements en ligne).
  * - Anvers : Voetbalexpress (reeksindelingen du 10/06/2026).
  * - Limbourg, Flandre orientale et occidentale, Brabant flamand : classements en ligne de L'Avenir et de La DH.
- * Il manque trois séries de P4 (Limbourg E, Flandre orientale F, Flandre occidentale E) : elles n'ont pas pu être lues.
+ * - Limbourg P4 E, Flandre orientale P4 F et Flandre occidentale P4 E : vbal4.be.
  * Les noms abrégés ont été rétablis par le jeu. Rien de ceci n'est affiché comme source dans le jeu.
  */
 import type { SeriesSeed } from './types.ts';
@@ -1495,5 +1495,56 @@ export const SERIES_PROVINCES: SeriesSeed[] = [
     {"id": "vbr-valahia-tienen", "n": "Valahia Tienen", "s": "Valahia Tienen"},
     {"id": "vbr-houtem-oplinter", "n": "Houtem-Oplinter", "s": "Houtem-Oplinter"},
     {"id": "vbr-halle-booienhoven", "n": "Halle-Booienhoven", "s": "Halle-Booienhoven"},
+  ] },
+  { id: 'LIM-P4E', level: 9, name: 'P4 Limbourg E', wing: 'VV', province: 'LIM', clubs: [
+    {"id": "lim-leut", "n": "Leut", "s": "Leut"},
+    {"id": "lim-opoeteren", "n": "Opoeteren", "s": "Opoeteren"},
+    {"id": "lim-genk-vv-b", "n": "Genk VV B", "s": "Genk VV B", "b": 1, "parent": "lim-genk-vv"},
+    {"id": "lim-park-houthalen-b", "n": "Park Houthalen B", "s": "Park Houthalen B", "b": 1, "parent": "lim-park-houthalen"},
+    {"id": "lim-wurfeld-b", "n": "Wurfeld B", "s": "Wurfeld B", "b": 1, "parent": "lim-wurfeld"},
+    {"id": "lim-sint-elen-b", "n": "Sint-Elen B", "s": "Sint-Elen B", "b": 1, "parent": "lim-sint-elen"},
+    {"id": "lim-stokkem-b", "n": "Stokkem B", "s": "Stokkem B", "b": 1, "parent": "lim-stokkem"},
+    {"id": "lim-bokrijk", "n": "Bokrijk", "s": "Bokrijk"},
+    {"id": "lim-future-stars-genk", "n": "Future Stars Genk", "s": "Future Stars Genk"},
+    {"id": "lim-as-vv-b", "n": "As VV B", "s": "As VV B", "b": 1, "parent": "lim-as-vv"},
+    {"id": "lim-neeroeteren-b", "n": "Neeroeteren B", "s": "Neeroeteren B", "b": 1, "parent": "lim-neeroeteren"},
+    {"id": "lim-louwel-b", "n": "Louwel B", "s": "Louwel B", "b": 1, "parent": "lim-louwel"},
+    {"id": "lim-lanklaar", "n": "Lanklaar", "s": "Lanklaar"},
+    {"id": "lim-umitspor-maasmechelen-b", "n": "Ümitspor Maasmechelen B", "s": "Ümitspor Maasmechelen B", "b": 1, "parent": "lim-umitspor-maasmechelen"},
+    {"id": "lim-calcio-genk", "n": "Calcio Genk", "s": "Calcio Genk"},
+  ] },
+  { id: 'OVL-P4F', level: 9, name: 'P4 Flandre orientale F', wing: 'VV', province: 'OVL', clubs: [
+    {"id": "ovl-buggenhout", "n": "Buggenhout", "s": "Buggenhout"},
+    {"id": "ovl-tielrode", "n": "Tielrode", "s": "Tielrode"},
+    {"id": "ovl-spartak-buggenhout", "n": "Spartak Buggenhout", "s": "Spartak Buggenhout"},
+    {"id": "ovl-dendermonde", "n": "Dendermonde", "s": "Dendermonde"},
+    {"id": "ovl-blauw-wit-temse-b", "n": "Blauw Wit Temse B", "s": "Blauw Wit Temse B", "b": 1, "parent": "ovl-blauw-wit-temse"},
+    {"id": "ovl-excelsior-nieuwkerken", "n": "Excelsior Nieuwkerken", "s": "Excelsior Nieuwkerken"},
+    {"id": "ovl-vos-reinaert", "n": "Vos Reinaert", "s": "Vos Reinaert"},
+    {"id": "ovl-sint-pauwels", "n": "Sint-Pauwels", "s": "Sint-Pauwels"},
+    {"id": "ovl-opdorp-b", "n": "Opdorp B", "s": "Opdorp B", "b": 1, "parent": "ovl-opdorp"},
+    {"id": "ovl-meerdonk", "n": "Meerdonk", "s": "Meerdonk"},
+    {"id": "ovl-kruibeke-b", "n": "Kruibeke B", "s": "Kruibeke B", "b": 1, "parent": "ovl-kruibeke"},
+    {"id": "ovl-hamse-bouw", "n": "Hamse Bouw", "s": "Hamse Bouw"},
+    {"id": "ovl-rupelmonde", "n": "Rupelmonde", "s": "Rupelmonde"},
+    {"id": "ovl-baasrode", "n": "Baasrode", "s": "Baasrode"},
+    {"id": "ovl-sombeke", "n": "Sombeke", "s": "Sombeke"},
+  ] },
+  { id: 'WVL-P4E', level: 9, name: 'P4 Flandre occidentale E', wing: 'VV', province: 'WVL', clubs: [
+    {"id": "wvl-desselgem", "n": "Desselgem", "s": "Desselgem"},
+    {"id": "wvl-moen", "n": "Moen", "s": "Moen"},
+    {"id": "wvl-dottignies", "n": "Dottignies", "s": "Dottignies"},
+    {"id": "wvl-ingelmunster-b", "n": "Ingelmunster B", "s": "Ingelmunster B", "b": 1, "parent": "wvl-ingelmunster"},
+    {"id": "wvl-aalbeke-sport-b", "n": "Aalbeke Sport B", "s": "Aalbeke Sport B", "b": 1, "parent": "wvl-aalbeke-sport"},
+    {"id": "wvl-jong-vijve", "n": "Jong Vijve", "s": "Jong Vijve"},
+    {"id": "wvl-avelgem-b", "n": "Avelgem B", "s": "Avelgem B", "b": 1, "parent": "wvl-avelgem"},
+    {"id": "wvl-heestert-b", "n": "Heestert B", "s": "Heestert B", "b": 1, "parent": "wvl-heestert"},
+    {"id": "wvl-kuurne-b", "n": "Kuurne B", "s": "Kuurne B", "b": 1, "parent": "wvl-kuurne"},
+    {"id": "wvl-ardooie-b", "n": "Ardooie B", "s": "Ardooie B", "b": 1, "parent": "wvl-ardooie"},
+    {"id": "wvl-marke-b", "n": "Marke B", "s": "Marke B", "b": 1, "parent": "wvl-marke"},
+    {"id": "wvl-rekkem", "n": "Rekkem", "s": "Rekkem"},
+    {"id": "wvl-beveren-leie-b", "n": "Beveren-Leie B", "s": "Beveren-Leie B", "b": 1, "parent": "wvl-beveren-leie"},
+    {"id": "wvl-racing-lauwe", "n": "Racing Lauwe", "s": "Racing Lauwe"},
+    {"id": "wvl-heule-b", "n": "Heule B", "s": "Heule B", "b": 1, "parent": "wvl-heule"},
   ] },
 ];

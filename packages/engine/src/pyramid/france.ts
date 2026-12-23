@@ -1,6 +1,7 @@
 /**
  * La pyramide française : neuf niveaux, de la première division de district à la Ligue 1. Le bas de la pyramide est
- * complet dans deux ligues ; les clubs des autres ligues qui quittent le National 2 attendent dans leur réservoir.
+ * relevé dans toutes les ligues, mais une partie ne garde que celui de la sienne (`garderLigues`) : les clubs de Régional 1
+ * des autres ligues attendent dans leur réservoir, d'où le meilleur monte chaque été.
  */
 import { Rng } from '../rng.ts';
 import { LEVEL_STRENGTH } from './build.ts';
@@ -23,8 +24,8 @@ export interface ClubFrance {
   cap?: number;
 }
 
-/** Les ligues où l'on peut reprendre un club à tous les étages. */
-export const LIGUES_JOUEES: LigueFrance[] = ['HDF', 'ARA'];
+/** Les ligues où l'on peut reprendre un club sous le National 2. */
+export const LIGUES_JOUEES = [...new Set(SERIES_FRANCE.flatMap((s) => s.province ?? []))];
 export const enFrance = (x: { pyramid: Pyramid } | Pyramid): boolean => ('pyramid' in x ? x.pyramid : x).pays === 'FR';
 
 const PLACES_STADE = new Map(SERIES_FRANCE.flatMap((s) => s.clubs).filter((c) => c.cap).map((c) => [c.id, c.cap!]));
@@ -47,4 +48,19 @@ function clubFrancais(c: ClubFrance, level: number, rng: Rng): PyramidClub {
     colors: (c.c as [string, string] | undefined) ?? Rng.fromSeed(`couleurs:${c.parent ?? c.id}`).pick(CLUB_COLORS),
     ...(c.p ? { province: c.p as LigueFrance } : {}), ...(c.o ? { lat: c.o[0]!, lon: c.o[1]! } : {}), ...(c.parent ? { reserveOf: c.parent } : {}),
   };
+}
+
+/**
+ * Au départ d'une partie : seul le bas de la pyramide des ligues demandées est joué. Treize ligues entières pèseraient
+ * plus de deux mille clubs dans la sauvegarde et dans chaque été.
+ */
+export function garderLigues(pyr: Pyramid, clubs: (string | null | undefined)[]): Pyramid {
+  const ligues = new Set(clubs.map((id) => (id ? pyr.clubs[id]?.province : undefined))), out: Pyramid = { ...pyr, series: {}, clubs: {}, reservoir: { ...pyr.reservoir } };
+  for (const s of Object.values(pyr.series)) {
+    const joue = !s.province || ligues.has(s.province);
+    if (joue) out.series[s.id] = s;
+    else if (s.level === 6) out.reservoir[s.province!] = [...(out.reservoir[s.province!] ?? []), ...s.clubIds];
+    if (joue || s.level === 6) for (const id of s.clubIds) out.clubs[id] = pyr.clubs[id]!;
+  }
+  return out;
 }

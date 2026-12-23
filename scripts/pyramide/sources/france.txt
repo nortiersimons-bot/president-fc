@@ -58,3 +58,150 @@ ARA-R3G | Bourg Sud, Marboz, Crest Aouste (2), Montélimar, Eybens, Gières, Var
 ARA-R3H | Dombes Bresse, Viriat, Rachais, Seyssinet-Pariset (2), Villeneuve Grenoble, Craponne (2), Saint-Martin-en-Haut, Chambéry Savoie (2), Villargondran, Douvaine-Loisin, Foron (2), Pringy
 ARA-R3I | Côtière-Luenaz, Lagnieu, Charvieu-Chavagneux, Échirolles (2), Villefontaine (2), Belleroche, Genas Azieu, Drumettaz-Mouxy, Val d'Hyères, Annemasse, Marignier, Chilly
 ARA-R3J | Valserhône, Bourgoin-Jallieu (3), Domarin, Chassieu-Décines (2), Pusignan, Aiguebelle, Belle Étoile Mercury, Chambotte, Divonne, Seynod, Poisy, Rumilly Vallières (3)
+# Les onze autres ligues, de la R1 à la R3.
+BFC-R1A | Montceau, Cosne-sur-Loire, La Chapelle-de-Guinchay, Gueugnon, Louhans-Cuiseaux, Mâcon (2), Cheminots Dijonnais, Sens, Digoin, Auxerre (3), Fauverney-Rouvres, Entente des Villages
+BFC-R1B | Ornans, Besançon Football, Grandvillars, Jura Sud, Saint-Apollinaire, Chevigny-Saint-Sauveur, Pont-de-Roide Vermondans, Saint-Vit, Racing Besançon (2), Morteau-Montlebon, Pontarlier (2), Coteaux de Seille
+BFC-R2A | Vauzelles, Appoigny, Garchizy, Stade Auxerrois, Decize, Avallon, Saint-Apollinaire (2), Châtillon-sur-Seine, Is-Selongey (2), Gurgy, Longvic, Nevers Challuy-Sermoise
+BFC-R2B | Saint-Marcel, Paray, Saint-Sernin, Sornay, Racing Lédonien, Jura Dolois (2), Quetigny, Gueugnon (2), Fontaine-lès-Dijon, Mâcon FC, Mellecey-Mercurey, Chalon (2)
+BFC-R2C | Rioz, Jura Sud (2), 4 Rivières 70, Besançon Football (2), Montfaucon-Morre-Gennes, Levier, Val d'Amour Mont-sous-Vaudrey, Champagnole, La Joux-Nozeroy, Larians-Munans, Saint-Vit (2), Jura Lacs
+BFC-R2D | Audincourt, Pays Maîchois, Noidans, Lure, Danjoutin-Andelnans-Méroux, Bavilliers, Belfort (2), Villars L'Isle Saint-Maurice Blussans, Baume-les-Dames, Morteau-Montlebon (2), Valdahon-Vercel, Grandvillars (2)
+BFC-R3A | Appoigny (2), Clamecy, Auxerre Franco-Portugais, Cosne-sur-Loire (2), Sens (2), Joigny, Saint-Florentin, Auxerre (4), ASCPF, Varennes, Stade Auxerrois (2), Tonnerre
+BFC-R3B | Paray (2), Coulanges-lès-Nevers, La Machine, Guérigny-Urzy, Sanvignes-les-Mines, Bourbon-Lancy, Chalon ACF, Decize (2), Rigny-sur-Arroux, Corbigny, Vauzelles (2), Montceau (2)
+BFC-R3C | Le Breuil, Sennecey-le-Grand, Beaune, Team Montceau, Le Creusot, Genlis, ASPTT Dijon (2), La Chapelle-de-Guinchay (2), Buxy, Cheminots Dijonnais (2), Fontaine-lès-Dijon (2), Longvic (2)
+BFC-R3D | Louhans-Cuiseaux (2), Marsannay, Gevrey-Chambertin, Jura Dolois (3), Triangle d'Or Jura, Champagnole (2), Bresse Jura, Montmorot, Saint-Marcel (2), Tilles, Mervans, Chevigny-Saint-Sauveur (2)
+BFC-R3E | Château de Joux, Poligny-Grimont, Frasne, Pontarlier (3), ES Doubs, Jura Nord, Rochefort Athletic, Jura Sud (3), Macornay, Sporting Besançon, Crotenay-Combe d'Ain, La Joux-Nozeroy (2)
+BFC-R3F | Bart, Les Écorces, Rioz (2), Perrouse, Marnay, Jura Nord Union, Besançon Football (3), Ornans (2), Saône-Mamirolle, AJM Besançon Mahorais, Grand Besançon, Audincourt (2)
+BFC-R3G | Mélisey-Saint-Barthélemy, Pays Minier, Bessoncourt-Roppe-Larivière, Belfort Sud, Méziré-Fesches, ASFC Belfort, Héricourt Haute-Lizaine, Châtenois-les-Forges, Vesoul (2), Franchevelle, Olympique Vesoul, Bavilliers (2)
+BRE-R1A | Plouvorn, Plabennec, Pluvigner, Douarnenez, Paotred Dispount, Guipavas, Stade Briochin (2), Concarneau (2), La Montagnarde, Plaintel, Stade Pontivyen, Saint-Renan, Plougastel, Saint-Brandan Quintin
+BRE-R1B | CPB Bréquigny Rennes, Bains-sur-Oust, Dinard, Redon, Séné, Châteaubourg, Fougères, Lamballe, Rennes TA (2), Ploërmel, Vignoc-Hédé-Guipel, Locminé (2), Tinténiac Saint-Domineuc, Quessoy
+BRE-R2A | Plouzané, Milizac (2), Landerneau FC, Guipavas Coataudon, Morlaix, Sizun Le Tréhou, Bourg-Blanc, Saint-Renan (2), Lesneven, AS Brest, Guiclan-Plouénan, Brest Saint-Laurent
+BRE-R2B | Ploemeur, Trégunc, Larmor-Plage, Pont-l'Abbé, Paotred Dispount (2), Quimper Ergué-Armel, Concarneau (3), CEP Lorient, Moëlan-sur-Mer, Quimper Italia, Quimperlé, Scaër
+BRE-R2C | Auray, Baud, Vannes Ménimur, Vannes (2), Saint-Avé, Theix, Elven, Plouhinec, Ruffiac-Malestroit, La Montagnarde (2), Bignan, Naizin
+BRE-R2D | Pontivy (2), Paimpol, Stade Briochin (3), Loudéac, Saint-Brieuc Ginglin Cesson (2), Ploumagoar, Uzel-Merléac, Langueux, Lannion (2), Stade Pontivyen (2), Pordic-Binic, Ploufragan
+BRE-R2E | CPB Bréquigny Rennes (2), Chartres-de-Bretagne, Saint-Jacques-de-la-Lande, Athletic Rennes, Guichen, Breteil-Talensac, Pacé, Châteaugiron, Guer, Ploërmel (2), Rannée La Guerche, Montauban
+BRE-R2F | Dinan Léhon (2), Vitré (2), Cesson (2), Saint-Grégoire, Saint-Malo (2), Gévezé, Miniac-Morvan, Liffré, Fougères (2), Château-Malo, La Vitréenne, Saint-Jouan-des-Guérets
+BRE-R3A | Portsall Kersaint, Plouvien, Le Relecq-Kerhuon, Plabennec (2), Plouguin Saint-Majan, Lannilis, Guipavas (2), Plouguerneau, AS Brest (2), Plouzané (2), ASPTT Brest, Bohars
+BRE-R3B | Cléder, Plougonven, Plouvorn (2), Carhaix, Saint-Pol-de-Léon, Plougourvest, Le Faou-Hanvec, Irvillac, Saint-Thégonnec, Châteaulin, Pleyben, Landerneau
+BRE-R3C | Plonéour-Lanvern, Plobannalec-Lesconil, Saint-Évarzec, Quimper Kerfeunteun, Camaret-sur-Mer, Fouesnant, Douarnenez (2), Plomodiern, Plozévet, Ergué-Gabéric, Penmarc'h, Paotred Dispount (3)
+BRE-R3D | Belugas Belle-Île, Quéven, Guidel, Concarneau Hermine, Guermeur, Coray, Bannalec, Riec-sur-Bélon, Ploemel, Kervignac, Trégunc (2), CEP Lorient (2)
+BRE-R3E | Saint-Pierre-Quiberon, Basse Vilaine, Plescop, Questembert, Muzillac, Plougoumelen-Bono, Pluvigner (2), Auray (2), Elven (2), Brech, Sulniac, Marzan
+BRE-R3F | Moréac, Cléguérec, Bréhan, Plémet, Rostrenen, Mauron, Ploërmel (3), Pontivy (3), Noyal-Pontivy, Plaudren, Saint-Servant, Taupont
+BRE-R3G | Perros-Louannec, Cavan, Rospez, Pontrieux Trieux, Tréguier, Saint-Agathon, Plouagat-Châtelaudren-Lanrodec, Lannion (3), Trébeurden-Pleumeur, Bégard, Lanvollon, Lannion Servel
+BRE-R3H | Plédran, Erquy, Plérin, Hillion, Saint-Brieuc Ginglin Cesson (3), Jugon-les-Lacs, Bréhand Évron, Lamballe (2), Moncontour-Trédaniel, Plœuc-sur-Lié, Plouguenast Lié, Penguily Dahouët
+BRE-R3I | Plélan, Dol-de-Bretagne, Saint-Malo (3), Dinan RC, Lanvallay, Trélivan, Combourg, Saint-Cast-le-Guildo, Pleudihen, Beaussais Rance, ASJC Saint-Malo, CJF Saint-Malo
+BRE-R3J | Saint-Jacques-de-la-Lande (2), Mordelles, Rennes TA (3), Saint-Grégoire (2), Breteil-Talensac (2), Brocéliande, Quédillac, Saint-Gilles, La Mézière-Melesse, Vignoc-Hédé-Guipel (2), Saint-Aubin-d'Aubigné, Le Rheu
+BRE-R3K | Noyal-Brécé, Balazé, Bocage, Châteaubourg (2), Romagné Landéan, La Bouëxière, Le Pertre-Brielles, Gosné, Louvigné-la-Bazouge, Fougères (3), Argentré-du-Plessis, Saint-Aubin-du-Cormier
+BRE-R3L | La Gacilly, Retiers-Coësmes, Janzé, Laillé, Guipry-Messac, Allaire, Rieux, Bruz, Redon (2), Pays d'Anast, Châtillon-en-Vendelais Noyal, Lieuron
+COR-R1 | AC Ajaccio, Sud FC, Bocognano Gravona, Bastelicaccia, Afa, Biguglia, Borgo (2), Gallia Lucciana (2), Porto-Vecchio, Balagne (2), SVARR, Casinca
+COR-R2 | Eccica-Suarella, Pieve di Lota, Corte (2), Ghisonaccia-Prunelli, Costa Verde, Furiani Agliani (2), Nebbiu, Bonifacio, Espoir Bastia, Casinca (2), Lupinu, Monticello
+COR-R3 | Gazélec Ajaccio (2), Corte (3), Ghisonaccia-Prunelli (2), Niolu, Capicorsu, Bastia Toga, Gallia Lucciana (3), Porto-Vecchio (2), Ponte Leccia-Morosaglia, Saint-Jean, Antisanti, Casinca (3)
+CVL-R1A | Bourges (2), Moulon Bourges, Mehun Portugais, Dreux, La Monnaie, Saint-Cyr-sur-Loire, Union Touraine (2), Vineuil, Saran, Châteauneuf-sur-Loire, Saint-Jean-de-Braye, Fleury-les-Aubrais
+CVL-R2A | Trouy, Saint-Doulchard, Mainvilliers, Chartres (2), Le Blanc, Tours ACP, Avoine Chinon (2), Richelieu, Amboise, Amilly, Saran (2), Saint-Pryvé Saint-Hilaire (2)
+CVL-R2B | Vierzon (2), Maintenon-Pierres, Azay-Cheillé, Joué-lès-Tours Portugais, Montlouis (2), Saint-Cyr-sur-Loire (2), Blois (2), Contres, Malesherbes, Ingré, Olivet, Montargis
+CVL-R3A | Saint-Amand-Montrond Orval, Saint-Germain-du-Puy, Trouy (2), Déols, Châteauroux Touvent, Argenton Le Pêchereau, Montgivray, Yzeures-Preuilly, Loches, Romorantin (2), Montrichard, Selles-sur-Cher Portugais
+CVL-R3B | Bourges Portugais, Moulon Bourges (2), Saint-Martin La Chapelle, Massay, Le Poinçonnet, Vatan, Reuilly, Poulaines, Monts, Bourgueil, Saint-Jean-le-Blanc (2), Orléans Deportivo
+CVL-R3C | Lucé, Nogent-le-Roi, Luisant, La Ville-aux-Dames, Vendôme, Petite Beauce, Blois (3), Chitenay-Cellettes, Châteauneuf-sur-Loire (2), Boigny Chécy Mardié, Mandorais, Fleury-les-Aubrais (2)
+CVL-R3D | Mainvilliers (2), Saint-Georges-sur-Eure, Dammarie, Dreux ACSF, Chambray, Mer, Saint-Laurent-Nouan, Chouzy-Onzain, Souesmes, Nancray Chambon Nibelle, Neuville-aux-Bois, Saran (3)
+GES-R1A | Bogny, Cormontreuil, Sedan, Amnéville, Villerupt Thil, Hettange-Grande, Saint-Meziery, Reims La Neuvillette Jamin, Charleville-Mézières (2), Épernay, Marnaval, Reims (2), Thionville (2), Uckange
+GES-R1B | Still-Mutzig, Boulay, Illkirch-Graffenstaden, Geispolsheim, Schirrhein, Haguenau (2), Sarreguemines, Schiltigheim, Weyersheim, Strasbourg Koenigshoffen, Forbach, Nousseviller, Reipertswiller, Sarre-Union
+GES-R1C | Illzach-Modenheim, Pagny-sur-Moselle, Sundhoffen, Biesheim (2), Kœtzingue, Villers-lès-Nancy, Thaon (2), Lunéville, Saint-Louis Neuweg, Neuves-Maisons, Mulhouse Réunis, Colmar (2), Saint-Dié Kellermann, Raon-l'Étape
+GES-R2A | Saint-Brice-Courcelles, Val de l'Aisne, Sedan (2), Veymerange, Fagnières, Reims Christo, Reims Murigny, Reims Sainte-Anne, Rethel, Metz Plantières, Étain-Buzy, Val de l'Orne
+GES-R2B | Chartreux Troyes, Aubois, Bar-le-Duc, Centre Ornain, Chaumont, Côte des Blancs, Nogentais, Saint-Julien-les-Villas, Épernay (2), Avize-Grauves, Behonne-Longeville, Vitry-le-François
+GES-R2C | Blénod, Golbey, Heillecourt, Laneuveville, Éloyes, Haroué-Benney, Jarville, Nancy Haut-du-Lièvre, Champigneulles, Épinal (2), Saint-Max Essey, Vandœuvre
+GES-R2D | APM Metz (2), Algrange, Talange, Saint-Avold, Fameck, Marange, Hagondange, Yutz FC, Amanvillers, Metz Magny, Merlebach, Châtel-Saint-Germain
+GES-R2E | Achen-Etting-Schmittviller, Ingwiller, Ohlungen, Réding, Freyming, Obermodern, Saverne, Scheibenhard, Seltz, Oberlauterbach, Sarre-Union (2), Schleithal
+GES-R2F | Hœrdt, Strasbourg Menora, Strasbourg Robertsau, Still-Mutzig (2), Molsheim-Ernolsheim, Dahlenheim, Strasbourg Kronenbourg, Obernai, Schiltigheim (2), Saint-Dié Kellermann (2), Raon-l'Étape (2), Scherwiller
+GES-R2G | Blotzheim, Erstein, Guémar, Huningue, Illzach-Modenheim (2), Mulhouse Coteaux, Hirtzfelden, Illhaeusern, Pays Rhénan, Racing Haguenau Wintershouse, Ottmarsheim, Wittenheim
+GES-R3A | Saulnes-Longlaville, Villers-Semeuse, Cheveuges, Godbrange, Villerupt Thil (2), Blagny-Carignan, Audun, Nord Ardennes, Olympique Sedan-Torcy, Bazeilles, Les Ayvelles, Longwy
+GES-R3B | Rocroi, Tournes-Renwez, Bétheny, Châlons, Cormontreuil (2), Coteaux Sud, Espérance Rémoise, Porcien, Tinqueux, Reims La Neuvillette Jamin (2), Reims Sainte-Anne (2), Le Chesne
+GES-R3C | Pont-Sainte-Marie, ASPTT Châlons, Troyes Municipaux, Étoile Chapelaine, Saint-Martin La Veuve, Nogentais (2), Romilly, Vallant-Fontaine, Foyer Barséquanais Essoyes, Rosières, La Chapelle-Saint-Luc, Sézanne
+GES-R3D | Sarrey-Montigny, Tréveray, Chaumont (2), Eurville-Bienville, Sorcy Void Vacon, Bar-sur-Aube, Bologne, Saint-Geosmes, Toul, Chevillon, Éclaron, Vaux-sur-Blaise
+GES-R3E | Blainville-Damelevières, Girancourt, Nomexy, Contrexéville Vittel, Charmes, Avière, Heillecourt (2), Dombasle, Éloyes (2), Lunéville (2), Neufchâteau-Liffol, Sainte-Marguerite
+GES-R3F | Gondreville, Lay-Bouxières, Ludres, Montigny-lès-Metz, Pagny-sur-Moselle (2), Villers-lès-Nancy (2), Val de Seille, Val de Moselle, Pulnoy, Tomblaine, Jarville (2), Vandœuvre (2)
+GES-R3G | Metzervisse, Gandrange, Hayange, Verdun Belleville, Hannonville, Terville, Bertrange, Briey, Illange, Jarny, US Yutz, Uckange (2)
+GES-R3H | Clouange, Metz Les Coteaux, Morhange, Boulay (2), Rosselange-Vitry, Metz Devant-les-Ponts, Longeville-lès-Saint-Avold, Trémery, Metz ESAP, Metz Magny (2), Creutzwald, Valmont
+GES-R3I | Achen-Etting-Schmittviller (2), Butten-Diemeringen, Montbronn, Avenir ASI, Rimling, Hochwald, Rohrbach-Bining, Sarreguemines (2), Alsting-Spicheren, Farébersviller, Forbach (2), Nousseviller (2)
+GES-R3J | Hochfelden, Hunspach, Schweighouse, Steinseltz, Strasbourg Kronenbourg (2), Wingersheim, Schirrhein (2), Kaltenhouse, Ettendorf, Preuschdorf, Reipertswiller (2), Wittersheim
+GES-R3K | Gambsheim, AS Strasbourg, Achenheim, Drusenheim, Sarrebourg, Bischheim Soleil, Truchtersheim, Hœnheim, Weyersheim (2), Strasbourg Koenigshoffen (2), Ittenheim, Oberschaeffolsheim
+GES-R3L | Bischoffsheim, Strasbourg Elsau, Sermersheim, Sundhoffen (2), Molsheim-Ernolsheim (2), Illkirch-Graffenstaden (2), Eckbolsheim, Eschau, Niederhergheim, Rossfeld, Obernai (2), Sélestat
+GES-R3M | Florival, Berrwiller, Raedersheim, ASTR Wittenheim, Baldersheim, Fessenheim, Kingersheim, Mulhouse (2), Munchhouse, Rouffach, Sausheim, Wintzfelden-Osenbach
+GES-R3N | Blotzheim (2), Kœtzingue (2), Bartenheim, Habsheim, Hagenthal, Hégenheim, Morschwiller, Sierentz-Kappelen, Saint-Louis Neuweg (2), Burnhaupt, Hésingue, Hirsingue
+IDF-R1A | Saint-Leu 95, Les Ulis, Les Mureaux, Le Mée, Saint-Brice, Paris 13 Atletico (2), Bobigny 93, Mitry-Compans, Mantois 78, Montreuil, Montrouge 92, Espérance Aulnaysienne
+IDF-R1B | Créteil (2), Courbevoie, Entente Sannois-Saint-Gratien, Fleury (2), Saint-Denis United, Claye-Souilly, Melun, Élan Chevilly-Larue, CSL Aulnay, Villejuif, Chatou, Houilles
+IDF-R2A | Blanc-Mesnil, Montereau, Val d'Yerres Crosne, Igny, Gretz-Tournan, Vincennes, Brétigny (2), Palaiseau, Villepinte Flamboyants, Montfermeil, Grigny, Sénart-Moissy
+IDF-R2B | Puteaux, Vitry, Paray, Tremblay, Rueil-Malmaison, Le Plessis-Robinson, Aubervilliers (2), Sainte-Geneviève (2), Villemomble, Morangis-Chilly, Rungis, Sevran
+IDF-R2C | Villeneuve-la-Garenne, Meaux, Goussainville, Champigny, Racing CFF (2), Paris 15 AC, Sarcelles, Nanterre, Saint-Maur VGA, Ermont, Salésienne de Paris, Fontenay-sous-Bois
+IDF-R2D | Les Lilas, Boulogne-Billancourt, Paris SG (2), Colombes, Trappes, Garges-Gonesse, Poissy, Cergy-Pontoise, Red Star (3), Sartrouville, L'Isle-Adam, Conflans
+IDF-R3A | Charenton, Bonneuil-sur-Marne, La Garenne-Colombes, Cesson Vert-Saint-Denis, Villejuif (2), Saint-Cloud, Choisy-le-Roi, Bagneux, Saint-Maur Lusitanos (2), Créteil (3), Issy-les-Moulineaux, Paris 13 Atletico (3)
+IDF-R3B | Maisons-Alfort, Les Pavillons-sous-Bois, Ivry (2), Neuilly-sur-Marne (2), Orsay-Bures, Torcy (2), Sèvres, Saint-Michel-sur-Orge, Le Perreux, Thiais, Igny (2), Vincennes (2)
+IDF-R3C | Herblay, Hardricourt, RC Argenteuil, Drancy (2), Carrières Grésillons, Saint-Ouen-l'Aumône (2), Sarcelles (2), Ararat Issy, Mantois 78 (2), Paris Université Club, Clichy-sur-Seine, Enfants de la Goutte d'Or
+IDF-R3D | Claye-Souilly (2), Noisy-le-Sec, Cergy-Pontoise (2), Entente Sannois-Saint-Gratien (2), Villiers-le-Bel, FC Argenteuil, OPB, La Courneuve, Neuilly-sur-Seine, Les Lilas (2), Colombes (2), Paris 14
+MED-R1 | Ardziv Marseille, Carqueiranne-La Crau, Avignon, Endoume Marseille, Monaco (2), Cannes (2), Le Pontet-Vedène, Pertuis, Gémenos, Cagnes-Le Cros, Saint-Tropez, Fréjus Saint-Raphaël (2), Six-Fours-Le Brusc, Luynes, Carnoux
+MED-R2A | Mougins, Toulon Tremplin, Toulon (2), La Valette, Martigues Sud, Marseille Cayolle, Septèmes Consolat, Mouans-Sartoux, Ramatuelle, Nice Saint-Sylvestre, Courthézon-Jonquières, Arles
+MED-R2B | Marseille Université Club, Saint-Didier Pernoise, Hyères (2), Estérel, La Ciotat, Aix-en-Provence, Manosque, Beausoleil, Marseille Montredon-Bonneveine, Val Durance, Sainte-Maxime, Brignoles
+MED-R3A | Les Angles, Vence, Salon Bel Air, Menton, Antibes, Aubagne (2), Cannet-Rocheville (2), Saint-Maximin-la-Sainte-Baume, La Londe-les-Maures, Sisteron, Saint-Didier Pernoise (2), Marseille Montredon-Bonneveine (2)
+MED-R3B | Étoile Huveaune, Gap, Riviera FC (2), Milles, Pégomas, Antibes Fontonne, La Seyne, Barbentane, Montfavet, Le Pontet-Vedène (2), Arles (2)
+NAQ-R1A | Stade Bordelais, Limoges, Angoulême (2), Bressuire, Périgny, Feytiat, Buxerolles, Chauray (2), Saint-André-de-Cubzac, Brive, Thouars, Nueillaubiers, Châtellerault SO, Parthenay-Viennay
+NAQ-R1B | Jugeals-Noailles, Boulazac, Villenave-d'Ornon, Saint-Médard-en-Jalles, Mérignac SA, Bordeaux, Saint-Paul-lès-Dax, Stade Montois, Marmande, Boé Bon-Encontre, Aviron Bayonnais (2), Croisés Bayonne, Mazères-Uzos-Rontignon, Le Bouscat
+NAQ-R2A | Ruffec, La Roche Rivières, Thouars (2), Cerizay, Échiré Saint-Gelais, Bressuire (2), Avenir 79, Nouaillé, Ligugé, Neuville, FC Châtellerault, Trois Vallées
+NAQ-R2B | Charente Limousine, Tulle, Saint-Pantaléon-de-Larche, Guéret, Gouzon, Chauvigny (2), Stade Poitevin, Isle, Saint-Junien, Aixe-sur-Vienne, Panazol (2), Couzeix-Chaptelat
+NAQ-R2C | Angoulême Leroy, Étoile Maritime, Châtelaillon Diables Rouges, Dompierre Sainte-Soulle, La Rochelle, Stade Bordelais (2), Lormont, Coteaux Libournais, Libourne, Rochefort, Chamois Saint-Florent, Niort Saint-Liguaire
+NAQ-R2D | Alliance Foot 3B, Jarnac, Cozes, Trélissac (2), Sarlat Marcillac, Prigonrieux, Mérignac Arlac (2), Cœur Médoc Atlantique, Arsac Le Pian Médoc, Saint-Émilion, Bordeaux Rive Droite, Stade Saint-Médardais
+NAQ-R2E | La Brède, Villenave-d'Ornon (2), Chambéry Villenave, Talence, Union Saint-Bruno, Biscarrosse, Seignosse Capbreton, Porte Aquitaine, Bordeaux (2), Arin Luzien, Boucau, Hiriburuko Ainhara
+NAQ-R2F | Graves, Bazas, Mérignac SA (2), Audenge, Andernos, Biganos, Portes Entre-Deux-Mers, Montoise, Tarnos, Agen, Pau Bleuets Notre-Dame, Lescar
+NAQ-R3A | Confolens, Boussac, Sainte-Feyre, Saint-Sulpice-le-Guérétois, Guéret (2), Saint-Savin Saint-Germain, Montmorillon, Avenir Nord Foot, Bessines-Morterolles, Compreignac, Aixe-sur-Vienne (2), Couzeix-Chaptelat (2)
+NAQ-R3B | Ussel Turcs, Cornil Sainte-Fortunade, Nonards-Altillac, Tulle (2), Bourganeuf, Aubusson, Verneuil-sur-Vienne, Rilhac-Rancon, Pays Arédien, Feytiat (2), Limoges Lafarge, Isle (2)
+NAQ-R3C | Linars, Cognac, Île de Ré, La Rochelle (2), Périgny (2), Airvault Saint-Jouin, Saint-Sauveur Bressuire, Thouarsais, Aubinrorthais, Vouneuil-Béruges, Buxerolles (2), Beaumont Saint-Cyr
+NAQ-R3D | Saint-Yrieix-sur-Charente, Vindelle, Nieul-sur-Mer, Aunis Avenir, Gâti-Foot, Autize, Le Tallud, Parthenay-Viennay (2), Trois Vallées (2), Fontaine-le-Comte, Stade Poitevin (2), Château-Larcher
+NAQ-R3E | Soyaux, Ruelle, Grande Champagne, Sireuil, Laleu La Pallice, Royan-Vaux, Saint-Palais, Sud Gâtine, Moncoutant, Chanteloup Courlay Chapelle, Pays Mellois, Niort Saint-Liguaire (2)
+NAQ-R3F | Puymoyen, Angoulême Basseau, Mouthiers, Jonzac Saint-Germain, Saint-Jean-d'Angély, Rochefort (2), La Tour-Blanche Mareuil Verteillac, Ribérac, Bassens, Saint-Denis-de-Pile, Estuaire Haute Gironde, Lormont (2)
+NAQ-R3G | Blanquefort, Portes Entre-Deux-Mers (2), Bordeaux Saint-Jean, Cadaujac, Racing Bordeaux, Marsan, Hagetmau, Saint-Paul-lès-Dax (2), Poey-de-Lescar, Mazères-Uzos-Rontignon (2), La Ribère, Artiguelouve
+NAQ-R3H | Bassin d'Arcachon (2), Cazaux, Lège-Cap-Ferret (2), Pessac Stade, Cestas (2), Martignas Illac, Tartas Saint-Yaguen, Saint-Martin-de-Seignanx, Ygos, Mauléon-Licharre, Biarritz, Hiriburuko Ainhara (2)
+NAQ-R3I | Pays Aurossais, Le Haillan, Belin-Béliet, Le Bouscat (2), Saint-Médard-en-Jalles (2), Born, Saint-Vincent-de-Paul, Labenne, Genêts Anglet (2), Luy de Béarn, Ustaritz Labourdins, Hasparren
+NAQ-R3J | Brive (2), Entente SR3V, Thenon-Limeyrat, Périgueux, Sanilhac, Montpon-Ménestérol, Limens, Alliance du Moron, Saint-Loubès, Cenon, Miramont, Casseneuil Pailloles
+NAQ-R3K | Bergerac, Neuvic Saint-Léon, Coteaux Pécharmant, La Catte, Mérignac Arlac (3), Pessac Alouette, Médoc Océan, Mascaret, Coutras, Macau, Vallée du Lot, Le Mas-d'Agenais
+NAQ-R3L | Villenave Portugais, La Brède (2), Le Taillan, Targon-Soulignac, Aire-sur-l'Adour, Saint-Pierre-du-Mont, Doazit, Pau Portugais, Nay, Oloron, Mourenx, Meillon
+NOR-R1A | Le Havre (2), Gonfreville, Quevilly-Rouen (2), Rouen (2), Le Havre Caucriauville, Bayeux, Lisieux, Pacy-Ménilles, Évreux 27, Tourlaville, Sotteville CC, Serquigny-Nassandres
+NOR-R1B | Cherbourg, Flers, AG Caennaise, Avranches (2), Dives-Cabourg, Saint-Marcel, Maladrerie Caen, Neufchâtel-en-Bray, La Ferté-Macé Bagnoles, Grand-Quevilly, Coutances, Granville (2)
+NOR-R2A | Carentan, Saint-Lô (2), Virois (2), Équeurdreville-Hainneville, Agneaux, Pointe de la Hague, ASPTT Caen (2), Ducey-Isigny, FC des Étangs, Côte des Isles, Coutances (2), Jullouville-Sartilly
+NOR-R2B | Trouville-Deauville (2), Mondeville, Lisieux (2), Flers (2), Bayeux (2), Maladrerie Caen (2), Ifs, Falaise, Mézidon, Dives-Cabourg (2), Condé-sur-Sarthe, Hérouville
+NOR-R2C | Dieppe (2), Olympia Caux, Saint-Nicolas-d'Aliermont, Eu, Le Havre Municipaux, Bolbec, Fécamp, Yvetot, Le Havre Tréfileries-Neiges, Luneray, Lillebonne, Le Havre Caucriauville (2)
+NOR-R2D | Gisors Vexin, Val-de-Reuil, Bois-Guillaume, Le Pavilly, Alizay, Oissel (2), Vernon, Illiers-l'Évêque, Déville-Maromme, Pacy-Ménilles (2), Darnétal, Conches, Garennes-Bueil
+NOR-R3A | Bérigny-Cerisy, Tourlaville (2), Cherbourg (2), Bessin Nord, Tessy-Moyon, Douve Divette, Équeurdreville-Hainneville (2), Val de Saire, Condé-sur-Vire, Valognes, Carentan (2), Saint-Sauveur-Lendelin
+NOR-R3B | Saint-Hilaire-Virey-Landelles, Thaon-Bretteville, Courseulles, Verson, Bourguébus-Soliers, Bréhal, Avranches (3), Carpiquet, Villedieu, Saint-Lô (3), Terre et Mer, Granville (3)
+NOR-R3C | Ouistreham, Muance, Villers-Bocage, Pont-l'Évêque, Caen Chemin Vert, AG Caennaise (2), Blainville-sur-Orne, Mondeville (2), Saint-Désir, Trouville-Deauville (3), Honfleur, Douvres-la-Délivrande
+NOR-R3D | Giberville, Alençon (2), Argentan, Andaine, Saint-Georges-des-Groseillers, Mortagne-au-Perche, Aunay-sur-Odon, Domfront, La Ferté-Macé Bagnoles (2), Briouze, La Selle-la-Forge, Hauts du Perche
+NOR-R3E | Montivilliers, Le Havre FC 2012, Le Havre Frileuse, Octeville-sur-Mer, Cany, Fauville-en-Caux, Caux FC, Yvetot (2), Bolbec (2), Le Havre Caucriauville (3), Barentin, Le Havre Municipaux (2)
+NOR-R3F | Offranville, Stade Grand-Quevilly, Plateau de Foucarmont-Réalcamp, Neufchâtel-en-Bray (2), Saint-Pierre-de-Varengeville, Dieppe (3), Vienne-Saâne-Longueville, Grand-Quevilly (2), Saint-Étienne-du-Rouvray, Rouen Sapins, Déville-Maromme (2), Criel-sur-Mer
+NOR-R3G | Mont-Saint-Aignan, Saint-Julien Kurde, Canteleu, Sotteville CC (2), Petit-Quevilly Saint-Julien, Caudebec Saint-Pierre, Seine-Eure, Oissel (3), Quincampoix, Le Pavilly (2), Canton d'Argueil, Gournay-en-Bray, Madrillet Château-Blanc
+NOR-R3H | Pont-Audemer, Mesnil-Esnard-Franqueville, Vallée de l'Oison, Évreux 27 (2), Romilly-Pont-Saint-Pierre, Verneuil-sur-Avre, Gasny, Gisors Vexin (2), Saint-Sébastien-de-Morsent, Saint-André-de-l'Eure, Serquigny-Nassandres (2)
+OCC-R1A | Agde, Le Grau-du-Roi, Frontignan, Clermontaise, Aigues-Mortes, Lunel, Rousson, Nîmes (2), Béziers, Sète, Cugnaux, Vauvert, Saint-Clément-Montferrier, Revel
+OCC-R1B | L'Union Saint-Jean, Deux Rives 82, Muret, Balma, Argelès Albères, Albi Marssac, Biars-Bretenoux, Narbonne, Lavaur, Lourdes, Castanet (2), Auch, Montauban, Fonsorbes
+OCC-R2A | Fabrègues, Nîmes Chemin Bas, Agde (2), Aimargues, Alès (2), Vendargues, Castelnau-le-Crès, Uzès, Paulhan, Canet AS, Montpellier Atlas Paillade (2), Balaruc, Saint-André-de-Sangonis, Montpellier Petit Bard
+OCC-R2B | Perpignan Nord, Méditerranée 34, Seysses-Frouzins, Toulouse Papus, EFC de la Vallée, Conques-sur-Orbiel, Canet-en-Roussillon (2), Claira-Saint-Laurent, Trèbes, Castelnaudary, Carcassonne, Jeune Entente Toulousaine, Toulouse Métropole, Baziège
+OCC-R2C | Mende, L'Union Saint-Jean (2), Comtal, Saint-Alban-Aucamville, Cahors, Saint-Juéry, Fenouillet, Garonne Gascogne, Onet-le-Château (2), Bressols, Cazes-Mondenard, Rodez (3), Figeac-Capdenac, Toulouse Rodéo
+OCC-R2D | Saint-Gaudens, Blagnac (2), Pamiers, Tarbes (2), Colomiers (2), Léguevin, Pibrac, Le Fossat, Soues, Salies-Mane, L'Isle-en-Dodon, Cornebarrieu, Aignan, Muret (2)
+OCC-R3A | Bagnols Pont, Mauguio Carnon, Barjac, Beaucaire (2), Saint-Privat-des-Vieux, Moussac, Vergèze, Anduze, Marguerittes, Jacou Clapiers, Uchaud, Générac
+OCC-R3B | Mèze, Perpignan OC, Lattes, Palavas, Sud Hérault, Pignan, Saint-Clément-Montferrier (2), Pérols, Perpignan Racing Méditerranée, Elne, Fabrègues (2), Corbières Méditerranée
+OCC-R3C | US Albi, Millau, Gignac, Luc-la-Primaube, Saint-Georges-de-Luzençon, Puissalicon-Magalas, Mende (2), Olemps, Sources de l'Aveyron, Comtal (2), Druelle, Ouest Aveyron
+OCC-R3D | Pays Mazamétain, Castres, Pamiers (2), Toulouse Saint-Simon, Alzonne, Réalmont, Pezens, Mirepoix, Saint-Girons, La Crémade, Naurouze-Labastide, Luzenac
+OCC-R3E | Montbazens-Rignac, EFC 88, FC MAS 31, Élan Marivalois, Lavaur (2), Val Roc, Le Monastère, Vallon, Albi Marssac (2), Biars-Bretenoux (2), Saint-Sulpice-la-Pointe, Vignoble 81
+OCC-R3F | Cintegabelle, Pyrénées Vallées des Gaves, Juillan, Séméac, Seysses-Frouzins (2), Toulouse Pouvourville, Cazères, Garona, Orleix, Haut Adour, Vic-Fezensac, Portet-sur-Garonne
+OCC-R3G | Tournefeuille, Olympique Girou, L'Isle-Jourdain, Lomagne 82, Castanet (3), SCPAS, Launaguet, Plaisance-du-Touch, Carbonne, Pibrac (2), Fleurance-La Sauvetat, Boulogne-Péguilhan
+OCC-R3H | Toulouse Pradettes, Balma (2), Lavernose-Lherm, Saint-Orens, Montauban Jeunesse Espoir, Toulouse Mirail, Confluences, Saint-Nicolas-de-la-Grave, Montauban (2), Saint-Alban-Aucamville (2), Grisolles, Jeune Entente Toulousaine (2)
+PDL-R1A | Saint-Sébastien-sur-Loire, US Changé, La Roche ESO, Mareuil-sur-Lay, La Roche-sur-Yon (2), Saint-Nazaire, Montilliers, Château-Gontier Ancienne, La Baule-Le Pouliguen, Le Poiré-sur-Vie (2), Cholet, Châteaubriant (2)
+PDL-R1B | Saint-Julien Divatte, Vertou (2), Coulaines, La Suze-Roëzé, Aizenay, Orvault, Beaucouzé, Le Mans Villaret, Les Herbiers (2), Pouzauges Bocage, Mouilleron-le-Captif, Segré
+PDL-R2A | Beaupréau-La Chapelle, Blain, Bonchamp, Bonnétable, Derval, La Ferté-Bernard, Mayenne, Méral-Cossé, Nort-sur-Erdre, Orée, Sablé (2), Saint-Pierre-Montrevault
+PDL-R2B | Basse-Goulaine, Beaumont SA, Brissac-Aubance, Carquefou, Gorges, Le Mans Gazélec, Les Herbiers (3), Moncé-en-Belin, Montaigu, Mûrs-Érigné, Saint-André Saint-Macaire, Saint-Philbert-de-Grand-Lieu (2)
+PDL-R2C | Angers NDC, Guérande Madeleine, La Flèche, Le Poiré-sur-Vie (3), Essarts Boulogne, Nantes Bellevue, Pellouailles-Corzé, Pouzauges Bocage (2), Vigneux, Saint-Nazaire (2), Saint-Saturnin La Milesse, Saint-Sylvain-d'Anjou
+PDL-R2D | Beaucouzé (2), Chalonnes-Chaudefonds, Chantonnay, Chemillé-Melay, Fontenay (2), La Chapelle-des-Marais, Luçon, Saumur (2), Sautron, Saint-André-des-Eaux, Vertou (3), Savenay-Malville
+PDL-R3A | Brûlon, Carquefou (2), Spay, La Chapelle-sur-Erdre, La Suze-Roëzé (2), Laval Bourny, Le Cellier-Mauves, Nantes Saint-Médard Doulon, Parné-sur-Roc, Saint-Berthevin, Saint-Georges-Pruillé, Saint-Ouën-des-Toits
+PDL-R3B | Ancenis, Boupère-Monprouant, FC Château-Gontier, Craon, Laigné-Loigné, Les Sorinières, Mésanger, Sèvremont, Saint-Julien Divatte (2), Saint-Sébastien-sur-Loire (2), Sainte-Cécile Saint-Martin, Thouaré
+PDL-R3C | Ambrières-Cigné, Angers NDC (2), Angers SCA, Baugé, Château-du-Loir, Écommoy, Ernée, Le Mans ASPTT, Mansigné, Montenay, Seiches-Marcé
+PDL-R3D | Andouillé, Angers Vaillante, Beaufort-en-Vallée, Bouchemaine, Bouloire, US Changé (2), Le Mans Inter, Louverné, Martigné-sur-Mayenne, Rouillon, Guécélard, Trélazé Foyer
+PDL-R3E | Arnage-Pontlieue, Château-Gontier Ancienne (2), Châteaubriant (3), Contest Saint-Baudelle, Coulaines (2), Entrammes, Erbray, Loireauxence Varades, Méral-Cossé (2), Mulsanne-Teloché, Nort-sur-Erdre (2), Teillé Mouzeil Ligné
+PDL-R3F | Angers Intrépide, Bonchamp (2), CS Changé, Évron, Le Mans Villaret (2), Longué, Mamers, Montreuil-Juigné, Montsûrs, Segré (2), Soulgé-Louvigné, Vibraye
+PDL-R3G | Bournezeau Saint-Hilaire, Cheffois Antigny, La Séguinière Saint-Christophe, Couëron Chabossière, La Chapelle-Heulin, La Châtaigneraie (2), Le Loroux-Landreau, L'Hermenault, Nantes La Mellinet, Orvault (2), Saint-André Saint-Macaire (2), Mauléon
+PDL-R3H | Andrezé-Jallais, Chauché, Le Fuilet-La Chaussaire, Mareuil-sur-Lay (2), Nantes Don Bosco, Plessé, Pontchâteau, Rezé, Saligny-Bellevigny, Saint-Hilaire-Vihiers, La Roche-sur-Yon (3), Vieillevigne-La Planche
+PDL-R3I | Ardelay, Bouaye, La Pommeraye, La Roche ESO (2), Les Brouzils, Mûrs-Érigné (2), Pont-Saint-Martin, Saint-Barthélemy-d'Anjou, Saint-Denis-la-Chevasse, Saint-Fiacre Coteaux, Saint-Fulgent, Saint-Père-en-Retz
+PDL-R3J | Aizenay (2), Bretignolles, Challans (2), Guérande, Les Achards, Les Sables (2), Pornic, Pornichet, Saint-Brevin, Saint-Marc-sur-Mer, Saint-Philbert-de-Grand-Lieu (3), Talmont-Saint-Hilaire

@@ -4,3 +4,4 @@ coverage/
 *.log
 .DS_Store
 apps/web/e2e/captures-v2/
+dist-robot/

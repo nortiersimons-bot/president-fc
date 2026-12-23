@@ -13,7 +13,8 @@ MOTEUR = RACINE / 'packages/engine/src/pyramid/france2026.ts'
 LIEUX = RACINE / 'apps/web/src/v2/relief/lieux2026fr.ts'
 LIGUES = {'32': 'HDF', '84': 'ARA', '44': 'GES', '28': 'NOR', '53': 'BRE', '52': 'PDL', '24': 'CVL', '27': 'BFC', '75': 'NAQ', '76': 'OCC', '93': 'MED', '94': 'COR', '11': 'IDF'}
 CODES = {v: k for k, v in LIGUES.items()}
-REGIONS = {'HDF': 'Hauts-de-France', 'ARA': 'Auvergne-Rhône-Alpes'}
+REGIONS = {'HDF': 'Hauts-de-France', 'ARA': 'Auvergne-Rhône-Alpes', 'GES': 'Grand Est', 'NOR': 'Normandie', 'BRE': 'Bretagne', 'PDL': 'Pays de la Loire', 'CVL': 'Centre-Val de Loire', 'BFC': 'Bourgogne-Franche-Comté',
+           'NAQ': 'Nouvelle-Aquitaine', 'OCC': 'Occitanie', 'MED': 'Méditerranée', 'COR': 'Corse', 'IDF': 'Paris Île-de-France'}
 DISTRICTS = {'A': 'Escaut A', 'B': 'Escaut B', 'C': 'Artois A', 'D': 'Artois B', 'E': 'Côte d’Opale A', 'F': 'Côte d’Opale B', 'G': 'Côte d’Opale C', 'H': 'Flandres A', 'I': 'Flandres B',
              'J': 'Flandres C', 'K': 'Aisne', 'L': 'Somme', 'M': 'Oise A', 'N': 'Oise B'}
 DEPS = {'A': ('59',), 'B': ('59',), 'C': ('62',), 'D': ('62',), 'E': ('62',), 'F': ('62',), 'G': ('62',), 'H': ('59',), 'I': ('59',), 'J': ('59',), 'K': ('02',), 'L': ('80',), 'M': ('60',), 'N': ('60',)}
@@ -51,6 +52,46 @@ VILLES = {
     'Veyle Saône': 'Vonnas', 'Côte Chaude': 'Saint-Étienne|42', 'FC Lyon': 'Lyon', 'Bourg Sud': 'Bourg-en-Bresse', 'Varèze': 'Clonas-sur-Varèze', 'Village Olympique Grenoble': 'Grenoble', 'Gerland': 'Lyon', 'Méginand': 'Tassin-la-Demi-Lune',
     'Dombes Bresse': 'Châtillon-sur-Chalaronne', 'Rachais': 'Meylan', 'Villeneuve Grenoble': 'Grenoble', 'Côtière-Luenaz': 'Balan|01', 'Genas Azieu': 'Genas', 'Belleroche': 'Villefranche-sur-Saône', "Val d'Hyères": 'Cognin', 'Belle Étoile Mercury': 'Mercury',
     'Chambotte': 'Grésy-sur-Aix', 'Misérieux-Trévoux': 'Trévoux', 'Villars': 'Villars|42', 'Valserhône': 'Bellegarde-sur-Valserine',
+    # Les autres ligues.
+    'Cheminots Dijonnais': 'Dijon', 'Jura Sud': 'Moirans-en-Montagne', 'Coteaux de Seille': 'Voiteur', 'Stade Auxerrois': 'Auxerre', 'Racing Lédonien': 'Lons-le-Saunier', '4 Rivières 70': 'Dampierre-sur-Salon',
+    "Val d'Amour Mont-sous-Vaudrey": 'Mont-sous-Vaudrey', 'La Joux-Nozeroy': 'Nozeroy', 'Larians-Munans': 'Larians-et-Munans', 'Pays Maîchois': 'Maîche', 'ES Doubs': 'Doubs|25',
+    'Rochefort Athletic': 'Rochefort-sur-Nenon', 'Sporting Besançon': 'Besançon', 'AJM Besançon Mahorais': 'Besançon', 'Grand Besançon': 'Besançon', 'ASFC Belfort': 'Belfort', 'Olympique Vesoul': 'Vesoul',
+    'Bresse Jura': 'Bletterans', 'Pays Minier': 'Ronchamp', 'Paotred Dispount': 'Ergué-Gabéric', 'La Montagnarde': 'Inzinzac-Lochrist', 'Stade Pontivyen': 'Pontivy', 'CPB Bréquigny Rennes': 'Rennes',
+    'AS Brest': 'Brest|29', 'CEP Lorient': 'Lorient', 'Athletic Rennes': 'Rennes', 'Château-Malo': 'Saint-Malo', 'La Vitréenne': 'Vitré|35', 'ASPTT Brest': 'Brest|29', "Penmarc'h": 'Penmarch',
+    'Belugas Belle-Île': 'Le Palais|56', 'ASJC Saint-Malo': 'Saint-Malo', 'CJF Saint-Malo': 'Saint-Malo', 'Basse Vilaine': 'Nivillac', "Pays d'Anast": 'Maure-de-Bretagne', 'Brocéliande': 'Paimpont',
+    'La Monnaie': 'Monnaie|37', 'Azay-Cheillé': 'Azay-le-Rideau', 'Argenton Le Pêchereau': 'Argenton-sur-Creuse', 'Yzeures-Preuilly': 'Yzeures-sur-Creuse', 'Petite Beauce': 'Oucques',
+    'Boigny Chécy Mardié': 'Chécy', 'Mandorais': 'Mandres|45', 'Chouzy-Onzain': 'Onzain', 'Nancray Chambon Nibelle': 'Nancray-sur-Rimarde', 'Saint-Meziery': 'Saint-Memmie',
+    'Saint-Dié Kellermann': 'Saint-Dié-des-Vosges', "Val de l'Orne": 'Orne', 'Chartreux Troyes': 'Troyes', 'Aubois': 'Troyes', 'Côte des Blancs': 'Vertus|51', 'Nogentais': 'Nogent-sur-Seine',
+    'Racing Haguenau Wintershouse': 'Haguenau', 'Olympique Sedan-Torcy': 'Sedan', 'Espérance Rémoise': 'Reims', 'ASPTT Châlons': 'Châlons-en-Champagne', 'Étoile Chapelaine': 'La Chapelle-Saint-Luc',
+    'Vallant-Fontaine': 'Fontaine-les-Grès', 'Foyer Barséquanais Essoyes': 'Bar-sur-Seine', 'Sorcy Void Vacon': 'Void-Vacon', 'Saint-Geosmes': 'Saints-Geosmes', 'Blainville-Damelevières': 'Damelevières',
+    'Lay-Bouxières': 'Lay-Saint-Christophe', 'US Yutz': 'Yutz', 'Rohrbach-Bining': 'Rohrbach-lès-Bitche', 'AS Strasbourg': 'Strasbourg', 'Florival': 'Guebwiller', 'ASTR Wittenheim': 'Wittenheim',
+    'Pays Rhénan': 'Drusenheim', 'Porcien': 'Château-Porcien', 'Saint-Leu 95': 'Saint-Leu-la-Forêt', 'Mitry-Compans': 'Mitry-Mory', 'Mantois 78': 'Mantes-la-Jolie', 'Espérance Aulnaysienne': 'Aulnay-sous-Bois',
+    'Entente Sannois-Saint-Gratien': 'Sannois', 'Élan Chevilly-Larue': 'Chevilly-Larue', 'CSL Aulnay': 'Aulnay-sous-Bois', 'Blanc-Mesnil': 'Le Blanc-Mesnil', "Val d'Yerres Crosne": 'Crosne',
+    'Gretz-Tournan': 'Tournan-en-Brie', 'Sénart-Moissy': 'Moissy-Cramayel', 'Saint-Maur VGA': 'Saint-Maur-des-Fossés', 'Salésienne de Paris': 'Paris', 'Garges-Gonesse': 'Garges-lès-Gonesse',
+    'RC Argenteuil': 'Argenteuil', 'FC Argenteuil': 'Argenteuil', 'Carrières Grésillons': 'Carrières-sous-Poissy', 'Ararat Issy': 'Issy-les-Moulineaux', "Enfants de la Goutte d'Or": 'Paris',
+    'Ardziv Marseille': 'Marseille', 'Endoume Marseille': 'Marseille', 'Cagnes-Le Cros': 'Cagnes-sur-Mer', 'Six-Fours-Le Brusc': 'Six-Fours-les-Plages', 'Septèmes Consolat': 'Septèmes-les-Vallons',
+    'Estérel': 'Saint-Raphaël|83', 'Les Angles': 'Les Angles|30', 'Salon Bel Air': 'Salon-de-Provence', 'Étoile Huveaune': 'Marseille', 'Milles': 'Les Milles', 'Stade Bordelais': 'Bordeaux',
+    'Nueillaubiers': 'Nueil-les-Aubiers', 'Jugeals-Noailles': 'Noailles|19', 'Stade Montois': 'Mont-de-Marsan', 'Montoise': 'Mont-de-Marsan', 'Boé Bon-Encontre': 'Boé', 'Croisés Bayonne': 'Bayonne',
+    'Avenir 79': 'Mauléon|79', 'FC Châtellerault': 'Châtellerault', 'Charente Limousine': 'Confolens', 'Stade Poitevin': 'Poitiers', 'Châtelaillon Diables Rouges': 'Châtelaillon-Plage',
+    'Dompierre Sainte-Soulle': 'Dompierre-sur-Mer', 'Coteaux Libournais': 'Saint-Médard-de-Guizières', 'Chamois Saint-Florent': 'Niort', 'Alliance Foot 3B': 'Barbezieux-Saint-Hilaire',
+    'Cœur Médoc Atlantique': 'Castelnau-de-Médoc', 'Stade Saint-Médardais': 'Saint-Médard-en-Jalles', 'Chambéry Villenave': 'Villenave-d’Ornon', 'Union Saint-Bruno': 'Bordeaux',
+    'Arin Luzien': 'Saint-Jean-de-Luz', 'Hiriburuko Ainhara': 'Saint-Pierre-d’Irube', 'Portes Entre-Deux-Mers': 'Latresne', 'Pau Bleuets Notre-Dame': 'Pau', 'Pays Arédien': 'Saint-Yrieix-la-Perche',
+    'Île de Ré': 'Saint-Martin-de-Ré', 'Thouarsais': 'Thouars', 'Aubinrorthais': 'Saint-Aubin-le-Cloud', 'Vouneuil-Béruges': 'Vouneuil-sous-Biard', 'Autize': 'Coulonges-sur-l’Autize',
+    'Grande Champagne': 'Segonzac|16', 'Pays Mellois': 'Melle|79', 'Racing Bordeaux': 'Bordeaux', 'Martignas Illac': 'Martignas-sur-Jalle', 'Pays Aurossais': 'Aureilhan|40', 'Estuaire Haute Gironde': 'Blaye',
+    'Coteaux Pécharmant': 'Creysse|24', 'Pau Portugais': 'Pau', 'Alliance du Moron': 'Pugnac', 'Médoc Océan': 'Lesparre-Médoc', 'Pacy-Ménilles': 'Pacy-sur-Eure', 'AG Caennaise': 'Caen',
+    'Dives-Cabourg': 'Dives-sur-Mer', 'Maladrerie Caen': 'Caen', 'Grand-Quevilly': 'Le Grand-Quevilly', 'Pointe de la Hague': 'Beaumont-Hague', 'Côte des Isles': 'Barneville-Carteret', 'Le Pavilly': 'Pavilly',
+    'Garennes-Bueil': 'Garennes-sur-Eure', 'Bessin Nord': 'Port-en-Bessin-Huppain', 'Douve Divette': 'Martinvast', 'Saint-Hilaire-Virey-Landelles': 'Saint-Hilaire-du-Harcouët', 'Muance': 'Argences',
+    'Andaine': 'Juvigny-sous-Andaine', 'Hauts du Perche': 'Longny-au-Perche', 'Stade Grand-Quevilly': 'Le Grand-Quevilly', 'Plateau de Foucarmont-Réalcamp': 'Foucarmont',
+    'Vienne-Saâne-Longueville': 'Longueville-sur-Scie', 'Saint-Julien Kurde': 'Le Petit-Quevilly', 'Petit-Quevilly Saint-Julien': 'Le Petit-Quevilly', 'Caudebec Saint-Pierre': 'Caudebec-lès-Elbeuf',
+    "Canton d'Argueil": 'Argueil', 'Madrillet Château-Blanc': 'Saint-Étienne-du-Rouvray', 'Mesnil-Esnard-Franqueville': 'Le Mesnil-Esnard', "Vallée de l'Oison": 'Saint-Ouen-du-Tilleul',
+    'Clermontaise': 'Clermont-l’Hérault', 'US Changé': 'Changé|53', 'CS Changé': 'Changé|72', 'La Baule-Le Pouliguen': 'La Baule-Escoublac', 'La Suze-Roëzé': 'La Suze-sur-Sarthe',
+    'Beaumont SA': 'Beaumont-sur-Sarthe', 'Brissac-Aubance': 'Brissac-Quincé', 'Saint-André Saint-Macaire': 'Saint-Macaire-en-Mauges', 'Essarts Boulogne': 'Les Essarts',
+    'Pellouailles-Corzé': 'Pellouailles-les-Vignes', 'Chalonnes-Chaudefonds': 'Chalonnes-sur-Loire', 'Boupère-Monprouant': 'Le Boupère', 'FC Château-Gontier': 'Château-Gontier',
+    'Ambrières-Cigné': 'Ambrières-les-Vallées', 'Seiches-Marcé': 'Seiches-sur-le-Loir', 'Soulgé-Louvigné': 'Soulgé-sur-Ouette', 'Le Loroux-Landreau': 'Le Loroux-Bottereau', 'Saint-Hilaire-Vihiers': 'Vihiers',
+    'Saint-Fiacre Coteaux': 'Saint-Fiacre-sur-Maine',
+    'Sarlat Marcillac': 'Sarlat-la-Canéda', 'Mazères-Uzos-Rontignon': 'Mazères-Lezons', 'La Roche Rivières': 'La Rochefoucauld', 'Neuville NAQ': 'Neuville-de-Poitou', 'Bessines-Morterolles': 'Bessines-sur-Gartempe', 'Saint-Savin Saint-Germain': 'Saint-Savin|86', 'Saint-Sauveur Bressuire': 'Bressuire', 'Villenave Portugais': 'Villenave-d’Ornon', 'La Roche ESO': 'La Roche-sur-Yon', 'Saint-Julien Divatte': 'Saint-Julien-de-Concelles', 'Sotteville CC': 'Sotteville-lès-Rouen', 'Saint-Clément-Montferrier': 'Saint-Clément-de-Rivière', "Villars L'Isle Saint-Maurice Blussans": 'L’Isle-sur-le-Doubs', 'Château de Joux': 'La Cluse-et-Mijoux', 'Noyal-Brécé': 'Noyal-sur-Vilaine', 'Saint-Martin-la-Veuve': 'Châlons-en-Champagne', 'Chalon ACF': 'Chalon-sur-Saône', 'Varennes BFC': 'Varennes-Vauzelles', 'Auxerre Franco-Portugais': 'Auxerre', 'Romilly-Pont-Saint-Pierre': 'Romilly-sur-Andelle', 'Tessy-Moyon': 'Tessy-sur-Vire', 'Saint-Pierre-Montrevault': 'Montrevault', 'Déville-Maromme': 'Déville-lès-Rouen', 'Paris 14': 'Paris',
+    'Deux Rives 82': 'Valence|82', 'Biars-Bretenoux': 'Biars-sur-Cère', 'Castelnau-le-Crès': 'Castelnau-le-Lez', 'Méditerranée 34': 'Portiragnes', 'Jeune Entente Toulousaine': 'Toulouse', 'Comtal': 'Bozouls', "L'Union Saint-Jean": 'L’Union', 'US Albi': 'Albi', 'Pays Mazamétain': 'Mazamet', 'Élan Marivalois': 'Marvejols', 'Vallon': 'Marcillac-Vallon', 'Pyrénées Vallées des Gaves': 'Argelès-Gazost', 'Haut Adour': 'Bagnères-de-Bigorre', 'Garona': 'Montréjeau', 'Sud Hérault': 'Capestang', 'Corbières Méditerranée': 'Sigean', 'Perpignan OC': 'Perpignan', 'Canet AS': 'Canet|34', 'Argelès Albères': 'Argelès-sur-Mer', "Sources de l'Aveyron": 'Sévérac-le-Château', 'Ouest Aveyron': 'Villefranche-de-Rouergue', 'Albi Marssac': 'Albi', 'Saint-Privat-des-Vieux': 'Saint-Privat-des-Vieux', 'Vignoble 81': 'Gaillac', 'Naurouze-Labastide': 'Labastide-d’Anjou', 'Bagnols Pont': 'Bagnols-sur-Cèze',
+    'Niolu': 'Calacuccia', 'Capicorsu': 'Luri', 'Bastia Toga': 'Bastia', 'Ponte Leccia-Morosaglia': 'Morosaglia', 'Sud FC': 'Porto-Vecchio', 'Bocognano Gravona': 'Bocognano', 'Ghisonaccia-Prunelli': 'Ghisonaccia', 'Espoir Bastia': 'Bastia', 'Costa Verde': 'Moriani-Plage', 'Casinca': 'Vescovato', 'Lupinu': 'Bastia', 'Nebbiu': 'Saint-Florent', 'AC Ajaccio': 'Ajaccio', 'Pieve di Lota': 'San-Martino-di-Lota', 'Montauban Jeunesse Espoir': 'Montauban', 'Olympique Girou': 'Gragnague', 'Lomagne 82': 'Beaumont-de-Lomagne', 'Confluences': 'Moissac', 'Fleurance-La Sauvetat': 'Fleurance', 'Boulogne-Péguilhan': 'Boulogne-sur-Gesse', "L'Isle-Jourdain": 'L’Isle-Jourdain|32',
 }
 FORCES = {'Paris SG': 16.6, 'Marseille': 14.2, 'Lyon': 14.3, 'Lille': 14.1, 'Monaco': 14.0, 'Lens': 14.2, 'Rennes': 13.6, 'Strasbourg': 13.5, 'Nice': 13.1, 'Paris FC': 12.9, 'Toulouse': 12.7, 'Brest': 12.5, 'Auxerre': 12.0,
           'Lorient': 12.1, 'Le Havre': 11.8, 'Angers': 11.7, 'Troyes': 11.6, 'Le Mans': 11.4,
@@ -77,7 +118,7 @@ for ligne in open(sys.argv[1], encoding='utf-8'):
         continue
     l = {'nom': c[1], 'lat': round(float(c[4]), 4), 'lon': round(float(c[5]), 4), 'reg': c[10], 'dep': c[11], 'pop': int(c[14] or 0), 'code': c[7]}
     index.setdefault(norme(c[1]), []).append(l)
-    if c[7].startswith('PPL') and c[7] not in ('PPLX', 'PPLH', 'PPLQ') and l['pop'] >= 900 and l['reg'] in ('32', '84'):
+    if c[7].startswith('PPL') and c[7] not in ('PPLX', 'PPLH', 'PPLQ') and l['pop'] >= (900 if l['reg'] in ('32', '84') else 1800):
         communes.append(l)
 
 
@@ -109,12 +150,12 @@ for ligne in (ICI / 'sources/france.txt').read_text(encoding='utf-8').splitlines
     code, clubs = ligne.split(' | ')
     series.append((code.strip(), [c.strip() for c in clubs.split(',')]))
 
-vus, positions, rates, blocs = {}, {}, [], []
+vus, noms, positions, rates, blocs = {}, {}, {}, [], []
 for code, clubs in series:
-    m = re.match(r'(?:(HDF|ARA)-)?(L1|L2|L3|N1|N2|R1|R2|R3|D1)([A-Z]?)$', code)
+    m = re.match(r'(?:([A-Z]{3})-)?(L1|L2|L3|N1|N2|R1|R2|R3|D1)([A-Z]?)$', code)
     ligue, div, lettre = m.groups()
     niveau = {'L1': 1, 'L2': 2, 'L3': 3, 'N1': 4, 'N2': 5, 'R1': 6, 'R2': 7, 'R3': 8, 'D1': 9}[div]
-    nom = {'L1': 'Ligue 1', 'L2': 'Ligue 2', 'L3': 'Ligue 3', 'N1': f'National 1 {lettre}', 'N2': f'National 2 {lettre}'}.get(div) or (f'District 1 {DISTRICTS[lettre]}' if div == 'D1' else f'{div} {REGIONS[ligue]} {lettre}')
+    nom = {'L1': 'Ligue 1', 'L2': 'Ligue 2', 'L3': 'Ligue 3', 'N1': f'National 1 {lettre}', 'N2': f'National 2 {lettre}'}.get(div) or (f'District 1 {DISTRICTS[lettre]}' if div == 'D1' else f'{div} {REGIONS[ligue]} {lettre}'.strip())
     out = []
     for brut in clubs:
         n, cap, long = (brut.split('=') + [None, None])[:3]
@@ -127,11 +168,13 @@ for code, clubs in series:
             ident += '-' + slug(ligue or code)
         assert ident not in vus, (ident, code, vus.get(ident))
         vus[ident] = code
+        noms[(ligue, n)] = ident
         lieu = chercher(f'{socle} {ligue}' if f'{socle} {ligue}' in VILLES else socle, CODES[ligue] if ligue else None, DEPS.get(lettre) if div == 'D1' else None)
         o = {'id': ident, 'n': (long or socle) + (f' {r.group(2)}' if r else ''), 's': n if not r else f'{socle} {r.group(2)}'}
         if r:
             o['b'] = 1
-            o['parent'] = 'fr-' + slug(socle) + (f'-{int(r.group(2)) - 1}' if r.group(2) != '2' else '')
+            dessus = socle + (f' ({int(r.group(2)) - 1})' if r.group(2) != '2' else '')
+            o['parent'] = noms[(ligue, dessus)] if (ligue, dessus) in noms else noms[(None, dessus)]
         if ligue:
             o['p'] = ligue
         elif lieu:
@@ -157,13 +200,14 @@ assert parents <= set(vus), parents - set(vus)
 MOTEUR.write_text("""/**
  * Pyramide française 2026-27 (fichier généré : scripts/pyramide/france.py, ne pas éditer à la main).
  *
- * Ligue 1 à National 2 dans tout le pays ; de la R1 à la R3 dans les Hauts-de-France et en Auvergne-Rhône-Alpes ; la
+ * Ligue 1 à National 2 et de la R1 à la R3 dans tout le pays ; la
  * première division des districts dans les Hauts-de-France. Relevé du 23/12/2026 (fédération, ligues et districts).
  * Rien de ceci n'est affiché comme source dans le jeu.
  */
 import type { ClubFrance } from './france.ts';
+import type { LigueFrance } from './types.ts';
 
-export interface SerieFrance { id: string; level: number; name: string; province?: 'HDF' | 'ARA'; clubs: ClubFrance[] }
+export interface SerieFrance { id: string; level: number; name: string; province?: LigueFrance; clubs: ClubFrance[] }
 
 export const SERIES_FRANCE: SerieFrance[] = [
 """ + '\n'.join(blocs) + '\n];\n', encoding='utf-8')
@@ -174,7 +218,7 @@ for l in sorted(communes, key=lambda l: l['nom']):
         deja.add(cle)
         texte.append(f"{l['nom']}|{l['lat']:.3f}|{l['lon']:.3f}|{l['pop']}")
 LIEUX.write_text(f"""/**
- * Communes des deux ligues françaises jouées (fichier généré : scripts/pyramide/france.py, ne pas éditer à la main).
+ * Communes de France (fichier généré : scripts/pyramide/france.py, ne pas éditer à la main).
  * Données GeoNames (geonames.org), licence CC BY 4.0.
  */
 /** Communes : nom|latitude|longitude|habitants, séparées par des points-virgules. */

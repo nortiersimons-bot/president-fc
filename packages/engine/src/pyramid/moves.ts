@@ -171,7 +171,18 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   for (const g of ordered) {
     const incoming = arrivals.get(g.key) ?? [];
     for (const s of g.series) s.clubIds = s.clubIds.filter((id) => !leaving.has(id));
-    distribute(pyr, g, incoming, rng, childrenOf(g).length === 0 && g.level >= 6, orig);
+    const bas = childrenOf(g).length === 0 && g.level >= 6;
+    // Un étage du bas qui s'éclaircit perd une série plutôt que de jouer à huit : les clubs restants se répartissent.
+    if (bas && pyr.pays === 'FR') {
+      const total = g.series.reduce((n, s) => n + s.clubIds.length, incoming.length);
+      while (g.series.length > 1 && total / g.series.length < 10 && total / (g.series.length - 1) <= 14) {
+        const s = g.series.reduce((a, b) => (b.id > a.id ? b : a));
+        g.series = g.series.filter((x) => x !== s);
+        incoming.push(...s.clubIds);
+        delete pyr.series[s.id];
+      }
+    }
+    distribute(pyr, g, incoming, rng, bas, orig);
   }
   for (const [k, ids] of arrivals) {
     if (!k.startsWith('reservoir:')) continue;
@@ -185,6 +196,7 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   }
 
   fixReserveConflicts(pyr, moves, protege);
+  retourDesRetires(pyr, moves);
 
   // 4. Évolution de la force : retour progressif vers le rang habituel, élan des montants.
   for (const s of Object.values(pyr.series)) {
@@ -310,6 +322,37 @@ function distribute(pyr: Pyramid, g: Group, incoming: string[], rng: Rng, bottom
     g.series[best]!.clubIds.push(id);
   }
   for (const s of g.series) s.clubIds.sort();
+}
+
+/**
+ * Une équipe B retirée du championnat s'y réinscrit dès que son équipe première rejoue plus haut, dans la dernière
+ * division de sa province. Sans ce retour, le bas de la pyramide se viderait un peu chaque été.
+ */
+function retourDesRetires(pyr: Pyramid, moves: SeasonMove[]): void {
+  const niveaux = new Map<string, number>();
+  for (const s of Object.values(pyr.series)) for (const id of s.clubIds) niveaux.set(id, s.level);
+  const partis = new Set(moves.map((m) => m.clubId));
+  for (const q of new Set(Object.values(pyr.series).flatMap((s) => s.province ?? []))) {
+    const ids = pyr.reservoir[q] ?? [], siennes = Object.values(pyr.series).filter((s) => s.province === q), bas = Math.max(0, ...siennes.map((s) => s.level)), dernieres = siennes.filter((s) => s.level === bas);
+    if (bas < 7) continue;
+    for (const id of ids) {
+      const c = pyr.clubs[id]!, dessus = c.reserveOf ? niveaux.get(c.reserveOf) : 0;
+      if (dessus === undefined || dessus >= bas || partis.has(id) || c.fusionne) continue;
+      const s = dernieres.reduce((a, b) => (b.clubIds.length < a.clubIds.length ? b : a));
+      if (s.clubIds.length >= 16) break;
+      pyr.reservoir[q] = pyr.reservoir[q]!.filter((x) => x !== id);
+      s.clubIds = [...s.clubIds, id].sort();
+    }
+    // Les réserves déplacées laissent des séries inégales : la plus longue prête des clubs à la plus courte.
+    if (pyr.pays === 'FR') for (let k = 0; k < 40; k++) {
+      const long = dernieres.reduce((a, b) => (b.clubIds.length > a.clubIds.length ? b : a)), court = dernieres.reduce((a, b) => (b.clubIds.length < a.clubIds.length ? b : a));
+      if (long.clubIds.length - court.clubIds.length < 3) break;
+      const lieu = court.clubIds.map((id) => pyr.clubs[id]!).filter((c) => c.lat !== undefined), lat = lieu.reduce((n, c) => n + c.lat!, 0) / (lieu.length || 1), lon = lieu.reduce((n, c) => n + c.lon!, 0) / (lieu.length || 1);
+      const loin = (id: string) => { const c = pyr.clubs[id]!; return c.lat === undefined ? 99 : (c.lat - lat) ** 2 + ((c.lon! - lon) * 0.63) ** 2; };
+      const id = long.clubIds.reduce((a, b) => (loin(b) < loin(a) ? b : a));
+      long.clubIds = long.clubIds.filter((x) => x !== id); court.clubIds = [...court.clubIds, id].sort();
+    }
+  }
 }
 
 /**

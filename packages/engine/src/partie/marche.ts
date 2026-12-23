@@ -68,7 +68,8 @@ export function paysFrontaliers(p: Partie): string[] {
     case 'LG': return ['Allemagne', 'Pays-Bas'];
     case 'LIM': case 'ANT': return ['Pays-Bas'];
     case 'HDF': return ['Belgique'];
-    case 'ARA': return ['Suisse'];
+    case 'ARA': case 'BFC': return ['Suisse'];
+    case 'GES': return ['Allemagne', 'Luxembourg', 'Belgique'];
     default: return [];
   }
 }

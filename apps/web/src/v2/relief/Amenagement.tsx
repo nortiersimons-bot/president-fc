@@ -55,7 +55,7 @@ export function TonteEcran({ p, onChange, onFin }: Props) {
     <Cadre titre={ph === 'lignes' ? 'La traceuse' : 'La tondeuse'} sous={ph === 'tonte' ? `${pc} %` : ph === 'lignes' ? `${Math.min(3, ligne + 1)} sur 3` : 'Avant le match'} sortie={ph === 'pret' ? 'Plus tard' : undefined} fin={fin} bouton="Rendre les clés" onFin={onFin}>
       {ph === 'pret' ? <><h3>{insecable(robot ? 'Le robot a tondu cette nuit. Les lignes, il ne sait pas faire.' : 'Le bénévole du terrain vous tend les clés. Il a l’air de regretter.')}</h3><p className="mots-note">{robot ? '' : 'Glissez le doigt sur l’herbe : la tondeuse suit. '}L’arbitre remarque des lignes droites, et des lignes tordues. Vos lignes à la chaux resteront là deux semaines.</p><button className="v2-primary" onClick={lancer}>{robot ? 'Prendre la traceuse' : 'Démarrer le moteur'}</button></>
         : ph === 'tonte' ? <><h3>{part < .06 ? 'Glissez le doigt sur l’herbe.' : part < .6 ? 'De belles bandes, d’un but à l’autre.' : 'Il reste les coins. Il reste toujours les coins.'}</h3><div className="barre-tonte" role="progressbar" aria-valuenow={pc} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pc}%` }} /></div><button className="v2-ghost clair" disabled={part < .25} onClick={versLignes}>Ça ira, passons aux lignes</button></>
-          : <><h3>{LIGNES[Math.min(2, ligne)]}</h3><p className="mots-note">Suivez la corde jusqu’au drapeau. Si le doigt tremble, la chaux tremble aussi.</p></>}
+          : <><h3>{LIGNES[Math.min(2, ligne)]}</h3><p className="mots-note">Suivez la corde jusqu’au drapeau. Si le doigt tremble, la chaux tremble aussi.</p><button className="v2-ghost clair" onClick={() => rendre([])}>Laisser le bénévole tracer</button></>}
     </Cadre>
   );
   return (

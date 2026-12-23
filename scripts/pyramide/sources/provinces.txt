@@ -86,3 +86,6 @@ VBR-P4C | Eppegem B, Perk B, Peutie, Zemst B, Ramsdonk B, SC Vilvoorde, CS Mache
 VBR-P4D | Wezembeek-Oppem, Hoger Op Veltem B, Linden B, Moorsel-Tervuren B, Holsbeek B, Kortenberg B, Wechter, SC Keerbergen, Hoeilaart B, Haacht-Wespelaar, Vossem B, Kraainem B, Sterrebeek B, Baal B
 VBR-P4E | Begijnendijk, Betekom B, Langdorp, Butsel, Wolfsdonk B, Binkom B, Schaffen, Tielt-Winge, Lubbeek B, Molenbeek-Wersbeek, SC Aarschot, Deurne-Diest, Plenke Werchter B
 VBR-P4F | Glabbeek, Waanrode, Bunsbeek, Rummen, Drieslinter B, Goetsenhoven, Budingen, Atletico Linter, Geetbets, Neerwinden, Zoutleeuw B, Valahia Tienen, Houtem-Oplinter, Halle-Booienhoven
+LIM-P4E | Leut, Opoeteren, Genk VV B, Park Houthalen B, Wurfeld B, Sint-Elen B, Stokkem B, Bokrijk, Future Stars Genk, As VV B, Neeroeteren B, Louwel B, Lanklaar, Ümitspor Maasmechelen B, Calcio Genk
+OVL-P4F | Buggenhout, Tielrode, Spartak Buggenhout, Dendermonde, Blauw Wit Temse B, Excelsior Nieuwkerken, Vos Reinaert, Sint-Pauwels, Opdorp B, Meerdonk, Kruibeke B, Hamse Bouw, Rupelmonde, Baasrode, Sombeke
+WVL-P4E | Desselgem, Moen, Dottignies, Ingelmunster B, Aalbeke Sport B, Jong Vijve, Avelgem B, Heestert B, Kuurne B, Ardooie B, Marke B, Rekkem, Beveren-Leie B, Racing Lauwe, Heule B

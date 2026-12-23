@@ -22,7 +22,7 @@ export function Banc({ p, m, minute, ordres, onOrdre, onFermer }: { p: Partie; m
   const changer = () => { onOrdre({ minute: quand, type: 'remplacement', sort, entre }); setSort(''); setEntre(''); };
   return (
     <div className="v2-mitemps v2-banc" role="group" aria-label="Banc">
-      <strong>ConsigneJeu de jeu</strong>
+      <strong>Consigne de jeu</strong>
       <div className="v2-choice">
         {(Object.keys(CONSIGNES_JEU) as ConsigneJeu[]).map((c) => (
           <button key={c} aria-pressed={encours === c} className={encours === c ? 'on' : ''} onClick={() => { if (c !== encours) onOrdre({ minute: quand, type: 'consigne', consigne: c }); }}><strong>{CONSIGNES_JEU[c].nom}</strong><small>{CONSIGNES_JEU[c].texte}</small></button>

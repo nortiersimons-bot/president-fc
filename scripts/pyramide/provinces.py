@@ -69,7 +69,7 @@ SORTIE.write_text("""/**
  * - Namur, Luxembourg, Brabant wallon et Bruxelles : L'Avenir (séries du 2, 4 et 15/06/2026, classements en ligne).
  * - Anvers : Voetbalexpress (reeksindelingen du 10/06/2026).
  * - Limbourg, Flandre orientale et occidentale, Brabant flamand : classements en ligne de L'Avenir et de La DH.
- * Il manque trois séries de P4 (Limbourg E, Flandre orientale F, Flandre occidentale E) : elles n'ont pas pu être lues.
+ * - Limbourg P4 E, Flandre orientale P4 F et Flandre occidentale P4 E : vbal4.be.
  * Les noms abrégés ont été rétablis par le jeu. Rien de ceci n'est affiché comme source dans le jeu.
  */
 import type { SeriesSeed } from './types.ts';

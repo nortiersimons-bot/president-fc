@@ -73,7 +73,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
 
   function changerPays(x: 'FR' | undefined) { if (x === pays) return; setPays(x); setProvince(null); setSeriesId(null); setClub(null); setEnfance(null); }
   /** Là où la pyramide s'arrête un étage plus haut. */
-  const sansDernier = (x: Province | null) => x === 'LX' || x === 'BW' || x === 'ARA';
+  const sansDernier = (x: Province | null) => !!x && !Object.values(pyramid.series).some((s) => s.level === 9 && s.province === x);
 
   function choisirClub(c: PyramidClub) {
     setClub(c);
@@ -160,7 +160,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
               </div>
             </div>
           ))}
-          {level === 9 && sansDernier(province) && <p className="v2-muted">Cette province s’arrête à la P3.</p>}
+          {level === 9 && sansDernier(province) && <p className="v2-muted">{pays ? 'Cette ligue s’arrête à la R3.' : 'Cette province s’arrête à la P3.'}</p>}
           <div className="v2-actions">
             <button className="v2-ghost" onClick={() => setEtape('president')}>Retour</button>
             <button className="v2-primary" disabled={!seriesId} onClick={() => setEtape('club')}>Choisir le club</button>
