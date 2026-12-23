@@ -9,6 +9,7 @@
  */
 import { Rng } from '../rng.ts';
 import { LEVEL_STRENGTH } from './build.ts';
+import { appliquerReforme, croissanceReforme, noterAvantReforme, reformeAVenir } from './reforme.ts';
 import { seriesTable, type TableRow } from './season.ts';
 import type { Province, Pyramid, PyramidClub, PyramidSeries, SeasonMove } from './types.ts';
 import { PROVINCE_WING } from './types.ts';
@@ -16,7 +17,7 @@ import { PROVINCE_WING } from './types.ts';
 export function upCount(s: PyramidSeries): number {
   if (s.level === 1) return 0;
   if (s.level === 2) return 2;
-  if (s.level === 5 && s.wing === 'FFA') return 2;
+  if (s.level === 5 && s.wing === 'FFA') return s.phases ? 1 : 2;
   return 1;
 }
 
@@ -49,6 +50,7 @@ interface Group {
  * il est repêché et le suivant au classement descend à sa place.
  */
 export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySet<string> = new Set(), protege?: string): SeasonMove[] {
+  const reforme = reformeAVenir(pyr); if (reforme) noterAvantReforme(pyr); delete pyr.testMatch;
   const rng = Rng.fromSeed(`mouvements:${seed}:${pyr.year}`);
   const tables: Record<string, TableRow[]> = {};
   for (const s of Object.values(pyr.series)) tables[s.id] = seriesTable(pyr, s.id);
@@ -92,6 +94,8 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
     const force = pyr.montantsForces?.[s.id]?.filter((id) => eligibleUp(id, s.level - 1));
     up.set(s.id, force ?? tables[s.id]!.map((r) => r.clubId).filter((id) => eligibleUp(id, s.level - 1)).slice(0, n));
   }
+  // Trois champions de D3 et quatre places : les trois deuxièmes se départagent sur un test-match.
+  { const l = Object.values(pyr.series).filter((s) => s.level === 5 && s.wing === 'FFA' && s.phases), d = l.map((s) => ({ s, id: tables[s.id]!.map((r) => r.clubId).find((id) => eligibleUp(id, 4) && !up.get(s.id)!.includes(id)) })).filter((x): x is { s: PyramidSeries; id: string } => !!x.id); if (l.length === 3 && d.length) { const g = d.map((x) => ({ x, v: pyr.clubs[x.id]!.strength + rng.normal(0, .6) })).sort((a, b) => b.v - a.v)[0]!.x; up.get(g.s.id)!.push(g.id); pyr.testMatch = { clubs: d.map((x) => x.id), gagnant: g.id }; } }
   // Réservoir des provinces non relevées : un club remonte en D3 chaque saison (le plus fort).
   const reservoirUp = new Map<Province, string[]>();
   for (const [p, ids] of Object.entries(pyr.reservoir) as [Province, string[]][]) {
@@ -109,7 +113,7 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
     const fromAbove = incomingDown.get(g.key)?.length ?? 0;
     const reservoirIn = g.level === 5 ? [...reservoirUp.entries()].filter(([p]) => PROVINCE_WING[p] === g.key.split(':')[1]).reduce((n, [, ids]) => n + ids.length, 0) : 0;
     let upIn = kids.reduce((n, k) => n + k.series.reduce((m, s) => m + up.get(s.id)!.length, 0), 0) + reservoirIn;
-    let need = upIn + fromAbove - upOut;
+    let need = upIn + fromAbove - upOut - croissanceReforme(pyr, g.key);
     // Trop de départs : montants supplémentaires venus d'en dessous (deuxièmes, troisièmes…).
     let rank = 1;
     while (need < 0 && kids.length && rank < 30) {
@@ -172,6 +176,7 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
     const p = k.split(':')[1] as Province;
     pyr.reservoir[p] = [...(pyr.reservoir[p] ?? []), ...ids];
   }
+  if (reforme) appliquerReforme(pyr);
   for (const m of moves) {
     const s = Object.values(pyr.series).find((x) => x.clubIds.includes(m.clubId));
     m.to = s?.id ?? m.to;
@@ -196,6 +201,7 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
   delete pyr.penalites;
   delete pyr.licenceRefusee;
   delete pyr.montantsForces;
+  delete pyr.coupure;
   return moves;
 }
 

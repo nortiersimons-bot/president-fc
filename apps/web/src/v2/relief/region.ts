@@ -1,5 +1,5 @@
 /** Place les clubs et les villages autour du nôtre, à leur vraie position, sur la carte en cases. */
-import { assurerSupporters, ECHELLE, niveau, rivalite, type Partie } from '@president-fc/engine';
+import { aspectVoisin, assurerSupporters, ECHELLE, niveau, rivalite, type Partie } from '@president-fc/engine';
 import { couleurRepere } from '../ui.tsx';
 import { RAYON, type ClubRegion } from './lieux.ts';
 import { POSITIONS_CLUBS, VILLAGES_BE } from './lieux2026.ts';
@@ -38,7 +38,7 @@ export function regionDe(p: Partie): Region | null {
     const [q, r] = caseDe(pos(id)!);
     if (!dedans(q, r) || pris.has(`${q},${r}`)) continue;
     pris.add(`${q},${r}`);
-    clubs.push({ id, nom: c.short, q, r, force: force(id), couleur: couleurRepere(c.colors), moi: false, grand: niveaux[id]! <= 4 });
+    clubs.push({ id, nom: c.short, q, r, force: force(id), couleur: couleurRepere(c.colors), moi: false, grand: niveaux[id]! <= 4, aspect: aspectVoisin(p, id).n });
   }
   const villages: Region['villages'] = [], vus = new Set<string>();
   const lus = VILLAGES_BE.split(';').map((x) => x.split('|')).map(([nom, lat, lon, pop]) => ({ nom: nom!, lat: Number(lat), lon: Number(lon), pop: Number(pop) })).sort((a, b) => b.pop - a.pop);

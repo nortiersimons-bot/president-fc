@@ -28,6 +28,8 @@ import { FederationVue } from './Federation.tsx';
 import { SectionsVue } from './Sections.tsx';
 import { CommuneVue } from './Commune.tsx';
 import { InstallesCarte } from './relief/Installes.tsx';
+import { VoisinageCarte } from './relief/Voisinage.tsx';
+import { CapCarte } from './relief/Cap.tsx';
 import { LundiCarte } from './relief/Lundi.tsx';
 import { SouvenirsCarte } from './relief/Souvenirs.tsx';
 import { MemoireClub } from './Memoire.tsx';
@@ -88,7 +90,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'carte' && <CarteVue p={p} onChange={onChange} />}
       {onglet === 'histoire' && <><LundiCarte p={p} /><SouvenirsCarte p={p} /><ParcoursClub p={p} /><MemoireClub p={p} /></>}
       {onglet === 'caisse' && <Caisse p={p} onChange={onChange} />}
-      {onglet === 'comite' && <ComiteVue p={p} onChange={onChange} />}
+      {onglet === 'comite' && <><CapCarte p={p} /><ComiteVue p={p} onChange={onChange} /></>}
       {onglet === 'acquis' && <AcquisVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}
       {onglet === 'supporters' && <SupportersVue p={p} onChange={onChange} />}
@@ -98,7 +100,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'materiel' && <MaterielVue p={p} onChange={onChange} />}
       {onglet === 'pro' && <ProVue p={p} onChange={onChange} />}
       {onglet === 'responsables' && <ResponsablesVue p={p} onChange={onChange} />}
-      {onglet === 'village' && <VillageVue p={p} onChange={onChange} />}
+      {onglet === 'village' && <><VoisinageCarte p={p} /><VillageVue p={p} onChange={onChange} /></>}
       {onglet === 'sportif' && <ResponsablesVue p={p} onChange={onChange} famille="sportif" />}
       {onglet === 'partenaires' && (
         <>

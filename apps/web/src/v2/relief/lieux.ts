@@ -90,7 +90,7 @@ export function creerVestiaire(joueurs: JoueurVestiaire[], couleurs: [string, st
 }
 
 /* ---------- La région : cases d'influence ---------- */
-export interface ClubRegion { id: string; nom: string; q: number; r: number; force: number; couleur: string; moi: boolean; grand: boolean }
+export interface ClubRegion { id: string; nom: string; q: number; r: number; force: number; couleur: string; moi: boolean; grand: boolean; /** De 0 (un pré) à 6 (un petit stade). */ aspect?: number }
 interface Case { q: number; r: number; x: number; z: number; h: number; col: T.Color; cur: T.Color; init: boolean; lift: number; wait: number; club: ClubRegion | null; village: string | null; a: ClubRegion | null; f: number }
 export interface MondeRegion {
   scene: T.Scene; vues: Record<string, Vue>;
@@ -129,6 +129,8 @@ export function creerRegion(clubs0: ClubRegion[], villages: { q: number; r: numb
       b.block(['#a4573f', '#d8d2c2', '#8d4a38'][i % 3]!, X, y, Z, .22, h, .2, a).add('prism', '#5b3a33', X, y + h, Z, .26, .13, .25, a);
     }
     if (n >= 4) b.block('#b9ad98', c.x + .1, y, c.z + .05, .14, .5, .14).add('cone', '#3f4653', c.x + .1, y + .68, c.z + .05, .2, .36, .2, .78);
+    // Son terrain, avec ce qu'il a bâti : lampes, buvette, tribune.
+    if (c.club && !c.club.moi) { const n = c.club.aspect ?? 0, X = c.x - .42, Z = c.z - .42; b.block(n ? (n >= 5 ? '#3fa35a' : '#6fae4c') : '#a39a56', X, y, Z, .72, .05, .46).block('#fbfbf6', X, y + .05, Z, .02, .01, .46); if (n >= 2) for (const u of [-1, 1]) b.block('#dfe6e2', X + u * .38, y, Z - .26, .035, .55, .035).block('#fff3c4', X + u * .38, y + .52, Z - .25, .13, .07, .05); if (n >= 1) b.block('#c98d3a', X - .5, y, Z + .1, .16, .15, .2); if (n >= 3) b.block('#8a9296', X, y, Z - .34, n >= 5 ? .7 : .42, .16, .14).block(c.club.couleur, X, y + .28, Z - .37, n >= 5 ? .74 : .46, .04, .2); }
     if (c.club) b.block('#e8e2cf', c.x + .1, y, c.z - .55, .07, 1.7, .07).block(c.club.couleur, c.x + .45, y + 1.25, c.z - .55, .65, .42, .04);
     else if (!c.village && r() < .34) for (let i = 0; i < 4; i++) { const s = .24 + r() * .2; b.add('rock', choix(C.leaf, r), c.x + (r() - .5) * 1.1, y + s * .5, c.z + (r() - .5) * 1.1, s, s * 1.3, s); }
   }

@@ -1,6 +1,6 @@
 /** Le décor du match en direct : le stade de l'hôte, les vraies actions du résultat et la caméra. */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { matchDuSoir, matchHuisClos, niveau, portraitOf, revuesVideo, stadeLoue, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
+import { aspectVoisin, matchDuSoir, matchHuisClos, niveau, portraitOf, revuesVideo, stadeLoue, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
 import type { MondeClub } from './club.ts';
 import { drapDuJour, empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
@@ -22,12 +22,13 @@ function stadeHote(p: Partie, m: MatchJoue, sombre = false): EtatClub {
 /** Le stade d'un autre club, à l'allure de son niveau, ou à sa vraie taille quand on la connaît. */
 export function stadeDe(p: Partie, id: string, heure: number, capacite?: number): EtatClub {
   const e = etatClub(p), c = p.pyramid.clubs[id]!, l = Object.values(p.pyramid.series).find((s) => s.clubIds.includes(id))?.level ?? niveau(p);
-  const n = l <= 2 ? 2 : l <= 6 ? 1 : 0, etat = 70;
+  // Un voisin qui bâtit se voit quand on se déplace chez lui, un club à l'abandon aussi.
+  const v = l > 2 ? aspectVoisin(p, id) : null, n = l <= 2 ? 2 : v ? (v.n >= 5 ? 2 : v.n >= 2 ? 1 : 0) : 0, etat = v?.quoi === 'friche' ? 25 : v?.quoi ? 92 : 70;
   const [assises, debout] = capacite ? [capacite * .55, capacite * .45] : [[14000, 2500], [14000, 2500], [6500, 1500], [1500, 1200], [600, 900], [350, 700], [200, 450], [120, 300], [60, 220], [0, 160]][l] ?? [0, 160];
   return {
     ...e, graine: graineDe(id), couleurs: [...c.colors] as [string, string], village: l > 2, assises: placesDessinees(assises!), debout: placesDessinees(debout!),
-    inst: { terrain: { niveau: l <= 2 ? 1 : n, etat }, eclairage: { niveau: n, etat }, vestiaires: { niveau: n, etat }, tribune: { niveau: assises! >= 500 ? 2 : assises ? 1 : 0, etat }, buvette: { niveau: n, etat } },
-    drap: null, propre: [], fanions: false, crue: false, chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
+    inst: { terrain: { niveau: l <= 2 ? 1 : n, etat }, eclairage: { niveau: n, etat }, vestiaires: { niveau: n, etat }, tribune: { niveau: assises! >= 500 || (v?.quoi === 'tribune' && v.n >= 3) ? 2 : assises ? 1 : 0, etat }, buvette: { niveau: n, etat } },
+    drap: null, propre: [], fanions: false, crue: false, bornes: 0, banc: null, chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
   };
 }
 

@@ -682,9 +682,10 @@ function TableView({ p, s, rows, offset, compact }: { p: Partie; s: PyramidSerie
         {rows.map((r, i) => {
           const pos = offset + i + 1;
           const c = p.pyramid.clubs[r.clubId]!;
+          const fil = pos === 6 && !!s.phases;
           const zone = pos <= up ? 'up' : pos > n - down ? 'down' : '';
           return (
-            <tr key={r.clubId} className={`${zone} ${r.clubId === p.clubId ? 'me' : ''}`}>
+            <tr key={r.clubId} className={`${zone} ${r.clubId === p.clubId ? 'me' : ''} ${fil ? 'fil' : ''}`}>
               <td className="ps">{pos}</td>
               <td className="cl"><Crest colors={c.colors} name={c.short} size={16} motif={identiteDe(p, r.clubId).motif} /> {c.short}</td>
               <td>{r.played}</td>
@@ -708,6 +709,7 @@ function Calendrier({ p, onFeuille }: { p: Partie; onFeuille: (m: MatchJoue) => 
       <ul className="v2-cal">
         {rounds.map((r, k) => {
           const m = r.matches.find((x) => x[0] === p.clubId || x[1] === p.clubId);
+          if (!r.matches.length) return <li key={k} className="bye"><time>{dateCourte(r.date)}</time><span>Journée {k + 1} : affiche connue après la 22e</span></li>;
           if (!m) return <li key={k} className="bye"><time>{dateCourte(r.date)}</time><span>Journée {k + 1} : exempt</span></li>;
           const home = m[0] === p.clubId;
           const adv = p.pyramid.clubs[home ? m[1] : m[0]]!;

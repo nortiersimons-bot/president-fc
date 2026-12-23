@@ -8,6 +8,7 @@ import { Rng } from '../rng.ts';
 import { roundRobinPairs, type CalendarBreaks, matchdayDates } from '../competition/schedule.ts';
 import { addDays } from '../world/dates.ts';
 import type { IsoDate } from '../world/types.ts';
+import { lancerSecondePhase, PREMIERE_PHASE, SECONDE_PHASE, TAILLE_REFORME } from './reforme.ts';
 import type { LightMatch, LightRound, Pyramid, PyramidSeries } from './types.ts';
 
 const AMATEUR_BREAKS: CalendarBreaks = { internationalSaturdays: [], winterBreak: { from: [12, 20], to: [1, 9] } };
@@ -40,8 +41,9 @@ export function buildSeriesRounds(series: PyramidSeries, year: number, seed: str
   const ids = series.clubIds.length % 2 === 1 ? [...shuffled(rng, series.clubIds), BYE] : shuffled(rng, series.clubIds);
   const pairs = roundRobinPairs(ids).map((r) => r.filter(([h, a]) => h !== BYE && a !== BYE));
   const { first, sunday } = seasonStart(series.level, year);
-  const dates = matchdayDates(first, pairs.length, series.level <= 2 ? PRO_BREAKS : AMATEUR_BREAKS).map((d) => (sunday ? addDays(d, 1) : d));
-  return pairs.map((round, k) => ({ date: dates[k]!, matches: round.map(([h, a]) => [h, a, -1, -1] as LightMatch) }));
+  const deux = series.phases && series.clubIds.length === TAILLE_REFORME && pairs.length === PREMIERE_PHASE, dates = matchdayDates(first, pairs.length + (deux ? SECONDE_PHASE : 0), series.level <= 2 ? PRO_BREAKS : AMATEUR_BREAKS).map((d) => (sunday ? addDays(d, 1) : d));
+  // La seconde phase a déjà ses dates ; ses affiches attendent le classement.
+  return dates.map((date, k) => ({ date, matches: (pairs[k] ?? []).map(([h, a]) => [h, a, -1, -1] as LightMatch) }));
 }
 
 export function scheduleSeason(pyr: Pyramid, seed: string): void {
@@ -63,9 +65,10 @@ export function lightScore(rng: Rng, home: number, away: number): [number, numbe
  */
 export function playLightUntil(pyr: Pyramid, date: IsoDate, seed: string, skip: ReadonlySet<string> = new Set()): void {
   for (const [sid, rounds] of Object.entries(pyr.rounds)) {
-    if (skip.has(sid)) continue;
+    if (skip.has(sid)) { lancerSecondePhase(pyr, sid, date); continue; }
     rounds.forEach((round, k) => {
       if (round.date > date) return;
+      if (k === PREMIERE_PHASE) lancerSecondePhase(pyr, sid);
       const rng = Rng.fromSeed(`resultat:${seed}:${pyr.year}:${sid}:${k}`);
       for (const m of round.matches) {
         if (m[2] >= 0) continue;
@@ -117,7 +120,8 @@ export function seriesTable(pyr: Pyramid, seriesId: string): TableRow[] {
   const list = [...rows.values()];
   for (const r of list) { r.form = r.form.slice(-5); r.points -= pyr.penalites?.[r.clubId] ?? 0; }
   const refus = new Set(pyr.licenceRefusee ?? []);
-  return list.sort((x, y) => Number(refus.has(x.clubId)) - Number(refus.has(y.clubId)) || y.points - x.points || y.won - x.won || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.clubId.localeCompare(y.clubId));
+  const haut = new Set(pyr.coupure?.[seriesId] ?? []);
+  return list.sort((x, y) => Number(refus.has(x.clubId)) - Number(refus.has(y.clubId)) || Number(haut.has(y.clubId)) - Number(haut.has(x.clubId)) || y.points - x.points || y.won - x.won || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.clubId.localeCompare(y.clubId));
 }
 
 export function seasonOver(pyr: Pyramid): boolean {

@@ -244,6 +244,9 @@ export interface Partie {
   entraide?: import('./entraide.ts').EtatEntraide;
   /** Le journal du lundi : équipe type, anciens suivis, ancien entraîneur en face. */
   lundi?: import('./lundi.ts').EtatLundi;
+  /** Le cap à cinq ans, les jetons du budget et le film du club. */
+  voisinage?: import('./voisinage.ts').EtatVoisinage;
+  cap?: import('./cap.ts').EtatCap;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

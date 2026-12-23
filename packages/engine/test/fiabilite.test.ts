@@ -49,7 +49,8 @@ describe('fiabilité (lot A)', () => {
       const n = s.clubIds.length;
       const rounds = p.pyramid.rounds[s.id] ?? [];
       if (!rounds.length) continue;
-      expect(rounds.length).toBe(n % 2 ? 2 * n : 2 * (n - 1));
+      // Séries réformées : 22 journées, puis 10 entre six premiers et entre six derniers.
+      expect(rounds.length, s.id).toBe(s.phases ? 32 : n % 2 ? 2 * n : 2 * (n - 1));
       const vus = new Set(rounds[0]!.matches.flatMap((m) => [m[0], m[1]]));
       expect(vus.size).toBe(n - (n % 2));
     }

@@ -77,6 +77,8 @@ export interface PyramidSeries {
   wing: Wing;
   province?: Province;
   clubIds: string[];
+  /** Saison en deux temps : 22 journées, puis play-offs et play-downs. */
+  phases?: boolean;
 }
 
 /** Match d'une série légère : [domicile, extérieur, buts dom., buts ext.] (buts à -1 tant qu'il n'est pas joué). */
@@ -102,6 +104,12 @@ export interface Pyramid {
   licenceRefusee?: string[];
   /** Montants décidés hors classement (play-offs de montée), par série. */
   montantsForces?: Record<string, string[]>;
+  /** Les six premiers de la première phase, par série : ils restent devant les six autres. */
+  coupure?: Record<string, string[]>;
+  /** L'été où les séries ont été refaites, et la série d'avant de chaque club. */
+  reforme?: { annee: number; avant: Record<string, string> };
+  /** Match entre deuxièmes pour le dernier ticket de montée. */
+  testMatch?: { clubs: string[]; gagnant: string };
 }
 
 export interface SeasonMove {

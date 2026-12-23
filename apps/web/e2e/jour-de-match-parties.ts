@@ -139,6 +139,17 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
     { const q = structuredClone(lu), r = E.prochainMatch(q)!; q.lundi!.rival = { nom: 'Roger Lambert', clubId: r.homeId === q.clubId ? r.awayId : r.homeId, competence: 9, style: 0, depuis: q.date, juste: 0 }; jusque(q, () => E.ancienCoachEnFace(q)); garder('coachrival', q); }
     { const q = structuredClone(lu); jusque(q, () => { const x = prochainRendezVous(q); return x && x.date === q.date && x.homeId === q.clubId; }); q.lundi!.visite = { id: 'x4', date: q.date }; garder('passage', q); }
   }
+  // Voir loin : rien de choisi au départ, puis un cap en route, des jetons versés et un stade qui a changé.
+  {
+    const vl = partie('l201', 8); for (let i = 0; i < 5; i++) { continuer(vl, 1); delete vl.visite; } assurerVie(vl).caisse += 15_000; garder('cap', vl);
+    E.fixerCap(vl, 'village'); E.fixerBudget(vl, { equipe: 3, jeunes: 4, stade: 2, fetes: 1 }); for (let i = 0; i < 200 && vl.date < '2026-12-15'; i++) { continuer(vl, 1); delete vl.visite; if (vl.date > '2026-10-10') assurerStade(vl).installations.buvette.niveau = 2; } garder('film', vl);
+  }
+  // Autour de nous : un club ferme, un samedi sans arbitres, puis une série refaite et coupée en deux.
+  {
+    const vz = partie('v2', 8); for (let i = 0; i < 4; i++) { continuer(vz, 1); delete vz.visite; } assurerVie(vz).caisse += 5000; const c = vz.pyramid.clubs[E.voisinsProches(vz, 1)[0]!]!;
+    { const q = structuredClone(vz); q.voisinage = { aspects: {}, fermeture: { id: c.id, nom: c.short, couleurs: [...c.colors], date: q.date } }; garder('orphelins', q); } { const q = structuredClone(vz); q.voisinage = { aspects: {}, greve: { date: q.date, annee: 2026 } }; garder('sifflet', q); }
+    const rf = partie('r1', 6); assurerVie(rf).caisse += 90_000; for (let i = 0; i < 400 && rf.pyramid.year === 2026; i++) { continuer(rf); delete rf.comite?.fin; } for (let i = 0; i < 4; i++) continuer(rf, 1); delete rf.visite; delete rf.soiree; rf.bilanAVoir = false; garder('divisions', rf);
+  }
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);
