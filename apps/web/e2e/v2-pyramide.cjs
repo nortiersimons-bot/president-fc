@@ -296,7 +296,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await shot('jeunes', true);
     // Gestion totale : composition, entraînement, causeries.
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
-    check(await p.locator('svg.v2-bureau').count() === 1, 'bureau du président illustré');
+    await relief(); check(await p.locator('.relief-pin', { hasText: 'Photos' }).count() === 1, 'bureau du président en relief');
     check(await p.getByText(/^Compétences ·/).count() === 1, 'carrière : compétences affichées');
     await p.getByRole('button', { name: 'Améliorer' }).first().click();
     check(await p.getByText(/passe au niveau 1/).count() >= 1, 'compétence améliorée');
