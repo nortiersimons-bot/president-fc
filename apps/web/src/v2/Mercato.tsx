@@ -2,13 +2,14 @@
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  liensDe, negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
+  arreterSuivi, coutDetection, detectionPossible, faireSuivre, nomRecruteur, precision, rapport, suiviDe, suivisEnCours, suivisMax, videoPrete, liensDe, negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
   type Partie, type Position, type Resultat, type RoleJoueur, selonClub,
 } from '@president-fc/engine';
 import { Card, Ecarter, FinDeListe, Pli, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
+import { allerA } from './nav.ts';
 import { euros } from './ClubVie.tsx';
 
 const RECHERCHE: (Position | '')[] = ['', 'GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
@@ -68,6 +69,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
           <select className="v2-ghost" value={poste} onChange={(e) => setPoste(e.target.value as Position | '')} aria-label="Poste recherché">
             {RECHERCHE.map((x) => <option key={x} value={x}>{x ? POSTES[x] : 'Tous les postes'}</option>)}
           </select>
+          {detectionPossible(p) && <button className="v2-ghost" onClick={() => allerA({ quoi: 'detection' })}>Journée de détection, {euros(coutDetection(p))}</button>}
           <button className="v2-primary" onClick={() => act(prospecter(p, poste || undefined))}>{selonClub(p, 'Faire le tour des terrains', 'Envoyer les recruteurs')}</button>
         </div>
       </Card>
@@ -90,6 +92,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
         </Card>
       )}
       <Card title={`Joueurs repérés · ${m.candidats.length}`}>
+        {m.candidats.length > 0 && <p className="v2-muted">{nomRecruteur(p)} peut suivre {suivisMax(p)} joueurs à la fois ({suivisEnCours(p)} en ce moment). Chaque semaine, le portrait se précise.</p>}
         {m.candidats.length === 0 && <p className="v2-muted">Personne pour l’instant. {selonClub(p, 'Faites le tour des terrains.', 'Envoyez vos recruteurs.')}</p>}
         <ul className="v2-cands">
           {m.candidats.map((c) => {
@@ -111,13 +114,17 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                 </p>
                 <div className="v2-cand-row">
                   <Stars value={3 + (niveauEstime(p, c) - moy) * 0.9} />
-                  <small>{c.observe ? 'vu jouer sur place' : c.essai != null ? 'vu à l’essai' : 'estimation'}</small>
+                  <small>{c.observe ? 'vu jouer sur place' : c.essai != null ? 'vu à l’essai' : suiviDe(p, c.playerId)?.passages ? `à ${precision(p, c.playerId) < 0.9 ? 'peu de chose' : 'une étoile'} près` : 'simple estimation'}</small>
                   {ind > 0 && <small>indemnité {euros(ind)}</small>}
                 </div>
+                {c.mecontent && !c.refus && <p className="v2-muted">On dit qu’il ne se plaît plus dans son club.</p>}
+                {(suiviDe(p, c.playerId)?.passages ?? 0) > 0 && <div className="v2-suivi" role="group" aria-label={`Rapport sur ${j.lastName}`}>{rapport(p, c.playerId).filter((x) => x.texte && x.rubrique !== 'niveau').map((x) => <div key={x.rubrique}><b>{x.titre}</b><span>{x.texte}{x.douteux && <i> À confirmer.</i>}</span></div>)}<div><b>Matchs vus</b><span>{suiviDe(p, c.playerId)!.passages} sur 5</span></div></div>}
                 {!c.refus && <p className="v2-muted">{attente ?? `Pour une place de ${role} : ${interet(p, c.playerId, role)}.`}</p>}
                 {c.convoite && !c.refus && <p className="v2-warn">Aussi suivi par {p.pyramid.clubs[c.convoite]?.name ?? 'un autre club'} : décidez vite.</p>}
                 {c.refus ? <p className="v2-muted">A décliné votre proposition.</p> : (
                   <div className="v2-actions">
+                    {suiviDe(p, c.playerId) ? <button className="v2-ghost" onClick={() => { const s = suiviDe(p, c.playerId)!; arreterSuivi(p, c.playerId); onChange(s.fini ? 'Rapport rangé.' : 'On ne le suit plus.'); }}>{suiviDe(p, c.playerId)!.fini ? 'Ranger le rapport' : 'Ne plus le suivre'}</button> : <button className="v2-ghost" disabled={suivisEnCours(p) >= suivisMax(p)} onClick={() => act(faireSuivre(p, c.playerId))}>Le faire suivre</button>}
+                    {videoPrete(p, c.playerId) && <button className="v2-ghost" onClick={() => allerA({ quoi: 'extrait', id: c.playerId })}>Voir trois actions</button>}
                     {!c.observe && <button className="v2-ghost" onClick={() => act(observer(p, c.playerId))}>Aller le voir jouer</button>}
                     {c.essai == null && <button className="v2-ghost" onClick={() => act(inviterEssai(p, c.playerId))}>Inviter à l’essai</button>}
                     {c.origine && ouvert && <button className="v2-ghost" onClick={() => act(emprunter(p, c.playerId))}>Demander un prêt ({chancesPret(p, c.playerId)} %)</button>}

@@ -55,6 +55,19 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
   try {
     for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
     const parcours = [
+      jouer('detection', async (p, { shot, large, pin }) => {
+        const voir = async (l) => { for (const n of l) await p.locator(`.relief-pin[aria-label="Numéro ${n}"]`).evaluate((e) => e.click()); };
+        await pin('Détection'); await p.getByRole('button', { name: /Ouvrir les inscriptions/ }).click(); await p.waitForTimeout(3000); await voir([1, 2, 3, 4, 5, 6]); check(/0 regard/.test(await p.locator('.mots-haut').innerText()), 'détection : cinq regards par exercice'); await large('détection'); await shot('detection');
+        await p.getByRole('button', { name: 'Exercice suivant' }).click(); await p.waitForTimeout(1500); await voir([1]); await p.getByRole('button', { name: 'Exercice suivant' }).click(); await p.waitForTimeout(1500); await p.getByRole('button', { name: 'Rassembler tout le monde' }).click();
+        await p.locator('.det-carnet button').first().click(); await p.getByRole('button', { name: /Proposer une place/ }).click(); check(/sign|autre club/.test(await p.locator('.detection h3').innerText()), 'détection : une réponse pour le joueur gardé'); await p.getByRole('button', { name: 'Rentrer au club' }).click();
+      }),
+      jouer('suivi', async (p, { shot, large }) => {
+        await p.locator('.v2-nav button, nav button').filter({ hasText: 'Effectif' }).first().click(); await p.locator('button', { hasText: /^Recrute/ }).first().click(); check(await p.locator('.v2-suivi').count() === 1, 'recruteur : le rapport est affiché');
+        await p.getByRole('button', { name: 'Voir trois actions' }).click(); await large('vidéo'); await p.getByRole('button', { name: 'Action suivante' }).click(); await p.getByRole('button', { name: 'Action suivante' }).click(); await p.waitForTimeout(1500); await shot('video'); await p.getByRole('button', { name: 'Refermer la vidéo' }).click();
+      }),
+      jouer('tuyau', async (p, { shot, large, pin }) => {
+        await pin('Un tuyau'); await p.getByRole('button', { name: 'Noter le nom' }).click(); await large('tuyau'); await shot('tuyau'); await p.getByRole('button', { name: 'Finir son verre' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin', { hasText: 'Un tuyau' }).count() === 0, 'tuyau : une seule fois');
+      }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');
         check(/Moral/.test(await p.locator('.convocation .zone-bilan').innerText()), 'entretien : le moral du joueur réagit'); await p.getByRole('button', { name: 'Le raccompagner' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="perdu son ami"]').count() === 0, 'entretien : reçu une seule fois');

@@ -44,6 +44,8 @@ export interface Candidat {
   essai?: number;
   /** Vu jouer sur place. */
   observe?: boolean;
+  /** Il ne se plaît plus dans son club. */
+  mecontent?: boolean;
   /** Réponse déjà donnée. */
   refus?: boolean;
   /** Un autre club s'intéresse à lui (il peut signer ailleurs la semaine suivante). */
@@ -109,7 +111,7 @@ export function distance(p: Partie, a: string, b: string): number {
 }
 
 /** Clubs de la région (même aile, niveau proche), du plus proche au plus loin. */
-function clubsVoisins(p: Partie): string[] {
+export function clubsVoisins(p: Partie): string[] {
   const moi = p.pyramid.clubs[p.clubId]!;
   const l = niveau(p);
   const ids: string[] = [];
@@ -220,6 +222,7 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
   s += role === 'titulaire' ? 14 : role === 'rotation' ? 3 : -15;
   s -= Math.max(0, c.distanceKm - 10) * 0.5;
   s += c.origine ? -8 : 12;
+  if (c.mecontent) s += 20;
   s += (v.comite.confiance - 50) * 0.1;
   if (ageDe(j, p.date) >= 32) s += 6;
   s += (lienAvec(p, c.origine) - 50) * 0.16;
@@ -240,7 +243,7 @@ export function indemnite(p: Partie, playerId: string): number {
   }
   // Un bon joueur ne part pas pour rien : l'ancien club demande un geste.
   const ecart = playerAbility(j) - p.pyramid.clubs[c.origine]!.strength;
-  return ecart > 0.8 ? Math.round(((300 + ecart * 400) * (1 - (lienAvec(p, c.origine) - 50) / 250)) / 50) * 50 : 0;
+  return ecart > 0.8 ? Math.round(((300 + ecart * 400) * (c.mecontent ? 0.7 : 1) * (1 - (lienAvec(p, c.origine) - 50) / 250)) / 50) * 50 : 0;
 }
 
 /** Hors de la période des transferts, un joueur affilié ailleurs ne peut pas signer. */

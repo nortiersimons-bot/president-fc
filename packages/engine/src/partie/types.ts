@@ -204,6 +204,10 @@ export interface Partie {
   /** Travail en plus après la séance, amitiés du vestiaire, entretiens au bureau. */
   travail?: Record<string, import('./travail.ts').Travail>;
   groupes?: import('./groupes.ts').Groupes;
+  /** Joueurs suivis par le recruteur, tuyaux du village, journée de détection. */
+  suivis?: Record<string, import('./recruteur.ts').Suivi>;
+  informateurs?: import('./informateurs.ts').Informateurs;
+  detection?: import('./detection.ts').Detection;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

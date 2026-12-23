@@ -53,6 +53,10 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const tire = E.prochainMatchCoupe(c)!; tire.paire.home = c.clubId; tire.paire.away = Object.values(c.pyramid.series).find((x) => x.level === 1)!.clubIds[3]!; garder('grandecoupe', c);
   // L'équipe : un joueur dont l'ami est parti.
   const eq = partie('e185', 8); for (let i = 0; i < 60 || jourDeMatch(eq); i++) continuer(eq, 1); eq.groupes!.suivre = { id: eq.squads[eq.clubId]![5]!, parti: 'x', jusqua: E.addDays(eq.date, 20) }; garder('equipe', eq);
+  // Les recrues : la journée de détection, puis un joueur suivi et un tuyau.
+  const rc = partie('r186', 8); for (let i = 0; i < 4; i++) continuer(rc, 1); delete (rc as { visite?: unknown }).visite; garder('detection', rc);
+  E.prospecter(rc); E.faireSuivre(rc, E.assurerMercato(rc).candidats[0]!.playerId); for (let i = 0; i < 14; i++) continuer(rc, 1); garder('suivi', rc);
+  for (let i = 0; i < 120 && (!E.tuyauEnCours(rc) || jourDeMatch(rc) || E.equipeAuBar(rc)); i++) continuer(rc, 1); garder('tuyau', rc);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

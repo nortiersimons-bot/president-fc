@@ -172,7 +172,7 @@ function rngOf(p: Partie, tag: string): Rng {
   return Rng.fromSeed(`vie:${p.seed}:${tag}:${p.date}:${p.vie?.nextId ?? 0}`);
 }
 
-function nomBenevole(rng: Rng): string {
+export function nomBenevole(rng: Rng): string {
   return `${rng.pick(PRENOMS)} ${rng.pick(NOMS)}`;
 }
 

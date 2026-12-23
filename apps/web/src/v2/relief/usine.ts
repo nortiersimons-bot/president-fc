@@ -22,3 +22,5 @@ export { creerRalenti, type EtatRalenti, type MondeRalenti } from './ralenti.ts'
 export { creerDevant, type EtatDevant, type MondeDevant, type ReglageDevant } from './devant.ts';
 export { creerExercice, type EtatExercice, type MondeExercice } from './exercice.ts';
 export { creerEntretien, type EtatEntretien, type MondeEntretien } from './entretien.ts';
+export { creerExtrait, type EtatExtrait, type MondeExtrait } from './extrait.ts';
+export { creerInconnus, type EtatInconnus, type MondeInconnus } from './inconnus.ts';
