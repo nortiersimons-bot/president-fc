@@ -86,6 +86,9 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   // Les gamins : le samedi matin, les voitures du vendredi et un mot à dire, la Saint-Nicolas.
   const ga = partie('l193', 8); for (let i = 0; i < 4; i++) continuer(ga, 1); delete (ga as { visite?: unknown }).visite; E.assurerVie(ga).caisse += 20_000; const jusque = (f: () => unknown) => { for (let i = 0; i < 300 && !f(); i++) continuer(ga, 1); };
   jusque(() => E.samediPossible(ga)); garder('samedi', ga); jusque(() => E.trajetEnCours(ga)); { const l = E.assurerGamins(ga).liste, g = l[1]!; for (const x of l) delete x.souci; g.souci = { quoi: 'peur', date: ga.date }; garder('voitures', ga); delete g.souci; } jusque(() => E.nicolasPossible(ga)); garder('nicolas', ga);
+  // Les écoles du club : l'éveil du samedi, le mercredi des filles et des gardiens, puis l'album d'autocollants.
+  const ec = partie('l194', 8); for (let i = 0; i < 4; i++) continuer(ec, 1); delete (ec as { visite?: unknown }).visite; E.assurerVie(ec).caisse += 20_000; const attendre = (f: () => unknown) => { for (let i = 0; i < 300 && !f(); i++) continuer(ec, 1); };
+  E.ouvrirEveil(ec); E.ouvrirFilles(ec); attendre(() => E.seanceEveilPossible(ec)); garder('eveil', ec); E.ouvrirGants(ec); attendre(() => E.mercrediGants(ec)); garder('mercredis', ec); attendre(() => E.albumPossible(ec)); garder('album', ec);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

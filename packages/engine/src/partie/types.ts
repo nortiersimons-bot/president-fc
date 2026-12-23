@@ -220,6 +220,8 @@ export interface Partie {
   racines?: import('./racines.ts').Racines;
   vieStaff?: import('./tablee.ts').VieStaff;
   gamins?: import('./gamins.ts').EtatGamins;
+  /** Album d'autocollants, éveil, école des filles, école des gardiens. */
+  ecoles?: import('./ecoles.ts').EtatEcoles;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

@@ -45,3 +45,7 @@ export { creerGamin, type EtatGamin, type MondeGamin } from './gamin.ts';
 export { creerSamedi, type EtatSamedi, type MondeSamedi } from './samedi.ts';
 export { creerRamassage, type EtatRamassage, type MondeRamassage } from './ramassage.ts';
 export { creerNicolas, type EtatNicolas, type MondeNicolas } from './nicolas.ts';
+export { creerVignettes, type EtatVignettes, type MondeVignettes } from './vignettes.ts';
+export { creerSoleil, type EtatSoleil, type MondeSoleil } from './soleil.ts';
+export { creerJongle, type EtatJongle, type MondeJongle } from './jongle.ts';
+export { creerGants, type EtatGants, type MondeGants } from './gants.ts';

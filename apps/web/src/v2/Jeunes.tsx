@@ -1,16 +1,16 @@
 /** École des jeunes : catégories, formateurs, cotisation, journées, pépites à faire monter. */
 import { useState } from 'react';
 import {
-  acheterMinibus, ageGamin, assurerGamins, catGamin, envieEnMots, motPossible, PRIX_MINIBUS, assurerJeunes, selonClub, assurerVie, CATEGORIES, changerFormateur, faireMonter, FRAIS_ENFANT, organiserStage, ouvrirCategorie, portesOuvertes,
+  albumPossible, ouvrirEveil, ouvrirFilles, ouvrirGants, PRIX_EVEIL, PRIX_FILLES, PRIX_GANTS, manquantesAlbum, mercrediFilles, mercrediGants, seanceEveilPossible, acheterMinibus, ageGamin, assurerGamins, catGamin, envieEnMots, motPossible, PRIX_MINIBUS, assurerJeunes, selonClub, assurerVie, CATEGORIES, changerFormateur, faireMonter, FRAIS_ENFANT, organiserStage, ouvrirCategorie, portesOuvertes,
   reglerCotisationJeunes, totalEnfants, type CategorieJeunes, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { allerA } from './nav.ts';
-import { Card, POSTES } from './ui.tsx';
+import { Card, insecable, POSTES } from './ui.tsx';
 import { euros, Jauge, Pas } from './ClubVie.tsx';
 
 export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const j = assurerJeunes(p);
-  const v = assurerVie(p);
+  const v = assurerVie(p), ec = p.ecoles;
   const act = (r: Resultat) => onChange(r.texte);
   const manquantes = CATEGORIES.filter((c) => !j.equipes.some((e) => e.cat === c));
   const [nouvelle, setNouvelle] = useState<CategorieJeunes | ''>('');
@@ -42,7 +42,19 @@ export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: stri
           ))}
         </ul>
         {(p.gamins?.partis.length ?? 0) > 0 && <p className="v2-muted">Passés par ici : {p.gamins!.partis.slice(-4).map((x) => `${x.nom} (${x.date.slice(0, 4)})`).join(', ')}.</p>}
-        {p.gamins?.minibus ? <p className="v2-muted">Le minibus est garé derrière. Neuf places, une odeur de crampons.</p> : <button className="v2-ghost" onClick={() => act(acheterMinibus(p))}>Acheter un minibus d’occasion, {euros(PRIX_MINIBUS)}</button>}
+        {p.gamins?.minibus ? <p className="v2-muted">Le minibus est garé derrière. Neuf places, une odeur de crampons.</p> : <button className="v2-ghost" onClick={() => act(acheterMinibus(p))}>{insecable(`Acheter un minibus d’occasion, ${euros(PRIX_MINIBUS)}`)}</button>}
+      </Card>
+      <Card title="Les écoles du club">
+        <ul className="v2-ecoles">
+          <li><div><strong>L’éveil, dès 3 ans</strong><small>{ec?.eveil ? `${ec.eveil.enfants} petits, le samedi à 9 h` : 'Des cerceaux, des plots, le samedi matin'}</small></div>
+            {ec?.eveil ? <button className="v2-ghost" disabled={!seanceEveilPossible(p)} onClick={() => allerA({ quoi: 'eveil' })}>{seanceEveilPossible(p) ? 'Y aller' : 'Samedi'}</button> : <button className="v2-ghost" onClick={() => act(ouvrirEveil(p))}>Ouvrir, {euros(PRIX_EVEIL)}</button>}</li>
+          <li><div><strong>L’école des filles</strong><small>{ec?.filles ? `${ec.filles.joueuses} joueuses, le mercredi${ec.filles.record ? `. Votre record : ${ec.filles.record} jongles` : ''}` : 'Le terrain à elles, le mercredi à 14 h'}</small></div>
+            {ec?.filles ? <button className="v2-ghost" disabled={!mercrediFilles(p)} onClick={() => allerA({ quoi: 'filles' })}>{mercrediFilles(p) ? 'Y aller' : 'Mercredi'}</button> : <button className="v2-ghost" onClick={() => act(ouvrirFilles(p))}>Ouvrir, {euros(PRIX_FILLES)}</button>}</li>
+          <li><div><strong>L’école des gardiens</strong><small>{ec?.gants ? `${ec.gants.eleves} élèves, ${ec.gants.niveau >= 75 ? 'on vient de loin pour voir ça' : ec.gants.niveau >= 50 ? 'ils sortent dans les pieds' : 'ils ferment encore les yeux'}` : 'Un ancien, un tapis et beaucoup de boue'}</small></div>
+            {ec?.gants ? <button className="v2-ghost" disabled={!mercrediGants(p)} onClick={() => allerA({ quoi: 'gants' })}>{mercrediGants(p) ? 'Y aller' : 'Mercredi'}</button> : <button className="v2-ghost" onClick={() => act(ouvrirGants(p))}>Ouvrir, {euros(PRIX_GANTS)}</button>}</li>
+          <li><div><strong>L’album d’autocollants</strong><small>{albumPossible(p) ? 'C’est la saison pour l’imprimer' : ec?.album ? `${18 - manquantesAlbum(ec.album).length} cases remplies sur 18` : 'S’imprime en octobre ou en novembre'}</small></div>
+            <button className="v2-ghost" disabled={!albumPossible(p) && !ec?.album} onClick={() => allerA({ quoi: 'album' })}>{albumPossible(p) ? 'Le préparer' : ec?.album?.pochettes ? 'Ouvrir une pochette' : 'Feuilleter'}</button></li>
+        </ul>
       </Card>
       {j.pepites.length > 0 && (
         <Card title={`Jeunes prêts pour le noyau A · ${j.pepites.length}`}>
