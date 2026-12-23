@@ -12,6 +12,7 @@
  * - 69 % des clubs sportifs louent leurs installations à la commune (enquête Adeps 2026).
  * Le joueur ne voit que les montants du jeu, jamais ces références.
  */
+import { rabaisIdee, userIdee } from './horizon.ts';
 import { facteurUsureTerrain } from './materiel.ts';
 import { Rng } from '../rng.ts';
 import { chantierPossible, dureeTravaux, parkingLoin, PART_BENEVOLES } from './amenagement.ts';
@@ -95,6 +96,8 @@ export interface Projet {
   fin: string;
   /** Mené par les bénévoles : moins cher, deux fois plus lent. */
   benevoles?: true;
+  /** Mené par le chef de chantier d'un voisin. */
+  vite?: true;
   /** Dernier samedi de chantier avec le président. */
   samedi?: string;
 }
@@ -281,7 +284,7 @@ export function devis(p: Partie, i: Installation): Projet | null {
   const e = s.installations[i];
   if (e.niveau >= 2) return null;
   const fiche = FICHES[i];
-  const cout = fiche.couts[e.niveau]! * facteurTravaux(p);
+  const cout = Math.round(fiche.couts[e.niveau]! * facteurTravaux(p) * rabaisIdee(p, i));
   const relation = assurerVie(p).commune.relation;
   // La commune porte le dossier si elle est en bons termes avec le club (elle est souvent propriétaire) ; sinon, le club
   // ne peut le porter seul qu'avec un droit réel sur le terrain (bail emphytéotique).
@@ -307,6 +310,7 @@ export function lancerProjet(p: Partie, i: Installation, benevoles = false): Res
   if (!peutPayer(p, d.partClub)) return { ok: false, texte: `Il faudra ${d.partClub.toLocaleString('fr-BE')} € en caisse pour la part du club.` };
   // Sans subside, les travaux démarrent tout de suite ; sinon il faut la promesse ferme (environ 4 mois).
   d.fin = addDays(p.date, d.subside > 0 ? 120 : 1);
+  if (userIdee(p, i)) d.vite = true;
   projetsEnCours(p).push(d);
   const v = assurerVie(p);
   v.derniers.commune = p.date;

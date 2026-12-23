@@ -1,9 +1,9 @@
 /** Le bureau du président, à toucher : le téléphone sonne, le courrier s'empile, les coupes et les photos s'ouvrent. */
 import { useState, type ReactNode } from 'react';
-import { assurerMemoire, assurerVie, bureauDe, decisionsOuvertes, type Partie, type PhotoEquipe, type ResultatDecision, type SourceDecision } from '@president-fc/engine';
+import { assurerMemoire, assurerVie, bureauDe, decisionsOuvertes, portraitDuLook, type Partie, type PhotoEquipe, type ResultatDecision, type SourceDecision } from '@president-fc/engine';
 import { DecisionCarte, ResultatCarte } from '../Decisions.tsx';
 import { Carnet } from '../Entourage.tsx';
-import { moiDe } from '../moi.ts';
+import { moiDe, traitsDe } from '../moi.ts';
 import { demanderOnglet } from '../nav.ts';
 import { graineDe } from './etat.ts';
 import { toilePhoto } from './photo2d.ts';
@@ -22,7 +22,7 @@ export function BureauRelief({ p, onChange, go, repli }: { p: Partie; onChange: 
   const [sel, setSel] = useState<Objet | null>(null), [vu, setVu] = useState<ResultatDecision | null>(null), [quelle, setQuelle] = useState(0);
   const d = decisionsOuvertes(p), appels = d.filter((x) => APPELS.includes(x.source)), plis = d.filter((x) => !APPELS.includes(x.source)), offre = assurerVie(p).offre, b = bureauDe(p), t = [...assurerMemoire(p).trophees].reverse(), photos = [...(p.photos ?? [])].reverse(), club = p.pyramid.clubs[p.clubId]!;
   const nAppels = appels.length + (offre ? 1 : 0), mois = Number(p.date.slice(5, 7));
-  const etat = { graine: graineDe(p.clubId) + 3, couleurs: [...club.colors] as [string, string], rang: b.decor, club: club.short, plis: Math.min(5, plis.length), appels: nAppels, trophees: Math.min(8, t.length), fanions: Math.min(5, b.fanions), photos: (p.photos ?? []).slice(-4), ...moiDe(p), nuit: mois >= 11 || mois <= 2 };
+  const etat = { graine: graineDe(p.clubId) + 3, couleurs: [...club.colors] as [string, string], rang: b.decor, club: club.short, plis: Math.min(5, plis.length), appels: nAppels, trophees: Math.min(8, t.length), fanions: Math.min(5, b.fanions), photos: (p.photos ?? []).slice(-4), ...moiDe(p), nuit: mois >= 11 || mois <= 2, anciens: (p.siege?.anciens ?? []).map((a) => traitsDe(portraitDuLook(a.look))) };
   const ouvrir = (o: Objet) => { setVu(null); setQuelle(0); setSel(o); }, fermer = () => { setSel(null); setVu(null); };
   const file = sel === 'telephone' ? appels : sel === 'courrier' ? plis : [], photo = photos[Math.min(quelle, photos.length - 1)];
   const pin = (id: Objet, icone: string, label: string, n: number, texte: string): Repere<MondeSalle> => ({ id, on: sel === id, ...(n && (id === 'telephone' || id === 'courrier') ? { ton: 'alerte' as const } : {}), at: (m) => (sel && sel !== id ? null : m.at[id] ?? null), label, contenu: <><span className="r"><Icone n={icone} /></span>{texte}</>, onClick: () => ouvrir(id) });

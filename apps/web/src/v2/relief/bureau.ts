@@ -1,11 +1,12 @@
 /** Le bureau du président : un coin de table à la buvette au début, une baie vitrée sur le stade tout en haut. */
+import { cadrePresident } from './cles.ts';
 import type { PhotoEquipe } from '@president-fc/engine';
 import { Builder, C, clair, hasard, liberer, melange, T, textPlane, type V3 } from './kit.ts';
 import { personnage, type Habit, type Personnage, type Traits } from './personnage.ts';
 import { toilePhoto } from './photo2d.ts';
 import { depart, piece, poser, type MondeSalle } from './salles.ts';
 
-export interface EtatBureau { graine: number; couleurs: [string, string]; rang: number; club: string; plis: number; appels: number; trophees: number; fanions: number; photos: PhotoEquipe[]; traits: Traits; habit: Habit; nuit: boolean }
+export interface EtatBureau { graine: number; couleurs: [string, string]; rang: number; club: string; plis: number; appels: number; trophees: number; fanions: number; photos: PhotoEquipe[]; traits: Traits; habit: Habit; nuit: boolean; /** Ceux d'avant, au mur. */ anciens?: Traits[] }
 
 /** Une photo encadrée à accrocher. */
 export function cadrePhoto(f: PhotoEquipe, l: number): T.Group {
@@ -52,6 +53,7 @@ export function creerBureau(e: EtatBureau): MondeSalle & { moi: Personnage } {
   const murs: [number, number, number, number][] = [[-.75, 2.75, -4.72, 2.1], [-6.4, 2.6, -1.1, 1.7], [-6.4, 2.6, 1.1, 1.7], [-6.4, 2.6, 3.1, 1.5]], vues = [...e.photos].reverse().slice(0, 4);
   vues.forEach((f, i) => { const [x, y, z, l] = murs[i]!; poser(scene, cadrePhoto(f, l), x, y, z, i ? Math.PI / 2 : 0); });
   if (!vues.length) b.add('box', '#c9b890', -.75, 2.75, -4.76, 1.9, 1.35, .02).add('ball', '#55585a', -.75, 3.35, -4.72, .08, .08, .08);
+  (e.anciens ?? []).slice(-2).forEach((t, i) => poser(scene, cadrePresident(t, '#2f3946'), .95 + i * .9, 2.8, -4.72));
   // À droite : le comptoir, l'armoire ou la fenêtre
   const FX = 3.6;
   if (R === 0) {

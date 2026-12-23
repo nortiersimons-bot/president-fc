@@ -150,6 +150,19 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
     { const q = structuredClone(vz); q.voisinage = { aspects: {}, fermeture: { id: c.id, nom: c.short, couleurs: [...c.colors], date: q.date } }; garder('orphelins', q); } { const q = structuredClone(vz); q.voisinage = { aspects: {}, greve: { date: q.date, annee: 2026 } }; garder('sifflet', q); }
     const rf = partie('r1', 6); assurerVie(rf).caisse += 90_000; for (let i = 0; i < 400 && rf.pyramid.year === 2026; i++) { continuer(rf); delete rf.comite?.fin; } for (let i = 0; i < 4; i++) continuer(rf, 1); delete rf.visite; delete rf.soiree; rf.bilanAVoir = false; garder('divisions', rf);
   }
+  // Au-delà du club : un voisin à visiter, un collectionneur, une valise, un trophée.
+  {
+    const hz = partie('v2', 8); for (let i = 0; i < 4; i++) { continuer(hz, 1); delete hz.visite; } assurerVie(hz).caisse += 50_000; garder('voisin', hz);
+    { const q = structuredClone(hz); q.horizon = { visites: {}, idees: {}, curieux: { date: q.date, nom: 'Klaus', de: 'Dortmund' } }; garder('curieux', q); }
+    const vl = partie('h3', 1); vl.date = '2026-09-18'; E.horizonJour(vl); delete vl.visite; garder('valise', vl);
+    const tr = partie('h4', 8); for (let i = 0; i < 300 && tr.date < '2027-05-21'; i++) continuer(tr); delete tr.visite; delete tr.soiree; tr.bilanAVoir = false; const c0 = tr.horizon!.trophee!.candidats[0]!, id = tr.squads[tr.clubId]![3]!, j = tr.players[id]!; Object.assign(c0, { id, nom: `${j.firstName} ${j.lastName}`, club: 'Nous', clubId: tr.clubId, nous: true, buts: 40 }); garder('trophee', tr);
+  }
+  // La fédération et la relève.
+  {
+    const sg = partie('v2', 8); for (let i = 0; i < 4; i++) { continuer(sg, 1); delete sg.visite; } assurerVie(sg).caisse += 50_000; sg.historique = [2024, 2025].map((annee) => ({ annee, clubId: sg.clubId, serie: 'P3', position: 3, points: 40, buteur: null }) as never);
+    { const q = structuredClone(sg); q.date = '2027-04-12'; garder('election', q); } { const q = structuredClone(sg); q.date = '2027-05-12'; q.siege = { mandat: { jusqua: 2027 } }; garder('texte', q); } garder('releve', sg);
+    { const q = structuredClone(sg); E.choisirReleve(q, 'ecole'); E.confierCle(q, 'caisse'); q.siege!.releve!.cles.caisse = '2026-05-01'; garder('echarpe', q); }
+  }
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

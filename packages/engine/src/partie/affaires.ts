@@ -2,6 +2,7 @@
  * Les affaires entre présidents : échanger deux joueurs, en vendre un au prix qu'on affiche, garder un joueur prêté, promettre des bonus.
  * Rien n'est gratuit : un joueur mis en vente le vit mal, un bonus promis se paie match après match.
  */
+import { coteHorizon } from './horizon.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
@@ -32,7 +33,8 @@ const nette = (x: number) => { const k = x >= 100_000 ? 5_000 : x >= 10_000 ? 1_
 const alaTable = (p: Partie, id: string) => (p.squads[p.clubId] ?? []).includes(id) && !estEmprunte(p, id);
 
 /** Ce que vaut un joueur entre deux clubs qui se parlent. */
-export function valeurAffaire(p: Partie, id: string): number {
+export function valeurAffaire(p: Partie, id: string): number { return Math.round(valeurBrute(p, id) * coteHorizon(p, id)); }
+function valeurBrute(p: Partie, id: string): number {
   const j = p.players[id]; if (!j) return 0;
   if (estPro(p)) return valeurJoueur(p, j);
   const e = playerAbility(j) - p.pyramid.clubs[p.clubId]!.strength, age = ageDe(j, p.date), k = Math.sqrt(Math.max(1, ECHELLE[niveau(p)]!.spect / 45));

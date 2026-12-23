@@ -224,6 +224,8 @@ export * from './partie/entraide.ts';
 export * from './partie/lundi.ts';
 export * from './partie/cap.ts';
 export * from './partie/voisinage.ts';
+export * from './partie/horizon.ts';
+export * from './partie/siege.ts';
 export * from './pyramid/reforme.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';

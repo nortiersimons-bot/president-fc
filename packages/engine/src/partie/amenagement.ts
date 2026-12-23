@@ -182,4 +182,4 @@ export function amenagementJour(p: Partie): void {
   if (parkingLoin(p)) { const c = assurerVie(p).commune; if (c.relation < 80) c.relation = clamp(c.relation + 0.3); }
   if (s.plan?.annexe === 'parking' && Rng.fromSeed(`parebrise:${p.seed}:${p.date}`).chance(0.06)) { mouvement(p, 'frais fixes', -160); p.nouvelles.push({ date: p.date, type: 'club', texte: 'Un tir d’entraînement a fini dans un pare-brise. Le club paie la franchise, le tireur paie sa tournée.' }); }
 }
-export const dureeTravaux = (pr: Projet): number => FICHES[pr.installation].durees[pr.niveauVise - 1]! * (pr.benevoles ? LENTEUR_BENEVOLES : 1);
+export const dureeTravaux = (pr: Projet): number => Math.round(FICHES[pr.installation].durees[pr.niveauVise - 1]! * (pr.benevoles ? LENTEUR_BENEVOLES : 1) * (pr.vite ? 2 / 3 : 1));
