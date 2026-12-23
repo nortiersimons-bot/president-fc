@@ -184,3 +184,6 @@ export * from './partie/decor.ts';
 export * from './partie/seance.ts';
 export * from './partie/personnage.ts';
 export * from './partie/photo.ts';
+export * from './partie/entourage.ts';
+export * from './partie/maison.ts';
+export * from './partie/visite.ts';

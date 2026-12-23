@@ -5,6 +5,7 @@
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { apportPasse } from './personnage.ts';
+import { offreEnfance } from './entourage.ts';
 import type { Partie, SaisonPassee } from './types.ts';
 
 export type Competence = 'negociation' | 'reseau' | 'gestion' | 'communication';
@@ -102,6 +103,7 @@ export function carriereFinSaison(
   k.reputation = clamp(k.reputation + d);
   k.points += pts;
   genererOffres(p, 'saison');
+  offreEnfance(p);
 }
 
 /** Offres de clubs : en fin de saison selon la réputation ; après un départ forcé, de clubs plus modestes. */

@@ -66,7 +66,12 @@ export interface Partie {
   version: number;
   seed: string;
   date: IsoDate;
-  president: { nom: string; titre: 'Président' | 'Présidente'; look?: import('./personnage.ts').Look; passe?: import('./personnage.ts').PassePresident };
+  president: { nom: string; titre: 'Président' | 'Présidente'; look?: import('./personnage.ts').Look; passe?: import('./personnage.ts').PassePresident;
+    /** Club où il a commencé, enfant. */ enfance?: import('./entourage.ts').Enfance; /** Rang de sa maison. */ maison?: number; /** Reçus à la maison : contact → date. */ recus?: Record<string, string> };
+  /** Carnet d'adresses, promesses, affaires personnelles (créé au besoin). */
+  entourage?: import('./entourage.ts').Entourage;
+  /** Visite du premier jour avec l'ancien président. */
+  visite?: import('./visite.ts').Visite;
   /** Photos d'équipe, de la plus ancienne à la plus récente. */
   photos?: import('./photo.ts').PhotoEquipe[];
   mode: ModeGestion;

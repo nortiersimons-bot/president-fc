@@ -139,6 +139,16 @@ function attenteDe(p: Partie, ability: number, niveauOrigine: number): number {
   return Math.round((ref * (1 + (ability - force) * 0.25)) / 5) * 5;
 }
 
+/** Quelqu'un vous souffle un nom : un joueur de son club (ou libre), un peu au-dessus de ce qu'on trouve seul. */
+export function signalerJoueur(p: Partie, origine: string | null, cle: string): Resultat {
+  const m = assurerMercato(p), rng = Rng.fromSeed(`signaler:${p.seed}:${p.date}:${cle}`), force = p.pyramid.clubs[p.clubId]!.strength;
+  const club = origine && fenetreOuverte(p) ? origine : null, pos = rng.pick(POSTES_RECHERCHE), pid = `j-${p.nextPlayer++}`;
+  const j = generatePlayer(rng, pid, pos, force + 0.5 + rng.normal(0, 0.4), p.date, club, [19, 30]), niv = club ? niveauDe(p, club) : niveau(p);
+  p.players[pid] = j;
+  m.candidats.push({ playerId: pid, origine: club, niveauOrigine: Math.min(9, niv), distanceKm: club ? distance(p, p.clubId, club) : rng.int(3, 30), attente: attenteDe(p, playerAbility(j), Math.min(9, niv)), flou: 0, repere: p.date });
+  return { ok: true, texte: `Un nom sur un coin de nappe : ${j.firstName} ${j.lastName}${club ? ', qui veut changer d’air' : ', sans club'}. Il est dans vos joueurs repérés.` };
+}
+
 /** Faire le tour des terrains de la région : de nouveaux noms (une fois par semaine). */
 export function prospecter(p: Partie, poste?: Position): Resultat {
   const m = assurerMercato(p);

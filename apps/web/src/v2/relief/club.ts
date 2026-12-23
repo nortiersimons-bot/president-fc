@@ -130,6 +130,27 @@ function maison(b: Builder, w: Builder, r: Hasard, x: number, z: number, ry: num
   for (const pz of [-.2, .22]) w.block('#fff', W / 2 + .06, 2.6 * s, pz * D, .14, 1.4 * s, 1.2 * s);
   b.at(); w.at();
 }
+/** La maison du président : on la reconnaît à sa porte aux couleurs du club et à ses fenêtres allumées. */
+function maisonPresident(b: Builder, w: Builder, rang: number, x: number, z: number, [c1, c2]: [string, string]) {
+  b.at(x, 0, z); w.at(x, 0, z);
+  const fen = (px: number, py: number, pz: number, l: number, h: number) => { b.block('#f6f2e8', px, py - .15, pz, l + .35, h + .3, .16); w.block('#fff', px, py, pz + .08, l, h, .12); }, porte = (px: number, pz: number, k = 1) => b.block('#f6f2e8', px, 0, pz, 1.9 * k, 3.1 * k, .16).block(c1, px, 0, pz + .1, 1.45 * k, 2.8 * k, .14).add('ball', '#e6c25a', px + .5 * k, 1.35 * k, pz + .22, .18, .18, .18);
+  const buis = (px: number, pz: number, k = 1) => b.add('ball', '#4f7a3a', px, .9 * k, pz, 1.9 * k, 1.9 * k, 1.9 * k);
+  if (rang === 0) {
+    b.block('#a9523c', 0, 0, 0, 6.6, 9.6, 8).add('prism', '#4a4f57', 0, 9.6, 0, 7, 3.4, 8.8).block('#a9523c', 2, 10.4, -1, 1, 3.4, 1); for (const s of [-1, 1]) b.block(s < 0 ? '#c9b79a' : '#d8d2c2', s * 6.5, 0, -.3, 6.2, 8.2, 7.4).add('prism', '#6b4a3a', s * 6.5, 8.2, -.3, 6.4, 3, 8);
+    porte(-1.8, 4.05); fen(1.3, 1.2, 4.05, 2.2, 1.9); fen(-1.6, 5, 4.05, 1.5, 2); fen(1.5, 5, 4.05, 1.5, 2); for (const s of [-1, 1]) fen(s * 6.5, 1.2, 3.45, 2, 1.8);
+  } else if (rang === 1) {
+    b.block('#e6dcc6', 0, 0, 0, 12, 6.4, 9).add('prism', '#8a4a38', 0, 6.4, 0, 13, 4.6, 10.2).block('#a9523c', 3.6, 8, -1, 1.2, 4.4, 1.2).block('#e6dcc6', 9, 0, .6, 6, 3.6, 7.4).block('#5b5f63', 9, 3.6, .6, 6.5, .4, 7.9).block('#c9ced2', 9, .1, 4.35, 4.2, 2.9, .14);
+    porte(0, 4.55); fen(-3.8, 1.3, 4.55, 2.6, 2); fen(3.6, 1.3, 4.55, 2.4, 2); fen(-3.8, 4.4, 4.55, 1.6, 1.5); fen(3.8, 4.4, 4.55, 1.6, 1.5); buis(-6.6, 5.2); buis(-2, 5.4, .7); buis(2, 5.4, .7);
+  } else if (rang === 2) {
+    b.block('#f1ede3', -2, 0, 0, 15, 4.6, 10).block('#3f4447', -2, 4.6, 0, 16.4, .6, 11.4).block('#f1ede3', 1.6, 5.2, -.8, 9, 4, 8).block('#3f4447', 1.6, 9.2, -.8, 10.4, .6, 9.4).block('#8a5f3a', 7.6, 0, 1, 5, 3.8, 8).block('#3f4447', 7.6, 3.8, 1, 5.8, .5, 9).block('#c9ced2', 7.8, .1, 5.05, 3.8, 3, .14);
+    porte(3.6, 5.05, 1.1); fen(-5, .4, 5.05, 7, 3.3); fen(1.6, 6, 3.25, 6, 2.3); b.block('#5fb4cf', -11.5, .05, 2, 5, .2, 8).block('#f1ede3', -11.5, .02, 2, 6, .12, 9); buis(-9, 6.8); buis(1.6, 6.4, .8);
+  } else {
+    b.block('#e9dfc8', 0, 0, 0, 19, 8.6, 10).add('prism', '#3f4653', 0, 8.6, 0, 20.4, 5.2, 11.4); for (const s of [-1, 1]) b.block('#e9dfc8', s * 11.5, 0, .8, 6.4, 6.4, 10.6).add('prism', '#3f4653', s * 11.5, 6.4, .8, 7.4, 3.8, 11.8).block('#a9523c', s * 6, 11, -1, 1.2, 4.6, 1.2);
+    for (let i = 0; i < 4; i++) b.add('cyl', '#fbf8ef', -3 + i * 2, 2.7, 6.6, .55, 5.4, .55); b.block('#fbf8ef', 0, 5.4, 5.9, 8, .5, 2.4).add('prism', '#fbf8ef', 0, 5.9, 5.9, 8.4, 1.7, 2.6); porte(0, 5.05, 1.25);
+    for (const x of [-7.2, -4.6, 4.6, 7.2]) { fen(x, 1.3, 5.05, 1.5, 2.3); fen(x, 5.4, 5.05, 1.5, 2); } for (const s of [-1, 1]) fen(s * 11.5, 1.4, 6.15, 3, 2.4); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) buis(s * (4 + i * 3.4), 9.6, .9);
+  }
+  b.block('#9aa0a2', rang === 0 ? -1.8 : rang === 2 ? 3.6 : 0, .02, 7.4, 2, .1, 6.4).block('#3b3f42', 2.6, 0, 9.4, .14, 1.2, .14).block(c1, 2.6, 1.2, 9.4, .8, .5, .4).block(c2, 2.6, 1.7, 9.4, .8, .1, .4); b.at(); w.at();
+}
 function immeuble(b: Builder, w: Builder, r: Hasard, x: number, z: number, s = 1) {
   const W = 13 * s, D = 11 * s, n = 4 + Math.floor(r() * 5), H = n * 3.1;
   b.block(choix(['#c9c4b8', '#b9a48f', '#a7adb0', '#d8d2c2', C.brick], r), x, 0, z, W, H, D).block(C.roof, x, H, z, W + .6, .6, D + .6);
@@ -154,7 +175,7 @@ function projecteur(b: Builder, l: Builder, x: number, z: number, h: number, n: 
   }
 }
 
-export type Endroit = 'pelouse' | 'buvette' | 'vestiaire' | 'bureau' | 'tribune' | 'eclairage' | 'jeunes' | 'parking' | 'panneaux' | 'village' | 'jeux' | 'terrasse' | 'fresque' | 'fete';
+export type Endroit = 'pelouse' | 'buvette' | 'vestiaire' | 'bureau' | 'tribune' | 'eclairage' | 'jeunes' | 'parking' | 'panneaux' | 'village' | 'jeux' | 'terrasse' | 'fresque' | 'fete' | 'maison';
 export interface MondeClub {
   scene: T.Scene;
   match: MatchRelief;
@@ -252,9 +273,11 @@ export function creerClub(e0: EtatClub): MondeClub {
 
   /* Village ou ville derrière la route */
   const vb = new Builder(), vw = new Builder(), VZ = grand ? -14 : 0;
+  const MX = grand ? 92 : 62, MZ = -91 + VZ, ML = [11, 14, 16, 17][e.maison]!;
+  maisonPresident(vb, vw, e.maison, MX, MZ, e.couleurs);
   for (let i = 0; i < 17; i++) {
     const x = -165 + i * 21 + r() * 5;
-    if (Math.abs(x - 18) > 17) { if (e.village) maison(vb, vw, r, x, -88 - r() * 4 + VZ, (r() - .5) * .16, 1 + r() * .3); else immeuble(vb, vw, r, x, -92 + VZ, .95 + r() * .3); }
+    if (Math.abs(x - 18) > 17 && Math.abs(x - MX) > ML + 5) { if (e.village) maison(vb, vw, r, x, -88 - r() * 4 + VZ, (r() - .5) * .16, 1 + r() * .3); else immeuble(vb, vw, r, x, -92 + VZ, .95 + r() * .3); }
     if (e.village) maison(vb, vw, r, x + 9, -116 - r() * 9 + VZ, (r() - .5) * .5, .95 + r() * .3); else immeuble(vb, vw, r, x + 9, -120 + VZ, 1.1 + r() * .4);
   }
   vb.at(0, 0, VZ).block('#b9ad98', 18, 0, -96, 14, 13, 26).add('prism', C.roof, 18, 13, -96, 27, 9, 15, Math.PI / 2).block('#b9ad98', 18, 0, -80, 9, 25, 9).add('cone', '#3f4653', 18, 34, -80, 14, 18, 14, Math.PI / 4).add('box', '#e9d9a0', 18, 20, -75.3, 3.4, 3.4, .3).at();
@@ -463,11 +486,11 @@ export function creerClub(e0: EtatClub): MondeClub {
     scene, match, balade, seance: seance3, heure: e.heure,
     at: {
       pelouse: [0, 3, 6], buvette: [BX, hb + 5, -26], vestiaire: [BX + 1, hv + 4, 8], bureau: [BX - 1, grand ? 17 : 8, 27], tribune: prendre.has('N') ? [-6, hautN + 3, -42] : [0, 5, -39],
-      eclairage: [-58, grand ? 48 : ne === 0 ? 14 : ne === 1 ? 22 : 33, 43], jeunes: [TX, 4, 4], parking: [36, 4, PZ], panneaux: [-32, 4, -36], village: [18, 46, -80 + VZ],
+      eclairage: [-58, grand ? 48 : ne === 0 ? 14 : ne === 1 ? 22 : 33, 43], jeunes: [TX, 4, 4], parking: [36, 4, PZ], panneaux: [-32, 4, -36], village: [18, 46, -80 + VZ], maison: [MX, [16, 14, 13, 18][e.maison]!, MZ + 5],
       jeux: [PJ[0], 10, PJ[1]], terrasse: [BX + 10, 6.5, -8], fresque: [FR.x, FR.y + FR.h / 2 + 2, FR.z], fete: [FX[0], 16, FX[1]],
     },
     vues: {
-      club: { t: [grand ? 14 : 8, 0, -6], az: .5, el: .6, p: 168 * nez, l: 250 * nez }, batir: { t: [2, 0, -4], az: .42, el: .78, p: 205 * nez, l: 290 * nez },
+      maison: { t: [MX, 4, MZ], az: -.25, el: .3, p: 44, l: 78 }, club: { t: [grand ? 14 : 8, 0, -6], az: .5, el: .6, p: 168 * nez, l: 250 * nez }, batir: { t: [2, 0, -4], az: .42, el: .78, p: 205 * nez, l: 290 * nez },
       pelouse: { t: [0, 0, 0], az: .3, el: .66, p: 120, l: 170 }, buvette: { t: [BX, 3, -15], az: .38, el: .42, p: 46, l: 78 }, vestiaires: { t: [BX, 3, 10], az: .5, el: .42, p: 48, l: 80 },
       tribune: { t: [0, 4, -36], az: .3, el: .42, p: grand ? 130 : 78, l: grand ? 190 : 120 }, eclairage: { t: [-30, 6, 10], az: .5, el: .4, p: 110, l: 170 },
       jeux: { t: [PJ[0], 2, PJ[1]], az: .3, el: .5, p: 40, l: 70 }, terrasse: { t: [BX + 9, 2, -8], az: grand ? 1.15 : .7, el: .56, p: 36, l: 62 }, fresque: { t: [FR.x, FR.y, FR.z], az: FR.ry ? 1.15 : .25, el: .24, p: FR.l * 1.5, l: 62 }, fete: { t: [FX[0], 5, FX[1]], az: .3, el: .36, p: 52, l: 86 },

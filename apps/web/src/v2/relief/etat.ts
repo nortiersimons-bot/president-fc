@@ -1,6 +1,6 @@
 /** Ce que le monde en relief doit savoir de la partie : des données simples, sans rien de la bibliothèque de dessin. */
 import {
-  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
+  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, maisonDe, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
   type Decor, type IdFete, type Installation, type Meteo, type Partie,
 } from '@president-fc/engine';
 import { joursEntre } from '../ui.tsx';
@@ -32,6 +32,7 @@ export interface EtatClub {
   affluence: number;
   heure: number;
   nomClub: string;
+  /** La maison du président, près de l'église : de la maison de rangée à la propriété. */ maison: number;
   /** Aménagements choisis par le président. */
   decor: { jeux: boolean; terrasse: Decor['terrasse'] | null; fresque: import('@president-fc/engine').ThemeFresque | null; tribunes: import('@president-fc/engine').Tribunes };
   /** Le village en fête à côté du stade, et le stand du club. */
@@ -81,7 +82,7 @@ export function etatClub(p: Partie): EtatClub {
     entrainement, match,
     remplissage: Math.min(1, (v.derniereAffluence || 0) / total), affluence: v.derniereAffluence || 0,
     heure: entrainement ? 18.6 : match ? 14.2 : [9.5, 10.5, 16.2, 15, 11.5, 16.8, 13][jour % 7]!,
-    nomClub: c.short || c.name,
+    nomClub: c.short || c.name, maison: maisonDe(p).rang,
     decor: { jeux: !!d?.jeux, terrasse: d?.terrasse ? { ...d.terrasse } : null, fresque: d?.fresque?.theme ?? null, tribunes: d?.tribunes ?? TRIBUNES_DEPART },
     fete: fete ? { id: fete.id, stand: !!standTenu(p, fete) } : null,
   };
@@ -89,5 +90,5 @@ export function etatClub(p: Partie): EtatClub {
 
 /** Ce qui oblige à reconstruire le décor (le reste change sans rien reconstruire). */
 export function empreinte(e: EtatClub): string {
-  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette, e.decor, e.fete]);
+  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette, e.decor, e.fete, e.maison]);
 }

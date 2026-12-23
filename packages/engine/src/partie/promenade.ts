@@ -89,7 +89,7 @@ export function passants(p: Partie): Passant[] {
 /* ---------- De quoi ils parlent ---------- */
 
 /** Accorde un texte à la personne qui parle et au titre du président. */
-function accorder(p: Partie, t: string, elle = false): string {
+export function accorder(p: Partie, t: string, elle = false): string {
   let x = t.replaceAll('{Il}', elle ? 'Elle' : 'Il').replaceAll('{il}', elle ? 'elle' : 'il');
   if (p.president.titre === 'Présidente') x = x.replaceAll('Le président', 'La présidente').replaceAll('le président', 'la présidente').replaceAll('du président', 'de la présidente').replace(/président\b/g, 'présidente').replaceAll('Président,', 'Présidente,');
   return x;

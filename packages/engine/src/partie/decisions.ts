@@ -21,6 +21,7 @@ import { suivreConseil } from './mercato.ts';
 import { responsableDe } from './responsables.ts';
 import { assurerVillage } from './village.ts';
 import { enPro } from './grandclub.ts';
+import { affaireEnPersonne, affairesOuvertes, trancherAffaire, voirAffaire } from './entourage.ts';
 
 export type Indicateur = 'caisse' | 'vestiaire' | 'joueur' | 'supporters' | 'comite' | 'commune' | 'benevoles' | 'reputation' | 'terrain' | 'maison';
 export const INDICATEURS: Record<Indicateur, string> = {
@@ -31,7 +32,7 @@ export const INDICATEURS: Record<Indicateur, string> = {
 /** Ce qu'un choix peut changer. `sens` 0 : cela peut tourner dans un sens ou dans l'autre. */
 export interface Enjeu { quoi: Indicateur; sens: 1 | -1 | 0; force: 1 | 2 | 3; incertain: boolean; /** Somme connue d'avance (caisse seulement). */ montant?: number }
 export interface Effet { quoi: Indicateur; delta: number; /** Joueur concerné. */ qui?: string }
-export type SourceDecision = 'match' | 'vestiaire' | 'lettre' | 'histoire' | 'presse' | 'tele' | 'recrue';
+export type SourceDecision = 'match' | 'vestiaire' | 'lettre' | 'histoire' | 'presse' | 'tele' | 'recrue' | 'entourage';
 export interface PersonneDecision { nom: string; id: string; genre: 'player' | 'staff' | 'supporter' | 'partner' | 'owner' }
 
 export interface DecisionVue {
@@ -41,6 +42,8 @@ export interface DecisionVue {
   routine?: boolean;
   /** Dernier jour pour répondre. */
   expire?: string;
+  /** Se vit dans un lieu en relief. */
+  scene?: 'repas' | 'ceremonie';
   /** Décision passée dont celle-ci est la suite. */
   rappel?: { date: string; choix: string };
 }
@@ -65,7 +68,7 @@ export function soireesLibres(p: Partie): { prises: number; total: number; libre
 }
 
 /** Une soirée de plus au club. Au-delà de ce qui était prévu, c'est la maison qui paie. */
-function prendreSoiree(p: Partie): void {
+export function prendreSoiree(p: Partie): void {
   const pr = assurerPresidence(p);
   const { prises, libres } = soireesLibres(p);
   pr.prises = { semaine: lundi(p.date), n: prises + 1 };
@@ -225,6 +228,7 @@ export function decisionsOuvertes(p: Partie): DecisionVue[] {
         : h.modele === 'enquete' ? { id: 'village-journaliste', nom: vil.journaliste.nom, genre: 'staff' } : { id: `histoire-${h.id}`, nom: h.modele === 'sponsor' ? 'Votre sponsor' : 'Le président voisin', genre: 'partner' });
     out.push({ cle: `histoire:${h.id}`, source: 'histoire', categorie: h.dernier ? 'La suite' : 'Une histoire commence', titre: h.titre, texte: h.texte, qui, choix: h.choix, ...(h.dernier ? { rappel: h.dernier } : {}) });
   }
+  for (const a of affairesOuvertes(p)) { const x = voirAffaire(p, a.id); if (x) out.push({ cle: `entourage:${a.id}`, source: 'entourage', ...x, expire: a.jusqua }); }
   const c = p.mercato?.conseil;
   if (c) out.push({ cle: 'recrue', source: 'recrue', categorie: 'L’entraîneur propose une recrue', titre: joueur(p, c.playerId)?.nom ?? 'Une recrue', texte: c.texte, qui: joueur(p, c.playerId) ?? { id: 'recrue', nom: 'La recrue', genre: 'player' }, choix: ['Le faire signer', 'Non merci'], expire: c.jusqua });
   const tele = p.presidence?.tele;
@@ -242,6 +246,7 @@ export function decisionsOuvertes(p: Partie): DecisionVue[] {
 
 function enPersonne(p: Partie, cle: string, i: number): boolean {
   const [source, id] = cle.split(':');
+  if (source === 'entourage') return affaireEnPersonne(p, Number(id), i);
   const k = source === 'lettre' ? `lettre:${p.courrier?.lettres.find((l) => l.id === Number(id))?.modele}` : source === 'histoire' ? histoireSoiree(p, id!) : cle;
   return !!EN_PERSONNE[k]?.includes(i);
 }
@@ -258,6 +263,7 @@ function appliquer(p: Partie, cle: string, i: number): string {
     case 'lettre': return repondre(p, Number(id), i).texte;
     case 'histoire': return choisirHistoire(p, id!, i);
     case 'presse': return repondrePresse(p, (Object.keys(TONS) as Ton[])[i]!).texte;
+    case 'entourage': return trancherAffaire(p, Number(id), i);
     case 'recrue': return suivreConseil(p, i === 0).texte;
     case 'tele': return repondreTele(p, i === 0).texte;
     default: return '';

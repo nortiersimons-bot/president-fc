@@ -18,6 +18,7 @@ import { estDerby } from './rivalites.ts';
 import { assurerSupporters } from './supporters.ts';
 import { souvenir } from './village.ts';
 import { effetGeste } from './gestes.ts';
+import { entourageMatch } from './entourage.ts';
 
 export type CleDecision = 'pluie' | 'rupture' | 'tribune' | 'invite' | 'enfants' | 'arbitre' | 'grand' | 'vin' | 'programme' | 'diffusion' | 'saison';
 export type Invite = 'echevin' | 'commercant' | 'ancien' | 'voisin';
@@ -150,6 +151,7 @@ export function preparerJourMatch(p: Partie, homeId: string, awayId: string): vo
     const k = possibles.findIndex((d) => d.cle === 'tribune');
     if (k >= 0) possibles.splice(k, 1);
   }
+  entourageMatch(p, j);
   // La routine d'abord : une consigne ou un responsable qui gère seul, et le président n'est pas dérangé.
   const aPoser: DecisionMatch[] = [];
   for (const d of possibles) {

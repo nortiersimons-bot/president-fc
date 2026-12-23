@@ -572,8 +572,8 @@ export function visiterPartenaires(p: Partie): Resultat {
   return { ok: true, texte: `Visite aux partenaires : ${vus.map((s) => s.nom).join(', ')}. Ils se sentent suivis et renouvelleront plus volontiers.` };
 }
 
-/** Démarcher les commerçants du coin pour un emplacement (une fois par semaine). */
-export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'): Resultat {
+/** Démarcher les commerçants du coin pour un emplacement (une fois par semaine). `recommande` : quelqu'un vous présente, le rendez-vous est acquis. */
+export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau', recommande = false): Resultat {
   const v = assurerVie(p);
   if (!emplacementsLibres(p).includes(emplacement)) return { ok: false, texte: 'Cet emplacement est déjà vendu.' };
   const attente = offresSponsors(p).filter((o) => (o.emplacement ?? 'panneau') === emplacement);
@@ -581,11 +581,10 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   if (attente.length >= places) return { ok: false, texte: `${attente[0]!.nom} attend déjà votre réponse pour cet emplacement.` };
   // Chaque emplacement se démarche de son côté (une fois par semaine pour le même emplacement).
   const dem = (v.demarchages ??= {});
-  if (dem[emplacement] && addDays(dem[emplacement]!, 7) > p.date) return { ok: false, texte: 'Vous avez déjà démarché pour cet emplacement cette semaine.' };
-  dem[emplacement] = p.date;
-  v.derniers.sponsor = p.date;
-  const chance = chanceSponsor(p, emplacement);
-  v.demarches = { annee: p.pyramid.year, n: (v.demarches?.annee === p.pyramid.year ? v.demarches.n : 0) + 1 };
+  if (!recommande && dem[emplacement] && addDays(dem[emplacement]!, 7) > p.date) return { ok: false, texte: 'Vous avez déjà démarché pour cet emplacement cette semaine.' };
+  if (!recommande) { dem[emplacement] = p.date; v.derniers.sponsor = p.date; }
+  const chance = recommande ? 1 : chanceSponsor(p, emplacement);
+  if (!recommande) v.demarches = { annee: p.pyramid.year, n: (v.demarches?.annee === p.pyramid.year ? v.demarches.n : 0) + 1 };
   const rng = rngOf(p, `sponsor:${emplacement}`);
   const e = ECHELLE[niveau(p)]!;
   const l = niveau(p);

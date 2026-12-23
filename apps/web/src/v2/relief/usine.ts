@@ -4,6 +4,7 @@ export { creerRegion, creerVestiaire, PLACES_VESTIAIRE, type ClubRegion, type Jo
 export { depuisGeste, essayer, etatMoteur, monter, type Monde, type Montage, type Prise, type ResultatEssai } from './moteur.ts';
 export { regionDe } from './region.ts';
 export { creerBureau, type EtatBureau } from './bureau.ts';
+export { creerCeremonie, creerMaison, creerRepas, type EtatCeremonie, type EtatMaison, type EtatRepas, type MondeSoiree } from './soirees.ts';
 export { creerPersonne, type EtatPersonne } from './personnage.ts';
 export { creerPhoto, type EtatPhoto, type MondePhoto } from './photo.ts';
 export { creerBoutique, creerBuvette, creerConseil, creerFete, creerPartenaires, creerPresse, type EtatBoutique, type EtatBuvette, type EtatConseil, type EtatFete, type EtatPartenaires, type EtatPresse, type MondeSalle } from './salles.ts';

@@ -57,6 +57,8 @@ import { defisJour } from './defis.ts';
 import { assurerMateriel, materielJour } from './materiel.ts';
 import { proApresMatch, proFinSaison, proJour } from './pro.ts';
 import { bilanObjectif, bilanSportif, bilanSuite, photoSaison, reparerObjectifMontee } from './bilan.ts';
+import { choisirEnfance, entourageDepart, entourageJour, promessesFinSaison } from './entourage.ts';
+import { maisonJour } from './maison.ts';
 import { playOffsMontee } from './playoffs.ts';
 import { assurerResponsables, effetStaff, responsablesJour, responsablesNouvelleSaison } from './responsables.ts';
 import { assurerVestiaire, bonusAmbiance, congesDuJour, motifAbsence, situationOubliee, vestiaireJour } from './vestiaire.ts';
@@ -93,6 +95,8 @@ export interface NouvellePartieParams {
   /** Le visage et la tenue du président, et ce qu'il faisait avant. */
   look?: import('./personnage.ts').Look;
   passe?: import('./personnage.ts').PassePresident;
+  /** Club de son enfance. */
+  enfance?: string;
 }
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
@@ -147,7 +151,8 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
     p.nouvelles.push({ date: p.date, type: 'club', texte: `Scénario « ${d.nom} » : ${d.objectif.toLowerCase()} en ${d.saisons} saisons maximum.` });
   }
   p.photoSaison = photoSaison(p);
-  if (params.guide !== false) p.guide = { debut: p.date, vus: [] };
+  if (params.guide !== false) { p.guide = { debut: p.date, vus: [] }; p.visite = { etape: 0 }; }
+  if (params.enfance) choisirEnfance(p, params.enfance);
   if (params.identite) p.identite = params.identite;
   if (params.passe) choisirPasse(p, params.passe);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
@@ -557,6 +562,8 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     responsablesJour(p);
     courbesJour(p);
     villageJour(p);
+    entourageJour(p);
+    maisonJour(p);
     decorJour(p);
     mondeJour(p);
     placesJour(p);
@@ -679,6 +686,7 @@ export function finDeSaison(p: Partie): void {
     if (mine.kind === 'montée' && !bilan.recompenses.some((r) => r.startsWith('Champion'))) bilan.recompenses.unshift('Montée');
   }
   // L'objectif se juge sur le mouvement réel : un deuxième peut monter à la place d'une équipe B ou pour combler une place.
+  promessesFinSaison(p, pos, assurerVie(p).caisse);
   const objectifAtteint = vieFinSaison(p, pos, table.length, mine?.kind ?? 'maintien');
   bilanObjectif(p, bilan, objectifAtteint);
   p.historique.push({
@@ -761,7 +769,8 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   if (mandat && !mandat.fin) { mandat.fin = p.date; mandat.raison = 'départ pour un autre club'; }
   k.offres = [];
   // Tout ce qui appartient au club quitté reste au club quitté.
-  delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
+  entourageDepart(p);
+  delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;
   delete p.soiree; delete p.promesseSoiree; delete p.business; delete p.actionnaire; delete p.negociations; delete p.alertesReportees; delete p.dettes; delete p.controleComptes; delete p.gestes; delete p.mecene;
