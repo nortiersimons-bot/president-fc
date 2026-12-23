@@ -295,6 +295,17 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     check(await noOverflow(), 'Effectif › Jeunes sans défilement horizontal');
     await shot('jeunes', true);
     // Gestion totale : composition, entraînement, causeries.
+    // La loupe : un mot, une touche, et on y est.
+    await p.getByRole('button', { name: 'Chercher un nom ou un mot' }).click();
+    await p.locator('.loupe input').fill('capitaine');
+    await p.keyboard.press('Enter');
+    check(await p.locator('.v2-trouve').waitFor({ timeout: 8000 }).then(() => true, () => false), 'loupe : la cible s’éclaire');
+    await p.getByRole('button', { name: 'Chercher un nom ou un mot' }).click();
+    await p.locator('.loupe input').fill('chez moi');
+    check(await p.locator('.loupe li').count() >= 1, 'loupe : « chez moi » trouve la maison');
+    await shot('loupe');
+    await p.keyboard.press('Escape');
+    check(await p.locator('.loupe').count() === 0, 'loupe refermée');
     await p.locator('.v2-nav button', { hasText: 'Président' }).click();
     await relief(); check(await p.locator('.relief-pin', { hasText: 'Photos' }).count() === 1, 'bureau du président en relief');
     check(await p.getByText(/^Compétences ·/).count() === 1, 'carrière : compétences affichées');

@@ -16,3 +16,8 @@ export type Lieu = { quoi: 'maison' } | { quoi: 'visite' } | { quoi: 'rencontre'
 let surLieu: ((l: Lieu) => void) | null = null;
 export function ecouterLieux(f: ((l: Lieu) => void) | null): void { surLieu = f; }
 export function allerA(l: Lieu): void { surLieu?.(l); }
+
+/** La série à montrer dans Compétition, quand on cherche un club d'ailleurs. */
+let serie: string | null = null;
+export function demanderSerie(s: string | undefined): void { serie = s ?? null; }
+export function prendreSerie(): string | null { const s = serie; serie = null; return s; }

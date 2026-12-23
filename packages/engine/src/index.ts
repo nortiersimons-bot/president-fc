@@ -187,3 +187,4 @@ export * from './partie/photo.ts';
 export * from './partie/entourage.ts';
 export * from './partie/maison.ts';
 export * from './partie/visite.ts';
+export * from './partie/loupe.ts';

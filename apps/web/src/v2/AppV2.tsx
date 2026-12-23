@@ -34,7 +34,9 @@ import { MiseAJour } from './MiseAJour.tsx';
 import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
-import { allerA, demanderOnglet, ecouterLieux, prendreOnglet, type Lieu } from './nav.ts';
+import { allerA, demanderOnglet, demanderSerie, prendreSerie, ecouterLieux, prendreOnglet, type Lieu } from './nav.ts';
+import { Loupe, montrer } from './Loupe.tsx';
+import { RetrouvaillesEcran } from './relief/Retour.tsx';
 import { TableauPromesses } from './Entourage.tsx';
 import { LieuEcran, VisiteCarte } from './relief/Soirees.tsx';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
@@ -87,6 +89,12 @@ export function AppV2() {
   const [aPlacer, setAPlacer] = useState<Partie | null>(null);
   const [secours, setSecours] = useState<SlotInfo | null>(null);
 
+  /** La loupe est ouverte ; un saut remonte l'écran pour arriver sur le bon onglet. */
+  const [loupe, setLoupe] = useState(false), [saut, setSaut] = useState(0), [fiche, setFiche] = useState<string | null>(null);
+  /** On revient après quelques jours sans jouer. */
+  const [retour, setRetour] = useState(false);
+  const longtemps = (s: SlotInfo | undefined) => !!s && Date.now() - Date.parse(s.savedAt) > 3 * 864e5;
+
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const [moment, finMoment] = useMoments(ecran === 'jeu' ? partie : null, !!resume);
   const momentVu = !!moment && !live && !feuille && !resume && !vestiaire;
@@ -112,6 +120,7 @@ export function AppV2() {
           if (p) {
             setPartie(p);
             setSlot(last);
+            setRetour(longtemps(l.find((s) => s.slot === last)));
             setEcran('jeu');
             return;
           }
@@ -219,7 +228,7 @@ export function AppV2() {
           {slots.map((s) => (
             <button key={s.slot} className="v2-slot" onClick={async () => {
               const p = await loadPartie(s.slot);
-              if (p) { setPartie(p); setSlot(s.slot); setEcran('jeu'); setMenu('accueil'); }
+              if (p) { setPartie(p); setSlot(s.slot); setEcran('jeu'); setMenu('accueil'); setRetour(longtemps(s)); }
             }}>
               <Crest colors={s.couleurs} name={s.club} size={34} {...(s.motif ? { motif: s.motif } : {})} />
               <span><strong>{nomSlot(s)}</strong><small>{s.nom ? `${s.club} · ` : ''}{s.serie} · {dateCourte(s.date)}</small></span>
@@ -255,11 +264,12 @@ export function AppV2() {
         <button className="v2-vite" aria-label="Avancer plus vite" title="Avancer plus vite" onClick={() => setVite(true)} disabled={busy || !!live || !!p.comite?.fin}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5l7 7-7 7zM12 5l7 7-7 7z" fill="currentColor" /></svg>
         </button>
+        <button className="v2-loupe" aria-label="Chercher un nom ou un mot" title="Chercher" onClick={() => setLoupe(true)} disabled={busy || !!live}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg></button>
         <AideBouton menu={menu} />
       </header>
       {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
-      {live || balade || seance || photo || lieu ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
+      {live || balade || seance || photo || lieu || retour ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main" key={saut}>
         {menu !== 'club' && <h1 className="v2-cache">{MENUS.find((m) => m.id === menu)!.label}</h1>}
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onSeance={() => setSeance(true)} onPhoto={() => setPhoto(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -278,6 +288,15 @@ export function AppV2() {
           </button>
         ))}
       </nav>}
+      {loupe && !live && <Loupe p={p} onFermer={() => setLoupe(false)} onAller={(t) => {
+        setLoupe(false);
+        if (t.lieu === 'maison') { allerA({ quoi: 'maison' }); return; }
+        if (t.lieu === 'pied') { setBalade(true); return; }
+        if (t.match !== undefined) { setFeuille(p.matchs[t.match]!); return; }
+        if (t.joueur) { setFiche(t.joueur); return; }
+        demanderOnglet(t.onglet); demanderSerie(t.serie); setMenu(t.menu); setSaut((n) => n + 1); montrer(t.cible);
+      }} />}
+      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} />}
       {vite && (
         <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Avancer plus vite" onClick={() => setVite(false)}>
           <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
@@ -317,9 +336,10 @@ export function AppV2() {
       {lieu && !live && <LieuEcran p={p} lieu={lieu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setLieu(null)} />}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
-      {momentVu && !balade && !seance && !photo && !lieu && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
-      {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
-      {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
+      {momentVu && !balade && !seance && !photo && !lieu && !retour && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
+      {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
+      {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
+      {retour && !live && !p.comite?.fin && <RetrouvaillesEcran p={p} onFin={() => setRetour(false)} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
@@ -593,8 +613,8 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
 /* ---------- Compétition ---------- */
 
 function Competition({ p, onFeuille, onChange }: { p: Partie; onFeuille: (m: MatchJoue) => void; onChange: (t?: string) => void }) {
-  const [vue, setVue] = useState<'serie' | 'calendrier' | 'coupes' | 'reserve' | 'pyramide'>('serie');
-  const [sid, setSid] = useState(p.seriesId);
+  const [vue, setVue] = useState(() => prendreOnglet<'serie' | 'calendrier' | 'coupes' | 'reserve' | 'pyramide'>('serie', ['serie', 'calendrier', 'coupes', 'reserve', 'pyramide']));
+  const [sid, setSid] = useState(() => { const s = prendreSerie(); return s && p.pyramid.series[s] ? s : p.seriesId; });
   const s = p.pyramid.series[sid]!;
   return (
     <div className="v2-stack">
