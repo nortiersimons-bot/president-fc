@@ -15,12 +15,12 @@ import type { EtatSecours, MondeSecours } from './secours.ts';
 import { graineDe } from './etat.ts';
 import { Icone, Scene } from './Relief.tsx';
 
-interface Props { p: Partie; onChange: (t?: string) => void; onFin: () => void }
-const marge = (h: number) => (): [number, number] => (innerWidth < 900 ? [0, h] : [-460, 0]);
+export interface Props { p: Partie; onChange: (t?: string) => void; onFin: () => void }
+export const marge = (h: number) => (): [number, number] => (innerWidth < 900 ? [0, h] : [-460, 0]);
 const deux = (c: readonly [string, string]): [string, string] => [c[0], c[1]];
-const couleurs = (p: Partie) => deux(p.pyramid.clubs[p.clubId]!.colors);
+export const couleurs = (p: Partie) => deux(p.pyramid.clubs[p.clubId]!.colors);
 /** Le bandeau, le panneau du bas, et le bouton de sortie quand tout est dit. */
-function Cadre({ titre, sous, sortie, fin, bouton, onFin, children }: { titre: string; sous: string; sortie?: string | undefined; fin: string; bouton: string; onFin: () => void; children: ReactNode }) {
+export function Cadre({ titre, sous, sortie, fin, bouton, onFin, children }: { titre: string; sous: string; sortie?: string | undefined; fin: string; bouton: string; onFin: () => void; children: ReactNode }) {
   const ref = useRef<HTMLButtonElement>(null); useEffect(() => { if (fin) ref.current?.focus({ preventScroll: true }); }, [fin]);
   return <><div className="mots-haut"><div><strong>{titre}</strong><b>{sous}</b></div>{!fin && sortie && <button onClick={onFin}>{sortie}</button>}</div><div className="mots-bas entree table">{fin ? <><h3 role="status">{insecable(fin)}</h3><button ref={ref} className="v2-primary" onClick={onFin}>{bouton}</button></> : children}</div></>;
 }

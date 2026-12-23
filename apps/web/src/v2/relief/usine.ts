@@ -41,3 +41,7 @@ export { creerDivan, type EtatDivan, type MondeDivan } from './divan.ts';
 export { creerReunion, type EtatReunion, type MondeReunion } from './reunion.ts';
 export { creerMur, type EtatMur, type MondeMur } from './mur.ts';
 export { creerSecours, type EtatSecours, type MondeSecours } from './secours.ts';
+export { creerGamin, type EtatGamin, type MondeGamin } from './gamin.ts';
+export { creerSamedi, type EtatSamedi, type MondeSamedi } from './samedi.ts';
+export { creerRamassage, type EtatRamassage, type MondeRamassage } from './ramassage.ts';
+export { creerNicolas, type EtatNicolas, type MondeNicolas } from './nicolas.ts';

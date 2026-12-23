@@ -1,9 +1,10 @@
 /** École des jeunes : catégories, formateurs, cotisation, journées, pépites à faire monter. */
 import { useState } from 'react';
 import {
-  assurerJeunes, selonClub, assurerVie, CATEGORIES, changerFormateur, faireMonter, FRAIS_ENFANT, organiserStage, ouvrirCategorie, portesOuvertes,
+  acheterMinibus, ageGamin, assurerGamins, catGamin, envieEnMots, motPossible, PRIX_MINIBUS, assurerJeunes, selonClub, assurerVie, CATEGORIES, changerFormateur, faireMonter, FRAIS_ENFANT, organiserStage, ouvrirCategorie, portesOuvertes,
   reglerCotisationJeunes, totalEnfants, type CategorieJeunes, type Partie, type Resultat,
 } from '@president-fc/engine';
+import { allerA } from './nav.ts';
 import { Card, POSTES } from './ui.tsx';
 import { euros, Jauge, Pas } from './ClubVie.tsx';
 
@@ -26,6 +27,22 @@ export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: stri
           <button className="v2-ghost" onClick={() => act(portesOuvertes(p))}>Journée portes ouvertes</button>
           <button className="v2-ghost" onClick={() => act(organiserStage(p))}>Stage de vacances</button>
         </div>
+      </Card>
+      <Card title="Les gamins">
+        <ul className="v2-gamins">
+          {assurerGamins(p).liste.map((g) => (
+            <li key={g.id}>
+              <details>
+                <summary><strong>{g.prenom} {g.nom}</strong><small>{ageGamin(p, g)} ans · {catGamin(p, g)}</small><i className="v2-objectif" aria-label={`Envie, ${Math.round(g.envie)} %`}><b style={{ width: `${g.envie}%` }} /></i><em>{envieEnMots(g)}</em></summary>
+                <p className="v2-muted">Vient avec {g.parent.nom}, {g.parent.lien === 'maman' || g.parent.lien === 'mamie' ? 'sa' : 'son'} {g.parent.lien}. {g.reve.startsWith('que ') ? `Rêve ${g.reve}` : `Rêve ${/^[aeiouhéè]/.test(g.reve) ? 'd’' : 'de '}${g.reve}`}.</p>
+                {g.histoire.length > 0 && <ol>{g.histoire.map((h, i) => <li key={i}><small>{h.date.slice(0, 4)}</small>{h.texte}</li>)}</ol>}
+                <button className="v2-ghost" disabled={!motPossible(p, g)} onClick={() => allerA({ quoi: 'gamin', id: g.id })}>{motPossible(p, g) ? 'Aller lui dire un mot' : 'Vous lui avez parlé il y a peu'}</button>
+              </details>
+            </li>
+          ))}
+        </ul>
+        {(p.gamins?.partis.length ?? 0) > 0 && <p className="v2-muted">Passés par ici : {p.gamins!.partis.slice(-4).map((x) => `${x.nom} (${x.date.slice(0, 4)})`).join(', ')}.</p>}
+        {p.gamins?.minibus ? <p className="v2-muted">Le minibus est garé derrière. Neuf places, une odeur de crampons.</p> : <button className="v2-ghost" onClick={() => act(acheterMinibus(p))}>Acheter un minibus d’occasion, {euros(PRIX_MINIBUS)}</button>}
       </Card>
       {j.pepites.length > 0 && (
         <Card title={`Jeunes prêts pour le noyau A · ${j.pepites.length}`}>
