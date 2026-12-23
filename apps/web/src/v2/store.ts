@@ -3,7 +3,7 @@
  * Une partie n'en remplace jamais une autre sans confirmation, et la partie remplacée est gardée en copie de secours.
  * Base séparée de l'ancienne version, qui reste jouable à part.
  */
-import { validerPartie, type Partie } from '@president-fc/engine';
+import { rattraperAcquis, validerPartie, type Partie } from '@president-fc/engine';
 import { decodeSave, encodeSave, parseExportFile } from '../saveCodec.ts';
 
 const DB = 'president-fc-v2';
@@ -60,10 +60,17 @@ export async function savePartie(slot: SlotId, p: Partie): Promise<void> {
   try { localStorage.setItem('pfc2-slot', slot); } catch { /* sans gravité */ }
 }
 
+/** Une partie relue : vérifiée, et ce que le président avait décidé avant que ces choses existent apparaît dès l'ouverture. */
+function ouvrir(brut: unknown): Partie {
+  const p = validerPartie(brut);
+  rattraperAcquis(p);
+  return p;
+}
+
 export async function loadPartie(slot: SlotId): Promise<Partie | null> {
   const rec = (await tx('readonly', (s) => s.get(slot))) as Rec | undefined;
   if (!rec) return null;
-  return validerPartie(await decodeSave(rec.bytes, rec.checksum));
+  return ouvrir(await decodeSave(rec.bytes, rec.checksum));
 }
 
 export async function listSlots(): Promise<SlotInfo[]> {
@@ -109,7 +116,7 @@ export async function infoSecours(): Promise<SlotInfo | null> {
 export async function loadSecours(): Promise<Partie | null> {
   const rec = (await tx('readonly', (s) => s.get(SECOURS))) as Rec | undefined;
   if (!rec) return null;
-  return validerPartie(await decodeSave(rec.bytes, rec.checksum));
+  return ouvrir(await decodeSave(rec.bytes, rec.checksum));
 }
 
 export function emplacementLibre(slots: SlotInfo[]): SlotId | null {
@@ -133,5 +140,5 @@ export async function exportPartie(p: Partie): Promise<Blob> {
 }
 
 export async function importPartie(file: File): Promise<Partie> {
-  return validerPartie(await parseExportFile(new Uint8Array(await file.arrayBuffer())));
+  return ouvrir(await parseExportFile(new Uint8Array(await file.arrayBuffer())));
 }

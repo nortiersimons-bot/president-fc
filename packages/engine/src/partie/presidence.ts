@@ -211,7 +211,7 @@ export function repondreTele(p: Partie, accepter: boolean): Resultat {
   const t = pr.tele;
   if (!t) return { ok: false, texte: 'Plus de demande en cours.' };
   delete pr.tele;
-  if (!accepter) return { ok: true, texte: 'Vous déclinez : la télé ira filmer le club voisin.' };
+  if (!accepter) { const s = assurerSupporters(p); s.humeur = clamp(s.humeur - 2); assurerCarriere(p).reputation = clamp(assurerCarriere(p).reputation - 0.6); return { ok: true, texte: 'Vous déclinez : la télé filme le club voisin. Vendredi soir, au bar, personne n’a parlé pendant le reportage.' }; }
   const rng = Rng.fromSeed(`tele:${p.seed}:${p.date}`);
   const s = assurerSupporters(p);
   assurerCourrier(p).reseau.abonnes += Math.round(60 + rng.next() * 140);

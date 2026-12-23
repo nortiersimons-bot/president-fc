@@ -5,6 +5,7 @@ import { racinesJour } from './racines.ts';
 import { gaminsJour, gaminsNouvelleSaison } from './gamins.ts';
 import { ecolesJour, ecolesNouvelleSaison } from './ecoles.ts';
 import { jeunesseJour, jeunesseNouvelleSaison } from './jeunesse.ts';
+import { acquisJour, levier, rattraperAcquis } from './acquis.ts';
 import { staffvieApresMatch, staffvieJour } from './tablee.ts';
 import { dateDuMatch } from './horaire.ts';
 import { resumerAilleurs, type MatchAilleurs } from './ailleurs.ts';
@@ -248,7 +249,7 @@ function clubForMatch(p: Partie, id: string, absents: ReadonlySet<string> = new 
 function coachDuMatch(p: Partie, id: string) {
   const c = p.coaches[id] ?? { tactics: 8, attackingBias: 0, manManagement: 8 };
   if (id !== p.clubId) return c;
-  const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0) + effetStaff(p, 'analyste') * reglageAnalyste(p);
+  const bonus = bonusAmbiance(p) + (p.mode === 'total' ? bonusCohesion(p) : 0) + effetStaff(p, 'analyste') * reglageAnalyste(p) + levier(p, 'preparation');
   // La caméra de match donne des images à l'entraîneur (en pro, tout le monde en a).
   const video = p.stade?.equipements?.camera && !enPro(p) ? 0.4 : 0;
   return { ...c, tactics: Math.max(1, Math.min(20, c.tactics + bonus + video)) };
@@ -534,7 +535,8 @@ function afterMatch(p: Partie, r: import('../match/types.ts').MatchResult): void
   for (const e of r.events) {
     const pl = 'playerId' in e ? p.players[e.playerId] : undefined;
     if (!pl) continue;
-    if (e.type === 'injury') pl.injuryDays = Math.max(pl.injuryDays, e.days);
+    // Ce que le club a construit autour des soins raccourcit les absences.
+    if (e.type === 'injury') pl.injuryDays = Math.max(pl.injuryDays, Math.max(1, Math.round(e.days * (p.squads[p.clubId]?.includes(e.playerId) ? 1 - levier(p, 'blessures') : 1))));
     if (e.type === 'red') pl.suspensionMatches += e.secondYellow ? 1 : 2;
     if (e.type === 'yellow') {
       pl.yellowCards++;
@@ -547,6 +549,7 @@ function dailyRecovery(p: Partie): void {
   const medecin = effetStaff(p, 'medecin');
   const prepa = effetStaff(p, 'prepa');
   const { recup } = reglagePrepa(p);
+  const repos = levier(p, 'recuperation') * 2;
   const rng = medecin > 0 ? Rng.fromSeed(`soins:${p.seed}:${p.date}`) : null;
   const club = new Set(p.squads[p.clubId] ?? []);
   for (const pl of Object.values(p.players)) {
@@ -554,7 +557,7 @@ function dailyRecovery(p: Partie): void {
     // Le médecin du club : un jour gagné de temps en temps sur la guérison.
     if (rng && pl.injuryDays > 0 && club.has(pl.id) && rng.chance(medecin * reglageMedecin(p, tempsDeJeu(p, pl.id) >= 0.5))) pl.injuryDays--;
     // Les jambes lourdes récupèrent vite au début, plus lentement ensuite : une semaine après un match, il ne reste rien.
-    pl.fatigue = Math.max(0, pl.fatigue * 0.9 - 4 - (club.has(pl.id) ? prepa * recup * 0.7 : 0));
+    pl.fatigue = Math.max(0, pl.fatigue * 0.9 - 4 - (club.has(pl.id) ? prepa * recup * 0.7 + repos : 0));
   }
 }
 
@@ -581,6 +584,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     const mine = jouerCoupesDuJour(p, (c, paire) => jouerMatchCoupe(p, c, paire));
     return { jours: 0, arret: 'jour-de-match', ...(mine ? { match: mine } : {}) };
   }
+  rattraperAcquis(p);
   let jours = 0;
   // Hors saison (aucun match dans les deux semaines), on file jusqu'au prochain rendez-vous.
   const horsSaison = !next || next.date > addDays(p.date, 14);
@@ -640,6 +644,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     gaminsJour(p);
     ecolesJour(p);
     jeunesseJour(p);
+    acquisJour(p);
     groupesJour(p);
     equipeJour(p);
     situationOubliee(p);
@@ -831,7 +836,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   // Tout ce qui appartient au club quitté reste au club quitté.
   entourageDepart(p);
   delete p.horaire; delete p.reports; delete p.huisClos; delete p.radio; delete p.radioProposee;
-  delete p.metiers; delete p.racines; delete p.vieStaff; delete p.gamins; delete p.ecoles; delete p.jeunesse; delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection; delete p.affaires; delete p.cabine; delete p.clinique;
+  delete p.metiers; delete p.racines; delete p.vieStaff; delete p.gamins; delete p.ecoles; delete p.jeunesse; delete p.acquis; delete p.acquisRattrapes; delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection; delete p.affaires; delete p.cabine; delete p.clinique;
   delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;

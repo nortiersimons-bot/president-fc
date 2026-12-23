@@ -19,6 +19,8 @@ import { assurerJeunes, CATEGORIES, formateursLibres, ouvrirCategorie } from './
 import { assurerCarriere, competence, genererOffres, saisonsAuClub } from './carriere.ts';
 import { assurerBuvette } from './buvette.ts';
 import { souvenir } from './village.ts';
+import { acquerir, aDeja, supporteCharge, type IdAcquis } from './acquis.ts';
+import { coutProjet, ouvrirProjet, PROJETS, projetPossible, type ProjetId } from './projets.ts';
 
 export type Fonction = 'vice-président' | 'secrétaire' | 'trésorier' | 'responsable des jeunes' | 'responsable buvette' | 'administrateur';
 export type Caractere = 'prudent' | 'ambitieux' | 'traditionnel' | 'jeunes';
@@ -28,12 +30,12 @@ export const CARACTERES: Record<Caractere, string> = {
 
 export interface Administrateur { id: string; nom: string; fonction: Fonction; caractere: Caractere; satisfaction: number; depuis: string }
 
-export type SujetId = 'biere' | 'souper' | 'tombola' | 'maillots' | 'entraineur' | 'cotisation' | 'jeunes' | 'benevoles' | 'primes' | 'vendredi' | 'stage' | 'voyage' | 'economies' | 'hommage' | 'familles' | 'stageHiver' | 'donnees' | 'places' | 'centre' | 'fondation' | 'loges' | 'defiance';
+export type SujetId = ProjetId | 'biere' | 'souper' | 'tombola' | 'maillots' | 'entraineur' | 'cotisation' | 'jeunes' | 'benevoles' | 'primes' | 'vendredi' | 'stage' | 'voyage' | 'economies' | 'hommage' | 'familles' | 'stageHiver' | 'donnees' | 'places' | 'centre' | 'fondation' | 'loges' | 'defiance';
 export type PositionVote = 'pour' | 'contre';
 
 export interface Point { sujet: SujetId; titre: string; texte: string; porteur: string; cout: number; position?: PositionVote }
 export interface Reunion { date: string; points: Point[]; assemblee?: boolean; /** Réunion extraordinaire : convoquée pour une urgence, elle arrête le temps. */ urgente?: boolean }
-export interface Decision { date: string; sujet?: SujetId; titre: string; adopte: boolean; pour: number; contre: number; president: PositionVote | 'absent' }
+export interface Decision { date: string; sujet?: SujetId; titre: string; adopte: boolean; pour: number; contre: number; president: PositionVote | 'absent'; /** Ce que la décision a ouvert au club. */ ouvre?: IdAcquis; /** Votée, mais la caisse ne suit pas encore. */ attend?: true }
 
 export type AmbitionComite = 'prudent' | 'proposé' | 'ambitieux';
 export type Objectif = Vie['comite']['objectif'];
@@ -65,6 +67,8 @@ export interface Comite {
   promesse?: { annee: number; position: number };
   /** Sujets rejetés que leur porteur remettra sur la table. */
   reportes?: { sujet: SujetId; porteur: string; date: string }[];
+  /** Décisions votées qui attendent que la caisse puisse les payer. */
+  attente?: { sujet: SujetId; date: string }[];
 }
 
 const PRENOMS = ['Jean-Pierre', 'Monique', 'Claude', 'Françoise', 'André', 'Paulette', 'Serge', 'Annick', 'Roger', 'Dominique', 'Guy', 'Myriam', 'Freddy', 'Carine', 'Willy', 'Danielle'];
@@ -224,6 +228,8 @@ interface Sujet {
   avis: Partial<Record<Caractere, number>>;
   porteur: Caractere[];
   appliquer: (p: Partie) => string;
+  /** Ce que la décision ouvre au club, pour de bon ou pour un temps. */
+  ouvre?: IdAcquis;
 }
 
 function echelle(p: Partie): number {
@@ -241,7 +247,8 @@ function derniersResultats(p: Partie, n: number): { defaites: number; joues: num
   return { defaites, joues: l.length };
 }
 
-const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
+/** Les sujets écrits à la main ; les projets (projets.ts) s'y ajoutent plus bas. */
+const SUJETS_FIXES: Record<Exclude<SujetId, 'defiance' | ProjetId>, Sujet> = {
   biere: {
     titre: (p) => `Passer la bière à ${(assurerVie(p).prixBiere + 0.2).toFixed(2).replace('.', ',')} €`,
     texte: 'Vingt centimes de plus au comptoir : plus de marge, un peu moins de verres.',
@@ -337,8 +344,10 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
       const k = SUJETS.voyage.cout(p); mouvement(p, 'matériel', -k);
       const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 10);
       for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.morale = clamp(j.morale + 4); }
-      return `Voyage de fin de saison (${k} €) : le groupe se soude.`;
+      acquerir(p, 'voyage', 'Le voyage de fin de saison');
+      return `Voyage de fin de saison (${k} €) : le groupe en parlera encore à la reprise.`;
     },
+    ouvre: 'voyage',
   },
   economies: {
     titre: () => 'Plan d’économies', texte: 'La caisse est dans le rouge. Le trésorier veut couper dans les primes et les dépenses du vestiaire.',
@@ -359,20 +368,24 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
       mouvement(p, 'événements', -150);
       souvenir(p, 'ancien', 'Le club n’oublie pas les siens : la plaque à la buvette m’a touché.', 8);
       souvenir(p, 'doyen', 'Belle cérémonie pour les anciens.', 4);
-      return 'Hommage rendu : les anciens apprécient.';
+      acquerir(p, 'plaques', 'Rendre hommage à un ancien du club');
+      return 'La plaque est vissée au mur de la buvette. Trois anciens sont restés devant sans parler.';
     },
+    ouvre: 'plaques',
   },
   familles: {
     titre: () => 'Réduction pour les familles de l’école des jeunes', texte: 'Le deuxième enfant à moitié prix. Moins de recettes par enfant, plus d’enfants.',
-    cout: () => 0, possible: (p) => assurerJeunes(p).equipes.length >= 2,
+    cout: () => 0, possible: (p) => assurerJeunes(p).equipes.length >= 2 && !aDeja(p, 'tarifFamilles'),
     avis: { jeunes: 1, prudent: -1 }, porteur: ['jeunes'],
     appliquer: (p) => {
       mouvement(p, 'cotisations', -Math.round((300 * echelle(p)) / 50) * 50);
+      acquerir(p, 'tarifFamilles', 'Réduction pour les familles de l’école des jeunes');
       let venus = 0;
       for (const e of assurerJeunes(p).equipes) { const n = Math.min(2, Math.max(0, 22 - e.enfants)); e.enfants += n; venus += n; }
       souvenir(p, 'echevin', 'Le geste du club pour les familles a été remarqué à la commune.', 4);
-      return `Réduction pour les familles : ${venus ? `${venus} frères et sœurs s’inscrivent` : 'les équipes sont déjà complètes'}, un peu moins de cotisations et une belle image au village.`;
+      return `Réduction pour les familles : ${venus ? `${venus} frères et sœurs s’inscrivent` : 'les équipes sont déjà complètes'}, un peu moins de cotisations chaque mois et une belle image au village.`;
     },
+    ouvre: 'tarifFamilles',
   },
   stageHiver: {
     titre: () => 'Partir en stage au soleil pendant la trêve', texte: 'Une semaine de travail au calme. Les voisins du classement y vont tous.',
@@ -386,14 +399,16 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
   },
   donnees: {
     titre: () => 'Créer une cellule d’analyse de données', texte: 'Trois ingénieurs pour préparer les matchs et suivre les recrues. L’entraîneur est curieux, le trésorier moins.',
-    cout: (p) => enMilliers(p, 260), possible: () => true,
+    cout: (p) => enMilliers(p, 260), possible: (p) => !aDeja(p, 'cellule') && supporteCharge(p, 'cellule'),
     avis: { ambitieux: 1, traditionnel: -1, prudent: -1, jeunes: 1 }, porteur: ['ambitieux'],
     appliquer: (p) => {
       mouvement(p, 'personnel', -SUJETS.donnees.cout(p));
       const a = p.responsables?.membres.find((m) => m.pole === 'analyste'); if (a) a.competence = Math.min(10, a.competence + 2);
       const r = p.responsables?.membres.find((m) => m.pole === 'recruteur'); if (r) r.competence = Math.min(10, r.competence + 1);
-      return 'La cellule s’installe : analyse vidéo et recrutement y gagnent.';
+      const c = acquerir(p, 'cellule', 'Créer une cellule d’analyse de données');
+      return `${c.gens!.map((g) => g.nom).join(', ')} s’installent dans la salle d’analyse. Allez les voir : ils attendent une mission (Club › Direction).`;
     },
+    ouvre: 'cellule',
   },
   places: {
     titre: () => 'Augmenter le prix des places', texte: 'Deux euros de plus par billet. La direction financière a fait ses calculs ; les supporters feront les leurs.',
@@ -407,40 +422,53 @@ const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = {
   },
   centre: {
     titre: () => 'Investir dans le centre de formation', texte: 'De nouveaux terrains et deux entraîneurs de plus pour les jeunes. Rien à montrer avant trois ans, disent les pressés.',
-    cout: (p) => enMilliers(p, 380), possible: (p) => assurerJeunes(p).equipes.length > 0,
+    cout: (p) => enMilliers(p, 380), possible: (p) => assurerJeunes(p).equipes.length > 0 && !aDeja(p, 'centre') && supporteCharge(p, 'centre'),
     avis: { jeunes: 1, prudent: -1, ambitieux: 0, traditionnel: 1 }, porteur: ['jeunes'],
     appliquer: (p) => {
       mouvement(p, 'jeunes', -SUJETS.centre.cout(p));
       for (const e of assurerJeunes(p).equipes) e.qualite = Math.min(100, e.qualite + 8);
-      return 'Le centre de formation change de dimension. Rendez-vous dans quelques saisons.';
+      acquerir(p, 'centre', 'Investir dans le centre de formation');
+      return 'Deux terrains de plus et deux nouveaux entraîneurs : les jeunes progresseront un peu chaque mois. Rendez-vous dans quelques saisons.';
     },
+    ouvre: 'centre',
   },
   fondation: {
     titre: () => 'Doubler le budget de la fondation', texte: 'Écoles, hôpitaux, quartiers : la fondation ne gagne pas de matchs, mais elle remplit le stade de demain.',
-    cout: (p) => enMilliers(p, 110), possible: () => true,
+    cout: (p) => enMilliers(p, 110), possible: (p) => supporteCharge(p, 'fondation'),
     avis: { traditionnel: 1, jeunes: 1, prudent: -1 }, porteur: ['traditionnel', 'jeunes'],
     appliquer: (p) => {
       mouvement(p, 'événements', -SUJETS.fondation.cout(p));
       const v = assurerVie(p); v.commune.relation = clamp(v.commune.relation + 6);
       if (p.supporters) p.supporters.humeur = clamp(p.supporters.humeur + 3);
-      return 'La fondation double ses actions : la ville et le public apprécient.';
+      acquerir(p, 'fondation', 'Doubler le budget de la fondation');
+      return 'La fondation engage deux personnes : elle sortira toutes les semaines, et la ville le voit déjà.';
     },
+    ouvre: 'fondation',
   },
   loges: {
     titre: () => 'Refaire les salons des partenaires', texte: 'La moquette date d’un autre siècle. Les partenaires comparent avec les clubs voisins.',
-    cout: (p) => enMilliers(p, 220), possible: () => true,
+    cout: (p) => enMilliers(p, 220), possible: (p) => !aDeja(p, 'salons'),
     avis: { ambitieux: 1, prudent: 0, traditionnel: -1 }, porteur: ['ambitieux', 'prudent'],
     appliquer: (p) => {
       mouvement(p, 'travaux', -SUJETS.loges.cout(p));
       for (const s of [...assurerVie(p).sponsors].filter((x) => !x.part).sort((a, b) => b.montant - a.montant).slice(0, 5)) s.fidele = true;
-      return 'Salons refaits : les cinq plus gros partenaires promettent de renouveler.';
+      acquerir(p, 'salons', 'Refaire les salons des partenaires');
+      return 'Salons refaits : les cinq plus gros partenaires promettent de renouveler, et les tables se louent chaque mois.';
     },
+    ouvre: 'salons',
   },
 };
 
+/** Un projet devient un sujet de comité comme un autre. */
+const sujetDuProjet = (id: ProjetId): Sujet => {
+  const x = PROJETS[id];
+  return { titre: () => x.titre, texte: x.texte, cout: (p) => coutProjet(p, id), possible: (p) => projetPossible(p, id), avis: x.avis, porteur: x.porteur, appliquer: (p) => ouvrirProjet(p, id), ouvre: id };
+};
+const SUJETS: Record<Exclude<SujetId, 'defiance'>, Sujet> = { ...SUJETS_FIXES, ...Object.fromEntries((Object.keys(PROJETS) as ProjetId[]).map((id) => [id, sujetDuProjet(id)])) as unknown as Record<ProjetId, Sujet> };
+
 /** Ce dont débat le conseil d'administration d'un club professionnel ; les autres sujets sont ceux d'un petit club. */
-const SUJETS_PRO = new Set<string>(['entraineur', 'economies', 'primes', 'stageHiver', 'donnees', 'places', 'centre', 'fondation', 'loges']);
-const SEULEMENT_PRO = new Set<string>(['stageHiver', 'donnees', 'places', 'centre', 'fondation', 'loges']);
+const SUJETS_PRO = new Set<string>(['entraineur', 'economies', 'primes', 'stageHiver', 'donnees', 'places', 'centre', 'fondation', 'loges', ...(Object.keys(PROJETS) as ProjetId[]).filter((id) => PROJETS[id].pro)]);
+const SEULEMENT_PRO = new Set<string>(['stageHiver', 'donnees', 'places', 'centre', 'fondation', 'loges', ...(Object.keys(PROJETS) as ProjetId[]).filter((id) => PROJETS[id].pro)]);
 const sujetPossible = (p: Partie, id: keyof typeof SUJETS) => (enPro(p) ? SUJETS_PRO.has(id) : !SEULEMENT_PRO.has(id)) && SUJETS[id].possible(p);
 
 function prochaineCategorie(p: Partie) {
@@ -487,8 +515,10 @@ export function comiteJour(p: Partie): boolean {
     delete c.stage;
     for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.min(5, j.form + 0.8); }
     const ve = assurerVestiaire(p); ve.ambiance = clamp(ve.ambiance + 5);
+    acquerir(p, 'stageSoleil', 'Partir en stage au soleil pendant la trêve');
     p.nouvelles.push({ date: p.date, type: 'club', texte: 'Retour du stage au soleil : le groupe est affûté et soudé.' });
   }
+  if (weekday(p.date) === 1) payerAttente(p, c);
   if (jourMiSaison(p.date)) pointMiSaison(p, c);
   if (c.miSaison && addDays(c.miSaison.date, DELAI_MI_SAISON) < p.date) {
     p.nouvelles.push({ date: p.date, type: 'club', texte: 'Sans réponse de votre part au point de mi-saison, le comité garde l’objectif et s’agace.' });
@@ -519,7 +549,18 @@ export function comiteJour(p: Partie): boolean {
   const nb = urgence ? choisis.length : 3;
   for (const id of rng.shuffle(Object.keys(SUJETS) as (keyof typeof SUJETS)[])) {
     if (choisis.length >= nb) break;
+    // Les projets ont leur propre place, plus bas : ils ne prennent jamais celle de la vie du club.
+    if (id in PROJETS) continue;
+    if (c.attente?.some((x) => x.sujet === id)) continue;
     if (!choisis.includes(id) && sujetPossible(p, id) && !recents.has(id) && id !== 'entraineur' && id !== 'economies') choisis.push(id);
+  }
+  // Un projet en plus à chaque réunion ordinaire, deux quand l'ordre du jour est court. Ce qui attend la caisse ne se revote pas.
+  if (!urgence) {
+    const place = choisis.length + (choisis.length < 3 ? 2 : 1);
+    for (const id of Rng.fromSeed(`projets:${p.seed}:${p.date}`).shuffle(Object.keys(PROJETS) as ProjetId[])) {
+      if (choisis.length >= place) break;
+      if (!choisis.includes(id) && !c.attente?.some((x) => x.sujet === id) && !recents.has(id) && sujetPossible(p, id)) choisis.push(id);
+    }
   }
   for (const id of choisis) {
     const s = SUJETS[id];
@@ -534,6 +575,26 @@ export function comiteJour(p: Partie): boolean {
   // Seule une réunion extraordinaire arrête le temps ; l'ordinaire attend sur l'accueil.
   return urgente;
 }
+
+/** Une décision votée se fait dès que la caisse le permet, sans repasser par un vote. */
+function payerAttente(p: Partie, c: Comite): void {
+  for (const x of [...(c.attente ?? [])]) {
+    if (x.sujet === 'defiance') continue;
+    const s = SUJETS[x.sujet], oublier = () => { c.attente = c.attente!.filter((q) => q !== x); };
+    const d = c.decisions.find((q) => q.sujet === x.sujet && q.date === x.date);
+    // Plus d'un an sans pouvoir payer, ou un projet déjà fait autrement : on n'en parle plus.
+    if (addDays(x.date, 400) < p.date || (s.ouvre && aDeja(p, s.ouvre))) { oublier(); if (d) delete d.attend; continue; }
+    if (!peutPayer(p, s.cout(p) * 1.2) || !s.possible(p)) continue;
+    oublier();
+    const effet = s.appliquer(p);
+    if (d) { delete d.attend; if (s.ouvre) d.ouvre = s.ouvre; }
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Comité · ${s.titre(p)} : la caisse le permet, c’est fait. ${effet}` });
+    return;
+  }
+}
+
+/** Ce qu'un point de l'ordre du jour ouvrirait au club s'il est adopté. */
+export const ouvertPar = (s: SujetId): IdAcquis | undefined => (s === 'defiance' ? undefined : SUJETS[s].ouvre);
 
 /** Une urgence justifie une réunion extraordinaire (au plus une par mois). */
 function urgenceDuMoment(p: Partie, derniere: string): keyof typeof SUJETS | 'defiance' | null {
@@ -612,6 +673,8 @@ export function voter(p: Partie, absent = false): string[] {
   if (!r) return [];
   const lignes: string[] = [];
   for (const pt of r.points) {
+    // Sans le président, le comité règle la vie du club ; il ne lance pas un projet qui engage pour des mois.
+    if (absent && pt.sujet in PROJETS) { lignes.push(`${pt.titre} : on vous attend pour en parler.`); continue; }
     const votes = c.administrateurs.map((m) => ({ m, v: voix(p, m, pt, absent) }));
     let pour = votes.filter((x) => x.v === 'pour').length;
     let contre = votes.length - pour;
@@ -649,8 +712,10 @@ export function voter(p: Partie, absent = false): string[] {
     if (pres !== 'absent') v.comite.confiance = clamp(v.comite.confiance + ((pres === 'pour') === adopte ? 1.5 : -3 * (1 - 0.08 * competence(p, 'communication'))));
     // Une dépense votée que la caisse ne peut pas payer attend des jours meilleurs.
     const reporte = adopte && pt.cout > 0 && !peutPayer(p, pt.cout);
-    if (reporte) (c.reportes ??= []).push({ sujet: pt.sujet, porteur: pt.porteur, date: p.date });
-    const effet = reporte ? `La caisse ne peut pas payer ${pt.cout.toLocaleString('fr-BE')} € : le projet est reporté.` : adopte ? SUJETS[pt.sujet].appliquer(p) : '';
+    const decision = c.decisions.at(-1)!;
+    if (reporte && !absent) { decision.attend = true; (c.attente ??= []).push({ sujet: pt.sujet, date: p.date }); }
+    const effet = reporte ? `La caisse ne peut pas payer ${pt.cout.toLocaleString('fr-BE')} € : ${absent ? 'on n’en parle plus pour l’instant' : 'le projet se fera dès qu’elle le permettra'}.` : adopte ? SUJETS[pt.sujet].appliquer(p) : '';
+    if (adopte && !reporte && SUJETS[pt.sujet].ouvre) decision.ouvre = SUJETS[pt.sujet].ouvre!;
     lignes.push(`${pt.titre} : ${adopte ? 'adopté' : 'rejeté'} (${pour} pour, ${contre} contre).${effet ? ` ${effet}` : ''}`);
   }
   c.reunion = null;

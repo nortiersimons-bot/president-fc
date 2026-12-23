@@ -8,6 +8,7 @@
 import type { Rng } from '../rng.ts';
 import { enPro } from './grandclub.ts';
 import type { Partie } from './types.ts';
+import { acquerir } from './acquis.ts';
 import type { Player } from '../world/types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau } from './vie.ts';
 import { assurerSupporters } from './supporters.ts';
@@ -76,7 +77,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       },
       repondre: (p, c) => {
         const v = assurerVestiaire(p);
-        if (c === 0) { v.ambiance = clamp(v.ambiance + 2); return 'L’adjoint s’excuse. Il se tiendra à carreau… pour l’instant.'; }
+        if (c === 0) { v.ambiance = clamp(v.ambiance + 2); programmer(p, 'adjointRevanche', 45); return 'L’adjoint s’excuse. Il se tiendra à carreau… pour l’instant.'; }
         if (c === 1) { v.ambiance = clamp(v.ambiance + 5); return 'Le message est passé : c’est l’entraîneur qui décide.'; }
         v.ambiance = clamp(v.ambiance - 8); return 'Le vestiaire se divise en deux clans.';
       },
@@ -129,7 +130,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
         if (!j) return 'Le joueur n’est plus au club.';
         if (c === 0) { j.suspensionMatches += 1; j.morale = clamp(j.morale - 12); v.ambiance = clamp(v.ambiance + 3); return `${nom(j)} sera en tribune dimanche. Le groupe approuve.`; }
         if (c === 1) { mouvement(p, 'événements', echelle(p, 25)); j.morale = clamp(j.morale - 6); v.ambiance = clamp(v.ambiance + 1); return 'L’amende ira à la caisse de fin de saison.'; }
-        v.ambiance = clamp(v.ambiance - 5); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2); return 'D’autres joueurs se demandent pourquoi eux devraient être à l’heure.';
+        v.ambiance = clamp(v.ambiance - 5); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2); acquerir(p, 'fetards', 'Un écart de conduite'); return 'D’autres joueurs se demandent pourquoi eux devraient être à l’heure.';
       },
       silence: (p) => { const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance - 4); return 'personne n’a réagi : le groupe le remarque.'; },
     },
@@ -153,8 +154,8 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       repondre: (p, c) => {
         const v = assurerVie(p);
         if (c === 0) { mouvement(p, 'matériel', -echelle(p, 600)); return 'Réparé en deux jours.'; }
-        if (c === 1) { mouvement(p, 'matériel', -echelle(p, 150)); for (const b of v.benevoles.filter((x) => x.role === 'terrain')) b.motivation = clamp(b.motivation - 4); return 'Ça tient… avec du fil de fer. Les bénévoles ont passé leur samedi dessus.'; }
-        for (const j of effectif(p)) j.form = Math.max(-5, j.form - 1); assurerVestiaire(p).ambiance = clamp(assurerVestiaire(p).ambiance - 4); return 'Les entraînements se font à la lueur des phares de voiture. Le groupe râle.';
+        if (c === 1) { mouvement(p, 'matériel', -echelle(p, 150)); for (const b of v.benevoles.filter((x) => x.role === 'terrain')) b.motivation = clamp(b.motivation - 4); acquerir(p, 'filDeFer', 'L’éclairage a lâché'); if (p.date.slice(5, 7) !== '02') programmer(p, 'eclairageRetombe', 40); return 'Ça tient… avec du fil de fer. Les bénévoles ont passé leur samedi dessus.'; }
+        for (const j of effectif(p)) j.form = Math.max(-5, j.form - 1); assurerVestiaire(p).ambiance = clamp(assurerVestiaire(p).ambiance - 4); acquerir(p, 'noir', 'L’éclairage a lâché'); return 'Jusqu’au printemps, on s’entraîne à la lueur des phares de voiture. Le groupe râle et prépare moins bien ses matchs.';
       },
     },
     matchTruque: {
@@ -233,7 +234,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       delai: 300,
       ecrire: () => ({ de: 'La commission provinciale', objet: 'Incident contre l’arbitre', texte: 'Après le dernier match à domicile, un spectateur a bousculé l’arbitre à la sortie du terrain. Le rapport arrive à la commission.', choix: ['Identifier et interdire de stade le spectateur', 'Présenter des excuses publiques', 'Contester le rapport'] }),
       repondre: (p, c) => {
-        if (c === 0) { mouvement(p, 'arbitrage', -echelle(p, 75)); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2); return 'Interdiction de stade prononcée : la commission réduit l’amende.'; }
+        if (c === 0) { mouvement(p, 'arbitrage', -echelle(p, 75)); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2); acquerir(p, 'interdits', 'Incident contre l’arbitre'); return 'Un an d’interdiction de stade : la commission réduit l’amende, et on respire mieux au bord du terrain.'; }
         if (c === 1) { mouvement(p, 'arbitrage', -echelle(p, 150)); assurerCarriere(p).reputation = clamp(assurerCarriere(p).reputation + 1); return 'Amende normale, mais le geste est apprécié.'; }
         mouvement(p, 'arbitrage', -echelle(p, 300)); assurerCarriere(p).reputation = clamp(assurerCarriere(p).reputation - 2); return 'La commission double l’amende et le club passe pour complice.';
       },
@@ -283,8 +284,9 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       repondre: (p, c, rng, l) => {
         const v = assurerVie(p);
         if (c === 0) { const montant = echelle(p, 3_000); p.mecene = { nom: l.de.split(',')[0]!, montant }; mouvement(p, 'comité', montant); v.comite.confiance = clamp(v.comite.confiance - 4); programmer(p, 'meceneExigence', 75); return `Le mécène entre au comité. Il versera ${montant.toLocaleString('fr-BE')} € chaque saison.`; }
-        if (c === 1) { if (rng.chance(0.5)) { mouvement(p, 'comité', echelle(p, 1_000)); return 'Il donne un tiers de la somme, une fois, par amitié. Pas plus.'; } return 'Sans le siège, il ne veut rien donner.'; }
-        return 'Il comprend. La porte reste ouverte.';
+        if (c === 1) { if (rng.chance(0.5)) { mouvement(p, 'comité', echelle(p, 1_000)); return 'Il donne un tiers de la somme, une fois, par amitié. Pas plus.'; } assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2); return 'Sans le siège, il ne donne rien. Et il raconte au bar qu’on lui a demandé son argent, pas son avis.'; }
+        v.comite.confiance = clamp(v.comite.confiance + 2); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2);
+        return 'Il comprend. Le comité est soulagé : personne ne s’assoira à sa place. Au bar, on compte ce que ça aurait payé.';
       },
     },
     meceneExigence: {
@@ -307,7 +309,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       repondre: (p, c) => {
         if (c === 0) { assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur + 4); const n = inscrireEnfants(p, 3); if (n) mouvement(p, 'cotisations', n * p.jeunes!.cotisation); return n ? `Les gamins ne parlent que de ça : ${n} inscription${n > 1 ? 's' : ''} la semaine suivante.` : 'Les gamins ne parlent que de ça. Dommage que nos équipes soient complètes.'; }
         if (c === 1) { if (p.courrier) p.courrier.reseau.abonnes += echelle(p, 3); return 'La photo fait le tour du village.'; }
-        return 'Une autre fois.';
+        assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2); return 'Il est passé quand même, seul, s’asseoir en tribune. On vous l’a raconté.';
       },
     },
     primesImpayees: {
@@ -362,7 +364,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       },
       repondre: (p, c, rng, l) => {
         const s = assurerSupporters(p);
-        if (c === 2) return 'Il ira finir ailleurs.';
+        if (c === 2) { s.humeur = clamp(s.humeur - 4); return 'Il finira chez le voisin. Vos supporters iront le voir jouer là-bas.'; }
         const b = arrive(p, rng, 'ancien pro revenu au club', 'pilier', 'formateur');
         b.motivation = 95; b.nom = l.de;
         if (c === 0) {

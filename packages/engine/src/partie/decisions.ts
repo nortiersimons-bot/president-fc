@@ -22,6 +22,7 @@ import { suivreConseil } from './mercato.ts';
 import { responsableDe } from './responsables.ts';
 import { assurerVillage } from './village.ts';
 import { enPro } from './grandclub.ts';
+import { acquisActifs, type IdAcquis } from './acquis.ts';
 import { affaireEnPersonne, affairesOuvertes, trancherAffaire, voirAffaire } from './entourage.ts';
 
 export type Indicateur = 'caisse' | 'vestiaire' | 'joueur' | 'supporters' | 'comite' | 'commune' | 'benevoles' | 'reputation' | 'terrain' | 'maison';
@@ -49,8 +50,8 @@ export interface DecisionVue {
   rappel?: { date: string; choix: string };
 }
 
-export interface ChoixVu { label: string; enjeux: Enjeu[]; soiree: boolean; suite: boolean }
-export interface ResultatDecision { titre: string; choix: string; texte: string; effets: Effet[]; soiree: boolean; suite: boolean; qui: PersonneDecision }
+export interface ChoixVu { label: string; enjeux: Enjeu[]; soiree: boolean; suite: boolean; /** Ce que ce choix ouvrirait au club. */ ouvre: IdAcquis[] }
+export interface ResultatDecision { titre: string; choix: string; texte: string; effets: Effet[]; soiree: boolean; suite: boolean; ouvre: IdAcquis[]; qui: PersonneDecision }
 
 /* ---------------------------------------------------------------- soirées du président */
 
@@ -220,7 +221,7 @@ export function decisionsOuvertes(p: Partie): DecisionVue[] {
   }
   const sit = p.vestiaire?.situation;
   const f = ficheSituation(p);
-  if (sit && f) out.push({ cle: `vestiaire:${sit.type}`, source: 'vestiaire', categorie: 'Vestiaire', titre: f.titre, texte: f.texte, qui: (sit.type === 'fete' || sit.type === 'douches' ? joueur(p, p.vestiaire?.capitaine ?? sit.joueurs[0]!) : joueur(p, sit.joueurs[0]!)) ?? { id: 'capitaine', nom: 'Le capitaine', genre: 'player' }, choix: f.choix, expire: addDays(sit.date, 6) });
+  if (sit && f) out.push({ cle: `vestiaire:${sit.type}`, source: 'vestiaire', categorie: 'Vestiaire', titre: f.titre, texte: f.texte, qui: (sit.type === 'fete' || sit.type === 'douches' || sit.type === 'cagnotte' || sit.type === 'clans' ? joueur(p, p.vestiaire?.capitaine ?? sit.joueurs[0]!) : joueur(p, sit.joueurs[0]!)) ?? { id: 'capitaine', nom: 'Le capitaine', genre: 'player' }, choix: f.choix, expire: addDays(sit.date, 6) });
   const h = histoireDuJour(p);
   if (h) {
     const vil = assurerVillage(p).habitants;
@@ -273,13 +274,13 @@ function appliquer(p: Partie, cle: string, i: number): string {
 
 const suites = (p: Partie) => (p.courrier?.suites?.length ?? 0) + (p.histoires?.enCours.reduce((a, h) => a + (h.quand > p.date ? 1 : 0), 0) ?? 0);
 
-function executer(p: Partie, cle: string, i: number): { texte: string; effets: Effet[]; suite: boolean; soiree: boolean } {
+function executer(p: Partie, cle: string, i: number): { texte: string; effets: Effet[]; suite: boolean; soiree: boolean; ouvre: IdAcquis[] } {
   const avant = mesures(p);
-  const s = suites(p);
+  const s = suites(p), avantAcquis = new Map(acquisActifs(p).map((x) => [x.id, `${x.rang ?? 1}:${x.jusqua ?? ''}`]));
   const soiree = enPersonne(p, cle, i);
   const texte = appliquer(p, cle, i);
   if (soiree) prendreSoiree(p);
-  return { texte, effets: differences(p, avant, mesures(p)), suite: suites(p) > s, soiree };
+  return { texte, effets: differences(p, avant, mesures(p)), suite: suites(p) > s, soiree, ouvre: acquisActifs(p).filter((x) => avantAcquis.get(x.id) !== `${x.rang ?? 1}:${x.jusqua ?? ''}`).map((x) => x.id) };
 }
 
 /** Ce qu'une réponse à une lettre ferait sortir de la caisse, essayé sur une copie (0 si elle rapporte ou ne coûte rien). */
@@ -316,7 +317,7 @@ export function choixAvecEnjeux(p: Partie, cle: string): ChoixVu[] {
       const incertain = quoi === 'caisse' ? !sur : min === 0 || max === 0 || sens === 0;
       enjeux.push({ quoi, sens, force: force(p, quoi, sens === 0 ? Math.max(max, -min) : moyenne(x)), incertain, ...(quoi === 'caisse' && sur ? { montant: min } : {}) });
     }
-    return { label, enjeux, soiree: essais[0]!.soiree, suite: essais.some((e) => e.suite) };
+    return { label, enjeux, soiree: essais[0]!.soiree, suite: essais.some((e) => e.suite), ouvre: [...new Set(essais.flatMap((e) => e.ouvre))] };
   });
 }
 
@@ -327,5 +328,5 @@ export function trancherDecision(p: Partie, cle: string, i: number, toujours = f
   const r = executer(p, cle, i);
   const id = cle.split(':')[1] ?? '';
   if (toujours && d.source === 'match' && estRoutine(id)) donnerConsigne(p, id, i);
-  return { titre: d.titre, choix: d.choix[i]!, texte: r.texte, effets: r.effets, soiree: r.soiree, suite: r.suite, qui: d.qui };
+  return { titre: d.titre, choix: d.choix[i]!, texte: r.texte, effets: r.effets, soiree: r.soiree, suite: r.suite, ouvre: r.ouvre, qui: d.qui };
 }

@@ -30,6 +30,7 @@ import { controleFilets } from './materiel.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
+import { levier } from './acquis.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { abriPluie, facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 import { effetGeste, motUsure } from './gestes.ts';
@@ -337,7 +338,7 @@ function chanceRenouvellement(p: Partie, s: Sponsor): number {
   const v = assurerVie(p);
   // Un président qui n'a jamais pris son téléphone pour les sponsors de la saison les voit filer.
   const malus = v.derniers.sponsor && addDays(v.derniers.sponsor, 365) > p.date ? 0 : 0.14;
-  return 0.62 - malus + ((p.supporters?.humeur ?? 50) - 50) / 300 + Math.min(0.15, (s.visibilite ?? 0) * 0.03) + 0.02 * competence(p, 'negociation');
+  return 0.62 - malus + ((p.supporters?.humeur ?? 50) - 50) / 300 + Math.min(0.15, (s.visibilite ?? 0) * 0.03) + 0.02 * competence(p, 'negociation') + levier(p, 'sponsors') * 0.6;
 }
 
 /** Chaque jour : offres périmées ; en mai, les gros sponsors en fin de contrat viennent discuter. */
@@ -428,6 +429,7 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
     { nom: 'Humeur des supporters', f: facteurSupporters(p) },
     ...(publicDuCru(p, date) > 1 ? [{ nom: 'Les familles des joueurs du coin', f: publicDuCru(p, date) }] : []),
     { nom: 'Réseaux sociaux', f: bonusReseau(p) },
+    ...(levier(p, 'public') ? [{ nom: 'Ce que vous avez mis en place', f: 1 + levier(p, 'public') }] : []),
     { nom: 'Météo', f: meteo },
     ...(heure ? [{ nom: heure.quand === 'samedi' ? 'Samedi, 20 h' : 'Dimanche, 15 h', f: heure.public }] : []),
     ...(p.quotidien?.midi && estDerby(p, awayId) ? [{ nom: 'Coup d’envoi à midi, sans visiteurs', f: 0.8 }] : []),
@@ -593,7 +595,7 @@ export function chanceSponsor(p: Partie, emplacement: Emplacement): number {
   const signes = v.sponsors.filter((s) => s.depuis === p.pyramid.year).length;
   const lasses = v.demarches?.annee === p.pyramid.year ? v.demarches.n : 0;
   const gros = EMPLACEMENTS[emplacement].valeur >= 2.5 ? 0.75 : 1;
-  return clamp((0.65 * popularite * gros * attraitSportif(p)) / (1 + 0.3 * signes) / (1 + (LASSITUDE[l] ?? 0) * lasses) - saturation * 0.25, 0.02, 0.8);
+  return clamp((0.65 * popularite * gros * attraitSportif(p) * (1 + levier(p, 'sponsors'))) / (1 + 0.3 * signes) / (1 + (LASSITUDE[l] ?? 0) * lasses) - saturation * 0.25, 0.02, 0.8);
 }
 
 /** Faire le tour des partenaires en place : ils se sentent suivis, et renouvellent plus volontiers. */

@@ -5,6 +5,7 @@
  */
 import type { Player } from '../world/types.ts';
 import type { Partie } from './types.ts';
+import { acquerir, aDeja } from './acquis.ts';
 import { playerAbility } from '../world/positions.ts';
 import { addDays } from '../world/dates.ts';
 import { assurerVie, mouvement, niveau } from './vie.ts';
@@ -118,7 +119,7 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       ecrire: (p) => ({ de: 'Les meneurs de la tribune debout', objet: 'Nous voulons vous voir', texte: `Le prix des places, les horaires télé, les nouveaux sièges : la tribune en a gros. Ils demandent une réunion avant le prochain match à domicile, et une remise pour les moins de 25 ans.`, choix: ['Les recevoir en personne', `Accorder la remise jeunes (${somme(enMilliers(p, 90))})`, 'Refuser de négocier avec eux'] }),
       repondre: (p, c, rng) => {
         if (c === 0) { const ok = rng.chance(0.7); public_(p, ok ? 6 : -1); return ok ? 'Deux heures de parole franche. Samedi, la tribune chantera.' : 'Le ton est monté. Ils sont repartis avant la fin.'; }
-        if (c === 1) { mouvement(p, 'entrées', -enMilliers(p, 90)); public_(p, 9); return 'La tribune se rajeunit et le fait entendre.'; }
+        if (c === 1) { mouvement(p, 'entrées', -enMilliers(p, 90)); public_(p, 5); acquerir(p, 'remiseJeunes', 'La remise des moins de 25 ans'); return 'Pendant un an, la tribune se rajeunit et le fait entendre.'; }
         public_(p, -8); programmer(p, 'proGreve', 14); return 'Ils ont compris le message. Vous comprendrez bientôt le leur.';
       },
       silence: (p) => { public_(p, -7); return 'la tribune a pris votre silence pour du mépris.'; },
@@ -139,7 +140,7 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       repondre: (p, c) => {
         const a = p.actionnaire;
         if (c === 0) { mouvement(p, 'comité', -enMilliers(p, 900)); if (a) a.patience = clamp(a.patience + 18); public_(p, -3); return 'L’actionnaire est satisfait. Les supporters font leurs comptes.'; }
-        if (c === 1) { if (a) a.patience = clamp(a.patience + 10); amb(p, -4); conseil(p, -3); programmer(p, 'proActionnaireSuite', 45); return 'Il assistera aux réunions de recrutement. L’entraîneur n’a rien dit, mais il a pâli.'; }
+        if (c === 1) { if (a) a.patience = clamp(a.patience + 10); amb(p, -4); conseil(p, -3); programmer(p, 'proActionnaireSuite', 45); acquerir(p, 'actionnaireSportif', 'Votre actionnaire demande un siège'); return 'Il assistera aux réunions de recrutement. L’entraîneur n’a rien dit, mais il a pâli.'; }
         if (a) a.patience = clamp(a.patience - 12); return 'Il patientera. Il a noté la date.';
       },
       silence: (p) => { if (p.actionnaire) p.actionnaire.patience = clamp(p.actionnaire.patience - 15); return 'l’actionnaire n’aime pas être ignoré.'; },
@@ -177,11 +178,11 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       },
     },
     proTribune: {
-      possible: (p) => niveau(p) <= 2,
+      possible: (p) => niveau(p) <= 2 && !aDeja(p, 'tribuneVendue'),
       delai: 400,
       ecrire: (p) => ({ de: 'Votre directeur commercial', objet: 'Vendre le nom d’une tribune', texte: `Une entreprise offre ${somme(enMilliers(p, 750))} pour donner son nom à la tribune principale. Elle porte aujourd’hui celui d’un ancien capitaine.`, choix: ['Vendre le nom', 'Vendre celui d’une autre tribune, moins cher', 'Refuser'] }),
       repondre: (p, c) => {
-        if (c === 0) { mouvement(p, 'sponsors', enMilliers(p, 750)); public_(p, -9); return 'Le chèque est encaissé. La famille du capitaine a rendu ses cartes d’abonné.'; }
+        if (c === 0) { mouvement(p, 'sponsors', enMilliers(p, 750)); public_(p, -9); acquerir(p, 'tribuneVendue', 'Vendre le nom d’une tribune'); return 'Le chèque est encaissé. La famille du capitaine a rendu ses cartes d’abonné.'; }
         if (c === 1) { mouvement(p, 'sponsors', enMilliers(p, 320)); public_(p, -2); return `Accord trouvé à ${somme(enMilliers(p, 320))} : l’histoire du club est sauve.`; }
         public_(p, 5); conseil(p, -3); return 'Le stade se lève pour l’ancien capitaine au match suivant.';
       },
@@ -201,8 +202,8 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       delai: 220,
       ecrire: (p) => ({ de: 'Le cabinet du bourgmestre', objet: 'Qui paie la police les jours de match ?', texte: `La ville estime que les matchs à risque lui coûtent trop cher. Elle demande au club ${somme(enMilliers(p, 160))} par saison, et parle d’avancer les coups d’envoi.`, choix: ['Payer', 'Proposer plus de stewards à la place', 'Refuser : la sécurité publique, c’est la ville'] }),
       repondre: (p, c) => {
-        if (c === 0) { mouvement(p, 'personnel', -enMilliers(p, 160)); ville(p, 8); return 'Le bourgmestre remercie le club devant les caméras.'; }
-        if (c === 1) { mouvement(p, 'personnel', -enMilliers(p, 70)); ville(p, 3); return 'Accord à l’essai pour une saison.'; }
+        if (c === 0) { mouvement(p, 'personnel', -enMilliers(p, 160)); ville(p, 5); acquerir(p, 'policePayee', 'Qui paie la police ?'); return 'Le bourgmestre remercie le club devant les caméras.'; }
+        if (c === 1) { mouvement(p, 'personnel', -enMilliers(p, 70)); ville(p, 2); acquerir(p, 'stewards', 'Qui paie la police ?'); return 'Accord à l’essai pour une saison : dix gilets de plus à chaque match.'; }
         ville(p, -10); public_(p, -2); assurerQuotidien(p).midi = true; return 'Le prochain derby à domicile se jouera à midi, sans supporters visiteurs.';
       },
       silence: (p) => { ville(p, -6); assurerQuotidien(p).midi = true; return 'la ville a tranché sans vous : le prochain derby à domicile se jouera à midi, sans visiteurs.'; },
@@ -213,9 +214,9 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       ecrire: (p) => ({ de: 'La commission de discipline', objet: 'Fumigènes en tribune', texte: `Match interrompu quatre minutes. L’amende prévue est de ${somme(enMilliers(p, 25))}, avec menace de fermer la tribune en cas de récidive.`, choix: ['Payer et identifier les auteurs', 'Payer, sans poursuivre personne', 'Aller en appel'] }),
       repondre: (p, c, rng) => {
         const k = enMilliers(p, 25);
-        if (c === 0) { mouvement(p, 'arbitrage', -k); public_(p, -4); nomDuPresident(p, 1); return 'Six interdictions de stade. La commission salue votre fermeté.'; }
+        if (c === 0) { mouvement(p, 'arbitrage', -k); public_(p, -4); nomDuPresident(p, 1); acquerir(p, 'interdits', 'Fumigènes en tribune'); return 'Six interdictions de stade. La commission salue votre fermeté.'; }
         if (c === 1) { mouvement(p, 'arbitrage', -k); public_(p, 1); return 'Amende payée. La tribune a compris qu’elle avait de la chance.'; }
-        if (rng.chance(0.4)) return 'L’appel aboutit : l’amende est annulée pour vice de forme.';
+        if (rng.chance(0.4)) { public_(p, 2); return 'L’appel aboutit : l’amende est annulée pour vice de forme. La tribune y voit un encouragement.'; };
         mouvement(p, 'arbitrage', -Math.round(k * 1.6)); return `Appel rejeté : ${somme(Math.round(k * 1.6))} avec les frais.`;
       },
       silence: (p) => { mouvement(p, 'arbitrage', -enMilliers(p, 40)); return 'amende maximale, faute de réponse.'; },
@@ -225,7 +226,7 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       delai: 700,
       ecrire: (p) => ({ de: 'Une plateforme de vidéo', objet: 'Une série dans votre vestiaire', texte: `Huit épisodes, une saison en immersion, caméras partout, même à la mi-temps. ${somme(enMilliers(p, 800))} pour le club.`, choix: ['Ouvrir toutes les portes', 'Oui, mais pas dans le vestiaire', 'Refuser'] }),
       repondre: (p, c) => {
-        if (c === 0) { mouvement(p, 'droits TV', enMilliers(p, 800)); amb(p, -8); nomDuPresident(p, 3); return 'Le premier épisode est un succès. Deux joueurs ne se parlent plus depuis le deuxième.'; }
+        if (c === 0) { mouvement(p, 'droits TV', enMilliers(p, 800)); amb(p, -5); nomDuPresident(p, 3); acquerir(p, 'cameras', 'Une série dans votre vestiaire'); return 'Le premier épisode est un succès. Deux joueurs ne se parlent plus depuis le deuxième.'; }
         if (c === 1) { mouvement(p, 'droits TV', enMilliers(p, 300)); amb(p, -1); nomDuPresident(p, 1); return `Version sage, ${somme(enMilliers(p, 300))} : l’entraîneur respire.`; }
         amb(p, 4); return 'Le vestiaire reste le vestiaire. Le capitaine est venu vous serrer la main.';
       },
@@ -235,7 +236,7 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       delai: 800,
       ecrire: () => ({ de: 'Le responsable informatique', objet: 'On a volé le fichier des abonnés', texte: 'Noms, adresses et numéros de téléphone de nos abonnés circulent depuis cette nuit. Pour l’instant, personne d’autre ne le sait.', choix: ['Prévenir tout de suite les abonnés', 'Attendre d’en savoir plus', 'Ne rien dire'] }),
       repondre: (p, c) => {
-        if (c === 0) { mouvement(p, 'frais fixes', -enMilliers(p, 60)); public_(p, -2); nomDuPresident(p, 2); return 'Des excuses claires, une ligne d’appel ouverte le jour même : la tempête passe vite.'; }
+        if (c === 0) { mouvement(p, 'frais fixes', -enMilliers(p, 60)); public_(p, -2); nomDuPresident(p, 2); acquerir(p, 'ligneAbonnes', 'On a volé le fichier des abonnés'); return 'Des excuses claires, une ligne d’appel ouverte le jour même : la tempête passe vite.'; }
         if (c === 1) { public_(p, -5); return 'Un journaliste l’a su avant vos abonnés.'; }
         programmer(p, 'proDonneesSuite', 30); return 'Le fichier est dehors, et trois personnes au club le savent.';
       },
@@ -272,8 +273,8 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
       ecrire: (p) => ({ de: 'La fondation du club', objet: 'Un terrain dans un quartier oublié', texte: `Le petit terrain derrière les tours tombe en ruine. Pour ${somme(enMilliers(p, 120))}, le club peut le refaire et y envoyer ses entraîneurs deux fois par semaine.`, choix: ['Financer tout le projet', 'Chercher un partenaire pour partager', 'Pas cette saison'] }),
       repondre: (p, c, rng) => {
         const k = enMilliers(p, 120);
-        if (c === 0) { mouvement(p, 'événements', -k); ville(p, 9); public_(p, 4); nomDuPresident(p, 2); return 'Deux cents enfants à l’inauguration. L’un d’eux a déjà un sacré pied gauche.'; }
-        if (c === 1) { if (rng.chance(0.65)) { mouvement(p, 'événements', -Math.round(k * 0.4)); ville(p, 5); return 'Un partenaire prend la plus grosse part, et la photo.'; } return 'Personne ne s’est engagé : le projet attendra.'; }
+        if (c === 0) { mouvement(p, 'événements', -k); ville(p, 9); public_(p, 4); nomDuPresident(p, 2); acquerir(p, 'quartier', 'Un terrain dans un quartier oublié'); return 'Deux cents enfants à l’inauguration. L’un d’eux a déjà un sacré pied gauche.'; }
+        if (c === 1) { if (rng.chance(0.65)) { mouvement(p, 'événements', -Math.round(k * 0.4)); ville(p, 5); acquerir(p, 'quartier', 'Un terrain dans un quartier oublié'); return 'Un partenaire prend la plus grosse part, et la photo.'; } ville(p, -1); return 'Personne ne s’est engagé : le projet attendra, et le quartier l’a appris.'; }
         ville(p, -3); return 'La fondation range le dossier. La ville s’en souviendra.';
       },
     },

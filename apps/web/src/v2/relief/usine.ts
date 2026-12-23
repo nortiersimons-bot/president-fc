@@ -54,3 +54,5 @@ export { creerTournoi, type EtapeTournoi, type EtatTournoi, type MondeTournoi } 
 export { creerDevoirs, type EtatDevoirs, type MondeDevoirs } from './devoirs.ts';
 export { creerBarriere, type EtatBarriere, type MondeBarriere } from './barriere.ts';
 export { creerHoraires, type EtatHoraires, type MondeHoraires } from './horaires.ts';
+export { creerCellule, type EtatCellule, type MondeCellule } from './cellule.ts';
+export { creerVitrine, type EtatVitrine, type MondeVitrine } from './vitrine.ts';

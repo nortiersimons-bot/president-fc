@@ -15,6 +15,8 @@ import { souvenir } from './village.ts';
 import { situations } from './situations.ts';
 import { situationsPro } from './situationsPro.ts';
 import { enPro } from './grandclub.ts';
+import { acquerir, aDeja, bouger } from './acquis.ts';
+import { CARTES, cartes, CARTES_PRO } from './cartes.ts';
 import { effetGeste, motUsure } from './gestes.ts';
 import { inscrireEnfants } from './jeunes.ts';
 import { assurerFederation } from './federation.ts';
@@ -41,7 +43,7 @@ export function assurerCourrier(p: Partie): Courrier {
   return p.courrier;
 }
 
-interface Modele {
+export interface Modele {
   possible: (p: Partie) => boolean;
   ecrire: (p: Partie, rng: Rng, info?: string) => { de: string; objet: string; texte: string; choix: string[] };
   repondre: (p: Partie, choix: number, rng: Rng, l: Lettre) => string;
@@ -97,16 +99,18 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c) => {
       const v = assurerVie(p);
       const f = v.benevoles.filter((b) => b.role === 'formateur');
-      if (c === 0) { for (const b of f) b.motivation = clamp(b.motivation - 2); programmer(p, 'parentAide', 20); return 'Discussion franche. Le parent repart rassuré et parle même d’aider le samedi.'; }
+      if (c === 0) { for (const b of f) b.motivation = clamp(b.motivation - 2); programmer(p, 'parentAide', 20); acquerir(p, 'cercleParents', 'Un parent mécontent'); return 'Discussion franche. Le parent repart rassuré, parle d’aider le samedi, et d’autres parents demandent la même réunion.'; }
       if (c === 1) { for (const b of f) b.motivation = clamp(b.motivation + 5); return 'Les formateurs apprécient votre soutien. Le parent, beaucoup moins.'; }
-      return 'Le parent se calme. Les formateurs devront faire tourner davantage.';
+      acquerir(p, 'rotation', 'Tous les enfants jouent');
+      for (const b of f) b.motivation = clamp(b.motivation - 4);
+      return 'Consigne donnée : jusqu’à l’été, chaque enfant aura sa mi-temps. Les formateurs grincent, les petits non.';
     },
   },
   parentAide: {
     suite: true, possible: () => true,
     ecrire: () => ({ de: 'Le parent que vous avez reçu', objet: 'Je peux donner un coup de main', texte: 'Merci pour l’autre jour. J’ai mes samedis libres : je peux aider au bord du terrain ou à la buvette.', choix: ['L’accueillir comme bénévole', 'Le remercier, sans plus'] }),
     repondre: (p, c, rng) => {
-      if (c === 1) return 'Il reste un parent parmi d’autres.';
+      if (c === 1) { for (const b of assurerVie(p).benevoles) b.motivation = clamp(b.motivation - 1); return 'Il reste un parent parmi d’autres. Les bénévoles, qui cherchent des bras, n’ont pas compris.'; }
       const b = arrive(p, rng, 'parent des jeunes', 'parent', rng.chance(0.5) ? 'buvette' : 'terrain');
       return `${b.nom} rejoint les bénévoles.`;
     },
@@ -115,7 +119,7 @@ const MODELES: Record<string, Modele> = {
     possible: () => true,
     ecrire: () => ({ de: 'Le correspondant du journal local', objet: 'Demande d’interview', texte: 'Je prépare un portrait du club pour l’édition régionale. Vous auriez une demi-heure cette semaine ?', choix: ['Accepter avec plaisir', 'Décliner poliment'] }),
     repondre: (p, c) => {
-      if (c === 1) return 'Pas d’article cette fois.';
+      if (c === 1) { souvenir(p, 'journaliste', 'Le président n’a pas eu une demi-heure pour moi.', -5); assurerCarriere(p).reputation = clamp(assurerCarriere(p).reputation - 1); return 'Le portrait se fera sans vous : c’est le président voisin qui pose devant son but.'; }
       const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 3);
       const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1);
       assurerCourrier(p).reseau.abonnes += Math.round(15 * echelle(p));
@@ -128,11 +132,12 @@ const MODELES: Record<string, Modele> = {
     suite: true, possible: () => true,
     ecrire: () => ({ de: 'Le correspondant du journal local', objet: 'Une rubrique sur le club ?', texte: 'Le portrait a bien marché. Ma rédaction propose une rubrique régulière sur le club, si vous me donnez des nouvelles chaque mois.', choix: ['Accepter la rubrique', 'Rester discret'] }),
     repondre: (p, c) => {
-      if (c === 1) return 'Le journaliste reviendra vers vous pour les grandes occasions.';
+      if (c === 1) { souvenir(p, 'journaliste', 'Le président préfère qu’on parle peu du club.', -3); return 'Le journaliste reviendra pour les grandes occasions. En attendant, il écrit sur les autres.'; }
       assurerCourrier(p).reseau.abonnes += Math.round(25 * echelle(p));
       const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2);
       souvenir(p, 'journaliste', 'Le club joue le jeu avec la presse locale.', 6);
-      return 'Une rubrique chaque mois : le club est plus visible, les sponsors aussi.';
+      acquerir(p, 'rubrique', 'Une rubrique sur le club ?');
+      return 'Première rubrique dans huit jours. Les commerçants la lisent avant de signer.';
     },
   },
   amical: {
@@ -142,7 +147,7 @@ const MODELES: Record<string, Modele> = {
       return { de: `Le président de ${p.pyramid.clubs[adv]!.short}`, objet: `Un amical chez nous ? [${adv}]`, texte: `Nous cherchons un adversaire pour un match de préparation. Vous seriez les bienvenus chez nous un samedi.`, choix: ['Accepter', 'Décliner'] };
     },
     repondre: (p, c, _rng, l) => {
-      if (c === 1) return 'Une autre fois, peut-être.';
+      if (c === 1) { bouger(p, 'reputation', -1); return 'Il a trouvé un autre adversaire. Il ne vous rappellera pas l’an prochain.'; }
       const adv = /\[(.+)\]$/.exec(l.objet)?.[1];
       return adv && p.pyramid.clubs[adv] ? programmerAmical(p, adv, false).texte : 'L’amical n’a pas pu être calé.';
     },
@@ -152,7 +157,7 @@ const MODELES: Record<string, Modele> = {
     ecrire: () => ({ de: 'Le secrétariat de la fédération', objet: 'Amende administrative', texte: 'La feuille de match de votre dernière rencontre était incomplète (numéro d’affiliation manquant). Amende : 25 €.', choix: ['Payer', 'Contester'] }),
     repondre: (p, c, rng) => {
       if (c === 0) { mouvement(p, 'arbitrage', -25); return 'Amende payée.'; }
-      if (rng.chance(0.5)) return 'Contestation acceptée : votre secrétaire avait gardé une copie. Amende annulée.';
+      if (rng.chance(0.5)) { bouger(p, 'comite', 2); return 'Contestation acceptée : votre secrétaire avait gardé une copie. Amende annulée, et il en parle au comité comme d’une finale.'; }
       mouvement(p, 'arbitrage', -40); return 'Contestation rejetée : l’amende passe à 40 € avec les frais.';
     },
     silence: (p) => { mouvement(p, 'arbitrage', -50); return 'rappel de la fédération, l’amende passe à 50 €.'; },
@@ -178,10 +183,11 @@ const MODELES: Record<string, Modele> = {
     possible: () => true,
     ecrire: (_p, rng) => ({ de: `${rng.pick(['Jojo', 'Fredo', 'Bébert', 'Mimile'])}, ancien capitaine`, objet: 'Match des anciens', texte: 'Les anciens de la grande époque voudraient rejouer un match au club, avec un barbecue après. On s’occupe de tout.', choix: ['Avec plaisir', 'Pas cette saison'] }),
     repondre: (p, c) => {
-      if (c === 1) return 'Ils ont promis de redemander.';
+      if (c === 1) { souvenir(p, 'ancien', 'Le club n’avait pas de place pour ses anciens.', -4); return 'Ils ont rejoué ensemble, sur le terrain du voisin.'; }
       const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 4); s.noyau += 2;
       mouvement(p, 'buvette', Math.round(180 * Math.sqrt(echelle(p))));
-      return 'Belle journée : des larmes, des souvenirs, et une buvette qui a bien tourné.';
+      acquerir(p, 'plaques', 'Match des anciens');
+      return 'Belle journée : des larmes, une buvette qui a bien tourné, et une photo de plus sur le mur des anciens.';
     },
   },
   sponsor: {
@@ -200,12 +206,13 @@ const MODELES: Record<string, Modele> = {
     silence: (p, l) => { const id = /\[(.+)\]$/.exec(l.objet)?.[1]; const s = p.vie?.sponsors.find((x) => x.id === id); if (s) s.fidele = false; return 'le sponsor s’est senti oublié.'; },
   },
   ecole: {
-    possible: (p) => saisonJeunes(p) && (p.jeunes?.equipes.length ?? 0) > 0,
+    possible: (p) => saisonJeunes(p) && (p.jeunes?.equipes.length ?? 0) > 0 && !aDeja(p, 'ecoleVoisine'),
     ecrire: () => ({ de: 'La directrice de l’école communale', objet: 'Initiation au football', texte: 'Nos élèves de 3e primaire aimeraient une matinée d’initiation au football. Un de vos formateurs pourrait-il venir ?', choix: ['Envoyer un formateur', 'Pas le temps'] }),
     repondre: (p, c) => {
-      if (c === 1) return 'L’école ira voir le club de la commune voisine.';
+      if (c === 1) { programmer(p, 'gardeRancune', 35); return 'L’école ira voir le club de la commune voisine.'; }
+      acquerir(p, 'ecoleVoisine', 'Initiation au football');
       const n = inscrireEnfants(p, 3);
-      return n ? `Matinée réussie : ${n === 1 ? 'un enfant s’inscrit' : `${n} enfants s’inscrivent`} au club.` : 'Matinée réussie, mais nos équipes sont complètes : les enfants sont sur la liste d’attente.';
+      return n ? `Matinée réussie, et la directrice veut un rendez-vous chaque mois : ${n === 1 ? 'un enfant s’inscrit' : `${n} enfants s’inscrivent`} au club.` : 'Matinée réussie, mais nos équipes sont complètes : les enfants sont sur la liste d’attente.';
     },
   },
   banc: {
@@ -245,7 +252,7 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c, rng) => {
       const k = Math.round(ECHELLE[niveau(p)]!.fixes * 0.012);
       if (c === 0) { mouvement(p, 'frais fixes', -k); return `Hausse acceptée : ${k} € de plus cette saison.`; }
-      if (rng.chance(0.6)) return 'Le courtier a trouvé moins cher : la prime ne bouge pas.';
+      if (rng.chance(0.6)) { mouvement(p, 'frais fixes', Math.round(k * 0.4)); bouger(p, 'comite', 1); return `Le courtier a trouvé moins cher ailleurs : ${Math.round(k * 0.4)} € gagnés, et le trésorier vous sourit.`; }
       mouvement(p, 'frais fixes', -Math.round(k * 1.3)); return 'Rien de mieux ailleurs, et la compagnie a fait payer l’hésitation.';
     },
     silence: (p) => { const k = Math.round(ECHELLE[niveau(p)]!.fixes * 0.012); mouvement(p, 'frais fixes', -k); return `renouvellement tacite avec la hausse (${k} €).`; },
@@ -268,21 +275,27 @@ const MODELES: Record<string, Modele> = {
   },
   radio: {
     delai: 330,
-    possible: (p) => niveau(p) <= 7,
+    possible: (p) => niveau(p) <= 7 && !aDeja(p, 'antenne'),
     ecrire: () => ({ de: 'Une radio locale', objet: 'Commenter vos matchs à domicile', texte: 'Nous aimerions commenter vos matchs à domicile en direct. Il nous faut une place en tribune et une prise électrique.', choix: ['Accepter gratuitement', 'Demander une participation'] }),
     repondre: (p, c, rng) => {
-      if (c === 0) { assurerCourrier(p).reseau.abonnes += Math.round(30 * echelle(p)); const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); return 'Les matchs passent à la radio : les anciens qui ne viennent plus suivent le club.'; }
-      if (rng.chance(0.5)) { const k = Math.round(250 * Math.sqrt(echelle(p))); mouvement(p, 'sponsors', k); return `La radio accepte de payer ${k} € pour la saison.`; }
-      return 'La radio n’a pas de budget : elle couvrira le club voisin.';
+      if (c === 0) { assurerCourrier(p).reseau.abonnes += Math.round(30 * echelle(p)); const s = assurerSupporters(p); s.humeur = clamp(s.humeur + 2); acquerir(p, 'antenne', 'Commenter vos matchs à domicile'); return 'Une table, un micro, un commentateur enroué : les anciens qui ne viennent plus suivent le club.'; }
+      if (rng.chance(0.5)) { const k = Math.round(250 * Math.sqrt(echelle(p))); mouvement(p, 'sponsors', k); acquerir(p, 'antenne', 'Commenter vos matchs à domicile'); return `La radio accepte de payer ${k} € pour la saison.`; }
+      bouger(p, 'abonnes', -3); bouger(p, 'supporters', -2);
+      return 'La radio n’a pas de budget : elle couvrira le club voisin. Vos anciens l’écoutent quand même.';
     },
   },
 };
 Object.assign(MODELES, situations(programmer));
-const PRO = situationsPro(programmer);
+Object.assign(MODELES, cartes(programmer, CARTES));
+const PRO = { ...situationsPro(programmer), ...cartes(programmer, CARTES_PRO) };
 Object.assign(MODELES, PRO);
 /** Sujets communs aux petits et aux grands clubs. */
 const COMMUNS = new Set(['capitainePresse', 'matchTruque', 'presidentRival', 'sponsor']);
 const auNiveau = (p: Partie, k: string) => (enPro(p) ? k in PRO || COMMUNS.has(k) : !(k in PRO));
+
+/** Toutes les lettres du jeu, pour les essayer une à une dans les tests. */
+export const MODELES_COURRIER: Readonly<Record<string, Modele>> = MODELES;
+export const lettrePro = (k: string): boolean => k in PRO;
 
 /** Mardi et vendredi : il peut arriver du courrier. Les lettres sans réponse expirent après trois semaines, avec leurs conséquences. */
 export function courrierJour(p: Partie): void {

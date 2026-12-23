@@ -31,7 +31,8 @@ describe('comité', () => {
     let n = 0;
     while (!c.reunion && n++ < 80) continuer(p);
     expect(c.reunion).toBeTruthy();
-    expect(c.reunion!.points.length).toBeLessThanOrEqual(3);
+    // Trois points de la vie du club, et un projet en plus.
+    expect(c.reunion!.points.length).toBeLessThanOrEqual(4);
     expect(c.reunion!.points.length).toBeGreaterThan(0);
     c.reunion!.points.forEach((_, i) => prendrePosition(p, i, 'pour'));
     const lignes = voter(p);

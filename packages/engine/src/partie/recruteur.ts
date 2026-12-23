@@ -5,6 +5,7 @@
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { playerAbility, POSITION_WEIGHTS } from '../world/positions.ts';
+import { levier } from './acquis.ts';
 import type { AttributeKey, Player } from '../world/types.ts';
 import { enPro } from './grandclub.ts';
 import { assurerMercato } from './mercato.ts';
@@ -24,7 +25,7 @@ export const vuDe = (k: AttributeKey, bon: boolean): string => VU[k][bon ? 0 : 1
 const lesAttributs = (j: Player): AttributeKey[] => (Object.keys(POSITION_WEIGHTS[j.position]) as AttributeKey[]).sort((a, b) => j.attributes[b] - j.attributes[a] || (a < b ? -1 : 1));
 
 /** Combien de joueurs on peut faire suivre à la fois. */
-export const suivisMax = (p: Partie): number => (enPro(p) ? 4 : 2) + (responsableDe(p, 'recruteur') ? 1 : 0);
+export const suivisMax = (p: Partie): number => (enPro(p) ? 4 : 2) + (responsableDe(p, 'recruteur') ? 1 : 0) + (levier(p, 'recrutement') >= 0.2 ? 1 : 0);
 export const suiviDe = (p: Partie, id: string): Suivi | null => p.suivis?.[id] ?? null;
 export const suivisEnCours = (p: Partie): number => Object.values(p.suivis ?? {}).filter((s) => !s.fini).length;
 export const nomRecruteur = (p: Partie): string => responsableDe(p, 'recruteur')?.nom ?? (enPro(p) ? 'Votre recruteur' : 'Un ancien du club');

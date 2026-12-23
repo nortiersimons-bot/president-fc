@@ -224,6 +224,10 @@ export interface Partie {
   ecoles?: import('./ecoles.ts').EtatEcoles;
   /** Tournoi de Pâques, école des devoirs, charte des parents, sport-études. */
   jeunesse?: import('./jeunesse.ts').EtatJeunesse;
+  /** Ce que les décisions du président ont laissé au club, et qui continue. */
+  acquis?: import('./acquis.ts').Acquis[];
+  /** Les décisions prises avant que ces choses existent ont été reprises ce jour-là. */
+  acquisRattrapes?: string;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;
