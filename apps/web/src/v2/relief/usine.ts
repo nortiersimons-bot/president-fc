@@ -34,3 +34,7 @@ export { creerAdieu, type EtatAdieu, type MondeAdieu } from './adieu.ts';
 export { creerAtelier, type EtatAtelier, type MondeAtelier, type PhaseAtelier } from './atelier.ts';
 export { creerParking, type EtatParking, type MondeParking } from './parking.ts';
 export { creerCote, type EtatCote, type MondeCote } from './cote.ts';
+export { creerMercredi, type EtatMercredi, type MondeMercredi } from './mercredi.ts';
+export { creerAppart, type EtatAppart, type MondeAppart } from './appart.ts';
+export { creerRue, type EtatRue, type MondeRue } from './rue.ts';
+export { creerDivan, type EtatDivan, type MondeDivan } from './divan.ts';

@@ -4,7 +4,7 @@ import {
   bilanAVoirRecrues, offresListe, optionsOuvertes, soirPossible, detectionPossible, tuyauEnCours, assurerInformateurs, empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
-  parkingDuJour, patronAVoir, seanceDEte,
+  aAccueillir, mercrediAVoir, rueAVisiter, seanceMentalePossible, parkingDuJour, patronAVoir, seanceDEte,
   adieuDuJour, alHopital, brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, quiRevient, repasPossible,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
@@ -60,6 +60,8 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (quiRevient(p) && !e.match) { const n = p.players[quiRevient(p)!]!.lastName; poser('jeunes', { id: 'retour', contenu: bulle('pied', n), label: `${n} revient de blessure : le voir à l’essai`, onClick: () => allerA({ quoi: 'retour' }) }); }
   if (parkingDuJour(p)) poser('parking', { id: 'parking', ton: 'or', contenu: bulle('volant', 'Les voitures'), label: 'Départ en déplacement : répartir les joueurs dans les voitures', onClick: () => allerA({ quoi: 'parking' }) });
   if (patronAVoir(p) && !e.match) { const k = patronAVoir(p)!, n = p.players[k.id]!.lastName; poser('village', { id: 'patron', ton: 'alerte', contenu: bulle('usine', n), label: `${n} travaille le jour du match : aller voir son patron`, onClick: () => allerA({ quoi: 'patron' }) }); }
+  if (aAccueillir(p) && !e.match) { const n = p.players[aAccueillir(p)!]!.lastName; poser('maison', { id: 'accueilloin', ton: 'or', contenu: bulle('coeur', n), label: `${n} arrive de loin : lui trouver un toit`, onClick: () => allerA({ quoi: 'accueilloin' }) }); }
+  if (mercrediAVoir(p) && !e.match) { const n = p.players[mercrediAVoir(p)!]!.lastName; poser('jeux', { id: 'mercredi', contenu: bulle('ballon', n), label: `Mercredi : ${n} entraîne les enfants`, onClick: () => allerA({ quoi: 'mercredi' }) }); }
   if (seanceDEte(p) && !e.match) poser('jeunes', { id: 'cote', ton: 'or', contenu: bulle('pied', 'La côte'), label: 'Préparation d’été : regarder la séance dans les bois', onClick: () => allerA({ quoi: 'cote' }) });
   if (visiteAFaire(p)) poser('pelouse', { id: 'visite', ton: 'or', contenu: bulle('pied', 'La visite'), label: 'On vous attend pour faire le tour du club', onClick: () => allerA({ quoi: 'visite' }) });
   if (grandMatchDuJour(p)) poser('parking', { id: 'accueil', ton: 'or', contenu: bulle('public', 'L’accueil'), label: 'Grand match : préparer l’accueil du public', onClick: () => allerA({ quoi: 'accueil' }) });
@@ -97,6 +99,8 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   for (const pr of projetsEnCours(p)) poser(LIEU_INST[pr.installation], { id: `c-${pr.installation}`, label: `${motsInstallation(p, pr.installation).nom} : voir le chantier`, contenu: bulle('chantier', pr.etape === 'dossier' ? 'Dossier' : `Fini dans ${joursEntre(p.date, pr.fin)} j`), onClick: () => { demanderOnglet('stade'); go('club'); } });
   if (photoAFaire(p)) poser('pelouse', { id: 'photo', ton: 'or', contenu: bulle('photo', 'Photo d’équipe'), label: 'Le photographe est là : placer tout le monde', onClick: onPhoto });
   if (detectionPossible(p) && !e.match) poser('pelouse', { id: 'detection', contenu: bulle('sifflet', 'Détection'), label: 'Organiser une journée de détection : trente inconnus sur le terrain', onClick: () => allerA({ quoi: 'detection' }) });
+  if (rueAVisiter(p) && !e.match && reperes.length < 5) poser('village', { id: 'rue', contenu: bulle('maison', 'Leur rue'), label: 'La rue où ont grandi vos joueurs : passer saluer les familles', onClick: () => allerA({ quoi: 'rue' }) });
+  if (seanceMentalePossible(p) && !e.match && reperes.length < 5) poser('bureau', { id: 'mental', contenu: bulle('coeur', 'Au calme'), label: 'Le préparateur mental attend un joueur', onClick: () => allerA({ quoi: 'mental' }) });
   if (e.entrainement) poser('jeunes', { id: 'seance', contenu: bulle('ballon', 'Entraînement'), label: 'Entraînement ce soir : y assister', onClick: onSeance });
   if (e.fete && !e.fete.stand) poser('fete', { id: 'fete', ton: 'or', contenu: bulle('chant', NOMS_FETES[e.fete.id]), label: `${NOMS_FETES[e.fete.id]} : tenir un stand`, onClick: () => { ouvrirDecor = true; demanderOnglet('stade'); go('club'); } });
   return (

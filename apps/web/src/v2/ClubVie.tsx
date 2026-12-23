@@ -1,6 +1,6 @@
 /** Menu Club : caisse, buvette et entrées, joueurs, bénévoles, sponsors, commune, comité, événements. */
 import { NegoCarte } from './Nego.tsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
   organiserEvenement, reglerPrix, saisonsAuClub, resultatSaison, DUREES_PRET, emprunterPourInvestir, interetsPret, mensualitePret, montantsPret, refusPret, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
@@ -12,7 +12,7 @@ import { ProVue } from './Pro.tsx';
 import { ResponsablesVue } from './Responsables.tsx';
 import { CourbeCaisse, CourbeMatchs } from './Courbe.tsx';
 import { VillageVue } from './Village.tsx';
-import { prendreOnglet } from './nav.ts';
+import { prendreOnglet, suivreOnglet } from './nav.ts';
 import { StadeVue } from './Stade.tsx';
 import { StaffVue } from './Staff.tsx';
 import { ComiteVue } from './Comite.tsx';
@@ -44,7 +44,7 @@ const NOMS_PRO: Partial<Record<Onglet, string>> = { buvette: 'Billets et bars', 
 const TOUS: Onglet[] = FAMILLES.flatMap((f) => f.onglets.map(([o]) => o));
 
 export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string) => void }) {
-  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', TOUS));
+  const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', TOUS)); useEffect(() => suivreOnglet(onglet), [onglet]);
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
   const visible = (o: Onglet) => (o !== 'materiel' || !enPro(p)) && (o !== 'pro' || niveau(p) <= 3) && (o !== 'sportif' || niveau(p) <= 7);

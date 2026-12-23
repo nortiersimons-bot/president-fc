@@ -12,10 +12,13 @@ export function prendreOnglet<T extends string>(defaut: T, permis: readonly stri
 }
 
 /** Un lieu où l'on se rend, en plein écran : chez soi, à table, à la maison communale, ou la visite du premier jour. */
-export type Lieu = { quoi: 'maison' } | { quoi: 'visite' } | { quoi: 'mots' } | { quoi: 'accueil' } | { quoi: 'arbitre' } | { quoi: 'entree' } | { quoi: 'president' } | { quoi: 'bar' } | { quoi: 'horaire' } | { quoi: 'radio' } | { quoi: 'huisclos' } | { quoi: 'fanzone' } | { quoi: 'stadecoupe' } | { quoi: 'gobelets' } | { quoi: 'devant' } | { quoi: 'travail'; id?: string } | { quoi: 'convoquer'; id: string } | { quoi: 'extrait'; id: string } | { quoi: 'tuyau' } | { quoi: 'detection' } | { quoi: 'enchere'; id: string } | { quoi: 'soir' } | { quoi: 'recrues' } | { quoi: 'cabine'; onglet?: 'numeros' | 'capitaine' | 'charte' | 'murs' } | { quoi: 'conseil' } | { quoi: 'repas' } | { quoi: 'medical'; id: string } | { quoi: 'hopital' } | { quoi: 'retour' } | { quoi: 'gardiens' } | { quoi: 'adieu' } | { quoi: 'patron' } | { quoi: 'emploi'; id: string } | { quoi: 'parking' } | { quoi: 'cote' } | { quoi: 'rencontre'; cle: string };
+export type Lieu = { quoi: 'maison' } | { quoi: 'visite' } | { quoi: 'mots' } | { quoi: 'accueil' } | { quoi: 'arbitre' } | { quoi: 'entree' } | { quoi: 'president' } | { quoi: 'bar' } | { quoi: 'horaire' } | { quoi: 'radio' } | { quoi: 'huisclos' } | { quoi: 'fanzone' } | { quoi: 'stadecoupe' } | { quoi: 'gobelets' } | { quoi: 'devant' } | { quoi: 'travail'; id?: string } | { quoi: 'convoquer'; id: string } | { quoi: 'extrait'; id: string } | { quoi: 'tuyau' } | { quoi: 'detection' } | { quoi: 'enchere'; id: string } | { quoi: 'soir' } | { quoi: 'recrues' } | { quoi: 'cabine'; onglet?: 'numeros' | 'capitaine' | 'charte' | 'murs' } | { quoi: 'conseil' } | { quoi: 'repas' } | { quoi: 'medical'; id: string } | { quoi: 'hopital' } | { quoi: 'retour' } | { quoi: 'gardiens' } | { quoi: 'adieu' } | { quoi: 'patron' } | { quoi: 'emploi'; id: string } | { quoi: 'parking' } | { quoi: 'cote' } | { quoi: 'mercredi'; id?: string } | { quoi: 'accueilloin' } | { quoi: 'rue' } | { quoi: 'mental' } | { quoi: 'rencontre'; cle: string };
 let surLieu: ((l: Lieu) => void) | null = null;
 export function ecouterLieux(f: ((l: Lieu) => void) | null): void { surLieu = f; }
-export function allerA(l: Lieu): void { surLieu?.(l); }
+export function allerA(l: Lieu): void { if (courant && !demande) demande = courant; surLieu?.(l); }
+/** L'onglet ouvert, pour y revenir quand on sort d'un lieu. */
+let courant: string | null = null;
+export function suivreOnglet(onglet: string): () => void { courant = onglet; return () => { if (courant === onglet) courant = null; }; }
 
 /** La série à montrer dans Compétition, quand on cherche un club d'ailleurs. */
 let serie: string | null = null;

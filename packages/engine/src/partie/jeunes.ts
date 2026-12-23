@@ -6,6 +6,7 @@
  * régionale, 2023) ; indemnités de formation fédérales par saison de formation : 92 € (U6-U11), 190,20 € (U12-U17),
  * 374,20 € (U18-U21).
  */
+import { coachDe, noterForme } from './racines.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
@@ -85,6 +86,7 @@ export function inscrireEnfants(p: Partie, n: number): number {
 
 /** L'équipe a-t-elle un formateur encore au club et motivé ? */
 export function formateurActif(p: Partie, e: Equipe): boolean {
+  if (coachDe(p, e.cat)) return true; // un joueur de la première s'en occupe
   const b = e.formateur ? assurerVie(p).benevoles.find((x) => x.id === e.formateur) : undefined;
   return !!b && b.role === 'formateur' && b.motivation >= 25;
 }
@@ -210,6 +212,7 @@ export function faireMonter(p: Partie, pepiteId: string): Resultat {
   pl.potential = Math.max(pl.potential, pe.potentiel);
   p.players[pid] = pl;
   (p.squads[p.clubId] ??= []).push(pid);
+  noterForme(p, pid);
   j.pepites = j.pepites.filter((x) => x.id !== pepiteId);
   j.montes = (j.montes ?? 0) + 1;
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${pe.nom}, formé au club, monte dans le noyau A.` });

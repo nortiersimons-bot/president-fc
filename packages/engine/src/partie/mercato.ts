@@ -10,6 +10,7 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { arriveDeLoin, attachement } from './racines.ts';
 import { emploiTenu } from './metiers.ts';
 import { accorderBonus, assurerAffaires } from './affaires.ts';
 import { noterRecrue } from './encheres.ts';
@@ -307,6 +308,7 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur, force = 
   noterRecrue(p, playerId, Math.round(ind - 12.5) + (termes?.prime ?? 0));
   for (const b of c.bonus ?? []) accorderBonus(p, playerId, b);
   emploiTenu(p, playerId, c.emploi);
+  arriveDeLoin(p, playerId);
   if (c.recale) assurerAffaires(p).confiance[playerId] = { v: 25, centre: c.recale };
   if (p.terrain) p.terrain.cohesion = Math.max(20, p.terrain.cohesion - 2); // un nouveau à intégrer
   const mois = Number(p.date.slice(5, 7));
@@ -481,6 +483,7 @@ export function mercatoJour(p: Partie): void {
   for (const id of p.squads[p.clubId] ?? []) {
     const j = p.players[id];
     if (!j || m.departs.some((d) => d.playerId === id) || estEmprunte(p, id)) continue;
+    const lien = attachement(p, id); // celui qui entraîne les enfants part moins volontiers
     const age = ageDe(j, p.date);
     const tj = tempsDeJeu(p, id);
     const promis = m.promesses[id];
@@ -490,6 +493,7 @@ export function mercatoJour(p: Partie): void {
     else if (playerAbility(j) > force + 1.5 && l > 1 && rng.chance(0.35)) raison = 'ambition';
     else if (v.defraiement < (ECHELLE[l]!.defraiementMax * 0.1) && playerAbility(j) > force && rng.chance(0.15)) raison = 'prime';
     else if (rng.chance(0.03)) raison = 'déménagement';
+    if (raison && raison !== 'fin de carrière' && lien && Rng.fromSeed(`attache:${p.seed}:${id}:${p.date}`).chance(lien * 0.7)) raison = null;
     if (raison) m.departs.push({ playerId: id, raison });
   }
   if (m.departs.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Période des démissions : ${m.departs.length} joueur${m.departs.length > 1 ? 's annoncent' : ' annonce'} vouloir partir en fin de saison.` });

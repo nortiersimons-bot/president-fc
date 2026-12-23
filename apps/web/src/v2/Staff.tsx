@@ -2,8 +2,9 @@
 import { Visage } from './Visage.tsx';
 import { useState } from 'react';
 import {
-  assurerEncadrement, demandeProlongation, finEngagement, finsDeContratStaff, prolongerStaff, chercherStaff, ecarterStaff, engager, finCandidatStaff, NOMS_POSTES, POSTES_STAFF, renvoyer, type Partie, type Poste, type Resultat,
+  arreterMental, engagerMental, mentalPossible, prixMental, seanceMentalePossible, assurerEncadrement, demandeProlongation, finEngagement, finsDeContratStaff, prolongerStaff, chercherStaff, ecarterStaff, engager, finCandidatStaff, NOMS_POSTES, POSTES_STAFF, renvoyer, type Partie, type Poste, type Resultat,
 } from '@president-fc/engine';
+import { allerA } from './nav.ts';
 import { Card, Ecarter, FinDeListe, Stars } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 
@@ -46,6 +47,12 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
           })}
         </ul>
       </Card>
+      {mentalPossible(p) && (
+        <Card title="Préparateur mental">
+          <p className="v2-muted">{p.racines?.mental ? `${p.racines.mental.nom} reçoit un joueur par semaine, dans une pièce sans téléphone.` : 'Quelqu’un à qui dire ce qu’on n’ose pas dire au vestiaire.'}</p>
+          <div className="v2-actions">{p.racines?.mental ? <><button className="v2-primary" disabled={!seanceMentalePossible(p)} onClick={() => allerA({ quoi: 'mental' })}>{seanceMentalePossible(p) ? 'Assister à une séance' : 'Prochaine séance la semaine prochaine'}</button><button className="v2-ghost" onClick={() => { arreterMental(p); onChange('Il a rangé sa plante verte.'); }}>Se séparer</button></> : <button className="v2-primary" onClick={() => act(engagerMental(p))}>L’engager, {euros(prixMental(p))} par mois</button>}</div>
+        </Card>
+      )}
       {[...new Set(e.candidats.map((c) => c.poste))].map((poste) => (
         <Card key={poste} title={`Candidats · ${NOMS_POSTES[poste]}`}>
           <ul className="v2-cands">

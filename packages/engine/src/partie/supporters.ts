@@ -6,6 +6,7 @@
  * de supporters organise le car des déplacements et l'ambiance ; les écharpes et bonnets se vendent au stand les
  * jours de match.
  */
+import { pardonDuCru } from './racines.ts';
 import { souvenir } from './village.ts';
 import { enPro } from './grandclub.ts';
 import { Rng } from '../rng.ts';
@@ -199,7 +200,7 @@ export function supportersMatch(p: Partie, m: MatchJoue, affluence: number | nul
   const club = p.matchs.filter((x) => x.homeId === p.clubId || x.awayId === p.clubId).slice(-3);
   const gagne = (x: MatchJoue) => (x.homeId === p.clubId ? x.result.homeGoals > x.result.awayGoals : x.result.awayGoals > x.result.homeGoals);
   if (club.length === 3 && club.every(gagne)) d += 2;
-  s.humeur = clamp(s.humeur + d);
+  s.humeur = clamp(s.humeur + pardonDuCru(p, m, d));
   // Le car et l'animation payés d'avance font leur effet ce jour-là.
   const prevus = (s.prevus ??= {});
   if (!dom && prevus.car !== undefined) {

@@ -1,5 +1,5 @@
 /** Supporters : fidèles et humeur, cartes de saison, club de supporters, boutique. */
-import { voixRadio } from '@president-fc/engine';
+import { joueursDuCru, rueAVisiter, voixRadio } from '@president-fc/engine';
 import { allerA } from './nav.ts';
 import { SecuriteVue } from './Quotidien.tsx';
 import { useState } from 'react';
@@ -28,6 +28,12 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
         <p className="v2-muted">Les victoires, des prix raisonnables et un peu d’attention font venir du monde. Le noyau grandit d’une saison à l’autre si l’humeur est bonne.</p>
         <button className="v2-ghost" onClick={() => act(rencontrerSupporters(p))}>Rencontrer les supporters</button>
       </Card>
+      {joueursDuCru(p).length > 0 && (
+        <Card title="Les enfants du coin">
+          <p>{joueursDuCru(p).slice(0, 4).map((id) => p.players[id]!.lastName).join(', ')} : on les a vus grandir. Les gens leur pardonnent un mauvais match.</p>
+          <button className="v2-ghost" disabled={!rueAVisiter(p)} onClick={() => allerA({ quoi: 'rue' })}>{rueAVisiter(p) ? 'Passer dans leur rue' : 'Vous y êtes passé il y a peu'}</button>
+        </Card>
+      )}
       <Card title={`Cartes de saison · ${s.abonnes.toLocaleString('fr-BE')} abonnés`}>
         {campagneEnCours ? (
           <p>Campagne en cours : {s.campagne!.vendus} cartes vendues à {euros(s.prixAbonnement)}.</p>

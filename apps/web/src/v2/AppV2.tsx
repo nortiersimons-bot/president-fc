@@ -34,7 +34,7 @@ import { MiseAJour } from './MiseAJour.tsx';
 import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
-import { allerA, demanderOnglet, demanderSerie, prendreSerie, ecouterLieux, prendreOnglet, type Lieu } from './nav.ts';
+import { allerA, demanderOnglet, demanderSerie, prendreSerie, ecouterLieux, prendreOnglet, suivreOnglet, type Lieu } from './nav.ts';
 import { Loupe, montrer } from './Loupe.tsx';
 import { RetrouvaillesEcran } from './relief/Retour.tsx';
 import { TableauPromesses } from './Entourage.tsx';
@@ -556,7 +556,7 @@ const ORDRE = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
 function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const total = p.mode === 'total';
-  const [vue, setVue] = useState<'compo' | 'entrainement' | 'vestiaire' | 'joueurs' | 'recrutement' | 'jeunes'>(() => prendreOnglet(total ? 'compo' : 'joueurs', ['recrutement', 'jeunes', 'joueurs', 'vestiaire', 'compo', 'entrainement']));
+  const [vue, setVue] = useState<'compo' | 'entrainement' | 'vestiaire' | 'joueurs' | 'recrutement' | 'jeunes'>(() => prendreOnglet(total ? 'compo' : 'joueurs', ['recrutement', 'jeunes', 'joueurs', 'vestiaire', 'compo', 'entrainement'])); useEffect(() => suivreOnglet(vue), [vue]);
   const v = !total && (vue === 'compo' || vue === 'entrainement') ? 'joueurs' : vue;
   if (total) {
     const t = assurerTerrain(p);

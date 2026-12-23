@@ -216,6 +216,8 @@ export interface Partie {
   clinique?: import('./clinique.ts').Clinique;
   /** Le travail des joueurs en semaine, les voitures, la préparation d'été. */
   metiers?: import('./metiers.ts').Metiers;
+  /** Ce qui attache les joueurs au club. */
+  racines?: import('./racines.ts').Racines;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

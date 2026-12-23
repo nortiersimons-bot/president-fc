@@ -2,6 +2,7 @@
 import { HuisClosEcran, RadioEcran } from './Antenne.tsx';
 import { EnchereEcran, RecruesEcran, SoirEcran } from './Affaires.tsx';
 import { CoteEcran, EmploiEcran, ParkingEcran, PatronEcran } from './Metiers.tsx';
+import { AccueilLoinEcran, MentalEcran, MercrediEcran, RueEcran } from './Racines.tsx';
 import { AdieuEcran, GardiensEcran, HopitalEcran, RetourEcran, VisiteMedicaleEcran } from './Clinique.tsx';
 import { CabineEcran, ConseilEcran, RepasEcran } from './Cabine.tsx';
 import { ConvocationEcran, TravailEcran } from './Joueur.tsx';
@@ -74,6 +75,10 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'patron') return <PatronEcran {...x} />;
   if (lieu.quoi === 'emploi') return <EmploiEcran key={lieu.id} {...x} id={lieu.id} />;
   if (lieu.quoi === 'parking') return <ParkingEcran {...x} />;
+  if (lieu.quoi === 'mercredi') return <MercrediEcran {...x} {...(lieu.id ? { id: lieu.id } : {})} />;
+  if (lieu.quoi === 'accueilloin') return <AccueilLoinEcran {...x} />;
+  if (lieu.quoi === 'rue') return <RueEcran {...x} />;
+  if (lieu.quoi === 'mental') return <MentalEcran {...x} />;
   if (lieu.quoi === 'cote') return <CoteEcran {...x} />;
   if (lieu.quoi === 'arbitre') return <ArbitreEcran {...x} />;
   return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
