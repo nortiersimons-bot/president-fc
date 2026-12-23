@@ -32,6 +32,7 @@ import { addDays, weekday } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
 import { levier } from './acquis.ts';
 import type { MatchJoue, Partie } from './types.ts';
+import { ECHELLE, mesureFrance } from './mesure.ts';
 import { abriPluie, facteurAffluence, facteurBuvette, facteurMembres } from './stade.ts';
 import { effetGeste, motUsure } from './gestes.ts';
 import { inscrireEnfants } from './jeunes.ts';
@@ -135,23 +136,7 @@ export interface Vie {
   bonusAppel?: string;
 }
 
-interface Echelle {
-  spect: number; entree: number; biere: number; fixes: number; arbitre: number; sponsor: number;
-  subside: number; caisse: number; cotisation: number; defraiementMax: number; benevoles: number;
-}
-
-/** Réglages par niveau (1 = Pro League … 9 = P4). Les frais fixes excluent le staff (payé à part chaque mois). */
-export const ECHELLE: Record<number, Echelle> = {
-  9: { spect: 45, entree: 3, biere: 2.5, fixes: 7_200, arbitre: 70, sponsor: 400, subside: 1_500, caisse: 3_000, cotisation: 180, defraiementMax: 100, benevoles: 6 },
-  8: { spect: 60, entree: 4, biere: 2.5, fixes: 8_600, arbitre: 75, sponsor: 550, subside: 2_000, caisse: 4_000, cotisation: 170, defraiementMax: 100, benevoles: 7 },
-  7: { spect: 85, entree: 5, biere: 2.7, fixes: 9_500, arbitre: 85, sponsor: 800, subside: 2_500, caisse: 6_000, cotisation: 150, defraiementMax: 100, benevoles: 8 },
-  6: { spect: 140, entree: 6, biere: 2.8, fixes: 15_500, arbitre: 120, sponsor: 1_300, subside: 4_000, caisse: 10_000, cotisation: 120, defraiementMax: 100, benevoles: 10 },
-  5: { spect: 260, entree: 8, biere: 3, fixes: 21_000, arbitre: 250, sponsor: 3_000, subside: 8_000, caisse: 25_000, cotisation: 0, defraiementMax: 100, benevoles: 14 },
-  4: { spect: 420, entree: 10, biere: 3, fixes: 74_000, arbitre: 300, sponsor: 6_000, subside: 12_000, caisse: 45_000, cotisation: 0, defraiementMax: 100, benevoles: 18 },
-  3: { spect: 750, entree: 12, biere: 3.2, fixes: 105_000, arbitre: 350, sponsor: 12_000, subside: 18_000, caisse: 80_000, cotisation: 0, defraiementMax: 100, benevoles: 12 },
-  2: { spect: 2_800, entree: 15, biere: 3.5, fixes: 250_000, arbitre: 1_200, sponsor: 90_000, subside: 50_000, caisse: 600_000, cotisation: 0, defraiementMax: 600, benevoles: 10 },
-  1: { spect: 12_000, entree: 25, biere: 4, fixes: 4_200_000, arbitre: 3_500, sponsor: 600_000, subside: 150_000, caisse: 4_000_000, cotisation: 0, defraiementMax: 3_000, benevoles: 8 },
-};
+export { ECHELLE };
 
 const PRENOMS = ['Jean-Marc', 'Christiane', 'Didier', 'Martine', 'Patrick', 'Nadine', 'Eric', 'Josiane', 'Michel', 'Brigitte', 'Fabrice', 'Sylvie', 'José', 'Isabelle', 'Thierry', 'Sabrina', 'Kevin', 'Chantal', 'Marc', 'Véronique'];
 const NOMS = ['Lambert', 'Dubois', 'Leroy', 'Delhaye', 'Hanot', 'Collard', 'Wauters', 'Pirson', 'Gilson', 'Renard', 'Lecomte', 'Delvaux', 'Bastin', 'Maes', 'Fontaine', 'Hubert'];
@@ -164,6 +149,9 @@ const PRIME_DEPART: Record<number, number> = { 9: 0.05, 8: 0.08, 7: 0.12, 6: 0.2
 
 /** Plafond des primes d'un joueur amateur par saison (cadre financier du football amateur). */
 export const PLAFOND_AMATEUR = 4_500;
+
+/** Des entreprises, et plus la friterie du coin : en pro, et dans les grandes divisions françaises. */
+const grandsPartenaires = (p: Partie): boolean => niveau(p) <= 2 || (niveau(p) <= 4 && !!mesureFrance());
 
 /** En football pro, le sponsoring suit la taille du club (1 en amateur). */
 export function facteurSponsorPro(p: Partie): number {
@@ -201,7 +189,7 @@ export function assurerVie(p: Partie): Vie {
   const l = niveau(p);
   const nb = l >= 6 ? rng.int(2, 4) : l >= 3 ? rng.int(6, 9) : rng.int(12, 18);
   for (let i = 0; i < nb; i++) {
-    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * facteurSponsorPro(p) * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
+    p.vie.sponsors.push({ id: `s${p.vie.nextId++}`, nom: `${rng.pick(grandsPartenaires(p) ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e.sponsor * facteurSponsorPro(p) * (0.6 + rng.next() * 0.9)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
   }
   if (l <= 2) {
     // Un club professionnel a déjà ses grands partenaires : même total, mais le maillot vaut bien plus qu'un écran.
@@ -281,7 +269,27 @@ function apportActionnaire(p: Partie): void {
   p.nouvelles.push({ date: p.date, type: 'club', texte: `Les actionnaires remettent ${montant.toLocaleString('fr-BE')} € pour payer les factures. Ils attendent des économies.` });
 }
 
+/** En Ligue 3 et en National : l'effectif est payé chaque mois, et la fédération et les collectivités versent leurs aides. */
+function moisFrancais(p: Partie): void {
+  const m = mesureFrance(), l = niveau(p);
+  if (!m || !m.effectif[l] || !debutDeMois(p.date)) return;
+  mouvement(p, 'salaires', -salairesEffectif(p));
+  mouvement(p, 'subsides', m.aides[l]! / 12);
+}
+
+/** Salaires du mois en Ligue 3 et en National : ils suivent la taille du noyau et ce que versent les sponsors (0 ailleurs). */
+export function salairesEffectif(p: Partie): number {
+  const an = mesureFrance()?.effectif[niveau(p)] ?? 0;
+  if (!an) return 0;
+  const verse = assurerVie(p).sponsors.reduce((a, s) => a + s.montant, 0) / (ECHELLE[niveau(p)]!.sponsor * 5.4);
+  return Math.round((an / 12) * ((p.squads[p.clubId]?.length ?? 22) / 22) * Math.max(0.6, Math.min(1.2, 0.5 + 0.5 * verse)));
+}
+
+/** Aides de la fédération et des collectivités en Ligue 3 et en National, par saison (0 ailleurs). */
+export const aidesFrance = (p: Partie): number => mesureFrance()?.aides[niveau(p)] ?? 0;
+
 export function vieJour(p: Partie): void {
+  moisFrancais(p);
   const v = assurerVie(p);
   const e = ECHELLE[niveau(p)]!;
   apportActionnaire(p);
@@ -519,7 +527,8 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
 /** Joueurs absents pour le travail ou la famille (football amateur). Plus le défraiement est bas, plus on manque. */
 export function absentsTravail(p: Partie, date: string): string[] {
   const l = niveau(p);
-  if (l <= 2) return [];
+  // En Ligue 3, le football est leur seul métier.
+  if (l <= 2 || (l === 3 && mesureFrance())) return [];
   const v = assurerVie(p);
   const e = ECHELLE[l]!;
   const rng = Rng.fromSeed(`travail:${p.seed}:${date}`);
@@ -641,7 +650,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   const plafond = Math.round(montant * (1.1 + rng.next() * 0.5));
   let nom = '';
   const pris = new Set([...v.sponsors, ...offresSponsors(p)].map((x) => x.nom));
-  do nom = `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`; while (pris.has(nom));
+  do nom = `${rng.pick(grandsPartenaires(p) ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`; while (pris.has(nom));
   if (connu && !pris.has(connu)) nom = connu;
   ajouterOffre(v, { nom, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 });
   v.nextId++;
@@ -864,7 +873,7 @@ export function vieNouvelleSaison(p: Partie, premiere: boolean): void {
     for (let i = 0; i < perdus; i++) {
       if (!rng.chance(actif ? 0.35 : 0.12)) continue;
       const e0 = ECHELLE[niveau(p)]!;
-      v.sponsors.push({ id: `s${v.nextId++}`, nom: `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e0.sponsor * facteurSponsorPro(p) * (0.5 + rng.next() * 0.6)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
+      v.sponsors.push({ id: `s${v.nextId++}`, nom: `${rng.pick(grandsPartenaires(p) ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}`, montant: Math.round((e0.sponsor * facteurSponsorPro(p) * (0.5 + rng.next() * 0.6)) / 50) * 50, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year });
     }
     // Plus de panneaux que de place (après une descente) : les derniers arrivés partent.
     const max = panneauxMax(p);

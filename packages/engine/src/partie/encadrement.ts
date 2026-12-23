@@ -7,6 +7,7 @@ import { facteurMaterielEntrainement } from './materiel.ts';
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import type { Partie } from './types.ts';
+import { poidsArgent } from './mesure.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export type Poste = 'entraineur' | 'adjoint' | 'gardiens' | 'kine';
@@ -49,6 +50,8 @@ export interface Encadrement {
 
 /** Défraiement mensuel d'un entraîneur principal de compétence moyenne, par niveau (1 = Pro League … 9 = P4). */
 export const MENSUEL_T1: Record<number, number> = { 9: 150, 8: 200, 7: 300, 6: 450, 5: 1_200, 4: 2_000, 3: 3_000, 2: 15_000, 1: 60_000 };
+/** Le même, à la mesure du club : un club français plus riche paie mieux son staff. */
+export const mensuelT1 = (p: Partie): number => MENSUEL_T1[niveau(p)]! * poidsArgent(niveau(p)) ** 0.5;
 const PART: Record<Poste, number> = { entraineur: 1, adjoint: 0.4, gardiens: 0.25, kine: 0.35 };
 
 const PRENOMS = ['Alain', 'Benoît', 'Christophe', 'David', 'Frédéric', 'Grégory', 'Jean-Luc', 'Laurent', 'Olivier', 'Pascal', 'Philippe', 'Stéphane', 'Vincent', 'Yannick', 'Sébastien', 'Karim', 'Julie', 'Sophie', 'Nathalie', 'Céline'];
@@ -58,7 +61,7 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 function nouveau(p: Partie, rng: Rng, e: Encadrement, poste: Poste, base: number): Membre {
   const competence = Math.round(clamp(base + rng.normal(0, 1.8), 1, 20));
-  const ref = MENSUEL_T1[niveau(p)]! * PART[poste];
+  const ref = mensuelT1(p) * PART[poste];
   const mensuel = Math.round((ref * (0.7 + (competence - base) * 0.12 + rng.next() * 0.3)) / 10) * 10;
   return {
     id: `st${e.nextId++}`, nom: `${rng.pick(PRENOMS)} ${rng.pick(NOMS)}`, poste, competence, style: Math.round((rng.next() * 1.2 - 0.6) * 100) / 100,
@@ -74,7 +77,7 @@ export function assurerEncadrement(p: Partie): Encadrement {
   const coach = p.coaches[p.clubId];
   const t1 = nouveau(p, rng, e, 'entraineur', force);
   if (coach) { t1.competence = Math.round(coach.tactics); t1.style = coach.attackingBias; }
-  t1.mensuel = MENSUEL_T1[niveau(p)]!;
+  t1.mensuel = mensuelT1(p);
   e.membres.push(t1);
   if (niveau(p) <= 7) e.membres.push(nouveau(p, rng, e, 'adjoint', force - 1));
   if (niveau(p) <= 5) { e.membres.push(nouveau(p, rng, e, 'gardiens', force - 1)); e.membres.push(nouveau(p, rng, e, 'kine', force)); }
@@ -95,7 +98,7 @@ export function finEngagement(p: Partie, m: Membre): string {
 export function demandeProlongation(p: Partie, m: Membre): number {
   if (m.mensuel === 0) return 0;
   const force = p.pyramid.clubs[p.clubId]!.strength;
-  const ref = MENSUEL_T1[niveau(p)]! * PART[m.poste] * clamp(0.85 + (m.competence - force) * 0.12, 0.5, 2);
+  const ref = mensuelT1(p) * PART[m.poste] * clamp(0.85 + (m.competence - force) * 0.12, 0.5, 2);
   return Math.round(Math.max(m.mensuel, ref) / 10) * 10;
 }
 
@@ -170,7 +173,7 @@ function interimJour(p: Partie, e: Encadrement): void {
   if (addDays(e.vacance, JOURS_INTERIM) > p.date) return;
   if (!e.candidats.some((c) => c.poste === 'entraineur')) chercherStaff(p, 'entraineur');
   // Le comité ne cherche pas la perle rare : quelqu'un de correct, au prix habituel.
-  const budget = MENSUEL_T1[niveau(p)]! * 1.2;
+  const budget = mensuelT1(p) * 1.2;
   const liste = e.candidats.filter((c) => c.poste === 'entraineur').sort((a, b) => a.exigence - b.exigence);
   const c = liste.filter((x) => x.exigence <= budget).sort((a, b) => b.competence - a.competence)[0] ?? liste[0];
   if (!c) return;

@@ -4,7 +4,6 @@
  * clé, puis lui passer l'écharpe et continuer avec lui.
  */
 import { Rng } from '../rng.ts';
-import { tvRightsEuros } from '../finance/economy.ts';
 import { estPrenomFeminin } from '../portrait.ts';
 import { addDays, daysBetween } from '../world/dates.ts';
 import { bouger, petit } from './acquis.ts';
@@ -13,7 +12,7 @@ import { assurerComite } from './comite.ts';
 import { assurerEntourage, presidentDe } from './entourage.ts';
 import { ageDe } from './mercato.ts';
 import { lookDepart, type Look, type PassePresident } from './personnage.ts';
-import { droitsTV, estPro } from './pro.ts';
+import { droitsTV, droitsTVPour, estPro } from './pro.ts';
 import type { Partie } from './types.ts';
 import { ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
@@ -89,7 +88,7 @@ function appliquerRegles(p: Partie): void {
     if (r.id === 'jeunes' && sur) payer(r, petit(p, 14) * Math.min(9, (p.squads[p.clubId] ?? []).filter((id) => p.players[id] && ageDe(p.players[id]!, p.date) <= 21).length), 'subsides');
     if (r.id === 'arbitrage' && hier?.homeId === p.clubId) payer(r, ECHELLE[niveau(p)]!.arbitre / 2, 'arbitrage');
     if (r.id === 'recettes' && hier) { const e = ECHELLE[niveau(p)]!, part = e.spect * e.entree * .15, f = (id: string) => p.pyramid.clubs[id]?.strength ?? 10; payer(r, hier.homeId === p.clubId ? -part : part * Math.max(.4, Math.min(2.6, Math.pow(f(hier.homeId) / f(p.clubId), 4))), 'entrées'); }
-    if (r.id === 'tele' && sur && estPro(p)) payer(r, ((tvRightsEuros(niveau(p), 52, .5) - droitsTV(p)) / 12) * .35, 'droits TV');
+    if (r.id === 'tele' && sur && estPro(p)) payer(r, ((droitsTVPour(p, 52, .5) - droitsTV(p)) / 12) * .35, 'droits TV');
   }
 }
 

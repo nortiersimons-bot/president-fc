@@ -10,7 +10,7 @@ import {
 import { animationsReduites, lireFinesse } from '../reglages.ts';
 import { allerA, demanderOnglet } from '../nav.ts';
 import { dateCourte, joursEntre, POSTES } from '../ui.tsx';
-import { euros } from '../ClubVie.tsx';
+import { euros, eurosCourts } from '../ClubVie.tsx';
 import { Visage } from '../Visage.tsx';
 import { FicheJoueurSheet } from '../Fiche.tsx';
 import { DecorRelief } from './Amenager.tsx';
@@ -174,7 +174,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
       reperes={reperes} label="Votre club vu du ciel" className="relief-tete" repli={repli}
     >
       <div className="relief-hud">
-        <button onClick={() => { demanderOnglet('caisse'); go('club'); }}><small>Caisse</small><strong>{p.bacASable ? '∞' : euros(v.caisse)}</strong></button>
+        <button onClick={() => { demanderOnglet('caisse'); go('club'); }}><small>Caisse</small><strong>{p.bacASable ? '∞' : eurosCourts(v.caisse)}</strong></button>
         <button onClick={() => { demanderOnglet('comite'); go('club'); }}><small>Comité</small><strong>{Math.round(v.comite.confiance)} %</strong>{barre(v.comite.confiance)}</button>
         <button onClick={() => { demanderOnglet('supporters'); go('club'); }}><small>Supporters</small><strong>{Math.round(s.humeur)} %</strong>{barre(s.humeur)}</button>
       </div>

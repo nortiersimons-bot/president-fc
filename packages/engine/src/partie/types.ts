@@ -83,6 +83,8 @@ export interface Partie {
   bacASable: boolean;
   /** Mode réalisme total (choisi à la création). */
   realisme?: boolean;
+  /** Partie française réglée sur les vrais budgets (absent : commencée avant). */
+  mesure?: number;
   clubId: string;
   pyramid: Pyramid;
   /** Série jouée en détail cette saison (celle du club). */

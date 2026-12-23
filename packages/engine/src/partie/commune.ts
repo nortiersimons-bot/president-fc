@@ -15,6 +15,7 @@ import { rendementSolaire } from './protege.ts';
 import { assurerStade, FICHES, projetsEnCours, type Installation } from './stade.ts';
 import { assurerSupporters } from './supporters.ts';
 import type { Partie } from './types.ts';
+import { ECHELLE } from './mesure.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 import { assurerVillage, souvenir } from './village.ts';
 
@@ -132,7 +133,7 @@ export function investirEnergie(p: Partie, m: MesureEnergie): Resultat {
 
 /** Économie annuelle estimée d'une mesure (pour l'affichage). */
 export function economieAnnuelle(p: Partie, m: MesureEnergie): number {
-  const fixes = ({ 9: 7_200, 8: 8_600, 7: 9_500, 6: 15_500, 5: 21_000, 4: 74_000, 3: 105_000 } as Record<number, number>)[niveau(p)] ?? 0;
+  const fixes = niveau(p) >= 3 ? ECHELLE[niveau(p)]!.fixes : 0;
   return Math.round(fixes * PART_ENERGIE * MESURES[m].economie / 10) * 10;
 }
 

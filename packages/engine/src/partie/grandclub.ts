@@ -5,6 +5,7 @@
  */
 import type { Partie } from './types.ts';
 import type { Emplacement, Evenement } from './vie.ts';
+import { poidsArgent } from './mesure.ts';
 import type { Installation } from './stade.ts';
 
 /** Niveau de la série du club (lu ici pour ne dépendre d'aucun autre module). */
@@ -17,7 +18,7 @@ export const selonClub = <T>(p: Partie, amateur: T, pro: T): T => (enPro(p) ? pr
 
 /** Montant de grand club : `milliers` d'euros en Pro League, environ un sixième en Challenger Pro League. */
 export function enMilliers(p: Partie, milliers: number): number {
-  const x = milliers * 1_000 * (niveauDe(p) === 1 ? 1 : 0.16);
+  const x = milliers * 1_000 * (niveauDe(p) === 1 ? 1 : 0.16) * poidsArgent(niveauDe(p)) ** 0.6;
   const pas = x >= 100_000 ? 5_000 : x >= 10_000 ? 1_000 : 100;
   return Math.round(x / pas) * pas;
 }

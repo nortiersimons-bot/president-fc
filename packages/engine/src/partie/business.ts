@@ -10,6 +10,7 @@
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
+import { echelleBelge, mesureFrance, poidsArgent } from './mesure.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, debutDeMois, ECHELLE, mouvement, niveau, partSaison, resultatSaison, type Resultat } from './vie.ts';
 import { estPro, reputationClub } from './pro.ts';
@@ -50,7 +51,11 @@ const REFS = { 1: { siege: 2_500, loge: 30_000, sieges: 650, loges: 10 }, 2: { s
 const NOMS_ACTIONNAIRES = ['un groupe d’investisseurs américain', 'un entrepreneur de la région', 'une holding familiale flamande', 'un fonds multiclub européen'];
 
 function ref(p: Partie) {
-  return REFS[niveau(p) === 1 ? 1 : 2];
+  const l = niveau(p) === 1 ? 1 : 2, r = REFS[l];
+  // En France, les salons suivent la taille du stade et du club.
+  if (!mesureFrance()) return r;
+  const k = Math.max(1, ECHELLE[l]!.spect / echelleBelge(l).spect), n = Math.max(1, Math.min(5, k * poidsArgent(l) ** 0.3));
+  return { siege: r.siege, loge: r.loge, sieges: Math.round((r.sieges * n) / 10) * 10, loges: Math.round(r.loges * n) };
 }
 
 export function assurerBusiness(p: Partie): Business | null {

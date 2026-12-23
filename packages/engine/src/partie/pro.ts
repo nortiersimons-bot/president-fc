@@ -16,6 +16,7 @@ import { seriesTable } from '../pyramid/season.ts';
 import { playerAbility } from '../world/positions.ts';
 import { weekday } from '../world/dates.ts';
 import type { Player } from '../world/types.ts';
+import { echelleSalaires, mesureFrance, teleFrance } from './mesure.ts';
 import { aisance } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { competence } from './carriere.ts';
@@ -65,7 +66,7 @@ const CALAGE_SALAIRE = 0.65;
 /** Salaire mensuel que demande un joueur pour signer ou prolonger ici. */
 export function salaireDemande(p: Partie, j: Player): number {
   const l = Math.min(2, niveau(p));
-  const w = playerWageEuros(playerAbility(j), ageDe(j, p.date), reputationClub(p), l) * CALAGE_SALAIRE;
+  const w = playerWageEuros(playerAbility(j), ageDe(j, p.date), reputationClub(p), l) * CALAGE_SALAIRE * echelleSalaires(l);
   // Un club très riche paie plus cher : les agents lisent les comptes.
   return Math.max(l === 1 ? 2_500 : 1_900, Math.round((w * (1 + 0.25 * aisance(p))) / 100) * 100);
 }
@@ -103,8 +104,11 @@ export function droitsTV(p: Partie): number {
   const table = seriesTable(p.pyramid, p.seriesId);
   const rang = Math.max(0, table.findIndex((r) => r.clubId === p.clubId));
   const part = 1 - rang / Math.max(1, table.length - 1);
-  return Math.round(tvRightsEuros(niveau(p), reputationClub(p), part));
+  return Math.round(droitsTVPour(p, reputationClub(p), part));
 }
+
+/** Droits TV d'une saison pour un club de cette réputation, dans la division du club. */
+export const droitsTVPour = (p: Partie, reputation: number, part: number): number => (mesureFrance() ? teleFrance : tvRightsEuros)(niveau(p), reputation, part);
 
 /** Commission de l'agent, payée par le club à la signature. */
 export function commissionAgent(salaire: number, annees: number): number {

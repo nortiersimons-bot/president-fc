@@ -14,6 +14,7 @@ import { caractereJoueur, jourDeMatch } from './mots.ts';
 import { estEtudiant } from './quotidien.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { assurerVestiaire, congesDuJour, motifAbsence } from './vestiaire.ts';
+import { mesureFrance } from './mesure.ts';
 import { absentsTravail, assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat, type Sponsor } from './vie.ts';
 
 export type LieuTravail = 'boulangerie' | 'usine' | 'chantier' | 'bureau';
@@ -98,7 +99,7 @@ export function trouverEmploi(p: Partie, id: string, sponsor: string): Resultat 
 /* ---------------------------------------------------------------- à mi-temps au club */
 
 export const SEMI_PRO_MAX = 6;
-export const semiProPossible = (p: Partie): boolean => niveau(p) >= 3 && niveau(p) <= 5;
+export const semiProPossible = (p: Partie): boolean => niveau(p) >= (mesureFrance() ? 4 : 3) && niveau(p) <= 5;
 /** Une journée par semaine, sur un mois : le salaire perdu à l'usine, et les charges. */
 export const prixJournee = (p: Partie): { salaire: number; charges: number } => { const s = { 3: 620, 4: 540, 5: 480 }[niveau(p)] ?? 480; return { salaire: s, charges: Math.round((s * 0.32) / 10) * 10 }; };
 export const joursAuClub = (p: Partie, id: string): number => p.metiers?.semiPro[id]?.jours ?? 0;

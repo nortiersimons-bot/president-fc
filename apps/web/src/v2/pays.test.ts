@@ -16,6 +16,7 @@ const CAS: [string, string][] = [
   ['Élections communales du 3 mai', 'Élections municipales du 3 mai'], ['à la maison communale', 'à la mairie'], ['l’école communale', 'l’école communale'],
   ['Champion de Belgique', 'Champion de France'], ['Coupe de Belgique', 'Coupe de France'], ['Frontalier (Belgique)', 'Frontalier (Belgique)'],
   ['La pyramide belge', 'La pyramide française'], ['Figure du football belge', 'Figure du football français'],
+  ['Demander un subside', 'Demander une subvention'], ['Subside accordé : 500 €', 'Subvention accordée : 500 €'], ['moins de subsides', 'moins de subventions'],
   ['la commune paie la moitié', 'la commune paie la moitié'], ['District 1 Escaut A', 'District 1 Escaut A'],
 ];
 test('en France, les mots du football français', () => { reglerPays('FR'); for (const [a, b] of CAS) assert.equal(traduire(a), b); reglerPays(undefined); });

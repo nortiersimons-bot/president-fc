@@ -16,6 +16,7 @@ import { assurerCourrier } from './courrier.ts';
 import { assurerSupporters } from './supporters.ts';
 import { assurerVestiaire } from './vestiaire.ts';
 import type { MotifMaillot, Partie } from './types.ts';
+import { poidsArgent } from './mesure.ts';
 import { assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export type TonLettre = 'transparent' | 'optimiste' | 'exigeant';
@@ -279,7 +280,7 @@ export function peutPasserEnSA(p: Partie): boolean {
 export function apportsPossibles(p: Partie): number {
   const l = niveau(p);
   const rep = assurerCarriere(p).reputation;
-  return Math.round(({ 4: 60_000, 3: 180_000, 2: 800_000, 1: 3_000_000 } as Record<number, number>)[l]! * (0.6 + rep / 100) / 10_000) * 10_000;
+  return Math.round(({ 4: 60_000, 3: 180_000, 2: 800_000, 1: 3_000_000 } as Record<number, number>)[l]! * poidsArgent(l) ** 0.7 * (0.6 + rep / 100) / 10_000) * 10_000;
 }
 
 /** Transformer l'ASBL en société anonyme et ouvrir le capital à des actionnaires. */

@@ -47,6 +47,10 @@ const REGLES: Regle[] = [
   [`Play-offs${S}de${S}montée${S}entre${S}les${S}2e${S}et${S}5e`, 'Barrages de montée entre les 3e et 5e'], ['[Pp]lay-offs', 'barrages'],
   ['\\b(?:ASBL|asbl)\\b', 'association'], ['\\bONSS\\b', 'URSSAF'],
   [`Diables${S}Rouges`, 'équipe de France'],
+  // « subside » se dit « subvention », et change de genre.
+  [`[Dd]u${S}dernier${S}subside`, 'de la dernière subvention'], [`[Ll]e${S}dernier${S}subside`, 'la dernière subvention'],
+  [`[Uu]n${S}subside`, 'une subvention'], [`[Ll]e${S}subside`, 'la subvention'], [`[Dd]u${S}subside`, 'de la subvention'], [`[Dd]ernier${S}subside`, 'dernière subvention'],
+  [`[Ss]ubside${S}accordé`, 'subvention accordée'], [`[Ss]ubside${S}déjà${S}discuté`, 'subvention déjà discutée'], ['[Ss]ubsides', 'subventions'], ['[Ss]ubside', 'subvention'],
   ['L[’\']athénée', 'Le lycée'], [`une${S}école${S}secondaire`, 'un lycée'], [`3e${S}primaire`, 'CE2'],
 ];
 const TOUT = new RegExp(REGLES.map(([r]) => `(${r.replace(/\((?!\?)/g, '(?:')})`).join('|'), 'g');

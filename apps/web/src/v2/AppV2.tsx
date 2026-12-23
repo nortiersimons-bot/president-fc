@@ -41,8 +41,8 @@ import { RetrouvaillesEcran } from './relief/Retour.tsx';
 import { TableauPromesses } from './Entourage.tsx';
 import { LieuEcran, VisiteCarte } from './relief/Soirees.tsx';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
-import { pannePrevue, reglerPanne, remettreMatch } from '@president-fc/engine';
-import { ClubVie, euros, Jauge } from './ClubVie.tsx';
+import { lierPartie, pannePrevue, reglerPanne, remettreMatch } from '@president-fc/engine';
+import { ClubVie, euros, eurosCourts, Jauge } from './ClubVie.tsx';
 import { LiveMatch, type Pilote } from './LiveMatch.tsx';
 import { BaladeEcran } from './relief/Balade.tsx';
 import { SeanceEcran } from './relief/Seance.tsx';
@@ -68,6 +68,7 @@ export function AppV2() {
   const [slot, setSlot] = useState<SlotId>('1');
   const [, setTick] = useState(0);
   reglerPays(partie?.pyramid.pays);
+  if (partie) lierPartie(partie);
   const [menu, setMenu] = useState<Menu>('accueil');
   const [ecran, setEcran] = useState<'chargement' | 'accueil-jeu' | 'nouvelle' | 'jeu'>('chargement');
   const [slots, setSlots] = useState<SlotInfo[]>([]);
@@ -520,7 +521,7 @@ function Resume({ p }: { p: Partie }) {
   const v = assurerVie(p);
   return (
     <div className="v2-kpis">
-      <div><small>Caisse</small><strong className={!p.bacASable && v.caisse < 0 ? 'neg' : ''}>{p.bacASable ? '∞' : euros(v.caisse)}</strong></div>
+      <div><small>Caisse</small><strong className={!p.bacASable && v.caisse < 0 ? 'neg' : ''}>{p.bacASable ? '∞' : eurosCourts(v.caisse)}</strong></div>
       <div><small>Comité</small><strong>{Math.round(v.comite.confiance)} %</strong></div>
       <div><small>Public</small><strong>{v.derniereAffluence || '—'}</strong></div>
     </div>

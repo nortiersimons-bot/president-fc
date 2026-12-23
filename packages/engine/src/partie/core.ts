@@ -62,6 +62,7 @@ import { enFrance } from '../pyramid/france.ts';
 import { applySeasonMoves, estFusionne, retirerClub, upCount } from '../pyramid/moves.ts';
 import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
 import type { Pyramid } from '../pyramid/types.ts';
+import { ECHELLE, echelleBelge, echelleSalaires, lierMesure, mesureFrance } from './mesure.ts';
 import type { Avance, MatchJoue, ModeGestion, Partie } from './types.ts';
 import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
@@ -114,8 +115,29 @@ import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvell
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
 
 /** Les noms et les règles du pays de la partie. */
-function bind(pyr: Pyramid): void {
+function bind(pyr: Pyramid, clubId: string): void {
+  lierMesure(pyr, clubId);
   bindWorld({ country: enFrance(pyr) ? 'FRA' : 'BEL', calendarShift: 0 } as World);
+}
+
+/** Prendre les règles et les mesures de cette partie (à l'ouverture d'une sauvegarde et avant toute avance). */
+export function lierPartie(p: Partie): void {
+  bind(p.pyramid, p.clubId);
+  if (mesureFrance() && !p.mesure) mettreAuxVraisBudgets(p);
+}
+
+/** Une partie française commencée sur les barèmes belges : caisse, sponsors, prix et contrats passent aux vrais budgets. */
+function mettreAuxVraisBudgets(p: Partie): void {
+  p.mesure = 1;
+  const l = p.pyramid.series[p.seriesId]!.level, a = echelleBelge(l), e = ECHELLE[l]!, v = p.vie;
+  if (l > 5) return;
+  if (v) {
+    if (v.caisse > 0) v.caisse = Math.round(v.caisse * (e.caisse / a.caisse));
+    for (const s of v.sponsors) { const k = e.sponsor / a.sponsor; s.montant = Math.round(s.montant * k); if (s.verse) s.verse = Math.round(s.verse * k); if (s.prochain) s.prochain = Math.round(s.prochain * k); }
+    v.prixEntree = Math.round(v.prixEntree * (e.entree / a.entree));
+  }
+  if (p.pro) for (const c of Object.values(p.pro.contrats)) c.salaire = Math.round((c.salaire * echelleSalaires(l)) / 100) * 100;
+  delete p.business;
 }
 
 export interface NouvellePartieParams {
@@ -146,7 +168,7 @@ export interface NouvellePartieParams {
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
   const pyramid = params.pyramid ?? createPyramid(params.seed);
-  bind(pyramid);
+  bind(pyramid, params.clubId);
   scheduleSeason(pyramid, params.seed);
   const series = seriesOf(pyramid, params.clubId);
   if (!series) throw new RangeError(`Club inconnu : ${params.clubId}`);
@@ -162,6 +184,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
     bacASable: params.bacASable && !params.realisme,
     ...(params.realisme && !params.bacASable ? { realisme: true } : {}),
     clubId: params.clubId,
+    ...(mesureFrance() ? { mesure: 1 } : {}),
     pyramid,
     seriesId: series.id,
     players: {},
@@ -588,7 +611,7 @@ function dailyRecovery(p: Partie): void {
  * Le jour d'un match du club, le match est joué (résultat direct) et l'avance s'arrête.
  */
 export function continuer(p: Partie, joursMax = Infinity): Avance {
-  bind(p.pyramid);
+  lierPartie(p);
   if (p.comite?.fin) return { jours: 0, arret: 'fin' };
   // Le rapport des responsables couvre toute l'avance, même si elle saute plusieurs lundis.
   if (p.responsables && !p.responsables.avanceRapide) p.responsables.debutAvance = p.date;
@@ -932,7 +955,7 @@ export function apercuMatch(p: Partie): MatchJoue | null {
  * coup d'envoi. Les autres matchs du jour se jouent.
  */
 export function remettreMatch(p: Partie): { ok: boolean; texte: string } {
-  bind(p.pyramid);
+  lierPartie(p);
   const n = prochainMatch(p), rounds = p.pyramid.rounds[p.seriesId] ?? [], k = n ? n.round - 1 : -1;
   if (!n || n.date !== p.date) return { ok: false, texte: 'Ce match ne peut plus être remis.' };
   const suivant = rounds.slice(k + 1).flatMap((r, i) => (r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0) ? [dateDuMatch(p, k + 1 + i, r.date)] : [])).sort()[0];

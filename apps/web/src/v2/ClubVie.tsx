@@ -3,7 +3,7 @@ import { AgapesCarte } from './relief/Agapes.tsx';
 import { NegoCarte } from './Nego.tsx';
 import { useEffect, useState } from 'react';
 import {
-  assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
+  aidesFrance, salairesEffectif, assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
   organiserEvenement, reglerPrix, saisonsAuClub, resultatSaison, DUREES_PRET, emprunterPourInvestir, interetsPret, mensualitePret, montantsPret, refusPret, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
@@ -36,6 +36,8 @@ import { LundiCarte } from './relief/Lundi.tsx';
 import { SouvenirsCarte } from './relief/Souvenirs.tsx';
 import { MemoireClub } from './Memoire.tsx';
 import { CarteVue } from './Carte.tsx';
+/** Pour une petite case : « 622,5 M€ » dès cent millions. */
+export const eurosCourts = (n: number) => (Math.abs(n) >= 100_000_000 ? `${(n / 1_000_000).toLocaleString('fr-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M€` : euros(n));
 export const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 
 type Onglet = 'caisse' | 'comite' | 'acquis' | 'buvette' | 'supporters' | 'stade' | 'staff' | 'benevoles' | 'materiel' | 'partenaires' | 'pro' | 'responsables' | 'progression' | 'sportif' | 'village' | 'federation' | 'sections' | 'commune' | 'carte' | 'histoire';
@@ -300,7 +302,8 @@ function Buvette({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
         {v.derniereAffluence > 0 && <p className="v2-muted">Dernier match à domicile : {v.derniereAffluence.toLocaleString('fr-BE')} spectateurs.</p>}
       </Card>
       <Card title="Joueurs">
-        <Pas label="Prime par point" aide={niveau(p) >= 3 ? `Par joueur aligné, à chaque point gagné. Règle du football amateur : ${euros(e.defraiementMax)} par point et ${euros(4500)} par saison au plus. Mieux payés, ils manquent moins pour le travail.` : 'Par joueur aligné, à chaque point gagné.'} valeur={v.defraiement} unite="€" pas={niveau(p) >= 3 ? 5 : 100} onSet={set('defraiement')} />
+        <Pas label="Prime par point" aide={niveau(p) >= 3 ? `Par joueur aligné, à chaque point gagné. Règle du football amateur : ${euros(e.defraiementMax)} par point et ${euros(4500)} par saison au plus.${niveau(p) === 3 && salairesEffectif(p) > 0 ? '' : ' Mieux payés, ils manquent moins pour le travail.'}` : 'Par joueur aligné, à chaque point gagné.'} valeur={v.defraiement} unite="€" pas={niveau(p) >= 3 ? 5 : 100} onSet={set('defraiement')} />
+        {salairesEffectif(p) > 0 && <p className="v2-muted">Salaires de l’effectif : {euros(salairesEffectif(p))} ce mois-ci pour {p.squads[p.clubId]!.length} joueurs. Moins de joueurs ou moins de sponsors, et la note baisse. Aides de la fédération et des collectivités : {euros(aidesFrance(p) / 12)} par mois.</p>}
         {niveau(p) >= 6 && <Pas label="Cotisation annuelle" aide="Payée par chaque joueur en début de saison." valeur={v.cotisation} unite="€" pas={10} onSet={set('cotisation')} />}
       </Card>
     </>

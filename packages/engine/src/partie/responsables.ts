@@ -15,6 +15,7 @@ import { dateDuMatch, effetHoraire } from './horaire.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
+import { poidsArgent } from './mesure.ts';
 import { modeJourMatch, postesDuMatch } from './benevoles.ts';
 import { coutReponse } from './decisions.ts';
 import { deposerComptes, assurerFederation } from './federation.ts';
@@ -212,7 +213,7 @@ export function budgetConseille(p: Partie, pole: Pole): number {
 function nouveau(p: Partie, r: Responsables, rng: Rng, pole: Pole, base = 5): Responsable {
   const statut = statutDuNiveau(niveau(p));
   const competence = Math.round(clamp(base + rng.normal(0, 1.8), 1, 10));
-  const ref = MENSUEL[niveau(p)] ?? 0;
+  const ref = (MENSUEL[niveau(p)] ?? 0) * poidsArgent(niveau(p)) ** 0.35;
   const mensuel = statut === 'bénévole' ? 0 : Math.round((ref * (0.75 + competence * 0.05)) / 10) * 10;
   const heures = statut === 'salarié' ? (niveau(p) === 1 ? 38 : niveau(p) === 2 ? rng.int(16, 22) : rng.int(10, 20)) : rng.int(3, 12);
   return {
@@ -1081,7 +1082,7 @@ export function responsablesNouvelleSaison(p: Partie): void {
     // Le statut et la rémunération suivent la division.
     m.statut = statut;
     if (niveau(p) === 2) m.heures = Math.min(m.heures, 19); else if (niveau(p) === 1) m.heures = 38;
-    m.mensuel = statut === 'bénévole' ? 0 : Math.round(((MENSUEL[niveau(p)] ?? 0) * (0.75 + m.competence * 0.05)) / 10) * 10;
+    m.mensuel = statut === 'bénévole' ? 0 : Math.round(((MENSUEL[niveau(p)] ?? 0) * poidsArgent(niveau(p)) ** 0.35 * (0.75 + m.competence * 0.05)) / 10) * 10;
   }
   for (const pole of POLES_ORDRE) { r.poles[pole].budget = Math.max(r.poles[pole].budget, budgetConseille(p, pole)); r.poles[pole].depense = 0; }
   // Une montée ouvre des postes : on le dit, sinon personne ne s'en occupe.
