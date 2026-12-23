@@ -120,6 +120,7 @@ export * from './firstSteps.ts';
 export * from './pyramid/types.ts';
 export { ajouterProvinces } from './pyramid/complement.ts';
 export * from './pyramid/build.ts';
+export { creerPyramideFrance, enFrance, LIGUES_JOUEES } from './pyramid/france.ts';
 export * from './pyramid/season.ts';
 export * from './pyramid/moves.ts';
 export * from './partie/types.ts';

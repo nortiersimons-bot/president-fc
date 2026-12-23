@@ -11,15 +11,21 @@ import type { IsoDate } from '../world/types.ts';
 export type Wing = 'PRO' | 'VV' | 'FFA';
 
 /** Provinces (et Bruxelles rattachée au Brabant de chaque aile). */
-export type Province = 'ANT' | 'LIM' | 'OVL' | 'WVL' | 'VBR' | 'LG' | 'HT' | 'NA' | 'LX' | 'BW';
+export type ProvinceBelge = 'ANT' | 'LIM' | 'OVL' | 'WVL' | 'VBR' | 'LG' | 'HT' | 'NA' | 'LX' | 'BW';
+/** Ligues régionales françaises. */
+export type LigueFrance = 'HDF' | 'ARA' | 'GES' | 'NOR' | 'BRE' | 'PDL' | 'CVL' | 'BFC' | 'NAQ' | 'OCC' | 'MED' | 'COR' | 'IDF';
+export type Province = ProvinceBelge | LigueFrance;
 
 export const PROVINCE_NAMES: Record<Province, string> = {
   ANT: 'Anvers', LIM: 'Limbourg', OVL: 'Flandre orientale', WVL: 'Flandre occidentale', VBR: 'Brabant flamand et Bruxelles',
   LG: 'Liège', HT: 'Hainaut', NA: 'Namur', LX: 'Luxembourg', BW: 'Brabant wallon et Bruxelles',
+  HDF: 'Hauts-de-France', ARA: 'Auvergne-Rhône-Alpes', GES: 'Grand Est', NOR: 'Normandie', BRE: 'Bretagne', PDL: 'Pays de la Loire', CVL: 'Centre-Val de Loire',
+  BFC: 'Bourgogne-Franche-Comté', NAQ: 'Nouvelle-Aquitaine', OCC: 'Occitanie', MED: 'Méditerranée', COR: 'Corse', IDF: 'Paris Île-de-France',
 };
 
 export const PROVINCE_WING: Record<Province, Exclude<Wing, 'PRO'>> = {
   ANT: 'VV', LIM: 'VV', OVL: 'VV', WVL: 'VV', VBR: 'VV', LG: 'FFA', HT: 'FFA', NA: 'FFA', LX: 'FFA', BW: 'FFA',
+  HDF: 'FFA', ARA: 'FFA', GES: 'FFA', NOR: 'FFA', BRE: 'FFA', PDL: 'FFA', CVL: 'FFA', BFC: 'FFA', NAQ: 'FFA', OCC: 'FFA', MED: 'FFA', COR: 'FFA', IDF: 'FFA',
 };
 
 /** Club tel que relevé (fichier de données). */
@@ -92,6 +98,8 @@ export interface LightRound {
 export interface Pyramid {
   /** Saison en cours (2026 pour 2026-27). */
   year: number;
+  /** Absent : la Belgique. En France, l'aile « FFA » porte tous les clubs. */
+  pays?: 'FR';
   series: Record<string, PyramidSeries>;
   clubs: Record<string, PyramidClub>;
   /** Calendrier des séries légères. */

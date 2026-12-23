@@ -4,6 +4,7 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
+import { enFrance } from '../pyramid/france.ts';
 import { enPro } from './grandclub.ts';
 import { assurerSupporters, type Article } from './supporters.ts';
 import type { MatchJoue, MotifMaillot, Partie } from './types.ts';
@@ -115,12 +116,13 @@ export function ouvrirWeb(p: Partie, offert: boolean): Resultat {
 }
 export function reglerWeb(p: Partie, offert: boolean): Resultat { const w = p.garderobe?.web; if (!w) return NON; w.offert = offert; return { ok: true, texte: offert ? 'Le port est offert. On commande plus, et le timbre est pour vous.' : 'Le client paie le timbre. Il commande moins, et mieux.' }; }
 export function fermerWeb(p: Partie): Resultat { const w = p.garderobe?.web; if (!w) return NON; if (w.colis.length) return { ok: false, texte: 'Il reste des colis à envoyer.' }; delete p.garderobe!.web; return { ok: true, texte: 'Le site est fermé. Il reste le comptoir, qui ne tombe jamais en panne.' }; }
+const VILLES_FRANCE = ['Amiens', 'Arras', 'Lille', 'Reims', 'Rouen', 'Lyon', 'Nantes', 'Montréal', 'Bruxelles', 'Annecy', 'Dijon', 'Brest'];
 const VILLES = ['Namur', 'Liège', 'Arlon', 'Tournai', 'Bruxelles', 'Mons', 'Ostende', 'Montréal', 'Lyon', 'Verviers', 'Wavre', 'Dinant'], GENS = ['M. Lambert', 'Mme Claes', 'Les Dubois', 'M. Wouters', 'Mme Renard', 'Famille Simon', 'M. Bodart', 'Mme Jacobs'];
 function commandesSemaine(p: Partie): void {
   const w = p.garderobe!.web!, s = assurerSupporters(p), r = Rng.fromSeed(`web:${p.seed}:${p.date}`), n = Math.min(MAX_COLIS, Math.floor(commandesPrevues(p, w.offert) + r.next())), demandes: ObjetColis[] = ['echarpe', 'echarpe', 'bonnet', 'mug', 'mug', 'maillot', 'enfant']; w.manques = 0; let recette = 0;
   for (let i = 0; i < n; i++) {
     const veut = Array.from({ length: r.int(1, 3) }, () => demandes[r.int(0, demandes.length - 1)]!), a: ObjetColis[] = []; for (const o of veut) { const art = OBJETS_COLIS[o].article; if (s.boutique.stock[art] > 0) { s.boutique.stock[art]--; recette += s.boutique.prix[art]; a.push(o); } } if (!a.length) { w.manques++; continue; } if (w.offert) recette -= PORT;
-    const enfant = a.includes('enfant'), loin = VILLES[r.int(0, VILLES.length - 1)]!; w.colis.push({ id: w.prochain++, client: GENS[r.int(0, GENS.length - 1)]!, ville: loin, articles: a, fragile: a.includes('mug'), mot: enfant ? 'Pour ma fille. Elle dort déjà avec le ballon.' : a.includes('mug') ? 'Le précédent est arrivé en puzzle.' : loin === 'Montréal' ? 'Je suis parti en 1994. Pas mon écharpe.' : ['C’est pour un cadeau. Ne mettez pas le prix.', 'Vite, on joue dimanche.', 'Mon beau-père supporte les autres.'][r.int(0, 2)]! });
+    const enfant = a.includes('enfant'), loin = (enFrance(p) ? VILLES_FRANCE : VILLES)[r.int(0, VILLES.length - 1)]!; w.colis.push({ id: w.prochain++, client: GENS[r.int(0, GENS.length - 1)]!, ville: loin, articles: a, fragile: a.includes('mug'), mot: enfant ? 'Pour ma fille. Elle dort déjà avec le ballon.' : a.includes('mug') ? 'Le précédent est arrivé en puzzle.' : loin === 'Montréal' ? 'Je suis parti en 1994. Pas mon écharpe.' : ['C’est pour un cadeau. Ne mettez pas le prix.', 'Vite, on joue dimanche.', 'Mon beau-père supporte les autres.'][r.int(0, 2)]! });
   }
   if (recette) { mouvement(p, 'boutique', recette); s.boutique.ventesSaison += recette; w.recette += recette; } if (w.colis.length) w.expire = addDays(p.date, 4);
 }

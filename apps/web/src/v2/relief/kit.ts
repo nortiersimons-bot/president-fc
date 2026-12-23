@@ -1,4 +1,5 @@
 /** Outils de dessin en relief : formes simples colorées par sommet, foule, personnages, caméra. */
+import { traduire } from '../pays.ts';
 import * as T from 'three';
 
 export { T };
@@ -80,6 +81,7 @@ export class Builder {
 }
 
 export function textPlane(text: string, w: number, h: number, { bg = '#fff', fg = '#fff', px = 96 }: { bg?: string; fg?: string; px?: number } = {}): T.Mesh {
+  text = traduire(text);
   const c = document.createElement('canvas');
   c.height = px;
   c.width = Math.round((px * w) / h);

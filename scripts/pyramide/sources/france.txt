@@ -1,0 +1,60 @@
+# France 2026-27 : « code | clubs ». (2), (3) : équipes réserves.
+L1 | Angers=19800=Angers SCO, Auxerre=17897=AJ Auxerre, Brest=15220=Stade Brestois, Le Havre=25181=Le Havre AC, Le Mans=25064=Le Mans FC, Lens=38223=RC Lens, Lille=50186=Lille OSC, Lorient=18110=FC Lorient, Lyon=59186=Olympique Lyonnais, Marseille=67394=Olympique de Marseille, Monaco=16360=AS Monaco, Nice=36178=OGC Nice, Paris FC=20000=Paris FC, Paris SG=47926=Paris Saint-Germain, Rennes=29778=Stade Rennais, Strasbourg=32000=RC Strasbourg, Toulouse=33150=Toulouse FC, Troyes=21877=ESTAC Troyes
+L2 | Annecy=15660=FC Annecy, Boulogne=9534=US Boulogne, Clermont=11980=Clermont Foot, Dijon=15995=Dijon FCO, Dunkerque=4933=USL Dunkerque, Grenoble=20068=Grenoble Foot 38, Guingamp=18378=EA Guingamp, Laval=18607=Stade Lavallois, Metz=28786=FC Metz, Montpellier=32900=Montpellier HSC, Nancy=20087=AS Nancy-Lorraine, Nantes=35322=FC Nantes, Pau=4031=Pau FC, Red Star=10000=Red Star FC, Reims=21029=Stade de Reims, Rodez=5955=Rodez Aveyron, Saint-Étienne=41965=AS Saint-Étienne, Sochaux=20005=FC Sochaux-Montbéliard
+L3 | Amiens=12097=Amiens SC, Aubagne, Bastia=16048=SC Bastia, Bourg-Péronnas, Caen=20300=SM Caen, Cannes, Concarneau, Fleury, La Roche-sur-Yon, Le Puy, Orléans, Paris 13 Atletico, Quevilly-Rouen, Rouen, Thionville, Valenciennes=24926=Valenciennes FC, Versailles, Villefranche
+N1A | Furiani Agliani, Biesheim, Colmar, Borgo, Chambly, Dieppe, Montlouis, Feignies Aulnoye, Haguenau, Racing CFF, Épinal, Saint-Maur Lusitanos, Saint-Pryvé Saint-Hilaire, Chantilly, Créteil, Pays du Valois
+N1B | Angoulême, Aviron Bayonnais, Châteaubriant, Dinan Léhon, Chauray, Pontivy, Le Poiré-sur-Vie, Les Herbiers, Locminé, Lorient (2), Saumur, Saint-Malo, Stade Briochin, Tarbes, Avranches, Granville
+N1C | Andrézieux-Bouthéon, Saint-Priest, Bourges, Canet-en-Roussillon, Troyes (2), Limonest, Fréjus Saint-Raphaël, Rumilly Vallières, Goal FC, Hauts Lyonnais, Hyères, Istres, Châteauroux, Lyon La Duchère, Nîmes, Toulon
+N2A | Colomiers, Bassin d'Arcachon, Blagnac, Chamalières, Pau (2), Mérignac Arlac, Genêts Anglet, Onet-le-Château, Rodez (2), Cestas, Toulouse (2), Trélissac, Castanet, Lège-Cap-Ferret
+N2B | Panazol, Avoine Chinon, Challans, Nantes (2), La Châtaigneraie, Le Mans (2), Sablé, Les Sables, Saint-Philbert-de-Grand-Lieu, Laval (2), Alençon, Chauvigny, Fontenay, Vertou
+N2C | Virois, Saint-Brieuc Ginglin Cesson, Vitré, ASPTT Caen, Guingamp (2), Saint-Lô, Milizac, Lannion, Cesson, Rennes TA, Caen (2), Brest (2), Rennes (2), Vannes
+N2D | Steenvoorde, Trouville-Deauville, Chartres, Oissel, Croix, Balagne, Versailles (2), Lille (2), Olympique Saint-Quentin, Red Star (2), Saint-Ouen-l'Aumône, Bastia (2), Saint-Amand, Vimy
+N2E | Nancy (2), Aubervilliers, Belfort, Charleville-Mézières, Metz (2), Mulhouse, Sochaux (2), Ivry, Drancy, APM Metz, Neuilly-sur-Marne, Strasbourg (2), Thaon, Torcy
+N2F | ASPTT Dijon, Pontarlier, Dijon (2), Annecy (2), Bourgoin-Jallieu, Chalon, Vesoul, Is-Selongey, Jura Dolois, Mâcon, Lyon (2), Racing Besançon, Thonon Évian, Feurs
+N2G | Saint-Étienne (2), Beaucaire, Cannet-Rocheville, Fos-sur-Mer, Espaly, Rousset, Gallia Lucciana, Montpellier Atlas Paillade, Montpellier (2), Alès, Marseille (2), Riviera FC, Berre, Mandelieu-La Napoule
+N2H | Auxerre (2), Blois, Châteauroux (2), Linas-Montlhéry, Saint-Jean-le-Blanc, Brétigny, Gazélec Ajaccio, Paris FC (2), Romorantin, Sainte-Geneviève, Union Touraine, Orléans (2), Corte, Vierzon
+HDF-R1A | Amiens (2), Le Touquet, Orchies, Hazebrouck, Chambly (2), Boulogne (2), Bondues, Olympique Grande-Synthe, Gravelines, Maubeuge, Compiègne, Béthune, Soissons, Itancourt-Neuville
+HDF-R1B | Camon, Feignies Aulnoye (2), Valenciennes (2), Loon-Plage, Pays du Valois (2), Liancourt-Clermont, Dunkerque (2), Calais, Pays de Saint-Omer, Cambrai, Tourcoing, Arras, Longueau, Marcq
+HDF-R2A | Pont-Sainte-Maxence, Abbeville, Amiens Portugais, Beauvais, Breteuil, Bully-les-Mines, Creil, Étaples, Gamaches, Saint-Maximin, Montreuil-sur-Mer, Nogent-sur-Oise
+HDF-R2B | Anzin-Saint-Aubin, Bruay-la-Buissière, Chevrières-Grandfresnoy, Choisy-au-Bac, Lambres-lez-Douai, Laon, Longueau (2), Hordain, Senlis, Gouvieux, Olympique Saint-Quentin (2), Villers-Outréaux
+HDF-R2C | Biache-Saint-Vaast, Courcelles, Croix (2), Escaudain-Denain, Fourmies, Nœux-les-Mines, Lesquin, Merville, Montigny-en-Gohelle, Noyelles-sous-Lens, Raismes, Seclin
+HDF-R2D | Aire-sur-la-Lys, Calais Beau-Marais, Calonne-Ricouart, Coquelles, Dunkerque Malo, Esquelbecq, Longuenesse, Marck, Mons-en-Barœul, Neuville, Outreau, Pays de Cassel
+HDF-R3A | Berlaimont, Buire-Hirson, Olympique Cambrai-Amérique, Caudry, Hautmont, Laon (2), Ligny-Caullery, Montdidier, Nesle, Origny-en-Thiérache, Rousies, Roye
+HDF-R3B | Balagny, Béthisy, Breteuil (2), Chaumont-en-Vexin, Chauny, Doullens, Itancourt-Neuville (2), Péronne, Prémontré, Ribemont-Mézières, Saint-Just-en-Chaussée, Saint-Leu-d'Esserent
+HDF-R3C | AC Amiens, Camon (2), Chambly (3), Château-Thierry, Compiègne (2), Hermes-Berthecourt, Lamorlaye, Méru, Montataire, Noyon, Salouël-Saleux, Soissons (2)
+HDF-R3D | Aniche, Anstaing-Chéreng, Auby, Bavay, Beuvry-la-Forêt, Hénin-Beaumont, Cysoing, Genech, Guesnain, Maubeuge (2), Valenciennes Summer, Bondues (2)
+HDF-R3E | Annezin, Arques, Ascq, Haubourdin, Isbergues, Mouvaux, Lusitanos Wattrelos, Saint-Martin-lez-Tatinghem, Verlinghem, Vermelles, Lille Carrel, Wingles
+HDF-R3F | Arras (2), Billy-Montigny, Vimy (2), Bully-les-Mines (2), Croix (3), Écourt-Saint-Quentin, Hem, Lambersart, Linselles, Marcq (2), Marœuil, Saint-Nicolas-lez-Arras
+HDF-R3G | Armentières, Blaringhem, Dunkerque Sud, Grande-Synthe Albeck, Hazebrouck (2), La Gorgue, La Madeleine, Loon-Plage (2), Marquette, Roubaix, Saint-André, Saint-Pol-sur-Mer
+HDF-R3H | Avion, Berck, Béthune (2), Blériot-Plage, Desvres, Labeuvrière, Labourse, Le Portel, Marles-les-Mines, Neufchâtel-Hardelot, Saint-Pol-sur-Ternoise, Wimereux
+HDF-D1A | Maroilles, Escaudœuvres, Saint-Amand (2), Trith-Saint-Léger, Solre-le-Château, Le Cateau, Douai, Jeumont-Marpent, Raismes (2), Lecelles-Rosult, Le Quesnoy, Orchies (2)
+HDF-D1B | Aulnoy-lez-Valenciennes, Leforest, Flines-lez-Raches, Anzin, Proville, Cambrai (2), Lambres-lez-Douai (2), Iwuy, Sin-le-Noble, Férin-Courchelettes, Vieux-Condé, Waziers
+HDF-D1C | Loos-en-Gohelle, Olympique Lens, Divion, Monchy-au-Bois, Rouvroy, Angres, Artésien, Oignies, Avion (2), Lestrem, Noyelles-sous-Lens (2), Anzin-Saint-Aubin (2)
+HDF-D1D | Brebières, Meurchin, La Couture, Hénin Stade, Calonne-Liévin, Biache-Saint-Vaast (2), Béthune Liébaut, Lillers, Habarcq, Aire-sur-la-Lys (2), Saint-Pol-sur-Ternoise (2), Diana Liévin
+HDF-D1E | Calais (2), Étaples Haute Ville, Recques-sur-Hem, Longuenesse (2), Attin, Nortkerque, Quiestède, Blendecques, Étaples (2), Outreau (2), Roquetoire, Helfaut
+HDF-D1F | Lumbres, Équihen-Plage, Éperlecques, Coquelles (2), Campagne-lès-Guînes, Boulogne ESL, Arques (2), Saint-Léonard, Fort-Vert, Saint-Martin-Boulogne, Berck (2), Bezinghem
+HDF-D1G | Hesdin, Ambleteuse, Pays de Saint-Omer (2), Le Touquet (2), Pays de la Lys, Bourthes, Coulogne, Marck (2), Beaurainville, Montreuil-sur-Mer (2), Wavrans, Boulogne Conti
+HDF-D1H | Bergues, Villeneuve-d'Ascq Flers, Olympique Grande-Synthe (2), Monts de Flandre, Steenwerck, Bailleul, Radinghem, Dunkerque Malo (2), Ronchin, Cappelle-la-Grande, Seclin (2), Bersée
+HDF-D1I | Téteghem, Gravelines (2), Templeuve, Sainghin-en-Weppes, Tourcoing (2), Hellemmes, Roncq, Lezennes, Steenvoorde (2), Lomme Délivrance, Lille Sud, Lille Wazemmes
+HDF-D1J | Sequedin, Halluin, Phalempin, Annœullin, Lys-lez-Lannoy, Leers, La Chapelle-d'Armentières, Neuville (2), Faches-Thumesnil, Lesquin (2), Lille Fives, Leffrinckoucke
+HDF-D1K | Bohain, Guise, Itancourt-Neuville (3), Bruyères-et-Montbérault, La Fère, Courmelles, Tergnier, Crécy-sur-Serre, Belleu, Saint-Quentin Portugais, Guignicourt, Seboncourt
+HDF-D1L | Amiens RIF, Ailly-sur-Somme, Villers-Bretonneux, Miannay-Moyenneville, Harondel, Albert, Flixecourt, Olympique Amiens, Amiens RC, Allery-Airaines, Daours, Friville-Escarbotin
+HDF-D1M | Chantilly (2), Clairoix-Plessis-Brion, Liancourt-Clermont (2), Beauvais FC, Tricot, Verneuil-en-Halatte, Pays du Valois (3), Gouvieux (2), Cires-lès-Mello, Thieux, Crépy-en-Valois, Beauvais USAP
+HDF-D1N | Multien, Ruraville, Lassigny, Crèvecœur-le-Grand, Margny-lès-Compiègne, Compiègne JSAR, Pont-Sainte-Maxence (2), Nogent-sur-Oise (2), Ribécourt, Beauvais (2), Montataire (2), Verderel
+ARA-R1A | Montluçon, Moulins Yzeure, Vichy, Aurillac, Firminy-Insersport, Roannais, Villars, Blavozy, Le Puy (2), Monistrol-sur-Loire, Sucs et Lignon, Clermont (2), Thiers, Chavanay
+ARA-R1B | Misérieux-Trévoux, Plastics Vallée, Goal FC (2), Crest Aouste, Rhône Vallées, Olympique Valence, Grenoble (2), Seyssinet-Pariset, Chassieu-Décines, Craponne, Villefranche (2), Chambéry Savoie, Foron, Rumilly Vallières (2)
+ARA-R2A | Nord Lozère, Saint-Flour, Vallée de l'Authre, Blavozy (2), Brioude, Sauveteurs Brivois, Ceyrat, Chamalières (2), Issoire, Le Cendre, Ambert Livradois, Saint-Amant Tallende
+ARA-R2B | Lapalisse, AS Moulins, Moulins Yzeure (2), Andrézieux-Bouthéon (2), Feurs (2), Lempdes, Beaumont, Châtel-Guyon, Cournon, Montferrand, Riom, Neuville
+ARA-R2C | Annonay, Rhône Crussol, Sud Ardèche, Allobroges Asafia, Bourgoin-Jallieu (2), Villefontaine, L'Étrat La Tour, Saint-Just-Saint-Rambert, Domtac, Hauts Lyonnais (2), Limonest (2), Vénissieux
+ARA-R2D | Ain Sud, Bourg-Péronnas (2), Revermont, Mours, Salaise Rhodia, Olympique Valence (2), Manival, MOS3R, Lyon Sud, Montchat, Pont-de-Chéruy, Cluses Scionzier
+ARA-R2E | Échirolles, La Tour-Saint-Clair, Seyssins, Ménival, Saint-Priest (2), Sud Lyonnais, Vaulx-en-Velin, Aix-les-Bains, Tarentaise, Annecy-le-Vieux, FC Cluses, Thonon Évian (2)
+ARA-R3A | Bézenet-Doyet, Billy-Créchy, Vendat Bellerive, Châtaigneraie Cantal, Murat, Pays de Rance, Sansac, Chamalières (3), Cournon (2), Mozac, Orcines, Romagnat
+ARA-R3B | Quinssaines, Cheminots Saint-Germain, Varennes, Aurillac (2), Belbex, Espinat, Vallée de l'Authre (2), Ceyrat (2), Clermont Saint-Jacques, Pont-du-Château, Saint-Genès-Champanelle, Volvic
+ARA-R3C | Bourbon, Commentry, Domérat, Montluçon (2), Emblavez-Vorey, Thiers (2), Saint-Julien-Chapteuil, Charbonnières, Ouvoimoja, Puy de Mur, Riom (2), Vic-le-Comte
+ARA-R3D | Le Chambon-Feugerolles, Savigneux-Montbrison, Pays de Coise, Saint-Galmier Chambœuf, Veauche, Langogne, Sainte-Sigolène, La Séauve, Haut Lignon, Haute Brévenne, L'Arbresle, Amplepuis
+ARA-R3E | Ain Sud (2), Feillens, Plaine Tonique, Saint-Donat, Hostun, Roannais (2), Saint-Christo Marcenod, Saint-Paul-en-Jarez, Écotay-Moingt, Colombier-Satolas, Millery-Vourles, Pontcharra Saint-Loup
+ARA-R3F | Guéreins-Genouilleux, Misérieux-Trévoux (2), Veyle Saône, Davézieux-Vidalon, Saint-Just-Saint-Marcel, Cellieu, Côte Chaude, Sorbiers-La Talaudière, Givors, Goal FC (3), Lyon La Duchère (2), FC Lyon
+ARA-R3G | Bourg Sud, Marboz, Crest Aouste (2), Montélimar, Eybens, Gières, Varèze, Village Olympique Grenoble, Chaponnay-Marennes, Gerland, Méginand, Rillieux
+ARA-R3H | Dombes Bresse, Viriat, Rachais, Seyssinet-Pariset (2), Villeneuve Grenoble, Craponne (2), Saint-Martin-en-Haut, Chambéry Savoie (2), Villargondran, Douvaine-Loisin, Foron (2), Pringy
+ARA-R3I | Côtière-Luenaz, Lagnieu, Charvieu-Chavagneux, Échirolles (2), Villefontaine (2), Belleroche, Genas Azieu, Drumettaz-Mouxy, Val d'Hyères, Annemasse, Marignier, Chilly
+ARA-R3J | Valserhône, Bourgoin-Jallieu (3), Domarin, Chassieu-Décines (2), Pusignan, Aiguebelle, Belle Étoile Mercury, Chambotte, Divonne, Seynod, Poisy, Rumilly Vallières (3)

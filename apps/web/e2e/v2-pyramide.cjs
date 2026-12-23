@@ -106,6 +106,13 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('button', { name: 'Effacer' }).click();
     check(await p.locator('.depart-carte .enfance li').count() === 0, 'carte de départ : la croix efface la recherche');
     await p.getByRole('button', { name: 'Toute la Belgique' }).click();
+    // De l'autre côté de la frontière : les mêmes gestes, avec les mots du football français.
+    await p.getByRole('radio', { name: 'France' }).click(); await p.getByRole('button', { name: /^1\s*Ligue 1/ }).waitFor();
+    check(!/Pro League|Provinciale/.test(await p.locator('.v2-levels').innerText()), 'France : les divisions portent leur nom français');
+    { const b = await p.locator('.depart-carte > svg').boundingBox(); await p.locator('.depart-carte > svg').click({ position: { x: b.width * 0.53, y: b.height * 0.13 } }); }
+    check(await p.locator('.depart-titre strong').innerText() === 'Hauts-de-France', 'France : la ligue touchée s’agrandit');
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'France : sans défilement horizontal'); await shot('carte-france');
+    await p.getByRole('radio', { name: 'Belgique' }).click(); await p.getByRole('button', { name: /Provinciale 4/ }).waitFor();
     await p.locator('.v2-level').first().click();
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'carte de départ sans défilement horizontal');
     await p.locator('.v2-chips button', { hasText: 'Hainaut A' }).first().click();

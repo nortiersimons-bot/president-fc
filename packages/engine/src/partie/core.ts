@@ -58,6 +58,7 @@ import { createPyramid, seriesOf } from '../pyramid/build.ts';
 import { placerClubsPro } from '../pyramid/positionsPro.ts';
 import { ajouterProvinces } from '../pyramid/complement.ts';
 import { PROVINCE_NAMES } from '../pyramid/types.ts';
+import { enFrance } from '../pyramid/france.ts';
 import { applySeasonMoves, estFusionne, retirerClub, upCount } from '../pyramid/moves.ts';
 import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
 import type { Pyramid } from '../pyramid/types.ts';
@@ -112,8 +113,9 @@ import { absentsTravail, assurerVie, vieFinSaison, vieJour, vieMatch, vieNouvell
 
 const SQUAD: Position[] = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'W', 'ST', 'ST', 'ST'];
 
-function bind(): void {
-  bindWorld({ country: 'BEL', calendarShift: 0 } as World);
+/** Les noms et les règles du pays de la partie. */
+function bind(pyr: Pyramid): void {
+  bindWorld({ country: enFrance(pyr) ? 'FRA' : 'BEL', calendarShift: 0 } as World);
 }
 
 export interface NouvellePartieParams {
@@ -143,8 +145,8 @@ export interface NouvellePartieParams {
 }
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
-  bind();
   const pyramid = params.pyramid ?? createPyramid(params.seed);
+  bind(pyramid);
   scheduleSeason(pyramid, params.seed);
   const series = seriesOf(pyramid, params.clubId);
   if (!series) throw new RangeError(`Club inconnu : ${params.clubId}`);
@@ -191,7 +193,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   if (params.scenario && params.scenario !== 'libre') {
     demarrerScenario(p, params.scenario);
     const d = SCENARIOS_DEPART[params.scenario];
-    p.nouvelles.push({ date: p.date, type: 'club', texte: `Scénario « ${d.nom} » : ${d.objectif.toLowerCase()} en ${d.saisons} saisons maximum.` });
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Scénario « ${d.nom} » : ${d.objectif[0]!.toLowerCase()}${d.objectif.slice(1)} en ${d.saisons} saisons maximum.` });
   }
   p.photoSaison = photoSaison(p);
   if (params.guide !== false) { p.guide = { debut: p.date, vus: [] }; p.visite = { etape: 0 }; }
@@ -586,7 +588,7 @@ function dailyRecovery(p: Partie): void {
  * Le jour d'un match du club, le match est joué (résultat direct) et l'avance s'arrête.
  */
 export function continuer(p: Partie, joursMax = Infinity): Avance {
-  bind();
+  bind(p.pyramid);
   if (p.comite?.fin) return { jours: 0, arret: 'fin' };
   // Le rapport des responsables couvre toute l'avance, même si elle saute plusieurs lundis.
   if (p.responsables && !p.responsables.avanceRapide) p.responsables.debutAvance = p.date;
@@ -930,7 +932,7 @@ export function apercuMatch(p: Partie): MatchJoue | null {
  * coup d'envoi. Les autres matchs du jour se jouent.
  */
 export function remettreMatch(p: Partie): { ok: boolean; texte: string } {
-  bind();
+  bind(p.pyramid);
   const n = prochainMatch(p), rounds = p.pyramid.rounds[p.seriesId] ?? [], k = n ? n.round - 1 : -1;
   if (!n || n.date !== p.date) return { ok: false, texte: 'Ce match ne peut plus être remis.' };
   const suivant = rounds.slice(k + 1).flatMap((r, i) => (r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0) ? [dateDuMatch(p, k + 1 + i, r.date)] : [])).sort()[0];

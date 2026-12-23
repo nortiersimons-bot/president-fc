@@ -10,6 +10,7 @@ import type { Province, Pyramid } from './types.ts';
 
 /** À appeler entre deux saisons, quand le calendrier est vide. Rend les provinces ajoutées. */
 export function ajouterProvinces(pyr: Pyramid, seed: string): Province[] {
+  if (pyr.pays === 'FR') return [];
   const la = new Set(Object.values(pyr.series).map((s) => s.province)), neuves = new Set<Province>();
   const rng = Rng.fromSeed(`provinces:${seed}`);
   for (const s of SERIES_PROVINCES) {

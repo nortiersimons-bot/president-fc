@@ -12,8 +12,9 @@
  * Le rang en phase de ligue est déduit des points (seuils observés en 2024-25 et 2025-26).
  */
 import { Rng } from '../rng.ts';
-import { belgianEntries, calendrierEuropeen, COMP_NAME, niveauClubEuropeen, STAGE_NAME, type EuroStage } from '../competition/europe.ts';
+import { belgianEntries, frenchEntries, calendrierEuropeen, COMP_NAME, niveauClubEuropeen, STAGE_NAME, type EuroStage } from '../competition/europe.ts';
 import { BELGIAN_ENTRIES_2026, EURO_CLUBS_2026, QUALIFYING_OPPONENTS, QUALIFYING_PRIZES, UEFA_PRIZES, type EuroClub, type EuroComp } from '../world/europeData.ts';
+import { enFrance } from '../pyramid/france.ts';
 import type { Partie } from './types.ts';
 import { mouvement } from './vie.ts';
 
@@ -75,7 +76,7 @@ export const estEtranger = (id: string) => id.startsWith('eu-');
 
 /** Fin de saison en première division : la place donne-t-elle l'Europe ? */
 export function qualificationEurope(p: Partie, classement: string[], vainqueurCoupe: string | null): string | null {
-  const e = belgianEntries(classement, vainqueurCoupe).find((x) => x.clubId === p.clubId);
+  const e = (enFrance(p) ? frenchEntries : belgianEntries)(classement, vainqueurCoupe).find((x) => x.clubId === p.clubId);
   if (!e) { delete p.europeQualif; return null; }
   p.europeQualif = { comp: e.comp, etape: e.stage };
   return `Qualifié pour la ${COMP_NAME[e.comp]} (${STAGE_NAME[e.stage].toLowerCase()}) la saison prochaine.`;
@@ -86,6 +87,8 @@ export function europeNouvelleSaison(p: Partie): void {
   delete p.europe;
   let q = p.europeQualif;
   if (!q && p.pyramid.year === 2026) {
+    const f = enFrance(p) ? EURO_CLUBS_2026.find((c) => c.country === 'France' && ENGAGES_FRANCAIS[c.name] === p.clubId) : undefined;
+    if (f) q = { comp: f.comp, etape: 'league' };
     const r = BELGIAN_ENTRIES_2026.find((x) => x.clubId === p.clubId);
     if (r) q = { comp: r.comp, etape: r.round };
   }
@@ -95,11 +98,18 @@ export function europeNouvelleSaison(p: Partie): void {
   planifier(p);
 }
 
-function adversairesPossibles(comp: EuroComp, etape: EuroStage): EuroClub[] {
-  const plateau = EURO_CLUBS_2026.filter((c) => c.comp === comp && !c.belgianId);
+/** Les clubs français engagés en 2026-27, et leur identifiant dans la pyramide. */
+const ENGAGES_FRANCAIS: Record<string, string> = {
+  'Paris Saint-Germain': 'fr-paris-sg', Lille: 'fr-lille', 'RC Lens': 'fr-lens', 'Olympique lyonnais': 'fr-lyon', 'Olympique de Marseille': 'fr-marseille', 'Stade rennais': 'fr-rennes', 'AS Monaco': 'fr-monaco',
+};
+/** Un club de notre propre championnat n'est jamais un adversaire étranger. */
+const etranger = (p: Partie, c: EuroClub): boolean => (enFrance(p) ? c.country !== 'France' : !c.belgianId);
+
+function adversairesPossibles(p: Partie, comp: EuroComp, etape: EuroStage): EuroClub[] {
+  const plateau = EURO_CLUBS_2026.filter((c) => c.comp === comp && etranger(p, c));
   if (etape === 'Q2' || etape === 'Q3' || etape === 'PO') {
     const pots = plateau.filter((c) => c.pot >= (comp === 'UECL' ? 4 : 3));
-    return [...pots, ...QUALIFYING_OPPONENTS];
+    return [...pots, ...QUALIFYING_OPPONENTS.filter((c) => etranger(p, c))];
   }
   if (etape === 'KPO') return plateau.filter((c) => c.pot >= 2 && c.pot <= 4);
   return plateau.filter((c) => c.pot <= (etape === 'R16' ? 3 : 2));
@@ -116,7 +126,7 @@ function planifier(p: Partie): void {
   const rng = rngOf(p, `${e.comp}:${e.etape}`);
   const deja = new Set(e.matchs.map((m) => m.adversaire));
   if (e.etape === 'league') {
-    const plateau = EURO_CLUBS_2026.filter((c) => c.comp === e.comp && !c.belgianId);
+    const plateau = EURO_CLUBS_2026.filter((c) => c.comp === e.comp && etranger(p, c));
     const nbPots = e.comp === 'UECL' ? 6 : 4;
     const parPot = e.comp === 'UECL' ? 1 : 2;
     const tires: EuroClub[] = [];
@@ -130,8 +140,8 @@ function planifier(p: Partie): void {
     gagner(p, UEFA_PRIZES[e.comp].start, 'Prime de participation à la phase de ligue');
     return;
   }
-  const pool = adversairesPossibles(e.comp, e.etape).filter((c) => !deja.has(euId(c)));
-  const adv = rng.pick(pool.length ? pool : adversairesPossibles(e.comp, e.etape));
+  const pool = adversairesPossibles(p, e.comp, e.etape).filter((c) => !deja.has(euId(c)));
+  const adv = rng.pick(pool.length ? pool : adversairesPossibles(p, e.comp, e.etape));
   const id = inscrireAdversaire(p, adv);
   if (e.etape === 'F') {
     e.matchs.push({ date: cal.F, etape: 'F', manche: 1, adversaire: id, domicile: false, neutre: true });

@@ -21,6 +21,14 @@ describe('les dix provinces', () => {
     expect(monEffectif(p).length).toBeGreaterThan(10);
   });
 
+  it('un club de P1 ne joue jamais ses deux coupes le même jour', () => {
+    const p = neuve('coupes', createPyramid('coupes'), 'HT-P1', 2), [a, b] = p.coupes!.liste.map((c) => c.dates);
+    expect(p.coupes!.liste).toHaveLength(2);
+    expect(a!.filter((d) => b!.includes(d))).toEqual([]);
+    while (p.date < '2026-09-01') continuer(p);
+    expect(new Set(p.matchs.map((m) => m.date)).size).toBe(p.matchs.length);
+  });
+
   it('une partie déjà commencée reçoit les autres provinces à l’intersaison, sans toucher à notre club', () => {
     const p = neuve('vieille', ancienne('vieille'), 'LG-P3A');
     expect(surveyedProvinces(p.pyramid).sort()).toEqual(['HT', 'LG']);

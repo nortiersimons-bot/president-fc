@@ -9,6 +9,7 @@ import { selonClub } from './grandclub.ts';
 import { distance } from './mercato.ts';
 import { capacite } from './places.ts';
 import { assurerSupporters } from './supporters.ts';
+import { placesFrance } from '../pyramid/france.ts';
 import type { Partie } from './types.ts';
 import { affluenceDetail, assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
@@ -16,7 +17,7 @@ export interface GrandStade { date: string; adversaire: string; /** Absent : on 
 export interface StadeALouer { club: string; nom: string; capacite: number; cout: number; km: number; attendus: number }
 const REELS = [...BELGIAN_D1, ...BELGIAN_D2, ...BELGIAN_AMATEUR];
 const PLACES = [16000, 16000, 8000, 2700, 1500, 1050, 650, 420, 280, 160];
-const placesDe = (p: Partie, id: string): number => REELS.find((c) => c.id === id)?.capacity ?? PLACES[niveauClub(p, id)] ?? 160;
+const placesDe = (p: Partie, id: string): number => REELS.find((c) => c.id === id)?.capacity ?? placesFrance(id) ?? PLACES[niveauClub(p, id)] ?? 160;
 
 /** Combien de fois plus de monde quand un club professionnel vient jouer chez un amateur. */
 export function facteurGrandVisiteur(p: Partie, adversaire: string): number {

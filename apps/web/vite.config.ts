@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 // Version publiée : écrite dans version.json (jamais mis en cache) pour comparer avec la version installée.
 const VERSION = /'([\d.]+)'/.exec(readFileSync(new URL('../../packages/engine/src/version.ts', import.meta.url), 'utf8'))?.[1] ?? '0.0.0';
@@ -12,6 +13,7 @@ const base = process.env.PFC_BASE ?? '/president-fc/';
 
 export default defineConfig({
   base,
+  resolve: { alias: { '@pfc/jsx': fileURLToPath(new URL('./src/jsx', import.meta.url)) } },
   define: { __PFC_BUILD__: JSON.stringify(BUILD) },
   build: {
     rollupOptions: {
@@ -20,7 +22,8 @@ export default defineConfig({
     },
   },
   plugins: [
-    react(),
+    // Chaque texte affiché passe par le dictionnaire du pays (src/v2/pays.ts).
+    react({ jsxImportSource: '@pfc/jsx' }),
     {
       name: 'pfc-version',
       generateBundle() {

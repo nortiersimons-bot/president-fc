@@ -14,6 +14,7 @@ import {
   bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
+import { reglerPays } from './pays.ts';
 import { deleteSlot, emplacementLibre, exportPartie, importPartie, infoSecours, lastSlot, listSlots, loadPartie, loadSecours, nomSlot, remplacerSlot, renommerSlot, savePartie, type SlotId, type SlotInfo } from './store.ts';
 import { BureauDessin, StadeDessin } from './Stade.tsx';
 import { Recrutement } from './Mercato.tsx';
@@ -66,6 +67,7 @@ export function AppV2() {
   const [partie, setPartie] = useState<Partie | null>(null);
   const [slot, setSlot] = useState<SlotId>('1');
   const [, setTick] = useState(0);
+  reglerPays(partie?.pyramid.pays);
   const [menu, setMenu] = useState<Menu>('accueil');
   const [ecran, setEcran] = useState<'chargement' | 'accueil-jeu' | 'nouvelle' | 'jeu'>('chargement');
   const [slots, setSlots] = useState<SlotInfo[]>([]);
@@ -235,7 +237,7 @@ export function AppV2() {
       <div className="v2">
         <div className="v2-start">
           <h1>Président FC</h1>
-          <p className="v2-muted">Reprenez un vrai club belge, de la P4 à la Pro League.</p>
+          <p className="v2-muted">Reprenez un vrai club de Belgique ou de France, du village à l’élite.</p>
           <button className="v2-primary" onClick={() => setEcran('nouvelle')}>Nouvelle partie</button>
           {slots.map((s) => (
             <button key={s.slot} className="v2-slot" onClick={async () => {

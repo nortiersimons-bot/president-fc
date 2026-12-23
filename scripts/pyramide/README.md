@@ -12,3 +12,6 @@ Sources relevées dans `sources/`. P4 E à G du Hainaut : classements RBFA (comp
 
 `provinces.py` : les huit autres provinces, de `sources/provinces.txt` vers `provinces2026.ts` (relevé du 23/12/2026). Manquent trois séries de P4 :
 Limbourg E, Flandre orientale F, Flandre occidentale E. Relancer ensuite `lieux.py` pour placer les clubs.
+
+`france.py` : la pyramide française, de `sources/france.txt` vers `france2026.ts`, avec la position des clubs et les communes (`FR.txt` de GeoNames en
+argument). Ligue 1 à National 2 : tout le pays. R1 à R3 : Hauts-de-France et Auvergne-Rhône-Alpes. D1 de district : Hauts-de-France.

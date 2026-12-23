@@ -554,6 +554,11 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       await p.waitForSelector('.ralenti', { timeout: 90000 }); await p.waitForSelector('.relief-balade .relief-plein.pret'); await p.locator('.ralenti-barre input').fill('500'); await x.large('vidéo'); await x.shot('video'); await p.locator('.ralenti .entree-choix button').first().click();
       check(/vu juste|parié/.test(await p.locator('.ralenti').innerText()), 'vidéo : la décision répond à l’avis'); await p.getByRole('button', { name: 'Reprendre le match' }).click(); await p.waitForTimeout(1500); check(await p.locator('.ralenti').count() === 0 && await p.locator('.v2-live').count() === 1, 'vidéo : le match reprend');
     })]);
+    await jouer('france', async (p, x) => {
+      await p.locator('.relief-pin').first().waitFor(); await x.shot('club'); await p.getByRole('button', { name: 'Région' }).click(); await p.waitForTimeout(3000); await x.large('région'); await x.shot('region'); const belges = /Belgique|Pro League|Provinciale|échevin|bourgmestre|communal\b/i, lus = [];
+      for (const m of ['Effectif', 'Compétition', 'Club', 'Président']) { await p.locator('.v2-nav button', { hasText: m }).click(); await p.waitForTimeout(500); lus.push(await p.locator('.v2-main').innerText()); }
+      check(!belges.test(lus.join(' ')), 'france : les mots du football français partout'); await p.locator('.v2-nav button', { hasText: 'Compétition' }).click(); check(/District 1 Escaut A/i.test(await p.locator('.v2-main').innerText()), 'france : le classement du district'); await x.large('france'); await x.shot('classement');
+    });
     await jouer('pro', async (p, x) => { await accueil(p, x); await entree(p, x); await president(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
   } finally { await browser.close(); try { process.kill(-server.pid); } catch {} }
   console.log(failed ? `${failed} échec(s)` : 'OK'); process.exit(failed ? 1 : 0);

@@ -373,5 +373,7 @@ span.relief-pin { pointer-events: none; }
 .depart-carte .loin { opacity: .35; } .depart-carte .clubs { stroke: #0d2a1a; opacity: .45; } .depart-carte .niveau { stroke: #ffd34d; }
 .depart-carte > svg text { fill: #fff; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #0b2233; stroke-width: .28em; pointer-events: none; }
 .depart-carte .nom { font-weight: 600; } .depart-carte .nom.vise { font-weight: 800; } .depart-carte circle.vise { fill: none; stroke: #fff; }
+.depart-pays { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .6rem 0 1rem; } .depart-pays button { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 56px; border-radius: 14px; border: 2px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.depart-pays button.on { border-color: #ffd34d; background: rgba(255,211,77,.16); } .depart-pays svg { width: 36px; height: 24px; border-radius: 4px; } .depart-carte .pays { fill: #4f8a4a; stroke: #4f8a4a; }
 .depart-titre { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; } .depart-carte .enfance { margin: 0; } .depart-carte .enfance small { display: block; opacity: .75; }
 .depart-club { display: flex; align-items: center; gap: .7rem; } .depart-club > div { flex: 1; min-width: 0; } .depart-club strong, .depart-club small { display: block; overflow-wrap: anywhere; }

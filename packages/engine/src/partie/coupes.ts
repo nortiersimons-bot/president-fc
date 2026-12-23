@@ -5,6 +5,7 @@
  * dimanches de fin juillet et d'août ; tours suivants en semaine ; les clubs de division inférieure reçoivent ;
  * les clubs des divisions supérieures entrent au fil des tours (D2 amateur, D1 amateur, Challenger, Pro League).
  */
+import { enFrance } from '../pyramid/france.ts';
 import { essaisAmical } from './encheres.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -77,6 +78,12 @@ function mercrediSuivant(d: string): string {
   return x;
 }
 
+/** Coupe régionale française : en semaine, jamais le jour d'un tour de Coupe de France. */
+const datesRegionales = (annee: number): string[] => [`${annee}-09-09`, `${annee}-09-23`, `${annee}-10-14`, `${annee}-11-11`, `${annee}-11-25`, `${annee + 1}-03-03`, `${annee + 1}-03-17`, `${annee + 1}-04-07`, `${annee + 1}-05-05`].map(mercrediSuivant);
+
+/** En P1, le club joue aussi la Coupe de Belgique : ses tours provinciaux d'été passent au mercredi. */
+const datesDecalees = (annee: number): string[] => datesCoupe(annee, 'province').map((d, k) => (k < 4 ? addDays(d, 3) : d));
+
 /** Dates des tours : dimanches d'été, puis mercredis. */
 function datesCoupe(annee: number, id: IdCoupe): string[] {
   const d = dimancheSuivant(`${annee}-07-24`);
@@ -110,9 +117,13 @@ export function coupesNouvelleSaison(p: Partie): void {
   const prov = p.pyramid.series[p.seriesId]!.province;
   if (prov && l >= 6) {
     const clubs = clubsDeNiveaux(p, 6, 9, prov);
-    liste.push(nouvelleCoupe(p, 'province', `Coupe de la province`, { 0: clubs }, datesCoupe(annee, 'province')));
+    liste.push(nouvelleCoupe(p, 'province', enFrance(p) ? 'Coupe de la ligue régionale' : 'Coupe de la province', { 0: clubs }, enFrance(p) ? datesRegionales(annee) : l === 6 ? datesDecalees(annee) : datesCoupe(annee, 'province')));
   }
-  if (l <= 6) {
+  if (enFrance(p)) {
+    // La Coupe de France est ouverte à tous, du district à la Ligue 1.
+    const entrees: Record<number, string[]> = { 0: clubsDeNiveaux(p, 6, 9), 1: clubsDeNiveaux(p, 5, 5), 2: clubsDeNiveaux(p, 4, 4), 3: clubsDeNiveaux(p, 3, 3), 4: clubsDeNiveaux(p, 2, 2), 5: clubsDeNiveaux(p, 1, 1) };
+    liste.push(nouvelleCoupe(p, 'belgique', 'Coupe de France', entrees, datesCoupe(annee, 'belgique')));
+  } else if (l <= 6) {
     const entrees: Record<number, string[]> = {
       0: [...clubsDeNiveaux(p, 5, 6)], 2: clubsDeNiveaux(p, 4, 4), 3: clubsDeNiveaux(p, 3, 3), 4: clubsDeNiveaux(p, 2, 2), 5: clubsDeNiveaux(p, 1, 1),
     };

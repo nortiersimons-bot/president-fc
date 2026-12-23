@@ -17,6 +17,8 @@ import { PROVINCE_WING } from './types.ts';
 export function upCount(s: PyramidSeries): number {
   if (s.level === 1) return 0;
   if (s.level === 2) return 2;
+  // Ligue 3 : deux montées. National 2 : le premier de chaque groupe.
+  if (s.id.startsWith('FR-')) return s.level === 3 ? 2 : 1;
   if (s.level === 5 && s.wing === 'FFA') return s.phases ? 1 : 2;
   return 1;
 }
@@ -331,7 +333,7 @@ export function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[]): void {
     const [id, s] = conflict;
     const c = pyr.clubs[id]!;
     let below = Object.values(pyr.series).filter((x) => x.level === s.level + 1 && (s.level >= 6 ? x.province === s.province : s.level >= 3 ? x.wing === s.wing && (s.level < 5 || x.province === (c.province ?? x.province)) : true));
-    if (!below.length && s.level === 5) below = Object.values(pyr.series).filter((x) => x.level === 6 && x.wing === s.wing);
+    if (!below.length && s.level === 5 && pyr.pays !== 'FR') below = Object.values(pyr.series).filter((x) => x.level === 6 && x.wing === s.wing);
     if (!below.length && s.level === 5) {
       const dispo = (Object.entries(pyr.reservoir) as [Province, string[]][]).some(([q, ids]) => PROVINCE_WING[q] === s.wing && ids.some((x) => !pyr.clubs[x]!.reserveOf));
       if (!dispo) {

@@ -11,6 +11,7 @@
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { BELGIAN_AMATEUR, BELGIAN_D1, BELGIAN_D2 } from '../world/belgium.ts';
+import { placesFrance } from '../pyramid/france.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 import { assurerStade } from './stade.ts';
@@ -30,12 +31,12 @@ export function assurerPlaces(p: Partie): Places {
   const s = assurerStade(p);
   if (s.places) return s.places;
   const reel = [...BELGIAN_D1, ...BELGIAN_D2, ...BELGIAN_AMATEUR].find((c) => c.id === p.clubId);
-  const e = ECHELLE[niveau(p)]!;
+  const e = ECHELLE[niveau(p)]!, total = reel?.capacity ?? placesFrance(p.clubId);
   let assises: number, debout: number;
-  if (reel) {
-    const partAssise = reel.capacity >= 8_000 ? 0.8 : reel.capacity >= 3_000 ? 0.45 : 0.25;
-    assises = arrondi(reel.capacity * partAssise);
-    debout = arrondi(reel.capacity - assises);
+  if (total) {
+    const partAssise = total >= 8_000 ? 0.8 : total >= 3_000 ? 0.45 : 0.25;
+    assises = arrondi(total * partAssise);
+    debout = arrondi(total - assises);
   } else {
     const t = s.installations.tribune.niveau;
     assises = t === 0 ? 0 : t === 1 ? Math.max(150, arrondi(e.spect * 0.8)) : Math.max(500, arrondi(e.spect * 1.6));

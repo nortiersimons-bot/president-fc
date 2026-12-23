@@ -7,7 +7,7 @@ import { CLUB_COLORS } from '../world/names.ts';
 import { SERIES_2026 } from './data2026.ts';
 import { SERIES_PROVINCES } from './provinces2026.ts';
 import { placerClubsPro } from './positionsPro.ts';
-import type { ClubSeed, Province, Pyramid, PyramidClub, PyramidSeries, Wing } from './types.ts';
+import type { ClubSeed, Province, ProvinceBelge, Pyramid, PyramidClub, PyramidSeries, Wing } from './types.ts';
 import { PROVINCE_WING } from './types.ts';
 
 /** Force moyenne d'une équipe selon le niveau (échelle des attributs, 1 à 20). Réglage du jeu. */
@@ -20,7 +20,7 @@ export const LEVEL_LABELS: Record<number, string> = {
 };
 
 /** Centres approximatifs des provinces, pour rattacher les clubs nationaux à une province. */
-const PROVINCE_CENTERS: Record<Province, [number, number]> = {
+const PROVINCE_CENTERS: Record<ProvinceBelge, [number, number]> = {
   ANT: [51.22, 4.6], LIM: [50.98, 5.45], OVL: [51.03, 3.82], WVL: [51.04, 3.08], VBR: [50.88, 4.5],
   LG: [50.5, 5.72], HT: [50.47, 3.95], NA: [50.33, 4.85], LX: [49.95, 5.45], BW: [50.7, 4.5],
 };

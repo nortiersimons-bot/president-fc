@@ -56,7 +56,7 @@ const nomDe = (j: Player) => `${j.firstName} ${j.lastName}`;
 
 /* ------------------------------------------------------------------ frontaliers */
 
-const NATIONALITE: Record<string, string> = { France: 'FRA', 'Pays-Bas': 'NED', Luxembourg: 'LUX', Allemagne: 'GER' };
+const NATIONALITE: Record<string, string> = { France: 'FRA', 'Pays-Bas': 'NED', Luxembourg: 'LUX', Allemagne: 'GER', Belgique: 'BEL', Suisse: 'SUI' };
 
 /** Pays voisins d'où viennent des joueurs, selon la province du club. */
 export function paysFrontaliers(p: Partie): string[] {
@@ -66,6 +66,8 @@ export function paysFrontaliers(p: Partie): string[] {
     case 'LX': return ['Luxembourg', 'France'];
     case 'LG': return ['Allemagne', 'Pays-Bas'];
     case 'LIM': case 'ANT': return ['Pays-Bas'];
+    case 'HDF': return ['Belgique'];
+    case 'ARA': return ['Suisse'];
     default: return [];
   }
 }
@@ -100,7 +102,7 @@ export function signatureFrontalier(p: Partie, playerId: string): string {
   const fin = addDays(p.date, 21);
   if (!m.nonQualifies[playerId] || m.nonQualifies[playerId]! < fin) m.nonQualifies[playerId] = fin;
   mouvement(p, 'transferts', -65);
-  return ` Il arrive de ${pays === 'France' ? 'France' : pays === 'Pays-Bas' ? 'des Pays-Bas' : pays === 'Luxembourg' ? 'du Luxembourg' : 'd’Allemagne'} : il faut attendre le certificat international (environ trois semaines) avant qu’il puisse jouer.`;
+  return ` Il arrive de ${pays === 'France' ? 'France' : pays === 'Pays-Bas' ? 'des Pays-Bas' : pays === 'Luxembourg' ? 'du Luxembourg' : pays === 'Belgique' ? 'de Belgique' : pays === 'Suisse' ? 'de Suisse' : 'd’Allemagne'} : il faut attendre le certificat international (environ trois semaines) avant qu’il puisse jouer.`;
 }
 
 /* ------------------------------------------------------------------ observer */

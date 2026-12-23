@@ -2,6 +2,7 @@
  * Ce qui attache un joueur au club : les enfants qu'il entraîne le mercredi, l'accueil fait à celui qui arrive de loin, la rue où
  * habitent ceux du village, et, chez les professionnels, la personne à qui l'on dit ce qu'on n'ose pas dire au vestiaire.
  */
+import { worldCountry } from '../world/context.ts';
 import { Rng } from '../rng.ts';
 import { addDays, daysBetween, weekday } from '../world/dates.ts';
 import type { Player } from '../world/types.ts';
@@ -61,8 +62,9 @@ export function jouerMercredi(p: Partie, id: string, x: JeuEnfants): Resultat {
 const FLAMANDES = ['WVL', 'OVL', 'ANT', 'LIM', 'VBR'];
 export type Langue = 'fr' | 'nl' | 'autre';
 export const langueDuClub = (p: Partie): Langue => (FLAMANDES.includes(p.pyramid.clubs[p.clubId]?.province ?? '') ? 'nl' : 'fr');
-export function langueDe(j: Player): Langue { return /^(France|FRA|Afrique)/.test(j.nationality) ? 'fr' : /^(Pays-Bas|NED)/.test(j.nationality) ? 'nl' : j.nationality === 'Belgique' ? 'fr' : 'autre'; }
-const belge = (j: Player) => j.nationality === 'Belgique' || j.nationality === 'BEL';
+export function langueDe(j: Player): Langue { return /^(France|FRA|Afrique|BEL|SUI)/.test(j.nationality) ? 'fr' : /^(Pays-Bas|NED)/.test(j.nationality) ? 'nl' : j.nationality === 'Belgique' ? 'fr' : 'autre'; }
+/** Un joueur du pays où l'on joue. */
+const belge = (j: Player) => (worldCountry() === 'FRA' ? j.nationality === 'France' : j.nationality === 'Belgique' || j.nationality === 'BEL');
 /** À la signature : en amateur, seuls ceux qui ne parlent pas la langue ont besoin d'un coup de main. */
 export function arriveDeLoin(p: Partie, id: string): void { const j = p.players[id]; if (j && !belge(j) && (niveau(p) <= 3 || langueDe(j) !== langueDuClub(p))) assurerRacines(p).arrives[id] = p.date; }
 export const aAccueillir = (p: Partie): string | null => { const a = p.racines?.arrives; if (!a) return null; const e = new Set(p.squads[p.clubId] ?? []); return Object.keys(a).find((id) => e.has(id) && !p.racines!.accueils[id] && daysBetween(a[id]!, p.date) <= 60) ?? null; };

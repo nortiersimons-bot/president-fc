@@ -170,6 +170,11 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
     { const q = structuredClone(gr), e = q.europe!.matchs[0]!; e.domicile = false; q.date = E.addDays(e.date, -1); garder('escale', q); }
     { const q = structuredClone(gr); for (let i = 0; i < 120 && !E.soireeSalon(q); i++) { delete q.visite; delete q.accueil; continuer(q, 1); const m = E.prochainRendezVous(q); if (m && m.homeId === q.clubId && i % 2) q.date = m.date; } garder('salonvip', q); }
   }
+  // Un club français de district.
+  {
+    const pyramid = E.creerPyramideFrance('fr'), fr = nouvellePartie({ seed: 'fr', presidentNom: 'Camille', titre: 'Présidente', clubId: 'fr-maroilles', mode: 'president', bacASable: false, pyramid, guide: false });
+    for (let i = 0; i < 5; i++) { continuer(fr, 1); delete fr.visite; } garder('france', fr);
+  }
   // Un second site, et un nouveau stade.
   {
     const na = partie('v2', 4); for (let i = 0; i < 4; i++) { continuer(na, 1); delete na.visite; } assurerVie(na).caisse += 900_000; assurerVie(na).commune.relation = 70; garder('centre', na); garder('maquette', na);

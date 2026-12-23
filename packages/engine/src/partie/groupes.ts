@@ -2,6 +2,7 @@
  * Qui s'entend avec qui. Les amitiés et les tensions naissent de l'âge, du pays, du poste et des caractères ; elles ne changent que si le
  * président s'en mêle. Quand un joueur s'en va en pleine saison, ses amis accusent le coup, et le plus proche peut vouloir le suivre.
  */
+import { enFrance } from '../pyramid/france.ts';
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
@@ -26,7 +27,7 @@ export const TENSION = -50;
 function affinite(p: Partie, a: Player, b: Player): number {
   const [x, y] = a.id < b.id ? [a, b] : [b, a], r = Rng.fromSeed(`affinite:${p.seed}:${x.id}:${y.id}`), cx = caractereJoueur(p, x.id), cy = caractereJoueur(p, y.id);
   let v = r.normal(0, 27) + 8 - Math.min(18, Math.abs(ageDe(x, p.date) - ageDe(y, p.date)) * 2);
-  if (x.nationality === y.nationality && x.nationality !== 'Belgique') v += 22;
+  if (x.nationality === y.nationality && x.nationality !== (enFrance(p) ? 'France' : 'Belgique')) v += 22;
   if (cx === 'fier' && cy === 'fier') v -= 26; else if (cx === 'meneur' && cy === 'meneur') v -= 14; else if (cx === 'meneur' || cy === 'meneur') v += 6;
   if (x.position === y.position) v += cx === 'fier' || cy === 'fier' ? -12 : 5;
   return clamp(Math.round(v + (p.groupes?.mod[cle(x.id, y.id)] ?? 0)), -100, 100);

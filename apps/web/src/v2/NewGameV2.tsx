@@ -1,7 +1,7 @@
 /** Création de partie : président, niveau de départ, série, vrai club, couleurs, mode et bac à sable. */
 import { lazy, Suspense, useMemo, useState } from 'react';
 import {
-  createPyramid, LEVEL_LABELS, LEVEL_STRENGTH, nouvellePartie, PROVINCE_NAMES, takeoverCandidates,
+  createPyramid, creerPyramideFrance, LEVEL_LABELS, LEVEL_STRENGTH, nouvellePartie, PROVINCE_NAMES, takeoverCandidates,
   type ModeGestion, type Partie, type Province, type PyramidClub, type PyramidSeries,
 } from '@president-fc/engine';
 import { Crest, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, PALETTE, Stars } from './ui.tsx';
@@ -9,7 +9,14 @@ import type { MotifEcusson, MotifMaillot, ScenarioDepart } from '@president-fc/e
 import { lookDepart, type Look, type PassePresident } from '@president-fc/engine';
 import { ChoixEnfance } from './Entourage.tsx';
 import { ChoixPasse, EditeurLook } from './Personnage.tsx';
+import { reglerPays } from './pays.ts';
 import { SCENARIOS_DEPART, scenariosPour } from '@president-fc/engine';
+
+const AIDE_FRANCE: Record<number, string> = {
+  ...{ 3: 'La porte du monde professionnel : des déplacements dans toute la France.', 4: 'Trois groupes de clubs ambitieux, dans tout le pays.', 5: 'Huit groupes : le saut depuis la région.' },
+  6: 'Le haut de la région, les derbies que tout le monde attend.', 7: 'Football régional, bénévoles et buvette.', 8: 'Clubs de petites villes et de quartier.',
+  9: 'Tout en bas : un terrain, une buvette et des copains. Et la Coupe de France qui fait rêver.',
+};
 
 const CarteDepart = lazy(() => import('./CarteDepart.tsx'));
 
@@ -29,7 +36,9 @@ const AIDE_NIVEAU: Record<number, string> = {
 
 export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void; onCancel?: (() => void) | undefined }) {
   const [seed] = useState(() => `v2-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`);
-  const pyramid = useMemo(() => createPyramid(seed), [seed]);
+  const [pays, setPays] = useState<'FR' | undefined>(undefined);
+  reglerPays(pays);
+  const pyramid = useMemo(() => (pays ? creerPyramideFrance(seed) : createPyramid(seed)), [seed, pays]);
   const [etape, setEtape] = useState<Etape>('president');
   const [nom, setNom] = useState('');
   const [titre, setTitre] = useState<'Président' | 'Présidente'>('Président');
@@ -53,14 +62,18 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const parProvince = useMemo(() => {
     const m = new Map<string, PyramidSeries[]>();
     for (const s of series) {
-      const k = s.province ? PROVINCE_NAMES[s.province] : s.wing === 'VV' ? 'Flandre (Voetbal Vlaanderen)' : s.wing === 'FFA' ? 'Wallonie-Bruxelles (FFA)' : 'Football professionnel';
+      const k = pays && !s.province ? (level <= 2 ? 'Football professionnel' : 'Toute la France') : s.province ? PROVINCE_NAMES[s.province] : s.wing === 'VV' ? 'Flandre (Voetbal Vlaanderen)' : s.wing === 'FFA' ? 'Wallonie-Bruxelles (FFA)' : 'Football professionnel';
       m.set(k, [...(m.get(k) ?? []), s]);
     }
     return [...m.entries()];
-  }, [series]);
+  }, [series, pays, level]);
 
   const candidats = seriesId ? takeoverCandidates(pyramid, seriesId).sort((a, b) => a.name.localeCompare(b.name)) : [];
   const base = LEVEL_STRENGTH[level] ?? 7;
+
+  function changerPays(x: 'FR' | undefined) { if (x === pays) return; setPays(x); setProvince(null); setSeriesId(null); setClub(null); setEnfance(null); }
+  /** Là où la pyramide s'arrête un étage plus haut. */
+  const sansDernier = (x: Province | null) => x === 'LX' || x === 'BW' || x === 'ARA';
 
   function choisirClub(c: PyramidClub) {
     setClub(c);
@@ -111,19 +124,27 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
         <section className="v2-pane">
           <h1>Où commencer ?</h1>
           <p className="v2-muted">Tout en bas pour bâtir un club de village, ou directement plus haut.</p>
+          <div className="depart-pays" role="radiogroup" aria-label="Pays">
+            {([undefined, 'FR'] as const).map((x) => (
+              <button key={x ?? 'BE'} type="button" role="radio" aria-checked={pays === x} className={pays === x ? 'on' : ''} onClick={() => changerPays(x)}>
+                <svg viewBox="0 0 30 20" aria-hidden="true">{(x ? ['#21468b', '#fff', '#d52b1e'] : ['#111', '#fdda24', '#ef3340']).map((c, i) => <rect key={c} x={i * 10} width="10" height="20" fill={c} />)}</svg>
+                {x ? 'France' : 'Belgique'}
+              </button>
+            ))}
+          </div>
           <div className="v2-levels">
             {[9, 8, 7, 6, 5, 4, 3, 2, 1].map((l) => (
               <button key={l} className={`v2-level ${l === level ? 'on' : ''}`} onClick={() => { setLevel(l); setSeriesId(null); }}>
                 <span className="lv">{l}</span>
                 <span>
                   <strong>{LEVEL_LABELS[l]}</strong>
-                  <small>{AIDE_NIVEAU[l]}</small>
+                  <small>{(pays && AIDE_FRANCE[l]) || AIDE_NIVEAU[l]}</small>
                 </span>
               </button>
             ))}
           </div>
           <Suspense fallback={<div className="depart-carte" />}>
-            <CarteDepart pyramid={pyramid} level={level} province={province} onProvince={(x) => { setProvince(x); setSeriesId(null); if (level === 9 && (x === 'LX' || x === 'BW')) setLevel(8); }}
+            <CarteDepart key={pays ?? 'BE'} pyramid={pyramid} level={level} province={province} onProvince={(x) => { setProvince(x); setSeriesId(null); if (level === 9 && sansDernier(x)) setLevel(8); }}
               onChoisir={(c, s) => { setLevel(s.level); setSeriesId(s.id); choisirClub(c); }} />
           </Suspense>
           <h2 className="v2-sub">Série</h2>
@@ -139,7 +160,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
               </div>
             </div>
           ))}
-          {level === 9 && (province === 'LX' || province === 'BW') && <p className="v2-muted">Cette province s’arrête à la P3.</p>}
+          {level === 9 && sansDernier(province) && <p className="v2-muted">Cette province s’arrête à la P3.</p>}
           <div className="v2-actions">
             <button className="v2-ghost" onClick={() => setEtape('president')}>Retour</button>
             <button className="v2-primary" disabled={!seriesId} onClick={() => setEtape('club')}>Choisir le club</button>
@@ -211,7 +232,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
               return (
                 <button key={id} className={scenario === id ? 'on' : ''} onClick={() => setScenario(id)}>
                   <strong>{d.nom}</strong>
-                  <small>{d.texte}{d.objectif ? ` Objectif : ${d.objectif.toLowerCase()} en ${d.saisons} saisons.` : ''}</small>
+                  <small>{d.texte}{d.objectif ? ` Objectif : ${d.objectif[0]!.toLowerCase()}${d.objectif.slice(1)} en ${d.saisons} saisons.` : ''}</small>
                 </button>
               );
             })}
