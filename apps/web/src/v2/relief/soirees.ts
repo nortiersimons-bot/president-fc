@@ -61,7 +61,7 @@ export function creerMaison(e: EtatMaison): MondeSalle {
   const chaleur = R ? new T.PointLight('#ff8a3c', 9, 7, 2) : null; if (chaleur) { chaleur.position.set(hx, .9, -P / 2 + 1.3); scene.add(chaleur); }
   return {
     scene, at: { moi: [TX - X, 3, TZ], proche: [TX + X, 3, TZ], petit: [TX - .95, 2.5, TZ - 1.5], invite: [TX + .95, 3, TZ - 1.55], fenetre: [fx, 3.8, -P / 2 + .3] } as Record<string, V3>,
-    vues: { salle: { t: [.1, 1.45, -.7], az: .3, el: .3, p: 10.6, l: 17 }, table: { t: [TX, 1.6, TZ - .4], az: .16, el: .2, p: 7.4, l: 11 } },
+    vues: { salle: { t: [.1, 1.6, -.5], az: .3, el: .28, p: 9, l: 17 }, table: { t: [TX, 1.6, TZ - .4], az: .16, el: .2, p: 7.4, l: 11 } },
     update(_d, t) {
       feu.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 7 + i) * .15, 1 + Math.sin(t * 9 + i * 2) * .28, 1); }); if (chaleur) chaleur.intensity = 8 + Math.sin(t * 8) * 1.4 + Math.sin(t * 13) * .8;
       moi.tete.rotation.y = froid ? 0 : -.1 + Math.sin(t * .5) * .3; moi.tete.rotation.x = froid ? .28 : 0; proche.tete.rotation.y = froid ? -.35 : Math.sin(t * .6 + 1) * .3; petit.tete.rotation.y = Math.sin(t * .9 + 2) * .6; petit.tete.rotation.z = Math.sin(t * 1.3) * .08;
@@ -82,7 +82,7 @@ export function creerRepas(e: EtatRepas): MondeSoiree {
   const cadre = (x: number, y: number, l: number, h: number, c: string) => b.block(bois, x, y, -4.72, l + .16, h + .16, .06).block(c, x, y + .08, -4.68, l, h, .04);
   cadre(-4.3, 2.2, 1.2, 1.4, '#8fa6a0'); cadre(4.6, 2.3, 1.5, 1, '#c9a874'); b.block('#5b7a4a', 4.6, 2.4, -4.65, 1.4, .4, .02);
   b.block(bois, 2.2, 2.1, -4.55, 2.2, .1, .45); for (let i = 0; i < 9; i++) b.add('cyl', ['#2f4a2f', '#4a2b13', '#274a2c'][Math.floor(r() * 3)]!, 1.3 + i * .23, 2.42, -4.5, .16, .54, .16).add('cyl', '#c9a15a', 1.3 + i * .23, 2.76, -4.5, .07, .16, .07);
-  poser(scene, textPlane(e.chic ? 'MENU DU SOIR' : 'BOULETS FRITES', 2.3, .5, { bg: '#1f2a25', fg: '#ffc72c' }), -1.2, 3, -4.6);
+  poser(scene, textPlane(e.chic ? 'MENU DU SOIR' : 'BOULETS FRITES', 2.3, .5, { bg: '#1f2a25', fg: '#ffc72c' }), -2.2, 3.35, -4.6);
   // Une table voisine, pour ne pas être seuls au monde
   b.add('cyl', '#efe9dc', 4.4, 1.36, -2.7, 1.9, .06, 1.9).add('cyl', bois, 4.4, .68, -2.7, .18, 1.3, .18); chaise(b, 4.4, -4, 0, bois); chaise(b, 5.8, -2.7, -Math.PI / 2, bois); verre(b, 4.1, 1.39, -2.6, '#d9b45c'); verre(b, 4.8, 1.39, -2.8, '#8c2230');
   // La nappe, les assiettes, une bougie, un fanion de chaque côté

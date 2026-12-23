@@ -1,0 +1,191 @@
+/** Les lieux où le président se rend : chez lui, à table avec un confrère, à la maison communale, et la visite du premier jour. */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  ARRETS, arretVisite, assurerEntourage, assurerMemoire, choixAvecEnjeux, decisionsOuvertes, finirVisite, habitant, humeurMaison, invitables, maisonDe, motMaison, niveau, presidentDe, recevoir, repondreVisite, soireeMaison, soireesLibres, titreHabitant, trancherDecision, visagePresident, visiteAFaire,
+  type ArretVisite, type Effet, type Partie, type ResultatDecision,
+} from '@president-fc/engine';
+import { Effets, Signe } from '../Decisions.tsx';
+import { autrui, moiDe } from '../moi.ts';
+import { allerA, type Lieu } from '../nav.ts';
+import { animationsReduites } from '../reglages.ts';
+import { dateCourte } from '../ui.tsx';
+import { Visage } from '../Visage.tsx';
+import type { MondeClub } from './club.ts';
+import { empreinte, etatClub, graineDe } from './etat.ts';
+import { reliefPossible, Scene, useUsine, type Repere } from './Relief.tsx';
+import type { MondeSalle } from './salles.ts';
+import type { MondeSoiree } from './soirees.ts';
+
+type Props = { p: Partie; onChange: (t?: string) => void; onFin: () => void };
+/** Le point d'interrogation ne passe pas seul à la ligne. */
+const insecable = (t: string | undefined) => t?.replace(/ ([?!:;»€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const deux = (c: readonly string[]) => [...c] as [string, string];
+
+function Cadre({ nom, onEchap, children }: { nom: string; onEchap: () => void; children: ReactNode }) {
+  const boite = useRef<HTMLDivElement>(null);
+  useEffect(() => { boite.current?.focus({ preventScroll: true }); }, []);
+  return <div className="relief-balade" ref={boite} tabIndex={-1} role="dialog" aria-modal="true" aria-label={nom} onKeyDown={(k) => { if (k.key === 'Escape') onEchap(); }}>{children}</div>;
+}
+const margeBas = (h: number) => (): [number, number] => (innerWidth < 900 ? [0, h] : [320, 0]);
+
+export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
+  if (lieu.quoi === 'maison') return <MaisonEcran {...x} />;
+  if (lieu.quoi === 'visite') return <VisiteEcran {...x} />;
+  return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
+}
+
+/* ---------- Chez vous ---------- */
+function MaisonEcran({ p, onChange, onFin }: Props) {
+  const [liste, setListe] = useState(false), [soir, setSoir] = useState<{ texte: string; effets: Effet[]; invite?: string } | null>(null);
+  const m = maisonDe(p), h = humeurMaison(p), { libres, total } = soireesLibres(p), gens = invitables(p), mois = Number(p.date.slice(5, 7)), invite = gens.find((g) => g.id === soir?.invite);
+  const etat = {
+    graine: graineDe(p.seed), rang: m.rang, couleurs: deux(p.pyramid.clubs[p.clubId]!.colors), moi: moiDe(p), humeur: h, nuit: mois >= 10 || mois <= 3, trophees: Math.min(3, assurerMemoire(p).trophees.length),
+    proche: autrui(p, 'maison-proche', '', 'partner', { type: 'pull' }), enfant: { traits: { ...autrui(p, 'maison-petit', '', 'player').traits, barbe: 'aucune' as const, lunettes: false }, habit: { type: 'pull' as const, haut: '#e0a93b', bas: '#4a5a6b' } },
+    invite: invite ? autrui(p, invite.visage, invite.nom, invite.genre) : null,
+  };
+  const corps = (
+    <>
+      <div className="relief-hud"><div><small>{m.nom}</small><strong>{total ? `${libres} soirée${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : 'Repos'}</strong></div><button className="sortir" onClick={onFin}>Retour au club</button></div>
+      <div className="relief-panneau relief-parole" role="group" aria-label="À la maison">
+        <p className="dit" role="status">{insecable(soir?.texte ?? motMaison(p))}</p>
+        {soir && <Effets effets={soir.effets} />}
+        {liste && !soir ? (
+          <>
+            <div className="invites">{gens.map((g) => <button key={g.id} disabled={!!g.venu} onClick={() => { const r = recevoir(p, g.id); setListe(false); setSoir({ texte: r.texte, effets: [], ...(r.ok ? { invite: g.id } : {}) }); onChange(); }}><Visage p={p} id={g.visage} nom={g.nom} genre={g.genre} taille={44} /><span><strong>{g.nom}</strong><small>{g.venu ? `À votre table le ${dateCourte(g.venu)}` : g.role}</small></span></button>)}</div>
+            <div className="choix"><button onClick={() => setListe(false)}>Personne, finalement</button></div>
+          </>
+        ) : (
+          <div className="choix">
+            {!soir && libres > 0 && <button className="go" onClick={() => { const r = soireeMaison(p); setSoir({ texte: r.texte, effets: r.effets }); onChange(); }}>Rester à table ce soir</button>}
+            {!soir && libres > 0 && gens.length > 0 && <button disabled={h === 'froide'} onClick={() => setListe(true)}>{h === 'froide' ? 'Recevoir : ce n’est pas le moment' : 'Recevoir quelqu’un'}</button>}
+            {!soir && libres <= 0 && <p>Vos soirées de la semaine sont prises. Vous repassez en coup de vent.</p>}
+            {soir && <button className="go" onClick={() => setSoir(null)}>{invite ? 'Raccompagner' : 'Débarrasser la table'}</button>}
+          </div>
+        )}
+      </div>
+    </>
+  );
+  return (
+    <Cadre nom="Chez vous" onEchap={() => (liste ? setListe(false) : onFin())}>
+      <Scene<MondeSalle>
+        famille="maison" cle={JSON.stringify(etat)} creer={(u) => u.creerMaison(etat)} vue={(w) => w.vues[soir ? 'table' : 'salle']!} cleVue={soir ? 'table' : 'salle'} label={m.nom} className="relief-plein" repli={<div className="relief relief-plein">{corps}</div>} marge={margeBas(liste ? 330 : 210)}
+        reperes={invite ? [{ id: 'invite', ton: 'nom', at: (w) => w.at.invite ?? null, contenu: <span>{invite.nom.split(' ')[0]}</span> }] : []}
+      >{corps}</Scene>
+    </Cadre>
+  );
+}
+
+/* ---------- À table, ou à la remise des prix ---------- */
+function preparer(p: Partie, cle: string) {
+  const d = decisionsOuvertes(p).find((x) => x.cle === cle); if (!d) return null;
+  const a = assurerEntourage(p).affaires.find((x) => `entourage:${x.id}` === cle), club = a?.club ? p.pyramid.clubs[a.club] : undefined, nous = p.pyramid.clubs[p.clubId]!, graine = graineDe(cle + p.seed), moi = moiDe(p);
+  const candidat = assurerEntourage(p).merite?.candidat ?? 'club', j = a?.joueur ? p.players[a.joueur] : undefined;
+  return {
+    d, choix: choixAvecEnjeux(p, cle),
+    repas: d.scene === 'repas' && club ? { graine, couleurs: deux(nous.colors), autres: deux(club.colors), chic: niveau(p) <= 4, moi, lui: autrui(p, visagePresident(club.id), presidentDe(p, club.id), 'partner'), nous: nous.short, eux: club.short } : null,
+    fete: d.scene === 'ceremonie' ? {
+      graine, couleurs: deux(nous.colors), club: nous.short, gagne: !!a?.gagne, echevin: autrui(p, 'village-echevin', habitant(p, 'echevin').nom, 'staff', { type: 'costume', haut: '#28303d', bas: '#28303d' }),
+      // Quand c'est le président qu'on récompense, il est seul sous la lumière.
+      laureat: candidat === 'president' ? moi : j && candidat === 'joueur' ? autrui(p, j.id, `${j.firstName} ${j.lastName}`, 'player') : autrui(p, `${p.clubId}-capitaine`, '', 'player', { type: 'training', haut: nous.colors[0], bas: '#26303a' }),
+      moi: candidat === 'president' && a?.gagne ? null : moi,
+    } : null,
+  };
+}
+function RencontreEcran({ p, cle, onChange, onFin }: Props & { cle: string }) {
+  const [x] = useState(() => preparer(p, cle)), [r, setR] = useState<{ i: number; r: ResultatDecision } | null>(null), choisi = useRef<number | null>(null);
+  useEffect(() => { if (!x) onFin(); }, [x]);
+  if (!x) return null;
+  const { d, choix, repas, fete } = x;
+  const repondre = (i: number) => { const v = trancherDecision(p, cle, i, false); if (v) { choisi.current = i; setR({ i, r: v }); onChange(); } };
+  const corps = (
+    <>
+      <div className="relief-hud"><div><small>{d.categorie}</small><strong>{d.titre}</strong></div>{!r && <button className="sortir" onClick={onFin}>Plus tard</button>}</div>
+      <div className="relief-panneau relief-parole" role="group" aria-label={d.titre}>
+        <div className="tete"><Visage p={p} id={d.qui.id} nom={d.qui.nom} genre={d.qui.genre} taille={54} /><div><h3>{d.qui.nom}</h3><p>{r ? r.r.choix : repas ? `Préside ${repas.eux}` : 'Échevinat des sports'}</p></div></div>
+        <p className="dit" role="status">{insecable(r?.r.texte ?? d.texte)}</p>
+        {r && <Effets effets={r.r.effets} />}
+        <div className="choix">
+          {r ? <button className="go" onClick={onFin}>{repas ? 'Quitter la table' : 'Rentrer'}</button>
+            : choix.map((c, i) => repas && i === choix.length - 1 ? null : <button key={c.label} onClick={() => repondre(i)}><strong>{c.label}</strong>{c.enjeux.length > 0 && <span className="v2-signes">{c.enjeux.map((e) => <Signe key={e.quoi} e={e} />)}</span>}</button>)}
+        </div>
+      </div>
+    </>
+  );
+  return (
+    <Cadre nom={d.titre} onEchap={onFin}>
+      <Scene<MondeSoiree>
+        famille="soiree" cle={cle} creer={(u) => (repas ? u.creerRepas(repas) : u.creerCeremonie(fete!))} regler={(m) => m.jouer(choisi.current)} vue={(m) => m.vues[r ? 'reponse' : 'salle']!} cleVue={r ? 'reponse' : 'salle'}
+        label={d.titre} className="relief-plein" repli={<div className="relief relief-plein">{corps}</div>} marge={margeBas(320)}
+      >{corps}</Scene>
+    </Cadre>
+  );
+}
+
+/* ---------- La visite du premier jour ---------- */
+const NOMS_ARRETS: Record<ArretVisite, string> = { pelouse: 'La pelouse', vestiaire: 'Le vestiaire', buvette: 'La buvette', bureau: 'Votre bureau' };
+/** Sur l'accueil : quelqu'un attend le président pour faire le tour. */
+export function VisiteCarte({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
+  const [mot, setMot] = useState<string | null>(null), a = arretVisite(p);
+  if (!visiteAFaire(p) && !mot) return null;
+  const h = habitant(p, 'ancien'), relief = reliefPossible();
+  return (
+    <section className="v2-guide visite-carte" aria-label="La visite du club">
+      <div className="qui"><Visage p={p} id="village-ancien" nom={h.nom} taille={56} /><div><strong>{h.nom} vous attend</strong><p>{titreHabitant(h, p)}, les clés en main.</p></div></div>
+      {relief ? <button className="v2-primary" onClick={() => allerA({ quoi: 'visite' })}>{p.visite!.etape ? 'Reprendre la visite' : 'Faire le tour du club'}</button> : (
+        <>
+          <p role="status">{mot ?? a?.dit}</p>
+          {mot ? <button className="v2-ghost" onClick={() => setMot(null)}>{visiteAFaire(p) ? 'Continuer la visite' : 'Se mettre au travail'}</button> : a?.reponses.map((t, i) => <button key={t} className="v2-ghost" onClick={() => { setMot(repondreVisite(p, i)); onChange(); }}>{t}</button>)}
+        </>
+      )}
+      {!mot && <button className="v2-link" onClick={() => { finirVisite(p); onChange(); }}>Je connais déjà les lieux</button>}
+    </section>
+  );
+}
+
+const ANCIEN = 'village-ancien', HEURE = 10.2;
+function VisiteEcran({ p, onChange, onFin }: Props) {
+  const u = useUsine(), e = etatClub(p), h = habitant(p, 'ancien'), club = p.pyramid.clubs[p.clubId]!, [cadre] = useState(() => empreinte(e)), prenom = h.nom.split(' ')[0]!;
+  const monde = useRef<MondeClub | null>(null), route = useRef(false), [parle, setParle] = useState(false), [reponse, setReponse] = useState<string | null>(null), [enRoute, setEnRoute] = useState(false);
+  const a = arretVisite(p), etape = Math.min(p.visite?.etape ?? 0, ARRETS.length - 1), lieu = ARRETS[etape]!, ici = reponse !== null && !visiteAFaire(p) ? etape : reponse !== null ? etape - 1 : etape; // tant qu'on parle, on est encore au même endroit
+  useEffect(() => () => { monde.current?.balade.sortir(); }, []);
+  const regler = (m: MondeClub) => {
+    m.regler(e); if (!m.match.actif) m.remplir(0); m.heure = HEURE; monde.current = m;
+    m.balade.surRencontre = (id) => { m.balade.parler(id); setReponse(null); setParle(true); };
+    if (m.balade.actif) return;
+    const t = autrui(p, ANCIEN, h.nom, 'staff');
+    m.balade.entrer([{ id: ANCIEN, lieu, de: 0, a: 24, haut: '#7b5b3d', bas: '#3b3f45', peau: t.traits.peau, cheveux: t.traits.cheveux }], { ...moiDe(p), couleurs: deux(club.colors) }, HEURE);
+  };
+  const suivre = (m: MondeClub): NonNullable<ReturnType<NonNullable<Parameters<typeof Scene<MondeClub>>[0]['suivre']>>> => (rig, dt) => {
+    m.heure = HEURE; m.balade.camera(rig, animationsReduites() ? 1 : dt, u?.depuisGeste() ?? 9);
+    if (route.current && m.balade.arrive(ANCIEN)) { route.current = false; setEnRoute(false); m.balade.vers(ANCIEN); }
+  };
+  const suite = () => {
+    const m = monde.current; if (!m || !visiteAFaire(p)) { onFin(); return; }
+    m.balade.parler(null); setParle(false); setReponse(null); route.current = true; setEnRoute(true); m.balade.mener(ANCIEN, ARRETS[p.visite!.etape]!);
+  };
+  const fini = !visiteAFaire(p);
+  const reperes: Repere<MondeClub>[] = parle ? [] : [
+    { id: ANCIEN, ton: 'or', at: (m) => m.balade.tete(ANCIEN), label: `${h.nom} : le rejoindre`, contenu: prenom, onClick: () => { if (!route.current) monde.current?.balade.vers(ANCIEN); } },
+  ];
+  return (
+    <Cadre nom="La visite du club" onEchap={onFin}>
+      <Scene<MondeClub>
+        famille="club" cle={cadre} creer={(x) => x.creerClub(e)} regler={regler} vue={(m) => m.vues.pied!} cleVue="pied" vif suivre={suivre} toucher={(m, x, z) => { if (!parle && !route.current) m.balade.aller(x, z); }}
+        reperes={reperes} label="Votre club, à hauteur d’homme" className="relief-plein" repli={null} marge={() => (parle ? (innerWidth < 900 ? [0, 320] : [320, 0]) : [0, -90])}
+      >
+        <div className="relief-hud"><div><small>La visite, {ici + 1} sur {ARRETS.length}</small><strong>{NOMS_ARRETS[ARRETS[ici]!]}</strong></div><button className="sortir" onClick={onFin}>Plus tard</button></div>
+        {!parle && <div className="relief-gens">{enRoute ? <p>{prenom} passe devant : {NOMS_ARRETS[lieu].toLowerCase()}.</p> : <button className="or" onClick={() => monde.current?.balade.vers(ANCIEN)}><Visage p={p} id={ANCIEN} nom={h.nom} taille={40} /><span><strong>Rejoindre {prenom}</strong><small>Ou touchez le sol pour marcher</small></span></button>}</div>}
+        {parle && (
+          <div className="relief-panneau relief-parole" role="group" aria-label={`Conversation avec ${h.nom}`}>
+            <div className="tete"><Visage p={p} id={ANCIEN} nom={h.nom} taille={58} /><div><h3>{h.nom}</h3><p>{titreHabitant(h, p)}</p></div></div>
+            <p className="dit" role="status">{insecable(reponse ?? a?.dit)}</p>
+            <div className="choix">
+              {reponse === null ? a?.reponses.map((t, i) => <button key={t} onClick={() => { setReponse(repondreVisite(p, i)); onChange(); }}>{t}</button>)
+                : <button className="go" onClick={suite}>{fini ? 'Se mettre au travail' : `Suivre ${prenom} : ${NOMS_ARRETS[lieu].toLowerCase()}`}</button>}
+            </div>
+          </div>
+        )}
+      </Scene>
+    </Cadre>
+  );
+}

@@ -81,6 +81,6 @@ describe('la maison et l’enfance', () => {
   it('trois saisons sans rien répondre : rien ne casse, rien ne s’entasse', () => {
     const p = partie({ enfance: undefined }), vus = new Set<string>(); choisirEnfance(p, voisin(p)); let max = 0;
     for (let i = 0; i < 700 && p.historique.length < 3; i++) { for (const a of affairesOuvertes(p)) vus.add(a.type); max = Math.max(max, affairesOuvertes(p).length); continuer(p); if (p.comite?.fin) break; }
-    if (process.env.VOIR) console.log([...vus].join(' '), max, p.historique.length, p.date); expect(max).toBeLessThanOrEqual(4); expect(vus.size).toBeGreaterThan(1);
+    expect(max).toBeLessThanOrEqual(4); expect(vus.size).toBeGreaterThan(1);
   }, 120000);
 });

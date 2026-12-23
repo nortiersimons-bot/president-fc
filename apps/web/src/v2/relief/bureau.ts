@@ -36,6 +36,8 @@ export function creerBureau(e: EtatBureau): MondeSalle {
   const TX = R === 3 ? 2.45 : 2, PX = -TX;
   b.block('#7b858c', TX, H, Z + .35, 1.05, .06, .8); for (const s of [-1, 1]) b.block('#7b858c', TX + s * .5, H, Z + .35, .04, .2, .8);
   for (let i = 0; i < Math.min(14, e.plis * 3); i++) { const k = i * .012; b.add('box', ['#fbf8ee', '#efe3c4', '#f4f1e6', '#e3ecf1'][i % 4]!, TX + (r() - .5) * .12 + k * 2, H + .09 + i * .055, Z + .35 + (r() - .5) * .1, .82, .045, .55, (r() - .5) * .3); if (i % 3 === 2) b.add('box', '#c62f2f', TX + .28 + k, H + .115 + i * .055, Z + .18, .12, .01, .12, r()); }
+  // Le carnet d'adresses, usé aux coins, ouvert sur une page cornée
+  b.add('box', '#6b2f2a', -.95, H + .02, Z + .6, .74, .04, .56, .18).add('box', '#fbf6e6', -1.12, H + .055, Z + .63, .34, .03, .5, .18).add('box', '#f4eeda', -.78, H + .055, Z + .57, .34, .03, .5, .18).add('box', c1, -.96, H + .075, Z + .84, .06, .01, .22, .18); for (let i = 0; i < 4; i++) for (const s of [0, 1]) b.add('box', '#7c8791', -1.12 + s * .34, H + .073, Z + .47 + i * .09 - s * .06, .24, .005, .015, .18);
   // Le téléphone
   const tel = new T.Group(), ft = new Builder(), combine = new Builder().add('box', '#1d2125', 0, 0, 0, .95, .12, .2).add('box', '#1d2125', -.4, -.07, 0, .2, .16, .24).add('box', '#1d2125', .4, -.07, 0, .2, .16, .24).mesh();
   ft.add('box', '#2b3035', 0, .12, 0, .8, .2, .75).add('box', '#cfd6da', 0, .235, .15, .42, .02, .34); for (let i = 0; i < 9; i++) ft.add('box', '#2b3035', -.12 + (i % 3) * .12, .25, .05 + Math.floor(i / 3) * .1, .07, .02, .06);
@@ -71,9 +73,9 @@ export function creerBureau(e: EtatBureau): MondeSalle {
   scene.add(b.mesh());
   const moi = personnage(e.traits, e.habit, e.couleurs, true); moi.g.scale.setScalar(1.42); poser(scene, moi.g, 0, 0, -1.72);
   const lampe = new T.PointLight('#ffdca6', R === 3 ? 20 : 26, 14, 1.8); lampe.position.set(-.4, 4.1, 1.4); scene.add(lampe);
-  const at: Record<string, V3> = { telephone: [PX, H + .75, Z + .35], courrier: [TX, H + .5 + Math.min(14, e.plis * 3) * .055, Z + .35], coupes: [EX, 3.35, -4.3], photos: [-.75, 3.6, -4.6], moi: [0, 3.4, -1.7] };
+  const at: Record<string, V3> = { telephone: [PX, H + .75, Z + .35], courrier: [TX, H + .5 + Math.min(14, e.plis * 3) * .055, Z + .35], coupes: [EX, 3.35, -4.3], photos: [-.75, 3.6, -4.6], carnet: [-.95, H + .35, Z + .6], moi: [0, 3.4, -1.7] };
   return {
-    scene, at, vues: { salle: { t: [-.1, 1.75, -1.5], az: .16, el: .25, p: 7.7, l: 15 }, telephone: { t: [PX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, courrier: { t: [TX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, coupes: { t: [EX, 1.9, -4.2], az: .2, el: .16, p: 5, l: 10 }, photos: { t: [-.75, 2.6, -4.6], az: .05, el: .1, p: 4.4, l: 9 } },
+    scene, at, vues: { carnet: { t: [-.95, 1.45, Z + .55], az: .1, el: .62, p: 3.6, l: 7 }, salle: { t: [-.1, 1.75, -1.5], az: .16, el: .25, p: 7.7, l: 15 }, telephone: { t: [PX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, courrier: { t: [TX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, coupes: { t: [EX, 1.9, -4.2], az: .2, el: .16, p: 5, l: 10 }, photos: { t: [-.75, 2.6, -4.6], az: .05, el: .1, p: 4.4, l: 9 } },
     update(_d, t) {
       const phase = t % 2.6, sonne = e.appels > 0 && phase < 1.1;
       combine.position.y = .36 + (sonne ? Math.abs(Math.sin(t * 34)) * .045 : 0); combine.rotation.z = sonne ? Math.sin(t * 41) * .06 : 0;

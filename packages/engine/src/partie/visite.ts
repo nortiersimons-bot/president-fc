@@ -26,9 +26,9 @@ function arrets(p: Partie): Record<ArretVisite, { dit: string; reponses: { texte
   const payer = (n: number, oui: () => string, non: string) => { if (!p.bacASable && !peutPayer(p, n)) return non; mouvement(p, 'travaux', -n); return oui(); }, hausse = pro ? .5 : .2;
   return {
     pelouse: { dit: pro ? 'Voilà. Des années que je la regarde, cette pelouse. Le jardinier voudrait la refaire avant la reprise. Moi, je disais toujours : l’an prochain.' : 'Voilà la bête. Un trou devant chaque but, et une taupe qui a plus de matchs que le capitaine. Je disais toujours : l’an prochain.', reponses: [
-      { texte: `Cette année, on la refait (${euros(sable)})`, effet: () => payer(sable, () => { t.etat = clamp(t.etat + 22); return 'Il siffle entre ses dents. « Eh bien. Ça commence fort. »'; }, 'Il rit. « Avec quel argent ? Je connais la caisse, vous savez. »') },
+      { texte: `Cette année, on la refait (${euros(sable)})`, effet: () => payer(sable, () => { t.etat = clamp(t.etat + 22); return '{Il} siffle entre ses dents. « Eh bien. Ça commence fort. »'; }, '{Il} rit. « Avec quel argent ? Je connais la caisse, vous savez. »') },
       { texte: 'Qui s’en occupe ? Je veux le rencontrer', effet: () => { gens(5); return pro ? 'Le chef jardinier vous serre la main. Personne ne lui avait posé la question depuis longtemps.' : 'Un homme en bottes sort de derrière la haie. Il vous explique la tondeuse pendant un quart d’heure. Le voilà conquis.'; } },
-      { texte: 'L’an prochain, alors', effet: () => { souvenir(p, 'ancien', 'Une blague partagée au bord du terrain', 4); return 'Il éclate de rire. « Vous allez vous plaire, ici. »'; } },
+      { texte: 'L’an prochain, alors', effet: () => { souvenir(p, 'ancien', 'Une blague partagée au bord du terrain', 4); return '{Il} éclate de rire. « Vous allez vous plaire, ici. »'; } },
     ] },
     vestiaire: { dit: 'Ici, j’ai vu des hommes pleurer et des gamins devenir capitaines. Ils sont derrière la porte, ils vous attendent. Vous leur dites quoi ?', reponses: [
       { texte: '« Cette saison, on vise le haut »', effet: () => { moral(3); sup.humeur = clamp(sup.humeur + 3); v.comite.confiance = clamp(v.comite.confiance - 2); return 'Ils tapent sur les bancs. Dans le couloir, un membre du comité a avalé son café de travers.'; } },
@@ -41,9 +41,9 @@ function arrets(p: Partie): Record<ArretVisite, { dit: string; reponses: { texte
       { texte: `Tournée générale (${euros(tournee)})`, effet: () => payer(tournee, () => { sup.humeur = clamp(sup.humeur + 7); gens(2); return 'On vous a tapé dans le dos onze fois. Demain, tout le monde saura votre prénom.'; }, '« Gardez vos sous, président. La caisse n’a pas fait le plein depuis des mois. »') },
     ] },
     bureau: { dit: 'Et voilà votre bureau. J’ai laissé mon carnet dans le tiroir : tous les numéros qui comptent. Je peux encore passer de temps en temps, ou vous préférez que je reste à la barrière ?', reponses: [
-      { texte: 'Passez quand vous voulez', effet: () => { souvenir(p, 'ancien', 'Le président lui a laissé la porte ouverte', 9); return 'Il pose les clés sur la table et garde la main dessus une seconde de trop. « Prenez-en soin. »'; } },
-      { texte: 'Un café par mois, pour vos conseils', effet: () => { souvenir(p, 'ancien', 'Un café par mois, promis', 5); v.comite.confiance = clamp(v.comite.confiance + 2); return '« Noir, sans sucre. » Il sort par la porte de derrière, comme d’habitude.'; } },
-      { texte: 'J’ai besoin de faire à ma façon', effet: () => { souvenir(p, 'ancien', 'Poliment mis à la porte', -7); v.comite.confiance = clamp(v.comite.confiance + 5); return 'Il hoche la tête. Dans le couloir, le comité a tout entendu, et approuve.'; } },
+      { texte: 'Passez quand vous voulez', effet: () => { souvenir(p, 'ancien', 'Le président lui a laissé la porte ouverte', 9); return '{Il} pose les clés sur la table et garde la main dessus une seconde de trop. « Prenez-en soin. »'; } },
+      { texte: 'Un café par mois, pour vos conseils', effet: () => { souvenir(p, 'ancien', 'Un café par mois, promis', 5); v.comite.confiance = clamp(v.comite.confiance + 2); return '« Noir, sans sucre. » {Il} sort par la porte de derrière, comme d’habitude.'; } },
+      { texte: 'J’ai besoin de faire à ma façon', effet: () => { souvenir(p, 'ancien', 'Poliment mis à la porte', -7); v.comite.confiance = clamp(v.comite.confiance + 5); return '{Il} hoche la tête. Dans le couloir, le comité a tout entendu, et approuve.'; } },
     ] },
   };
 }

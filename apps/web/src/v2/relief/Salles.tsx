@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {
   choisirOffre, offresSponsors,
   ARTICLES, assurerBuvette, assurerComite, assurerMemoire, assurerSupporters, assurerVie, BRASSEURS, CARACTERES, commander, commanderArticle, coutAchat, demarcherSponsor, emplacementsLibres, enPro, lotArticle,
-  EMPLACEMENTS, niveau, nomEmplacement, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, previsionBuvette, prixRef, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
+  EMPLACEMENTS, niveau, nomEmplacement, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, previsionBuvette, prixRef, promessesEnCours, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
   type Article, type Emplacement, type Partie, type Produit, type Resultat,
 } from '@president-fc/engine';
 import { dateCourte } from '../ui.tsx';
@@ -11,6 +11,7 @@ import { euros, Pas } from '../ClubVie.tsx';
 import { Visage } from '../Visage.tsx';
 import { graineDe } from './etat.ts';
 import { moiDe } from '../moi.ts';
+import { PROMIS } from '../Entourage.tsx';
 import { Icone, Scene } from './Relief.tsx';
 import type { MondeSalle } from './salles.ts';
 
@@ -33,7 +34,7 @@ export function BuvetteRelief({ p, onChange }: Props) {
   const stock = Object.fromEntries((Object.keys(PRODUITS) as Produit[]).map((x) => [x, produits.includes(x) ? cran(part(x), 6) : null]));
   const etat = {
     graine: graineDe(p.clubId), couleurs: couleursDe(p), niveau: inst, propre: cran(b.hygiene / 100, 4), stock, clients, enseigne: selonClub(p, 'La buvette', 'Le bar du stade'),
-    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null, photo: p.photos?.at(-1) ?? null,
+    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null, photo: p.photos?.at(-1) ?? null, promesses: promessesEnCours(p).map((x): [string, string] => [PROMIS[x.type], `${Number(x.terme.slice(8))}/${Number(x.terme.slice(5, 7))}`]),
   };
   const lot = sel ? PRODUITS[sel].lot : 0;
   return (

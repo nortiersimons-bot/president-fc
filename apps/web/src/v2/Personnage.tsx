@@ -1,4 +1,5 @@
 /** Composer son personnage : on le voit en entier, on change son visage et sa tenue du bout du doigt. */
+import { EnfanceVue } from './Entourage.tsx';
 import { useState } from 'react';
 import { BARBES, changerLook, CHEVEUX, choisirPasse, COIFFURES, lookPresident, PASSES, portraitDuLook, SKINS, TENUES, type Look, type Partie, type PassePresident } from '@president-fc/engine';
 import { habitDuLook, traitsDe } from './moi.ts';
@@ -58,6 +59,7 @@ export function VousVue({ p, onChange }: { p: Partie; onChange: (t?: string) => 
           <button className="v2-primary" disabled={!passe} onClick={() => { if (passe) onChange(choisirPasse(p, passe).texte); }}>C’est mon histoire</button>
         </details>
       )}
+      <EnfanceVue p={p} onChange={onChange} />
       <button className="v2-ghost" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>{ouvert ? 'Terminé' : 'Changer votre allure'}</button>
       {ouvert && <EditeurLook look={lookPresident(p)} onLook={(l) => { changerLook(p, l); onChange(); }} couleurs={p.pyramid.clubs[p.clubId]!.colors} />}
     </>

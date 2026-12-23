@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
-  monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
+  monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
-import { demanderOnglet } from '../nav.ts';
+import { allerA, demanderOnglet } from '../nav.ts';
 import { dateCourte, joursEntre, POSTES } from '../ui.tsx';
 import { euros } from '../ClubVie.tsx';
 import { Visage } from '../Visage.tsx';
@@ -34,7 +34,7 @@ function reglerClub(p: Partie, e: EtatClub) {
 }
 
 /* ---------- Accueil : le club vivant ---------- */
-const LIEU_DECISION: Record<string, [Endroit, string]> = { match: ['tribune', 'public'], vestiaire: ['vestiaire', 'maillot'], lettre: ['bureau', 'lettre'], histoire: ['buvette', 'coeur'], presse: ['bureau', 'chant'], tele: ['bureau', 'chant'], recrue: ['jeunes', 'maillot'] };
+const LIEU_DECISION: Record<string, [Endroit, string]> = { match: ['tribune', 'public'], vestiaire: ['vestiaire', 'maillot'], lettre: ['bureau', 'lettre'], histoire: ['buvette', 'coeur'], presse: ['bureau', 'chant'], tele: ['bureau', 'chant'], recrue: ['jeunes', 'maillot'], entourage: ['buvette', 'coeur'] };
 const LIEU_ALERTE: Record<string, [Endroit, string, string]> = {
   buvette: ['buvette', 'biere', 'Buvette'], benevoles: ['parking', 'public', 'Bénévoles'], stade: ['tribune', 'chantier', 'Licence'], supporters: ['tribune', 'public', 'Supporters'], staff: ['vestiaire', 'maillot', 'Entraîneur'],
   recrutement: ['jeunes', 'maillot', 'Recrutement'], caisse: ['bureau', 'billet', 'Caisse'], materiel: ['pelouse', 'ballon', 'Matériel'], commune: ['village', 'carte', 'Commune'], pro: ['bureau', 'lettre', 'Dossier pro'], responsables: ['bureau', 'public', 'Personnel'],
@@ -52,6 +52,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
     setTimeout(() => { document.querySelector('.v2-zone-decider .v2-situation')?.scrollIntoView({ behavior: animationsReduites() ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => setLieu('club'), 900); }, animationsReduites() ? 0 : 750);
   };
   if (e.match) poser('pelouse', { id: 'match', ton: 'or', contenu: bulle('ballon', 'Jour de match') });
+  if (visiteAFaire(p)) poser('pelouse', { id: 'visite', ton: 'or', contenu: bulle('pied', 'La visite'), label: 'On vous attend pour faire le tour du club', onClick: () => allerA({ quoi: 'visite' }) });
   const decisions = decisionsOuvertes(p), parLieu = new Map<Endroit, { n: number; icone: string; titre: string }>();
   for (const d of decisions) { const [ou, icone] = LIEU_DECISION[d.source] ?? ['bureau', 'lettre']; const x = parLieu.get(ou); if (x) x.n++; else parLieu.set(ou, { n: 1, icone, titre: d.categorie }); }
   for (const [ou, x] of parLieu) poser(ou, { id: `d-${ou}`, ton: 'alerte', label: `${x.n > 1 ? `${x.n} décisions` : x.titre} : y aller`, contenu: bulle(x.icone, x.n > 1 ? `${x.n} décisions` : x.titre), onClick: () => versDecisions(ou) });
@@ -79,6 +80,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
         <button onClick={() => { demanderOnglet('stade'); go('club'); }}><Icone n="chantier" />Bâtir</button>
         <button onClick={() => { demanderOnglet('vestiaire'); go('effectif'); }}><Icone n="maillot" />Vestiaire</button>
         <button onClick={() => { demanderOnglet('carte'); go('club'); }}><Icone n="carte" />Région</button>
+        <button onClick={() => allerA({ quoi: 'maison' })}><Icone n="maison" />Maison</button>
       </div>
     </Scene>
   );

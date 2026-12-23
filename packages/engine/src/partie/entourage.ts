@@ -131,7 +131,7 @@ function rendreService(p: Partie, c: ContactCarnet): Resultat {
     case 'echevin': { const t = assurerStade(p).installations.terrain; if (t.etat >= 90) return { ok: false, texte: 'Votre pelouse est déjà la plus belle de la commune.' }; t.etat = clamp(t.etat + 22); return { ok: true, texte: pro ? 'Quatre jardiniers de la ville passent la journée sur votre pelouse.' : 'Le rouleau arrive à sept heures. À midi, la pelouse est plate comme un billard, ou presque.' }; }
     case 'journaliste': prochain(1.14); return { ok: true, texte: 'Une demi-page avec photo avant le prochain match à domicile. Il y aura du monde.' };
     case 'ancien': if (pro) { confiance(p, 6); return { ok: true, texte: 'Trois coups de fil aux bonnes personnes. Au conseil, le ton a changé.' }; } { const b = arrive(p, Rng.fromSeed(`carnet:${p.seed}:${p.date}`), 'ancien joueur', 'retraité', manque(p)); return { ok: true, texte: `« J’ai quelqu’un pour vous. » ${b.nom} se présente le lendemain, gants de travail en poche.` }; }
-    case 'doyen': prochain(1.1); humeurSupporters(p, 4); return { ok: true, texte: 'Il a fait le tour des cafés. Au prochain match à domicile, la tribune chantera plus fort.' };
+    case 'doyen': prochain(1.1); humeurSupporters(p, 4); return { ok: true, texte: '{Il} a fait le tour des cafés. Au prochain match à domicile, la tribune chantera plus fort.' };
     case 'cafetier': if (pro) { const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance + 5); return { ok: true, texte: 'Arrière-salle fermée, téléphones dans un seau : l’équipe a passé une vraie soirée.' }; } assurerBuvette(p).stock.pils += 3 * 100; return { ok: true, texte: 'Trois fûts traversent la rue sur un diable. La buvette est sauvée.' };
     case 'sponsor': { const libre = emplacementsLibres(p)[0]; if (!libre) return { ok: false, texte: 'Vous n’avez plus d’emplacement à vendre : inutile de le déranger.' }; const r = demarcherSponsor(p, libre, true); return r.ok ? { ok: true, texte: `Un déjeuner à trois, et l’affaire est lancée. ${r.texte}` } : r; }
     default: return signalerJoueur(p, null, `carnet:${c.id}`);
@@ -147,7 +147,7 @@ export function appelerContact(p: Partie, id: string): Resultat {
   if (c.statut === 'doit') return { ok: false, texte: `Vous devez déjà un service à ${c.nom}. À votre tour d’abord.` };
   if (c.statut === 'repos') return { ok: false, texte: `${c.nom} vous a aidé il y a peu. Laissez passer quelques semaines.` };
   if (c.lien < 30) return { ok: false, texte: `${c.nom} écoute, soupire, et trouve une excuse. Il faudra d’abord vous réconcilier.` };
-  const r = rendreService(p, c);
+  const r = rendreService(p, c); r.texte = accorder(p, r.texte, estPrenomFeminin(c.nom));
   if (r.ok) { const rng = Rng.fromSeed(`rendre:${p.seed}:${p.date}:${id}`); assurerEntourage(p).services[id] = { date: p.date, rendre: addDays(p.date, rng.int(28, 60)) }; }
   return r;
 }
@@ -158,11 +158,11 @@ function demandeDe(p: Partie, id: string): { titre: string; texte: string; choix
   const terrain = (n: number) => { const t = assurerStade(p).installations.terrain; t.etat = clamp(t.etat - n); };
   switch (quoi) {
     case 'echevin': return { titre: 'La fête de la commune cherche des bras', texte: 'Il manque quelqu’un pour tenir le bar des autorités samedi soir. « Vous vous souvenez du coup de main pour la pelouse ? »', choix: ['J’y serai, avec un tablier', 'Impossible samedi'], oui: () => { benevoles(p, -1); return 'Vous avez servi le bourgmestre deux fois. Il a retenu votre prénom.'; } };
-    case 'journaliste': return { titre: 'Un article sans langue de bois', texte: 'Il lui faut un grand entretien pour samedi : les coulisses du comité, les vraies.', choix: ['Tout raconter', 'Pas ces choses-là'], oui: () => { confiance(p, -4); humeurSupporters(p, 2); return 'Deux pages. Les lecteurs adorent, le comité moins.'; } };
-    case 'ancien': return { titre: 'Une place à la table du comité', texte: '« Je ne demande pas à voter. Juste à écouter, un soir, et à dire ce que je pense. »', choix: ['Il y aura une chaise pour vous', 'Le comité reste entre nous'], oui: () => { confiance(p, -2); return 'Il a parlé quarante minutes. Deux idées étaient bonnes.'; } };
+    case 'journaliste': return { titre: 'Un article sans langue de bois', texte: '{Il} voudrait un grand entretien pour samedi : les coulisses du comité, les vraies.', choix: ['Tout raconter', 'Pas ces choses-là'], oui: () => { confiance(p, -4); humeurSupporters(p, 2); return 'Deux pages. Les lecteurs adorent, le comité moins.'; } };
+    case 'ancien': return { titre: 'Une place à la table du comité', texte: '« Je ne demande pas à voter. Juste à écouter, un soir, et à dire ce que je pense. »', choix: ['Il y aura une chaise pour vous', 'Le comité reste entre nous'], oui: () => { confiance(p, -2); return '{Il} a parlé quarante minutes. Deux idées étaient bonnes.'; } };
     case 'doyen': return { titre: 'Le car des anciens', texte: `Les vieux supporters veulent suivre le prochain déplacement ensemble. Il manque ${euros(cout)} pour le car.`, choix: [`Le club paie (${euros(cout)})`, 'Qu’ils prennent leurs voitures'], oui: () => { argent(cout); humeurSupporters(p, 3); return 'Ils ont chanté à l’aller et dormi au retour.'; } };
-    case 'cafetier': return { titre: 'La troisième mi-temps, chez moi', texte: 'Ce dimanche, il voudrait que toute l’équipe vienne manger dans son café après le match, et pas à la buvette.', choix: ['Toute l’équipe y sera', 'La buvette a besoin de monde'], oui: () => { argent(cout); return `Le café était plein à craquer. La buvette, moins (${euros(-cout)}).`; } };
-    case 'sponsor': return { titre: 'Un petit service entre partenaires', texte: 'Il voudrait offrir le match à vingt clients, avec un verre à l’arrivée.', choix: [`On les reçoit (${euros(cout)})`, 'Pas cette fois'], oui: () => { argent(cout); return 'Vingt personnes ravies, dont trois qui reviendront avec leur portefeuille.'; } };
+    case 'cafetier': return { titre: 'La troisième mi-temps, chez moi', texte: 'Ce dimanche, {il} voudrait que toute l’équipe vienne manger dans son café après le match, et pas à la buvette.', choix: ['Toute l’équipe y sera', 'La buvette a besoin de monde'], oui: () => { argent(cout); return `Le café était plein à craquer. La buvette, moins (${euros(-cout)}).`; } };
+    case 'sponsor': return { titre: 'Un petit service entre partenaires', texte: '{Il} voudrait offrir le match à vingt clients, avec un verre à l’arrivée.', choix: [`On les reçoit (${euros(cout)})`, 'Pas cette fois'], oui: () => { argent(cout); return 'Vingt personnes ravies, dont trois qui reviendront avec leur portefeuille.'; } };
     default: return { titre: 'Un terrain pour une semaine', texte: 'Sa pelouse est refaite à neuf. Son équipe pourrait s’entraîner chez vous quelques soirs ?', choix: ['Les clés sont sous le pot', 'Notre pelouse n’y survivrait pas'], oui: () => { terrain(9); return 'Trois soirs de crampons étrangers. Votre pelouse s’en souviendra, lui aussi.'; } };
   }
 }
@@ -318,21 +318,22 @@ const court = (p: Partie, id?: string) => (id && p.pyramid.clubs[id]?.short) || 
 
 export function voirAffaire(p: Partie, id: number): AffaireVue | null {
   const a = p.entourage?.affaires.find((x) => x.id === id); if (!a) return null;
-  const vu = brutAffaire(p, a); return vu && { ...vu, titre: accorder(p, vu.titre), texte: accorder(p, vu.texte), choix: vu.choix.map((c) => accorder(p, c)) };
+  const vu = brutAffaire(p, a); if (!vu) return null;
+  const elle = estPrenomFeminin(vu.qui.nom); return { ...vu, titre: accorder(p, vu.titre, elle), texte: accorder(p, vu.texte, elle), choix: vu.choix.map((c) => accorder(p, c, elle)) };
 }
 function brutAffaire(p: Partie, a: Affaire): AffaireVue | null {
   const vil = assurerVillage(p).habitants, qui = (r: RoleVillage) => ({ nom: vil[r].nom, id: `village-${r}`, genre: r === 'doyen' ? 'supporter' as const : 'staff' as const });
   const voisin = () => ({ nom: presidentDe(p, a.club!), id: visagePresident(a.club!), genre: 'partner' as const });
   switch (a.type) {
     case 'rendre': { const c = contacts(p).find((x) => x.id === a.contact); if (!c) return null; const d = demandeDe(p, c.id); return { categorie: 'Un service à rendre', titre: d.titre, texte: d.texte, choix: [...d.choix], qui: { nom: c.nom, id: c.visage, genre: c.genre } }; }
-    case 'conseil': return { categorie: 'Votre prédécesseur', titre: 'Il a vu quelque chose', texte: CONSEILS[a.sujet as SujetConseil], choix: ['Faire comme il dit', 'Le remercier, et réfléchir', '« Les temps ont changé »'], qui: qui('ancien') };
-    case 'critique': return { categorie: 'Votre prédécesseur', titre: 'Il parle de vous au comptoir', texte: '« De mon temps, le président connaissait le prénom de chaque gamin. » Toute la buvette a entendu.', choix: ['Aller s’asseoir à sa table', 'Laisser dire', 'Lui répondre devant tout le monde'], qui: qui('ancien') };
-    case 'porte': return { categorie: 'Votre prédécesseur', titre: 'Il a encore des relations', texte: a.sujet === 'patron' ? '« Je connais un patron qui n’a jamais osé vous appeler. Je vous le présente ? »' : enPro(p) ? '« Au conseil, il reste deux amis à moi. Je peux leur dire un mot. »' : '« Un ancien de mon équipe s’ennuie depuis sa pension. Il a de l’or dans les mains. »', choix: ['Accepter, et le dire au comité', 'Accepter sans le crier', 'Non, merci'], qui: qui('ancien') };
+    case 'conseil': return { categorie: 'Votre prédécesseur', titre: '{Il} a vu quelque chose', texte: CONSEILS[a.sujet as SujetConseil], choix: ['Suivre le conseil', 'Remercier, et réfléchir', '« Les temps ont changé »'], qui: qui('ancien') };
+    case 'critique': return { categorie: 'Votre prédécesseur', titre: '{Il} parle de vous au comptoir', texte: '« De mon temps, le président connaissait le prénom de chaque gamin. » Toute la buvette a entendu.', choix: ['Aller s’asseoir à sa table', 'Laisser dire', 'Lui répondre devant tout le monde'], qui: qui('ancien') };
+    case 'porte': return { categorie: 'Votre prédécesseur', titre: '{Il} a encore des relations', texte: a.sujet === 'patron' ? '« Je connais un patron qui n’a jamais osé vous appeler. Je vous le présente ? »' : enPro(p) ? '« Au conseil, il reste deux amis à moi. Je peux leur dire un mot. »' : '« Un ancien de mon équipe s’ennuie depuis sa pension. Il a de l’or dans les mains. »', choix: ['Accepter, et le dire au comité', 'Accepter sans le crier', 'Non, merci'], qui: qui('ancien') };
     case 'repas': return { categorie: 'Avant le grand match', titre: `À table avec ${court(p, a.club)}`, texte: 'Une nappe, deux présidents, et le match dans quelques jours. De quoi allez-vous parler ?', choix: ['Détendre l’atmosphère', 'Le piquer un peu', 'Parler affaires', 'Décliner'], qui: voisin(), scene: 'repas' };
     case 'merite': return { categorie: 'Mérites sportifs de la commune', titre: 'Qui présentez-vous ?', texte: 'La commune remet ses prix en février, devant tous les clubs. Une seule candidature par club.', choix: ['Le club', ...(nomJoueur(p, a.joueur) ? [nomJoueur(p, a.joueur)!] : []), 'Vous-même'], qui: qui('echevin') };
     case 'ceremonie': {
       const c = assurerEntourage(p).merite?.candidat ?? 'club', nom = c === 'club' ? court(p, p.clubId) : c === 'joueur' ? nomJoueur(p, a.joueur) ?? 'Votre joueur' : p.president.nom;
-      return a.gagne ? { categorie: 'Mérites sportifs de la commune', titre: `Et le prix revient à… ${nom} !`, texte: 'La salle se lève. On vous tend le micro.', choix: ['Remercier les bénévoles', 'Dédier le prix aux joueurs', 'Savourer, tout simplement'], qui: qui('echevin'), scene: 'ceremonie' }
+      return a.gagne ? { categorie: 'Mérites sportifs de la commune', titre: `Et le prix revient à… ${nom} !`, texte: 'La salle se lève. On vous tend le micro.', choix: [enPro(p) ? 'Remercier ceux qu’on ne voit jamais' : 'Remercier les bénévoles', 'Dédier le prix aux joueurs', 'Savourer, tout simplement'], qui: qui('echevin'), scene: 'ceremonie' }
         : { categorie: 'Mérites sportifs de la commune', titre: 'Le prix revient au club de gymnastique', texte: `${nom} n’a pas gagné cette année. Le vin d’honneur est servi.`, choix: ['Féliciter les vainqueurs', 'Rentrer sans attendre'], qui: qui('echevin'), scene: 'ceremonie' };
     }
     case 'aide': return { categorie: 'Le club de votre enfance', titre: `${court(p, a.club)} a besoin de vous`, texte: 'Le vestiaire a brûlé dans la nuit. Personne n’est blessé, mais il ne reste ni maillots ni bancs. Ils ont pensé à vous.', choix: [`Envoyer ${euros(aMesure(p, 180))}`, 'Donner un jeu de maillots', 'Vous ne pouvez rien faire'], qui: voisin() };
@@ -350,7 +351,7 @@ export function affaireEnPersonne(p: Partie, id: number, i: number): boolean {
 
 export function trancherAffaire(p: Partie, id: number, i: number): string {
   const e = assurerEntourage(p), a = e.affaires.find((x) => x.id === id); if (!a) return '';
-  const texte = accorder(p, repondre(p, e, a, i));
+  const qui = brutAffaire(p, a)?.qui.nom ?? '', texte = accorder(p, repondre(p, e, a, i), estPrenomFeminin(qui));
   // La caisse ne suivait pas : la question reste posée.
   if (texte !== PAS_ASSEZ) e.affaires = e.affaires.filter((x) => x.id !== id);
   return texte;
@@ -366,11 +367,11 @@ function repondre(p: Partie, e: Entourage, a: Affaire, i: number): string {
       const t = d.oui(); lier(p, c, 'Le président a rendu le service', 6); e.services[c] = { date: e.services[c]?.date ?? p.date }; return `${t} Vous êtes quittes.`;
     }
     case 'conseil': {
-      if (i === 1) return 'Il hoche la tête. Il reviendra voir ce que vous en avez fait.';
-      if (i === 2) { souvenir(p, 'ancien', 'Son conseil balayé d’une phrase', -7); return 'Il remet sa casquette. « On verra bien. »'; }
+      if (i === 1) return '{Il} hoche la tête. {Il} reviendra voir ce que vous en avez fait.';
+      if (i === 2) { souvenir(p, 'ancien', 'Son conseil balayé d’une phrase', -7); return '{Il} remet sa casquette. « On verra bien. »'; }
       souvenir(p, 'ancien', 'Le président a suivi son conseil', 5);
       switch (a.sujet as SujetConseil) {
-        case 'pelouse': { const r = remettreEnEtat(p, 'terrain'); return r.ok ? `Un samedi entier, et il est venu regarder. ${r.texte}` : `Vous l’auriez fait, mais… ${r.texte}`; }
+        case 'pelouse': { const r = remettreEnEtat(p, 'terrain'); return r.ok ? `Un samedi entier, et {il} n’a rien manqué. ${r.texte}` : `Vous l’auriez fait, mais… ${r.texte}`; }
         case 'tribune': humeurSupporters(p, effetGeste(p, 'conseil:tribune', 7)); return 'Deux heures sur un banc en bois, entre deux inconnus. À la fin, ils vous ont gardé une place pour dimanche.';
         case 'vestiaire': { const x = assurerVestiaire(p); x.ambiance = clamp(x.ambiance + effetGeste(p, 'conseil:vestiaire', 7)); return 'Des pâtes, des blagues et une conversation que personne n’attendait. Le café a de nouveau une odeur.'; }
         case 'benevoles': benevoles(p, effetGeste(p, 'conseil:benevoles', 6)); return 'Vous avez rendu les clés à minuit. Quelqu’un vous a dit merci, pour une fois dans ce sens-là.';
@@ -378,21 +379,21 @@ function repondre(p: Partie, e: Entourage, a: Affaire, i: number): string {
       }
     }
     case 'critique':
-      if (i === 0) { souvenir(p, 'ancien', 'Le président est venu s’asseoir à sa table', 11); return 'Il a commencé par se taire. Puis il a sorti une photo de 1987. Vous êtes restés jusqu’à la fermeture.'; }
+      if (i === 0) { souvenir(p, 'ancien', 'Le président est venu s’asseoir à sa table', 11); return '{Il} a commencé par se taire. Puis {il} a sorti une photo de 1987. Vous êtes restés jusqu’à la fermeture.'; }
       if (i === 1) { confiance(p, -2); return 'Les gens parlent, puis parlent d’autre chose. Le comité, lui, a bien écouté.'; }
       souvenir(p, 'ancien', 'Une réponse cinglante au comptoir', -8);
-      if (rng.chance(.5)) { humeurSupporters(p, 4); return 'La buvette a ri avec vous. Pas lui.'; }
+      if (rng.chance(.5)) { humeurSupporters(p, 4); return 'La buvette a ri avec vous. {Il}, non.'; }
       humeurSupporters(p, -4); return 'Un silence. Ici, on n’aime pas qu’on parle comme ça aux anciens.';
     case 'porte': {
-      if (i === 2) { souvenir(p, 'ancien', 'Une porte ouverte, et refermée', -4); return '« Comme vous voulez. » Il a l’air un peu vexé.'; }
+      if (i === 2) { souvenir(p, 'ancien', 'Une porte ouverte, et refermée', -4); return '« Comme vous voulez. » {Il} ne vous regarde plus.'; }
       const libre = emplacementsLibres(p)[0]; let t: string;
       if (a.sujet === 'patron' && libre) t = demarcherSponsor(p, libre, true).texte; else if (enPro(p)) { confiance(p, 5); t = 'Deux coups de fil, et le conseil d’administration vous sourit.'; } else { const b = arrive(p, rng, 'ancien joueur', 'retraité', manque(p)); t = `${b.nom} commence demain, sa propre boîte à outils sous le bras.`; }
       if (i === 0) { souvenir(p, 'ancien', 'Le président a salué son aide devant le comité', 5); confiance(p, -1); return `${t} Au comité, son nom a été applaudi un peu trop longtemps.`; }
-      souvenir(p, 'ancien', 'Son aide passée sous silence', -4); return `${t} Il aurait aimé qu’on le dise.`;
+      souvenir(p, 'ancien', 'Son aide passée sous silence', -4); return `${t} {Il} aurait aimé qu’on le dise.`;
     }
     case 'repas': {
       const c = `club:${a.club}`, nom = presidentDe(p, a.club!), dansLe = (affluence: number, securite: number) => (e.attendu ??= []).push({ club: a.club!, affluence, securite, jusqua: addDays(p.date, 12) }), haine = (n: number) => { (p.rivalites ??= {})[a.club!] = clamp((p.rivalites?.[a.club!] ?? 0) + n, 0, 50); };
-      if (i === 3) { lier(p, c, '', -4); return 'Votre chaise est restée vide. Il l’a prise en photo.'; }
+      if (i === 3) { lier(p, c, '', -4); return 'Votre chaise est restée vide. {Il} l’a prise en photo.'; }
       rencontrer(p, c);
       if (i === 0) { lier(p, c, '', 10); haine(-5); dansLe(1, .55); return `Au dessert, vous parliez de vos petits-enfants et de tondeuses. Dimanche, les tribunes seront plus calmes. ${nom} est dans votre carnet.`; }
       if (i === 1) { lier(p, c, '', -6); haine(4); dansLe(1.12, 1.35); humeurSupporters(p, effetGeste(p, 'pique', 3)); return '« Nous, notre pelouse a quatre coins. » La phrase était dans tous les cafés le soir même. Dimanche, il y aura du monde et du bruit.'; }
@@ -407,7 +408,7 @@ function repondre(p: Partie, e: Entourage, a: Affaire, i: number): string {
     }
     case 'ceremonie': {
       if (!a.gagne) { if (i === 0) { souvenir(p, 'echevin', 'Le président a félicité les vainqueurs', 5); return 'Vous avez même essayé le saut de cheval, au vin d’honneur. L’échevin en parle encore.'; } souvenir(p, 'echevin', 'Parti avant le vin d’honneur', -4); return 'Vos phares ont balayé la salle au moment des discours.'; }
-      const prime = aMesure(p, 250); mouvement(p, 'subsides', prime); reputation(p, 3);
+      const prime = Math.min(5000, aMesure(p, 250)); mouvement(p, 'subsides', prime); reputation(p, 3);
       const c = e.merite?.candidat; assurerMemoire(p).trophees.push({ annee: p.pyramid.year, titre: c === 'joueur' ? `Mérite sportif : ${nomJoueur(p, a.joueur) ?? 'un joueur du club'}` : c === 'president' ? 'Mérite sportif du président' : 'Mérite sportif de la commune' });
       if (c === 'joueur') { const x = p.players[a.joueur ?? '']; if (x) x.morale = clamp(x.morale + 14); }
       if (i === 0) { benevoles(p, 7); return `Vous avez cité chaque prénom. Au troisième rang, quelqu’un cherchait un mouchoir. La commune ajoute ${euros(prime)}.`; }

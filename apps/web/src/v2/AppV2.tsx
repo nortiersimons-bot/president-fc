@@ -34,7 +34,9 @@ import { MiseAJour } from './MiseAJour.tsx';
 import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
-import { demanderOnglet, prendreOnglet } from './nav.ts';
+import { allerA, demanderOnglet, ecouterLieux, prendreOnglet, type Lieu } from './nav.ts';
+import { TableauPromesses } from './Entourage.tsx';
+import { LieuEcran, VisiteCarte } from './relief/Soirees.tsx';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch, type Pilote } from './LiveMatch.tsx';
@@ -71,6 +73,9 @@ export function AppV2() {
   const [balade, setBalade] = useState(false);
   /** Il assiste à l'entraînement du soir. */
   const [seance, setSeance] = useState(false), [photo, setPhoto] = useState(false);
+  /** Il est chez lui, à table, à une cérémonie, ou fait le tour du club. */
+  const [lieu, setLieu] = useState<Lieu | null>(null);
+  useEffect(() => { ecouterLieux(setLieu); return () => ecouterLieux(null); }, []);
   const [vite, setVite] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
   const [live, setLive] = useState<MatchJoue | null>(null);
@@ -254,7 +259,7 @@ export function AppV2() {
       </header>
       {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
-      {live || balade || seance || photo ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
+      {live || balade || seance || photo || lieu ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
         {menu !== 'club' && <h1 className="v2-cache">{MENUS.find((m) => m.id === menu)!.label}</h1>}
         {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onSeance={() => setSeance(true)} onPhoto={() => setPhoto(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -309,11 +314,12 @@ export function AppV2() {
       {photo && !live && <PhotoEcran p={p} onChange={() => { refresh(); void enregistrer(p); }} onFin={() => setPhoto(false)} />}
       {seance && !live && <SeanceEcran p={p} onChange={() => { refresh(); void enregistrer(p); }} onFin={() => setSeance(false)} />}
       {balade && !seance && !live && <BaladeEcran p={p} go={setMenu} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
+      {lieu && !live && <LieuEcran p={p} lieu={lieu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setLieu(null)} />}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
-      {momentVu && !balade && !seance && !photo && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
-      {!live && !feuille && !momentVu && !balade && !seance && !photo && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
-      {!live && !feuille && !momentVu && !balade && !seance && !photo && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
+      {momentVu && !balade && !seance && !photo && !lieu && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
+      {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
+      {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
@@ -397,6 +403,7 @@ function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { 
   const corps = (
     <div className="v2-accueil">
       <div className="v2-col">
+        <VisiteCarte p={p} onChange={onChange} />
         <GuideAccueil p={p} go={go} onChange={onChange} />
         <section className="v2-zone v2-zone-decider" aria-label="À décider maintenant">
           <h2 className="v2-zone-titre">À décider maintenant</h2>
@@ -424,6 +431,7 @@ function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { 
             <RapportLundi p={p} go={() => { demanderOnglet('responsables'); go('club'); }} />
             <Semaine p={p} />
             <SoireesAccueil p={p} onChange={onChange} />
+            <TableauPromesses p={p} onChange={onChange} />
             {p.scenario && !p.scenario.fin && <ScenarioCarte p={p} />}
             <DefiSemaine p={p} />
           </div>

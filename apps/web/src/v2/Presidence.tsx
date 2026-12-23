@@ -4,6 +4,7 @@ import {
   apportsPossibles, enPro, selonClub, assurerPresidence, ecrireLettre, lancerCagnotte, lancerVoteMaillot, passerEnSA, peutPasserEnSA, prendreVacances, PROJETS_CAGNOTTE,
   proposerJumelage, reglerSoirees, type Partie, type ProjetCagnotte, type Resultat, type TonLettre,
 } from '@president-fc/engine';
+import { allerA } from './nav.ts';
 import { Card, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 import { MOTIFS_MAILLOT } from './ui.tsx';
@@ -26,7 +27,7 @@ export function PresidenceVue({ p, onChange, partie }: { p: Partie; onChange: (t
           {[0, 1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={pr.soirees === n} className={pr.soirees === n ? 'on' : ''} onClick={() => act(reglerSoirees(p, n))}>{n}</button>)}
         </div>
         {pr.reposJusqua && pr.reposJusqua > p.date && <p className="v2-warn">Promis à la maison : une soirée au plus jusqu’au {pr.reposJusqua.split('-').reverse().join('/')}.</p>}
-        <div className="v2-actions"><button className="v2-ghost" onClick={() => act(prendreVacances(p))}>Partir en vacances en famille</button></div>
+        <div className="v2-actions"><button className="v2-primary" onClick={() => allerA({ quoi: 'maison' })}>Rentrer à la maison</button><button className="v2-ghost" onClick={() => act(prendreVacances(p))}>Partir en vacances en famille</button></div>
       </Card>
       </>)}
       {partie === 'membres' && (<>

@@ -4,6 +4,8 @@ import {
   assurerVie, choixAvecEnjeux, consignes, decisionsOuvertes, donnerConsigne, INDICATEURS, passerSoiree, responsableDe, ROUTINES, soireesLibres, soireesProposees, enPro, trancherDecision,
   type DecisionVue, type Effet, type Enjeu, type Indicateur, type Partie, type ResultatDecision, type Routine, type SoireeLibre,
 } from '@president-fc/engine';
+import { allerA } from './nav.ts';
+import { reliefPossible } from './relief/Relief.tsx';
 import { dateCourte, joursEntre, Pli } from './ui.tsx';
 import { euros } from './ClubVie.tsx';
 import { Visage } from './Visage.tsx';
@@ -13,7 +15,7 @@ type Props = { p: Partie; onChange: (t?: string) => void };
 const REPERES: Record<Indicateur, string> = { ...INDICATEURS, joueur: 'Joueur', reputation: 'Réputation', maison: 'Maison' };
 const FORCE = ['', 'un peu', 'nettement', 'beaucoup'];
 
-function Signe({ e }: { e: Enjeu }) {
+export function Signe({ e }: { e: Enjeu }) {
   const fleche = e.sens === 0 ? '↕' : (e.sens > 0 ? '▲' : '▼').repeat(e.force);
   const ton = e.sens === 0 ? 'peut' : e.sens > 0 ? 'plus' : 'moins';
   const dit = e.montant !== undefined ? euros(e.montant) : `${e.sens === 0 ? 'peut monter ou descendre' : `${e.sens > 0 ? 'monte' : 'baisse'} ${FORCE[e.force]}`}${e.incertain ? ', pas certain' : ''}`;
@@ -26,7 +28,7 @@ function Signe({ e }: { e: Enjeu }) {
 
 const valeur = (e: Effet) => (e.quoi === 'caisse' ? `${e.delta > 0 ? '+' : ''}${euros(e.delta)}` : `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`);
 
-function Effets({ effets }: { effets: Effet[] }) {
+export function Effets({ effets }: { effets: Effet[] }) {
   if (!effets.length) return null;
   return (
     <ul className="v2-effets" aria-label="Ce qui a changé">
@@ -40,7 +42,7 @@ const etiquette = (d: DecisionVue) => (d.source === 'vestiaire' ? 'À trancher' 
 export function DecisionCarte({ p, d, onTranche }: { p: Partie; d: DecisionVue; onTranche: (r: ResultatDecision) => void }) {
   const [toujours, setToujours] = useState(false);
   const choix = useMemo(() => choixAvecEnjeux(p, d.cle), [p, d.cle, p.date, assurerVie(p).caisse]);
-  const { libres } = soireesLibres(p);
+  const { libres } = soireesLibres(p), scene = d.scene && reliefPossible() ? d.scene : null;
   const reste = d.expire && d.source !== 'match' ? joursEntre(p.date, d.expire) : null;
   return (
     <section className="v2-situation v2-decision" aria-label={etiquette(d)}>
@@ -54,8 +56,9 @@ export function DecisionCarte({ p, d, onTranche }: { p: Partie; d: DecisionVue; 
       </header>
       {d.rappel && <p className="v2-rappel">Le {dateCourte(d.rappel.date)}, vous aviez choisi : « {d.rappel.choix} ».</p>}
       <p>{d.texte}</p>
+      {scene && <button className="v2-primary" onClick={() => allerA({ quoi: 'rencontre', cle: d.cle })}>{scene === 'repas' ? 'Se mettre à table' : 'Entrer dans la salle'}</button>}
       <div className="v2-options">
-        {choix.map((c, i) => (
+        {choix.map((c, i) => scene && !(scene === 'repas' && i === choix.length - 1) ? null : (
           <button key={i} className="v2-ghost" onClick={() => { const r = trancherDecision(p, d.cle, i, toujours); if (r) onTranche(r); }}>
             <strong>{c.label}</strong>
             <span className="v2-signes">

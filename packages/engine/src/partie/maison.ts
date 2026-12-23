@@ -46,11 +46,11 @@ export function invitables(p: Partie): (ContactCarnet & { venu?: string })[] {
 export function recevoir(p: Partie, id: string): Resultat {
   const c = invitables(p).find((x) => x.id === id);
   if (!c) return { ok: false, texte: 'Vous n’avez pas son numéro.' };
-  if (c.venu) return { ok: false, texte: `${c.nom} est déjà venu ce mois-ci.` };
+  if (c.venu) return { ok: false, texte: `${c.nom} a déjà mangé chez vous ce mois-ci.` };
   if (soireesLibres(p).libres <= 0) return { ok: false, texte: 'Plus de soirée libre cette semaine.' };
   if (humeurMaison(p) === 'froide') return { ok: false, texte: 'À la maison, ce n’est pas le moment d’amener du monde.' };
   prendreSoiree(p); (p.president.recus ??= {})[id] = p.date;
-  const pr = assurerPresidence(p); pr.tension = Math.min(100, pr.tension + 2);
+  const pr = assurerPresidence(p), qui = id.startsWith('sponsor:') ? 'Le patron' : c.nom; pr.tension = Math.min(100, pr.tension + 2);
   recu(p, id, maisonDe(p).rang);
-  return { ok: true, texte: c.lien < 40 ? `La soirée a mal commencé et bien fini. ${c.nom} a repris du dessert.` : `${c.nom} est parti à minuit, avec une part de tarte pour le lendemain.` };
+  return { ok: true, texte: c.lien < 40 ? `La soirée a mal commencé et bien fini. ${qui} a repris du dessert.` : `${qui} a pris congé à minuit, avec une part de tarte pour le lendemain.` };
 }

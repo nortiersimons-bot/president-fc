@@ -1,6 +1,7 @@
 /** Le président vu par le décor : ses traits et sa tenue, sans rien de la bibliothèque de dessin. */
-import { lookPresident, portraitDuLook, type Look, type Partie, type Portrait } from '@president-fc/engine';
+import { estPrenomFeminin, lookPresident, portraitDuLook, portraitOf, type Look, type Partie, type Portrait } from '@president-fc/engine';
 import type { Habit, Traits } from './relief/personnage.ts';
+import type { Quelquun } from './relief/soirees.ts';
 
 const melanger = (c: string, k: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 export const traitsDe = (t: Portrait): Traits => ({ peau: t.skin, cheveux: t.hairColor, coiffure: t.hair, barbe: t.beard, lunettes: t.glasses });
@@ -11,4 +12,11 @@ export function habitDuLook(l: Look, [c1]: readonly [string, string]): Habit {
 export function moiDe(p: Partie): { traits: Traits; habit: Habit } {
   const l = lookPresident(p);
   return { traits: traitsDe(portraitDuLook(l)), habit: habitDuLook(l, p.pyramid.clubs[p.clubId]!.colors) };
+}
+/** Quelqu'un d'autre, avec le visage de son portrait et des vêtements à lui. */
+const VESTES = ['#39424f', '#5a4a3b', '#2f4a3d', '#4a3b52', '#7a4038', '#3f5566'];
+export function autrui(p: Partie, visage: string, nom: string, genre: 'player' | 'staff' | 'supporter' | 'partner' | 'owner', habit: Partial<Habit> = {}): Quelquun {
+  let n = 0; for (const c of visage) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  const t = portraitOf(`${p.seed}:${visage}`, { kind: genre, ...(genre !== 'player' && estPrenomFeminin(nom) ? { femme: true } : {}) });
+  return { traits: traitsDe(t), habit: { type: 'veste', haut: VESTES[n % VESTES.length]!, bas: '#2c3440', ...habit } };
 }

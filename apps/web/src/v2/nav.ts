@@ -10,3 +10,9 @@ export function prendreOnglet<T extends string>(defaut: T, permis: readonly stri
   demande = null;
   return d && permis.includes(d) ? (d as T) : defaut;
 }
+
+/** Un lieu où l'on se rend, en plein écran : chez soi, à table, à la maison communale, ou la visite du premier jour. */
+export type Lieu = { quoi: 'maison' } | { quoi: 'visite' } | { quoi: 'rencontre'; cle: string };
+let surLieu: ((l: Lieu) => void) | null = null;
+export function ecouterLieux(f: ((l: Lieu) => void) | null): void { surLieu = f; }
+export function allerA(l: Lieu): void { surLieu?.(l); }

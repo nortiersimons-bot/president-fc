@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { assurerMemoire, assurerVie, bureauDe, decisionsOuvertes, type Partie, type PhotoEquipe, type ResultatDecision, type SourceDecision } from '@president-fc/engine';
 import { DecisionCarte, ResultatCarte } from '../Decisions.tsx';
+import { Carnet } from '../Entourage.tsx';
 import { moiDe } from '../moi.ts';
 import { demanderOnglet } from '../nav.ts';
 import { graineDe } from './etat.ts';
@@ -11,7 +12,7 @@ import type { MondeSalle } from './salles.ts';
 
 /** Ceux qui appellent au lieu d'écrire. */
 const APPELS: SourceDecision[] = ['presse', 'tele', 'recrue'];
-type Objet = 'telephone' | 'courrier' | 'coupes' | 'photos';
+type Objet = 'carnet' | 'telephone' | 'courrier' | 'coupes' | 'photos';
 
 export function PhotoDessin({ f }: { f: PhotoEquipe }) {
   return <canvas className="photo-equipe" role="img" aria-label={`Photo d’équipe ${f.annee}-${f.annee + 1} : ${f.gens.map((g) => g.nom).join(', ')}`} ref={(c) => { if (!c) return; const t = toilePhoto(f, 900); c.width = t.width; c.height = t.height; c.getContext('2d')!.drawImage(t, 0, 0); }} />;
@@ -33,12 +34,13 @@ export function BureauRelief({ p, onChange, go, repli }: { p: Partie; onChange: 
           pin('telephone', 'telephone', nAppels ? `${nAppels} appel${nAppels > 1 ? 's' : ''} : décrocher` : 'Téléphone', nAppels, nAppels ? 'Décrocher' : 'Téléphone'),
           pin('courrier', 'lettre', plis.length ? `${plis.length} pli${plis.length > 1 ? 's' : ''} : ouvrir` : 'Courrier', plis.length, plis.length ? `${plis.length} pli${plis.length > 1 ? 's' : ''}` : 'Courrier'),
           pin('coupes', 'coupe', `${t.length} trophée${t.length > 1 ? 's' : ''} : regarder`, t.length, t.length ? `${t.length}` : 'Étagère'),
+          pin('carnet', 'carnet', 'Carnet d’adresses : ouvrir', 0, 'Carnet'),
           pin('photos', 'photo', `${photos.length} photo${photos.length > 1 ? 's' : ''} d’équipe : regarder`, photos.length, 'Photos'),
         ]}
       />
       {sel && (
-        <section className="bureau-objet" aria-label={{ telephone: 'Téléphone', courrier: 'Courrier', coupes: 'Trophées', photos: 'Photos d’équipe' }[sel]}>
-          {vu ? <ResultatCarte p={p} r={vu} onFermer={() => setVu(null)} />
+        <section className="bureau-objet" aria-label={{ telephone: 'Téléphone', courrier: 'Courrier', coupes: 'Trophées', photos: 'Photos d’équipe', carnet: 'Carnet d’adresses' }[sel]}>
+          {sel === 'carnet' ? <Carnet p={p} onChange={onChange} /> : vu ? <ResultatCarte p={p} r={vu} onFermer={() => setVu(null)} />
             : file[0] ? <DecisionCarte key={file[0].cle} p={p} d={file[0]} onTranche={(r) => { setVu(r); onChange(); }} />
               : sel === 'telephone' && offre ? <div className="bureau-ligne"><p><strong>{offre.nom}</strong> voudrait parler partenariat.</p><button className="v2-primary" onClick={() => { demanderOnglet('partenaires'); go('club'); }}>Négocier</button></div>
                 : sel === 'telephone' ? <p>Pas un appel. Profitez-en, ça ne durera pas.</p>

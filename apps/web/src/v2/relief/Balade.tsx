@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { aborder, decisionsOuvertes, estPrenomFeminin, METEO, motPassant, passants, portraitOf, prochainRendezVous, repondrePassant, selonClub, vivreUnJour, type Partie, type Passant } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
-import { demanderOnglet } from '../nav.ts';
+import { allerA, demanderOnglet } from '../nav.ts';
 import { dateCourte } from '../ui.tsx';
 import { Visage } from '../Visage.tsx';
 import { moiDe } from '../moi.ts';
@@ -24,7 +24,7 @@ const croiser = (p: Partie, l: Passant[]): Croise[] => l.map((x, i) => {
 });
 const horloge = (h: number) => `${Math.floor(h)} h ${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`;
 /** Ce qui oblige vraiment à redessiner le stade pendant la promenade : un chantier fini, pas trois points d'usure. */
-const structure = (e: EtatClub) => JSON.stringify([e.assises, e.debout, Object.values(e.inst).map((x) => x.niveau), e.chantiers.map((x) => [x.ou, x.etape]), e.friteuse, e.equipements, e.decor, e.fete]);
+const structure = (e: EtatClub) => JSON.stringify([e.assises, e.debout, Object.values(e.inst).map((x) => x.niveau), e.chantiers.map((x) => [x.ou, x.etape]), e.friteuse, e.equipements, e.decor, e.fete, e.maison]);
 
 /** L'heure et l'endroit où l'on reprend après avoir regardé l'entraînement. */
 let reprise: { jour: string; heure: number; ou: [number, number] | undefined } | null = null;
@@ -81,6 +81,7 @@ export function BaladeEcran({ p, onChange, onFin, onSeance, go }: { onSeance: ()
   const reperes: Repere<MondeClub>[] = avec ? [] : [
     ...presents.map((x) => ({ id: x.id, ton: x.attend ? 'or' as const : 'nom' as const, on: but === x.id, label: `${x.nom}, ${x.role} : aller lui parler`, at: (m: MondeClub) => m.balade.tete(x.id), contenu: x.attend ? <><span className="r">!</span>{x.nom.split(' ')[0]}</> : <span style={{ '--c': c.colors[0] } as React.CSSProperties}>{x.nom.split(' ')[0]}</span>, onClick: () => vers(x.id) })),
     ...PORTES.map(([lieu, icone, nom, menu, onglet]) => ({ id: `porte-${lieu}`, label: lieu === 'jeunes' && soir ? 'Entraînement : y assister' : `${nom} : entrer`, at: (m: MondeClub) => { const a = m.at[lieu]; return m.balade.distance(a[0], a[2]) < 27 ? a : null; }, contenu: <><span className="r"><Icone n={icone} /></span>{lieu === 'buvette' ? selonClub(p, 'Buvette', 'Bars') : lieu === 'jeunes' && soir ? 'Entraînement' : nom}</>, onClick: () => (lieu === 'jeunes' && soir ? assister() : sortirVers(menu, onglet)) })),
+    { id: 'porte-maison', label: 'Chez vous : entrer', at: (m) => { const a = m.at.maison; return m.balade.distance(a[0], a[2]) < 27 ? a : null; }, contenu: <><span className="r"><Icone n="maison" /></span>Chez vous</>, onClick: () => { onFin(); allerA({ quoi: 'maison' }); } },
   ];
   return (
     <div className="relief-balade" ref={boite} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Promenade dans le club" onKeyDown={(k) => { if (k.key === 'Escape') { if (avec) quitterPersonne(); else onFin(); } }}>

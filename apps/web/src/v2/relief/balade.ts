@@ -15,6 +15,10 @@ export interface Balade {
   /** Marcher jusqu'à un point, ou jusqu'à quelqu'un (il attend). */
   aller: (x: number, z: number) => void;
   vers: (id: string) => void;
+  /** Quelqu'un part devant vers un lieu, et le président le suit. */
+  mener: (id: string, lieu: string) => void;
+  /** Celui qui menait est arrivé. */
+  arrive: (id: string) => boolean;
   ici: () => [number, number];
   tete: (id: string) => V3 | null;
   present: (id: string) => boolean;
@@ -69,7 +73,7 @@ export function carteAPied(murs: Obstacle[], x0: number, x1: number, z0: number,
 }
 
 export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<string, Point[]>, entree: Point, bornes: [number, number, number, number], r: () => number): Balade {
-  let carte: ReturnType<typeof carteAPied> | null = null, monde: People | null = null, liste: Croise[] = [], cible: string | null = null, parle: string | null = null, heure = 9, allure: T.Mesh | null = null;
+  let carte: ReturnType<typeof carteAPied> | null = null, monde: People | null = null, liste: Croise[] = [], cible: string | null = null, parle: string | null = null, heure = 9, allure: T.Mesh | null = null, guide: string | null = null, epaule: number | null = null;
   const places = new Map<string, Point>();
   const moi = () => monde!.a[0]!, de = (id: string) => { const i = liste.findIndex((x) => x.id === id); return i < 0 ? undefined : monde!.a[i + 1]; };
   const la = (c: Croise, h: number) => h >= c.de && h < c.a;
@@ -92,7 +96,7 @@ export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<stri
     },
     sortir() { api.actif = false; if (monde) monde.g.visible = false; cible = parle = null; },
     gens(l, h) {
-      liste = l.slice(0, MAX); heure = h; cible = parle = null; places.clear();
+      liste = l.slice(0, MAX); heure = h; cible = parle = guide = null; places.clear();
       const pris: Record<string, number> = {};
       for (let i = 0; i < MAX; i++) {
         const c = liste[i], p = monde!.a[i + 1]!; p.path = []; p.on = false; p.v = 0; p.leg = 0;
@@ -110,6 +114,12 @@ export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<stri
       const m = moi(), d = Math.hypot(m.x - p.x, m.z - p.z) || 1;
       if (d > 3.4) marcher(m, ...carte!.pres(p.x + ((m.x - p.x) / d) * 2.6, p.z + ((m.z - p.z) / d) * 2.6));
     },
+    mener(id, lieu) {
+      const p = de(id), q = lieux[lieu]?.[0]; if (!api.actif || !p?.on || !q) return;
+      const ou = carte!.pres(...q), m = moi(); parle = cible = null; guide = id; places.set(id, ou); marcher(p, ...ou);
+      const d = Math.hypot(ou[0] - m.x, ou[1] - m.z) || 1; marcher(m, ...carte!.pres(ou[0] + ((m.x - ou[0]) / d) * 7, ou[1] + ((m.z - ou[1]) / d) * 7));
+    },
+    arrive: (id) => { const p = monde && de(id); return !!p?.on && !p.path.length; },
     ici: () => (monde ? [moi().x, moi().z] : entree),
     tete(id) { const p = monde && de(id); return p?.on ? [p.x, 4.3, p.z] : null; },
     present: (id) => !!monde && !!de(id)?.on,
@@ -119,18 +129,20 @@ export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<stri
       const m = moi(), k = Math.min(1, dt * 5), p = parle ? de(parle) : undefined;
       const tx = p ? (m.x + p.x) / 2 : m.x, tz = p ? (m.z + p.z) / 2 : m.z;
       rig.t.x += (tx - rig.t.x) * k; rig.t.y += ((p ? 2.6 : 2.2) - rig.t.y) * k; rig.t.z += (tz - rig.t.z) * k;
-      // Derrière l'épaule quand on parle ; dans le dos quand on marche, sauf si on vient de tourner la vue au doigt.
-      const vise = p ? Math.atan2(p.x - m.x, p.z - m.z) + Math.PI - .65 : m.v > 1 && touche > 2.5 ? m.h + Math.PI : null;
-      if (vise !== null) { let e = (vise - rig.az) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; rig.az += e * Math.min(1, dt * (p ? 3.2 : .9)); }
+      // Une vue est bonne si aucun toit ni aucune tribune ne cache ceux qu'on regarde.
+      const bouche = (az: number, el: number, d: number) => {
+        const sy = Math.sin(el) * d, c = Math.cos(el) * d, pts = p ? [[m.x, m.z], [p.x, p.z]] : [[tx, tz]];
+        for (let i = 1; i <= 14; i++) { const f = i / 14, y = 2 + sy * f; for (const [a, b] of pts) { const x = a! + Math.sin(az) * c * f, z = b! + Math.cos(az) * c * f; if (murs.some((o) => y < o.h + 1 && Math.abs(x - o.x) < o.w / 2 + .6 && Math.abs(z - o.z) < o.d / 2 + .6)) return true; } }
+        return false;
+      };
       const l = rig.cam.aspect < 1 ? (p ? 9.5 : 19) : p ? 20 : 40;
+      // Derrière l'épaule quand on parle (d'un côté ou de l'autre, selon les murs) ; dans le dos quand on marche, sauf si on vient de tourner la vue au doigt.
+      if (!p) epaule = null; else if (epaule === null) { epaule = -.65; let mieux = Infinity; for (const o of [-.65, .65, -1.4, 1.4, 2.4, -2.4]) { let el = .17; while (el < 1.2 && bouche(Math.atan2(p.x - m.x, p.z - m.z) + Math.PI + o, el, rig.dist * l / Math.max(1, rig.w))) el += .08; if (el < mieux - .1) { mieux = el; epaule = o; } } }
+      const vise = p ? Math.atan2(p.x - m.x, p.z - m.z) + Math.PI + epaule! : m.v > 1 && touche > 2.5 ? m.h + Math.PI : null;
+      if (vise !== null) { let e = (vise - rig.az) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; rig.az += e * Math.min(1, dt * (p ? 3.2 : .9)); }
       if (p || rig.w < 12) rig.w += (l - rig.w) * k * .7;
       // On monte la caméra juste assez pour voir par-dessus un toit ou une tribune.
-      let el = p ? .17 : .27;
-      for (; el < 1.2; el += .08) {
-        const s = Math.sin(el) * rig.dist, c = Math.cos(el) * rig.dist; let cache = false;
-        for (let i = 1; i <= 14 && !cache; i++) { const f = i / 14, x = tx + Math.sin(rig.az) * c * f, y = 2 + s * f, z = tz + Math.cos(rig.az) * c * f; cache = murs.some((o) => y < o.h + 1 && Math.abs(x - o.x) < o.w / 2 + .6 && Math.abs(z - o.z) < o.d / 2 + .6); }
-        if (!cache) break;
-      }
+      let el = p ? .17 : .27; while (el < 1.2 && bouche(rig.az, el, rig.dist)) el += .08;
       rig.el += (el - rig.el) * Math.min(1, dt * 3);
     },
     update(dt, t, h) {
@@ -138,7 +150,7 @@ export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<stri
       const m = moi(), avant = heure; heure = h;
       if (!parle) {
         const reste = m.path.reduce((a, q, i) => a + Math.hypot(q[0] - (i ? m.path[i - 1]![0] : m.x), q[1] - (i ? m.path[i - 1]![1] : m.z)), 0);
-        suivreChemin(m, reste > 45 ? 15 : 8, dt);
+        suivreChemin(m, guide ? 11 : reste > 45 ? 15 : 8, dt);
       } else m.v = 0;
       liste.forEach((c, i) => {
         const p = monde!.a[i + 1]!, ou = places.get(c.id)!;
@@ -149,7 +161,7 @@ export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<stri
         if (!p.on) return;
         const d = Math.hypot(m.x - p.x, m.z - p.z);
         if (parle === c.id || cible === c.id) { p.v = 0; if (d < 14) p.h = Math.atan2(m.x - p.x, m.z - p.z); if (parle === c.id) m.h = Math.atan2(p.x - m.x, p.z - m.z); }
-        else if (p.path.length) { if (suivreChemin(p, 7, dt) && p.leg === 2) { p.on = false; p.leg = 3; } }
+        else if (p.path.length) { if (suivreChemin(p, guide === c.id ? 12.5 : 7, dt)) { if (guide === c.id) guide = null; if (p.leg === 2) { p.on = false; p.leg = 3; } } }
         else if (p.leg === 1) { // quelques pas sur place, et un regard quand on passe
           p.v = 0;
           if (d < 7) p.h = Math.atan2(m.x - p.x, m.z - p.z);

@@ -119,7 +119,7 @@ const TRACES: Record<string, string> = {
   biere: 'M6 8h9v11H6zM15 10h3v6h-3M8 8V5h5v3', chantier: 'M4 20h16M6 20V9l6-4 6 4v11M10 20v-6h4v6', maillot: 'M8 4h8l4 3-2 4h-2v9H8v-9H6L4 7z', bureau: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
   ballon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 5h-5L8 11z', public: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-4 2-6 5-6s5 2 5 6M13 15c4-2 8 0 8 5', lettre: 'M4 6h16v12H4zM4 7l8 6 8-6',
   carte: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14', chant: 'M4 10v4h4l6 5V5L8 10zM17 8c2 2 2 6 0 8', billet: 'M4 7h16v4a2 2 0 0 0 0 3v4H4v-4a2 2 0 0 0 0-3zM14 7v11', alerte: 'M12 4l9 16H3zM12 10v4M12 17v.5', coeur: 'M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z', pied: 'M13 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM8 12l2-4 3 0 2 3 3 1M12 9l-1 5 3 3 1 4M11 14l-2 3-3 4', lampe: 'M8 4h8v5H8zM12 9v11M9 20h6',
-  telephone: 'M6 4h4l1.5 4.5L9 10c1 2.4 2.6 4 5 5l1.5-2.5L20 14v4c0 1.2-.8 2-2 2C10.5 20 4 13.5 4 6c0-1.2.8-2 2-2z', coupe: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.5 3.3 5M17 6h3c0 3-1 4.5-3.3 5M12 14v4M8 20h8', photo: 'M4 7h4l1.5-2h5L16 7h4v12H4zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  maison: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6', carnet: 'M6 4h12v16H6zM9 4v16M12 9h4M12 13h4', telephone: 'M6 4h4l1.5 4.5L9 10c1 2.4 2.6 4 5 5l1.5-2.5L20 14v4c0 1.2-.8 2-2 2C10.5 20 4 13.5 4 6c0-1.2.8-2 2-2z', coupe: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.5 3.3 5M17 6h3c0 3-1 4.5-3.3 5M12 14v4M8 20h8', photo: 'M4 7h4l1.5-2h5L16 7h4v12H4zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
 };
 export function Icone({ n }: { n: string }) {
   return <svg className="relief-i" viewBox="0 0 24 24" aria-hidden="true"><path d={TRACES[n] ?? TRACES.alerte!} /></svg>;

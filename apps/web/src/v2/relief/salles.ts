@@ -58,6 +58,7 @@ export interface EtatBuvette {
   stock: Record<string, number | null>;
   carte: [string, string][];
   clients: number; enseigne: string; brasseur: string | null;
+  /** Ce que le président a promis, écrit à la craie. */ promesses?: [string, string][];
   /** La dernière photo d'équipe, au mur. */ photo?: PhotoEquipe | null;
 }
 export function creerBuvette(e: EtatBuvette): MondeSalle {
@@ -100,6 +101,7 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
   scene.add(b.mesh());
   poser(scene, ardoise('LA CARTE', e.carte, 2.9, 2.7), -7.8, 2.15, -1.7, Math.PI / 2);
   poser(scene, textPlane(e.enseigne.toUpperCase(), 5.2, .62, { bg: c1, fg: clair(c1) ? '#16201a' : '#fff' }), -.9, 4.25, -5.2);
+  if (e.promesses?.length) poser(scene, ardoise('PROMIS', e.promesses, 1.4, 1.75), -7.8, 2.5, .55, Math.PI / 2);
   if (e.brasseur) poser(scene, textPlane(e.brasseur, 2.4, .42, { bg: '#1f2a25', fg: '#ffc72c' }), 5.1, 4.25, -5.2);
   const lampe = new T.PointLight('#ffcf87', 26, 14, 1.8); lampe.position.set(0, 4.4, -.6); scene.add(lampe);
   const N = clamp(e.clients, 0, 12), gens = new People(2 + N, r, TAILLE);
