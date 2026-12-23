@@ -1,4 +1,5 @@
 /** Les lieux où le président se rend : chez lui, à table avec un confrère, à la maison communale, et la visite du premier jour. */
+import { AccueilEcran } from './Foule.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ARRETS, arretVisite, assurerEntourage, assurerMemoire, choixAvecEnjeux, decisionsOuvertes, finirVisite, habitant, humeurMaison, invitables, maisonDe, motMaison, niveau, presidentDe, recevoir, repondreVisite, soireeMaison, soireesLibres, titreHabitant, trancherDecision, visagePresident, visiteAFaire,
@@ -32,6 +33,7 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'maison') return <MaisonEcran {...x} />;
   if (lieu.quoi === 'visite') return <VisiteEcran {...x} />;
   if (lieu.quoi === 'mots') return null;
+  if (lieu.quoi === 'accueil') return <AccueilEcran {...x} />;
   return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
 }
 

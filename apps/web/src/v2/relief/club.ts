@@ -177,6 +177,7 @@ function projecteur(b: Builder, l: Builder, x: number, z: number, h: number, n: 
 }
 
 export type Endroit = 'pelouse' | 'buvette' | 'vestiaire' | 'bureau' | 'tribune' | 'eclairage' | 'jeunes' | 'parking' | 'panneaux' | 'village' | 'jeux' | 'terrasse' | 'fresque' | 'fete' | 'maison';
+export interface ArriveeVue { voitures: number; venus: number; dedans: number; caisses: number; plein: number }
 export interface MondeClub {
   scene: T.Scene;
   match: MatchRelief;
@@ -200,6 +201,8 @@ export interface MondeClub {
   /** Ce qu'on a sous le nez à cette place (comptoir, rebord de la loge). */
   asseoir: (id: PlaceMatch | null) => void;
   tondre: () => void;
+  /** La foule qui arrive avant un grand match (parts de 0 à 1) ; null pour revenir à la vie ordinaire. */
+  arrivee: (x: ArriveeVue | null) => void;
   update: (dt: number, t: number) => void;
   liberer: () => void;
 }
@@ -522,12 +525,17 @@ export function creerClub(e0: EtatClub): MondeClub {
       tribune: { t: [0, 4, -36], az: .3, el: .42, p: grand ? 130 : 78, l: grand ? 190 : 120 }, eclairage: { t: [-30, 6, 10], az: .5, el: .4, p: 110, l: 170 },
       jeux: { t: [PJ[0], 2, PJ[1]], az: .3, el: .5, p: 40, l: 70 }, terrasse: { t: [BX + 9, 2, -8], az: grand ? 1.15 : .7, el: .56, p: 36, l: 62 }, fresque: { t: [FR.x, FR.y, FR.z], az: FR.ry ? 1.15 : .25, el: .24, p: FR.l * 1.5, l: 62 }, fete: { t: [FX[0], 5, FX[1]], az: .3, el: .36, p: 52, l: 86 },
       seance: { t: [TX, 0, 4], az: .42, el: .8, p: 80, l: 128 },
+      arrivee: { t: [grand ? 98 : 67, 1, PZ - 9], az: .3, el: .5, p: 40, l: 76 },
       match: { t: [0, 0, 0], az: 0, el: .56, p: 56, l: 112 }, but: { t: [40, 2, 0], az: -.35, el: .3, p: 40, l: 70 }, pied: { t: [BX - 8, 2, PZ - 14], az: .5, el: .27, p: 19, l: 40, f: 50 },
     },
     regler(n) { const peinture = n.meteo !== e.meteo; e = n; attente = clamp(Math.round(e.affluence / 60), 2, 8); if (!enMatch && !balade.actif) api.heure = seance3.actif ? 18.6 : e.heure; if (peinture) peindre(); mp.color.set(e.meteo === 'neige' ? '#ffffff' : '#dfe8f0'); pluie.visible = e.meteo === 'pluie' || e.meteo === 'neige'; sol.emissiveIntensity = e.meteo === 'neige' ? .42 : 0; api.jourDeMatch(e.match || enMatch); },
     passerJour() { saut = 24; },
     remplir(f) { for (const x of foules) x.fill(x.total * f); },
-    jourDeMatch(v) { pleinM.visible = v; },
+    jourDeMatch(v) { pleinM.visible = v && !arr; },
+    arrivee(x) {
+      if (!x) { if (arr) { arr = null; if (venue) venue.g.visible = false; pleinM.visible = e.match; api.remplir(0); } return; }
+      const neuf = !arr; arr = x; venue ??= creerVenue(); venue.g.visible = true; pleinM.visible = false; if (neuf) venue.vider(); api.remplir(x.dedans * x.plein);
+    },
     ouvrir(v) { for (const x of devant) x.visible = !v; },
     tondre() { if (e.inst.terrain.niveau < 2 && e.meteo !== 'neige') tonte = 0; },
     update(dt, t) {
@@ -545,13 +553,45 @@ export function creerClub(e0: EtatClub): MondeClub {
       }
       if (pluie.visible) { const v = e.meteo === 'neige' ? 9 : 70; pluie.position.y = -((t * v) % 90); pluie.scale.y = 1; }
       if (match.actif !== enMatch) { enMatch = match.actif; pleinM.visible = enMatch || e.match; attente = enMatch ? 14 : clamp(Math.round(e.affluence / 60), 2, 8); }
+      if (arr) venue?.avancer(arr, dt, t);
       if (match.actif) match.update(dt, t);
       crowdU.uJump.value = lerp(crowdU.uJump.value, match.actif ? match.ambiance : 0, Math.min(1, dt * 5));
       gens.update(t);
     },
     liberer() { liberer(scene); },
   };
-  let saut = 0;
+  let saut = 0, arr: ArriveeVue | null = null, venue: ReturnType<typeof creerVenue> | null = null;
+  /** Les voitures qui se garent, les gens qui font la file aux caisses. */
+  function creerVenue() {
+    const g = new T.Group(), V = 84, GX = grand ? 107 : 75, GZ = PZ - 17, RX = grand ? 150 : 104, q = hasard(e.graine + 31), monde = new People(V, q, 1.9);
+    g.add(monde.g); scene.add(g);
+    for (let i = 0; i < V; i++) monde.dress(i, { shirt: q() < .5 ? c1 : choix([c2, '#e8e2d0', '#41566b', '#5a6b4a', '#8a6b45', '#7a3f3a'], q), shorts: choix(['#2c3440', '#4a4338', '#39424c'], q) });
+    const places: [number, number][] = []; for (let i = 0; i < 24; i++) for (const z of [PZ - 7.2, PZ + 5]) if (-11.7 + i * 4.6 < GX - 9) places.push([-11.7 + i * 4.6, z]);
+    places.sort((a, b) => b[0] - a[0] + (q() - .5) * 14);
+    const autos = places.slice(0, 40).map(([x, z]) => { const b = new Builder(); auto(b, 0, 0, 0, choix(TEINTES, q)); const m = b.mesh(); m.visible = false; g.add(m); return { m, x, z, k: 0 }; });
+    const caisses = Array.from({ length: 6 }, () => { const m = new Builder().block('#efe9dc', 0, 0, 0, 1.5, 2.5, 1.3).block('#22313a', 0, 1.2, .67, .9, .8, .06).block(c1, 0, 2.5, 0, 1.9, .25, 1.7).block('#d9d4c4', 1, 0, 2.6, .12, 1, 3.6).mesh(); g.add(m); return m; });
+    const file: number[] = [];
+    return {
+      g,
+      vider() { monde.a.forEach((p) => { p.on = false; p.leg = 0; }); autos.forEach((a) => { a.k = 0; a.m.visible = false; }); file.length = 0; },
+      avancer(x: ArriveeVue, dt: number, t: number) {
+        const n = Math.min(6, x.caisses), couloir = (j: number) => GX + (j - (n - 1) / 2) * 2.3; caisses.forEach((m, i) => { m.visible = i < n; m.position.set(couloir(i), 0, GZ); });
+        autos.forEach((a, i) => {
+          if (i >= x.voitures * autos.length && !a.k) return;
+          a.m.visible = true; a.k = Math.min(1, a.k + dt / 2.2);
+          // Par la route, puis l'allée du milieu, puis la place.
+          const k = a.k, d1 = RX - a.x + 34, d2 = Math.abs(a.z - (PZ - 1)), s = k * (d1 + d2);
+          if (s < 34) { a.m.position.set(RX, 0, PZ - 1 + 34 - s); a.m.rotation.y = Math.PI; } else if (s < d1) { a.m.position.set(RX - (s - 34), 0, PZ - 1); a.m.rotation.y = -Math.PI / 2; } else { a.m.position.set(a.x, 0, lerp(PZ - 1, a.z, (s - d1) / d2)); a.m.rotation.y = a.z > PZ ? 0 : Math.PI; }
+        });
+        const venus = Math.floor(x.venus * V), entres = Math.floor(x.dedans * V); let sortis = 0; monde.a.forEach((p) => { if (p.leg === 3) sortis++; });
+        for (let i = 0; i < venus; i++) { const p = monde.a[i]!; if (p.leg) continue; const d = autos[i % autos.length]!; p.on = true; p.leg = 1; if (i % 3 === 2) { p.x = GX + 18; p.z = PZ + 14 + q() * 6; } else { p.x = d.x + 1.8; p.z = PZ - 2; } file.push(i); }
+        while (sortis < entres && file.length) { monde.a[file.shift()!]!.leg = 3; sortis++; }
+        file.forEach((id, i) => { const p = monde.a[id]!; if (goTo(p, couloir(i % n) + .1, GZ + 1.7 + Math.floor(i / n) * 1.45, 11, dt)) p.h = Math.PI; });
+        monde.a.forEach((p) => { if (p.leg === 3 && p.on && goTo(p, GX - (grand ? 0 : 4), GZ - 15, 9, dt)) p.on = false; });
+        monde.update(t);
+      },
+    };
+  }
   peindre();
   api.regler(e);
   return api;

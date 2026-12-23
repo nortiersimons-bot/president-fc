@@ -1,7 +1,7 @@
 /** Les pièces du club en relief : la buvette, la salle du comité, la boutique, le local des partenaires et la salle de presse. */
 import { Builder, C, choix, clair, clamp, crowd, hasard, liberer, melange, People, T, textPlane, type V3, type Vue } from './kit.ts';
 import { lumieres, maillot } from './lieux.ts';
-import type { PhotoEquipe } from '@president-fc/engine';
+import type { ClientBar, FileBar, PhotoEquipe, PosteBar } from '@president-fc/engine';
 import { cadrePhoto } from './bureau.ts';
 import { personnage, type Habit, type Traits } from './personnage.ts';
 
@@ -9,6 +9,8 @@ export interface MondeSalle {
   scene: T.Scene; at: Record<string, V3>; vues: Record<string, Vue>;
   /** Couleur des pastilles devant chaque siège (salle du comité). */
   voix?: (l: (string | null)[]) => void;
+  /** La file de la mi-temps, suivie de seconde en seconde (buvette). */
+  suivreFile?: (f: FileBar | null) => void;
   update: (dt: number, t: number) => void; liberer: () => void;
 }
 type Deux = [string, string];
@@ -60,7 +62,9 @@ export interface EtatBuvette {
   clients: number; enseigne: string; brasseur: string | null;
   /** Ce que le président a promis, écrit à la craie. */ promesses?: [string, string][];
   /** La dernière photo d'équipe, au mur. */ photo?: PhotoEquipe | null;
+  /** La mi-temps : trois postes, une file devant chacun, pas de tables. */ postes?: PosteBar[];
 }
+const X_POSTE: Record<PosteBar, number> = { pompe: -3.6, caisse: .1, cafe: 3.9, frites: 3.9 }, COIN = 5;
 export function creerBuvette(e: EtatBuvette): MondeSalle {
   const { scene, b } = depart(e.couleurs, '#241c16'), [c1, c2] = e.couleurs, r = hasard(e.graine), sale = 1 - e.propre;
   const bois = e.niveau === 0 ? '#8f6a45' : e.niveau === 1 ? '#a5794e' : '#6b4630', mur = melange(e.niveau === 0 ? '#d8c7a0' : e.niveau === 1 ? '#e8dcc2' : '#efe9dc', '#7e7150', sale * .45);
@@ -89,7 +93,11 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
     for (let i = 0; i < n('snack', 8); i++) { const x = 4.4 + (i % 4) * .38, y = 1.56, z = -2.1 + Math.floor(i / 4) * .4; b.add('cone', '#e8e2cf', x, y + .2, z, .32, .4, .32, 0, Math.PI).block('#eec04a', x, y + .38, z, .2, .22, .16); }
   } else b.block('#8a8172', 6.4, 0, -4.8, 1.5, .8, .9).block('#a39a88', 6.2, .8, -4.8, .9, .55, .7);
   // Tables, tabourets, verres
-  const tables: [number, number][] = [[-5.2, 1.6], [-1.2, 2.6], [3, 1.9], [6.4, 3.4]];
+  const tables: [number, number][] = e.postes ? [] : [[-5.2, 1.6], [-1.2, 2.6], [3, 1.9], [6.4, 3.4]];
+  if (e.postes) {
+    b.block('#30363b', .1, 1.56, -1.9, .95, .1, .7).block('#4b5359', .1, 1.66, -2.05, .8, .45, .1).block('#9fe0a8', .1, 1.75, -1.99, .6, .26, .02).block('#c62f2f', .1, 1.66, -1.7, .7, .06, .3);
+    for (const [x, t] of e.postes.map((k): [number, string] => [X_POSTE[k], { caisse: 'CAISSE', pompe: 'BOISSONS', frites: 'FRITES', cafe: 'CAFÉ' }[k]])) poser(scene, textPlane(t, 2.1, .46, { bg: '#ffc72c', fg: '#16201a' }), x, .7, -1.33);
+  }
   tables.forEach(([x, z], i) => {
     b.add('cyl', melange(bois, '#fff', .12), x, 1.4, z, 1.5, .12, 1.5).add('cyl', '#3f4346', x, .7, z, .16, 1.4, .16).add('cyl', '#3f4346', x, .05, z, .8, .1, .8);
     for (let k = 0; k < 2 + (i % 2); k++) b.add('cyl', '#e8b23a', x - .35 + k * .35, 1.66, z + (k % 2) * .25, .17, .34, .17).add('cyl', '#fffdf4', x - .35 + k * .35, 1.86, z + (k % 2) * .25, .18, .08, .18);
@@ -104,6 +112,7 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
   if (e.promesses?.length) poser(scene, ardoise('PROMIS', e.promesses, 1.4, 1.75), -7.8, 2.5, .55, Math.PI / 2);
   if (e.brasseur) poser(scene, textPlane(e.brasseur, 2.4, .42, { bg: '#1f2a25', fg: '#ffc72c' }), 5.1, 4.25, -5.2);
   const lampe = new T.PointLight('#ffcf87', 26, 14, 1.8); lampe.position.set(0, 4.4, -.6); scene.add(lampe);
+  if (e.postes) return service(e, scene, r);
   const N = clamp(e.clients, 0, 12), gens = new People(2 + N, r, TAILLE);
   for (let i = 0; i < 2; i++) { const q = gens.dress(i, { shirt: i ? '#2d3438' : c1, shorts: '#22282b' }); q.on = i === 0 || N > 4; q.x = i ? 1.4 : -2.3; q.z = -3.2; q.wait = 1 + i * 2; }
   const coins: [number, number][] = [[-4.4, -.7], [-2.6, -.6], [-.4, -.7], [1.8, -.6], [4, -.7], ...tables.flatMap(([x, z]): [number, number][] => [[x - 1.2, z], [x + 1.2, z + .2], [x, z + 1.1]])];
@@ -116,6 +125,56 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
     update(dt, t) {
       gens.a.slice(0, 2).forEach((q, i) => { if (!q.on) return; if (q.wait > 0) { q.wait -= dt; q.v = 0; q.h = Math.sin(t * .5 + i) * .4; return; } const but = i ? 1 + Math.sin(t) * 2 : -2.6 + Math.sin(t * .7) * 1.6; if (Math.abs(but - q.x) < .1) { q.wait = 2; return; } const s = Math.sign(but - q.x); q.x += s * dt; q.h = s * 1.57; q.v = 1.4; });
       flaner(gens, coins, r, dt, 2); gens.update(t);
+    },
+    liberer() { liberer(scene); },
+  };
+}
+
+/** La même salle à la mi-temps : chacun à son poste, et les clients qui avancent dans les files. */
+function service(e: EtatBuvette, scene: T.Scene, r: () => number): MondeSalle {
+  const [c1, c2] = e.couleurs, S = 6, N = 46, gens = new People(S + N, r, TAILLE, true); scene.add(gens.g);
+  for (let i = 0; i < S; i++) gens.dress(i, { shirt: c1, shorts: '#22282b' });
+  for (let i = 0; i < N; i++) gens.dress(S + i, { shirt: i % 3 === 0 ? c1 : i % 7 === 0 ? c2 : choix(['#4c5a68', '#7a5648', '#3d5a45', '#8a7a5c', '#5a4a6b', '#b0583f'], r), shorts: '#2c333b' });
+  const verres = Array.from({ length: N }, () => { const o = new Builder().add('cyl', '#e8b23a', 0, 0, 0, .2, .32, .2).add('cyl', '#fffdf4', 0, .19, 0, .21, .08, .21).mesh(); o.visible = false; scene.add(o); return o; });
+  const cornets = Array.from({ length: N }, () => { const o = new Builder().add('cone', '#f7f3e8', 0, 0, 0, .3, .4, .3, 0, Math.PI).block('#eec04a', 0, .18, 0, .24, .2, .2).mesh(); o.visible = false; scene.add(o); return o; });
+  let f: FileBar | null = null, moi = -1;
+  const at: Record<string, V3> = {}; for (const k of e.postes!) at[k] = [X_POSTE[k], 4.05, -3.2];
+  /** Une file serrée devant le comptoir, qui tourne vers la porte quand elle s'allonge. */
+  const rang = (x: number, i: number): [number, number] => i < 5 ? [x, -.55 + i * .98] : [x + .95 * (i < 10 ? 1 : -1), -.55 + (4 - ((i - 5) % 5)) * .98];
+  const marche = (q: People['a'][number], x: number, z: number, v: number, dt: number) => { const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < .06) { q.v = 0; return true; } const k = Math.min(d, v * dt); q.x += (dx / d) * k; q.z += (dz / d) * k; q.h = Math.atan2(dx, dz); q.v = v; return false; };
+  return {
+    scene, at,
+    vues: { salle: { t: [.1, 1.5, -.3], az: .12, el: .62, p: 12.6, l: 21 } },
+    suivreFile(n) {
+      if (n === f) return;
+      f = n; gens.a.forEach((q) => { q.on = false; }); if (!n) return;
+      n.serveurs.forEach((s, i) => { if (s.genre === 'moi' && moi !== i) { moi = i; gens.dress(i, { shirt: '#f4f1e6', shorts: '#28303d' }); } const q = gens.a[i]!; q.on = true; q.x = X_POSTE[s.poste]; q.z = -3.1; });
+    },
+    update(dt, t) {
+      if (f) {
+        const n = f, vus: Partial<Record<PosteBar, number>> = {};
+        n.serveurs.forEach((s, i) => {
+          const q = gens.a[i]; if (!q) return;
+          const k = (vus[s.poste] = (vus[s.poste] ?? -1) + 1), nb = n.serveurs.filter((y) => y.poste === s.poste).length;
+          if (marche(q, X_POSTE[s.poste] + (k - (nb - 1) / 2) * .86, -3.1, 8, dt)) { q.h = s.fait > 0 ? Math.sin(t * 6 + i) * .5 : 0; }
+          at[`s${i}`] = [q.x, 3.05, q.z];
+        });
+        const place = new Map<ClientBar, number>(); for (const k of n.postes) n.clients.filter((c) => c.etat === 'file' && c.ou === k).sort((a, z) => z.attente - a.attente || a.id - z.id).forEach((c, i) => place.set(c, i));
+        n.clients.forEach((c, i) => {
+          const q = gens.a[S + i], verre = verres[i], cornet = cornets[i]; if (!q || !verre || !cornet) return;
+          verre.visible = cornet.visible = false;
+          if (c.etat === 'dehors') { q.on = false; return; }
+          if (c.etat === 'file') {
+            if (!q.on) { q.on = true; q.x = 6.8 - (i % 3) * .8; q.z = COIN + .8; }
+            const [x, z] = rang(X_POSTE[c.ou!], place.get(c) ?? 0); if (marche(q, x, z, 3.6, dt)) q.h = Math.PI + Math.sin(t * .8 + i) * .18;
+          } else if (q.on) {
+            const sorti = marche(q, (i % 2 ? -7.2 : 7.2), COIN + .9, c.etat === 'servi' ? 3 : 4.6, dt);
+            if (c.etat === 'servi') { const o = c.veut === 'pompe' || c.veut === 'cafe' ? verre : cornet; o.visible = !sorti; o.position.set(q.x + Math.sin(q.h) * .5, 1.75, q.z + Math.cos(q.h) * .5); }
+            if (sorti) q.on = false;
+          }
+        });
+      }
+      gens.update(t);
     },
     liberer() { liberer(scene); },
   };

@@ -169,6 +169,8 @@ export interface Partie {
   /** Ordres donnés pendant le dernier match à domicile. */
   placeMatch?: import('./regarder.ts').PlaceFaite;
   mots?: import('./mots.ts').MotsVestiaire;
+  miTemps?: import('./mitemps.ts').MiTempsFaite;
+  accueil?: import('./foule.ts').Accueil;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */
   gestes?: import('./gestes.ts').Gestes;

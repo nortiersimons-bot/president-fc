@@ -1,0 +1,54 @@
+/**
+ * Le jour d'un match à domicile, dans un village, en gestion totale et en Pro League : préparer l'accueil, parler aux joueurs,
+ * tenir le bar à la mi-temps. Usage : npm run build -w @president-fc/web && W=390 node apps/web/e2e/jour-de-match.cjs
+ */
+const { chromium } = require('playwright');
+const { execFileSync, spawn } = require('node:child_process');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const PORT = 4324, BASE = `http://localhost:${PORT}/president-fc/`, W = Number(process.env.W || 390), H = Number(process.env.H || 844), OUT = process.env.OUT || path.join(os.tmpdir(), 'jour-de-match');
+let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${l}`); if (!ok) failed++; };
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  execFileSync('node', ['--experimental-strip-types', '--no-warnings', path.join(__dirname, 'jour-de-match-parties.ts'), OUT], { stdio: 'inherit' });
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' });
+  const browser = await chromium.launch();
+  const jouer = async (nom, f) => {
+    const p = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage(), erreurs = []; p.setDefaultTimeout(30000); p.on('pageerror', (e) => erreurs.push(String(e)));
+    const shot = (n) => p.screenshot({ path: path.join(OUT, `${nom}-${W}-${n}.png`), timeout: 60000 }), large = async (l) => check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${nom} : ${l} sans défilement horizontal`);
+    const pin = async (t) => { await p.waitForTimeout(1200); await p.locator('.relief-pin', { hasText: t }).evaluate((e) => e.click()); };
+    try {
+      await p.goto(BASE); await p.locator('input[type=file]').setInputFiles(path.join(OUT, `${nom}.json`)); await p.waitForSelector('.v2-top');
+      await f(p, { shot, large, pin }); check(erreurs.length === 0, `${nom} : aucune erreur de page ${erreurs.slice(0, 2).join(' | ')}`);
+    } catch (e) { check(false, `${nom} : ${String(e).slice(0, 300)}`); await shot('erreur'); }
+    await p.close();
+  };
+  const accueil = async (p, { shot, large, pin }) => {
+    await pin('L’accueil'); await p.getByRole('radio', { name: '2 h avant' }).click(); check(!/Rien/.test(await p.locator('.foule .prix').innerText()), 'accueil : ouvrir plus tôt a un coût'); await large('accueil'); await p.waitForTimeout(1500); await shot('accueil');
+    await p.getByRole('button', { name: 'Ouvrir les portes' }).click(); await p.waitForTimeout(6000); await shot('foule'); await p.getByRole('button', { name: 'Passer' }).click();
+    await p.getByRole('button', { name: 'C’est l’heure du match' }).click(); check(await p.locator('.relief-pin', { hasText: 'L’accueil' }).count() === 0, 'accueil : réglé une seule fois');
+  };
+  const bar = async (p, { shot, large }) => {
+    await p.getByRole('button', { name: /Aider à la buvette/ }).click(); await p.getByRole('button', { name: 'Ouvrir le bar' }).click(); await p.waitForTimeout(5000);
+    const bras = async () => Number((await p.getByRole('button', { name: /^Caisse :/ }).getAttribute('aria-label')).match(/(\d+) qui servent/)[1]), avant = await bras();
+    await p.getByRole('button', { name: /^Caisse :/ }).click(); await p.waitForTimeout(600); check(await bras() === avant + 1, 'bar : quelqu’un court à la caisse'); await large('bar'); await shot('bar'); await p.locator('.mitemps').getByRole('button', { name: 'Quitter' }).click();
+  };
+  try {
+    for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+    const parcours = [
+      jouer('village', async (p, x) => {
+        await accueil(p, x); await p.locator('.v2-go').click(); await p.getByRole('radio', { name: '×4' }).click();
+        await p.getByRole('button', { name: 'Reprendre le match' }).waitFor({ timeout: 120000 }); await x.shot('pause'); await bar(p, x); check(await p.locator('.bar-fait').count() === 1, 'village : le bilan du bar reste affiché');
+        await p.getByRole('button', { name: 'Reprendre le match' }).click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); await p.getByRole('button', { name: 'Voir la feuille de match' }).click(); check(/Mi-temps : \d+ commande/.test(await p.locator('body').innerText()), 'village : les ventes du bar sont annoncées');
+      }),
+      jouer('total', async (p, x) => {
+        await p.locator('.v2-go').click(); const q = p.getByRole('button', { name: 'Jouer quand même' }); await p.waitForTimeout(800); if (await q.count()) await q.click();
+        await p.getByRole('button', { name: /^Rien/ }).click(); await p.getByRole('button', { name: 'Aller à la mi-temps' }).click(); await p.waitForTimeout(800); await x.shot('vestiaire'); await bar(p, x);
+        await p.getByRole('group', { name: 'Mi-temps' }).getByRole('button').first().click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: 'Voir la feuille de match' }).waitFor().then(() => true, () => false), 'total : le match va au bout');
+      }),
+    ];
+    await Promise.all(parcours);
+    await jouer('pro', async (p, x) => { await accueil(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
+  } finally { await browser.close(); try { process.kill(-server.pid); } catch {} }
+  console.log(failed ? `${failed} échec(s)` : 'OK'); process.exit(failed ? 1 : 0);
+})();

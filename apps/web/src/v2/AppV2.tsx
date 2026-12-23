@@ -10,7 +10,7 @@ import { ParoleAccueil } from './Village.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
-  avancerVite, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
+  avancerVite, reglerMiTemps, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
   bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
@@ -335,7 +335,7 @@ export function AppV2() {
       {balade && !seance && !live && <BaladeEcran p={p} go={setMenu} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
       {lieu && !live && <LieuEcran p={p} lieu={lieu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setLieu(null)} />}
       {vestiaire && <CauserieAvant p={p} onChange={() => { refresh(); void enregistrer(p); }} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
-      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres, places) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
+      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres, places, service) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places), bar = service && reglerMiTemps(p, m, service, ordres.includes('comptoir')); if (bar) suites.push(bar); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
       {momentVu && !balade && !seance && !photo && !lieu && !retour && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}

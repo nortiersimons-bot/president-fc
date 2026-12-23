@@ -34,6 +34,7 @@ import { enPro, evenementPro, nomEmplacementPro, type FicheEvenement } from './g
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 import { facteurEnergie, facteurSubsideCommunal } from './commune.ts';
 import { absentsExamens } from './quotidien.ts';
+import { reglerAccueil } from './foule.ts';
 
 export type Categorie =
   | 'buvette' | 'entrées' | 'cotisations' | 'sponsors' | 'subsides' | 'événements'
@@ -455,6 +456,8 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     if (!postes.find((x) => x.role === 'délégué')!.presents) { mouvement(p, 'arbitrage', -25); notes.push('Pas de délégué du club : amende de 25 €.'); }
     const recetteBuvette = vendre(p, aff + 30, 'jour de match');
     courbeMatch(p, aff, recetteBuvette, m.awayId);
+    const foule = reglerAccueil(p, m, aff);
+    if (foule) notes.push(foule);
     mouvement(p, 'arbitrage', -e.arbitre);
     const renforts = coutRenforts(p);
     if (renforts > 0) mouvement(p, 'personnel', -renforts);

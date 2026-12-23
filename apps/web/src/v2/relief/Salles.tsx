@@ -25,17 +25,21 @@ const couleursDe = (p: Partie) => [...p.pyramid.clubs[p.clubId]!.colors] as [str
 
 /* ---------- Buvette ---------- */
 const COURT: Record<Produit, string> = { pils: 'Pils', speciale: 'Spéciales', soft: 'Softs', cafe: 'Café', snack: 'Cuisine', cuvee: 'Bière du club' };
+/** Ce que le décor de la buvette montre : stock, carte, brasseur, promesses à l'ardoise. */
+export function etatBuvette(p: Partie) {
+  const b = assurerBuvette(p), v = assurerVie(p), d = b.derniere;
+  const produits = (Object.keys(PRODUITS) as Produit[]).filter((x) => (x !== 'snack' || b.friteuse) && (x !== 'cuvee' || b.cuvee)), prix = (x: Produit) => (x === 'pils' ? v.prixBiere : b.prix[x]);
+  const stock = Object.fromEntries((Object.keys(PRODUITS) as Produit[]).map((x) => [x, produits.includes(x) ? cran(Math.min(1, b.stock[x] / Math.max(1, b.cible[x])), 6) : null]));
+  return {
+    graine: graineDe(p.clubId), couleurs: couleursDe(p), niveau: p.stade?.installations.buvette.niveau ?? 0, propre: cran(b.hygiene / 100, 4), stock, clients: Math.max(2, Math.min(12, Math.round((d?.visiteurs ?? 0) / 18))), enseigne: selonClub(p, 'La buvette', 'Le bar du stade'),
+    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null, photo: p.photos?.at(-1) ?? null, promesses: promessesEnCours(p).map((x): [string, string] => [PROMIS[x.type], `${Number(x.terme.slice(8))}/${Number(x.terme.slice(5, 7))}`]),
+  };
+}
 export function BuvetteRelief({ p, onChange }: Props) {
   const b = assurerBuvette(p), v = assurerVie(p), [sel, setSel] = useState<Produit | null>(null);
   const produits = (Object.keys(PRODUITS) as Produit[]).filter((x) => (x !== 'snack' || b.friteuse) && (x !== 'cuvee' || b.cuvee));
   const part = (x: Produit) => Math.min(1, b.stock[x] / Math.max(1, b.cible[x])), prix = (x: Produit) => (x === 'pils' ? v.prixBiere : b.prix[x]);
-  const nom = (x: Produit) => (x === 'cuvee' && b.cuvee ? b.cuvee.nom : PRODUITS[x].nom), inst = p.stade?.installations.buvette.niveau ?? 0, d = b.derniere;
-  const clients = Math.max(2, Math.min(12, Math.round((d?.visiteurs ?? 0) / 18)));
-  const stock = Object.fromEntries((Object.keys(PRODUITS) as Produit[]).map((x) => [x, produits.includes(x) ? cran(part(x), 6) : null]));
-  const etat = {
-    graine: graineDe(p.clubId), couleurs: couleursDe(p), niveau: inst, propre: cran(b.hygiene / 100, 4), stock, clients, enseigne: selonClub(p, 'La buvette', 'Le bar du stade'),
-    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null, photo: p.photos?.at(-1) ?? null, promesses: promessesEnCours(p).map((x): [string, string] => [PROMIS[x.type], `${Number(x.terme.slice(8))}/${Number(x.terme.slice(5, 7))}`]),
-  };
+  const nom = (x: Produit) => (x === 'cuvee' && b.cuvee ? b.cuvee.nom : PRODUITS[x].nom), d = b.derniere, etat = etatBuvette(p);
   const lot = sel ? PRODUITS[sel].lot : 0;
   return (
     <Scene<MondeSalle>

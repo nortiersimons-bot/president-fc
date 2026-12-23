@@ -67,7 +67,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
         }
         await p.getByRole('button', { name: 'Aller à la mi-temps' }).click();
         if (mitemps === 0) await shot('mi-temps');
-        await p.getByRole('group', { name: 'Mi-temps' }).getByRole('button').nth(1).click();
+        await p.getByRole('group', { name: 'Mi-temps' }).getByRole('button').last().click();
         mitemps++;
       }
       await p.getByRole('button', { name: 'Aller au résultat' }).click();

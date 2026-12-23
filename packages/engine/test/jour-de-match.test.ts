@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assurerEntourage, assurerSupporters, assurerVestiaire, assurerVie, caractereJoueur, contacts, continuer, createPyramid, direUnMot, joueurAuVestiaire, jourDeMatch, monEffectif, motsEnReserve, nouvellePartie, placesDuMatch, placeTenue, proposDuMatch, reglerPlace,
-  takeoverCandidates, type MatchJoue, type Partie, type TonMot,
+  takeoverCandidates, ACCUEIL_HABITUEL, appeler, arriveeFoule, avancerFile, bilanFoule, coutAccueil, grandMatchDuJour, preparerAccueil, reglerAccueil, prochainRendezVous, type GrandMatch, buvettePossible, depenseParVisiteur, fileDe, ouvrirFile, reglerMiTemps, type FileBar, type PosteBar, type MatchJoue, type Partie, type TonMot,
 } from '../src/index.ts';
 
 const partie = (niv: number, mode: 'president' | 'total' = 'president'): Partie => { const pyramid = createPyramid('jdm'), s = Object.values(pyramid.series).find((x) => x.level === niv)!; return nouvellePartie({ seed: 'jdm', presidentNom: 'Test', titre: 'Présidente', clubId: takeoverCandidates(pyramid, s.id)[0]!.id, mode, bacASable: false, pyramid, guide: false }); };
@@ -49,5 +49,43 @@ describe('un mot avant le match', () => {
   it('à force de dire la même chose au même joueur, le mot s’use ; hors match, le vestiaire est vide', () => {
     const p = auJour(), j = monEffectif(p).find((x) => ['reserve', 'anxieux'].includes(caractereJoueur(p, x.id)))!, e: number[] = []; for (let i = 0; i < 6; i++) { delete p.mots; j.morale = 60; e.push(direUnMot(p, j.id, 'rassurer').effet); } expect(e[0]).toBeGreaterThan(e[2]!); expect(e[5]).toBe(0);
     continuer(p); while (jourDeMatch(p)) continuer(p); delete p.mots; expect(direUnMot(p, j.id, 'rassurer').ok).toBe(false);
+  });
+});
+
+describe('la file à la buvette à la mi-temps', () => {
+  const charge = (f: FileBar, x: PosteBar) => fileDe(f, x).length / Math.max(.5, f.serveurs.filter((s) => s.poste === x).length);
+  const mener = (f: FileBar, actif: boolean) => { let garde = 0; while (!f.finie && garde++ < 2000) { avancerFile(f, .5); if (actif && garde % 4 === 0) { const l = [...f.postes].sort((x, y) => charge(f, y) - charge(f, x)), a = l[0]!; if (charge(f, a) > charge(f, l[2]!) + 2) appeler(f, a); } } return f; };
+  it('déplacer son monde sert plus de clients que ne rien faire, et personne ne se perd', () => {
+    let sans = 0, avec = 0, total = 0;
+    for (const niv of [9, 8, 7, 6]) { const p = partie(niv), m = jouer(p, true); for (const d of ['2026-10-03', '2026-10-17', '2026-10-31', '2026-11-14']) { const x = { ...m, date: d }, a = mener(ouvrirFile(p, x), false), b = mener(ouvrirFile(p, x), true); expect(a.servis + a.partis).toBe(a.clients.length); expect(b.servis + b.partis).toBe(b.clients.length); sans += a.servis; avec += b.servis; total += a.clients.length; } }
+    expect(avec).toBeGreaterThan(sans * 1.08); expect(avec / total).toBeGreaterThan(.7); expect(sans / total).toBeLessThan(.75);
+  });
+  it('le résultat ne dépend pas de la cadence de l’écran', () => {
+    const p = partie(8), m = jouer(p, true), a = ouvrirFile(p, m), b = ouvrirFile(p, m); for (let i = 0; i < 90; i++) avancerFile(a, .5); while (!b.finie) avancerFile(b, .1); expect(a.servis).toBe(b.servis);
+  });
+  it('un gain petit, une seule fois, jamais en déplacement ni avec un traiteur', () => {
+    const p = partie(8), m = jouer(p, true), avant = p.vie!.derniereAffluence * depenseParVisiteur(p); let gain = -assurerVie(p).caisse; expect(buvettePossible(p, m)).toBe(true); expect(reglerMiTemps(p, m, { servis: 30, partis: 0 })).toMatch(/30 commandes/); gain += assurerVie(p).caisse;
+    expect(gain).toBeGreaterThan(0); expect(gain).toBeLessThan(avant * .3); expect(reglerMiTemps(p, m, { servis: 30, partis: 0 })).toBeNull(); expect(buvettePossible(p, jouer(p, false))).toBe(false);
+    const d1 = partie(1); expect(buvettePossible(d1, jouer(d1, true))).toBe(false);
+  });
+});
+
+describe('l’accueil d’un grand match', () => {
+  const g: GrandMatch = { adversaire: 'x', attendus: 300, habitude: 180, caisses: 1, derby: true };
+  const retard = (o: 60 | 90 | 120, plus: number, parking: 'habitude' | 'guides' | 'prairie') => bilanFoule(arriveeFoule(g, { ouverture: o, plus, parking })).retard;
+  it('ouvrir tôt, ajouter des caisses et dégager le parking font entrer plus de monde à temps', () => {
+    expect(retard(90, 0, 'habitude')).toBeGreaterThan(.15); expect(retard(120, 0, 'habitude')).toBeLessThan(retard(90, 0, 'habitude')); expect(retard(90, 0, 'habitude')).toBeLessThan(retard(60, 0, 'habitude'));
+    expect(retard(90, 2, 'habitude')).toBeLessThan(retard(90, 0, 'habitude')); expect(retard(90, 3, 'prairie')).toBeLessThan(retard(90, 3, 'habitude')); expect(retard(120, 3, 'prairie')).toBeLessThan(.02);
+    for (const l of [arriveeFoule(g, ACCUEIL_HABITUEL)]) for (let i = 1; i < l.length; i++) { expect(l[i]!.dedans).toBeGreaterThanOrEqual(l[i - 1]!.dedans); expect(l[i]!.file).toBeGreaterThanOrEqual(0); }
+  });
+  const derby = (niv: number) => { const p = partie(niv); for (let i = 0; i < 400; i++) { const n = prochainRendezVous(p); if (n?.date === p.date && n.homeId === p.clubId) { assurerVie(p).derniereAffluence = 25; if (grandMatchDuJour(p)) return p; } continuer(p); } throw new Error('aucun grand match'); };
+  it('un seul réglage par match, jamais rien si l’on n’y touche pas', () => {
+    const p = derby(8), h = grandMatchDuJour(p)!, avant = assurerVie(p).caisse; assurerVie(p).caisse = 5000; const c = { ouverture: 120 as const, plus: 2, parking: 'prairie' as const };
+    expect(coutAccueil(p, h, ACCUEIL_HABITUEL)).toBe(0); expect(coutAccueil(p, h, c)).toBeGreaterThan(50); expect(preparerAccueil(p, c).ok).toBe(true); expect(assurerVie(p).caisse).toBe(5000 - coutAccueil(p, h, c)); expect(preparerAccueil(p, c).ok).toBe(false); expect(grandMatchDuJour(p)).toBeNull(); void avant;
+    const m = { ...jouer(partie(8), true), date: p.date, homeId: p.clubId }, k = assurerVie(p).caisse; expect(reglerAccueil(p, m, 200)).toMatch(/recettes en plus/); expect(assurerVie(p).caisse - k).toBeGreaterThan(20); expect(assurerVie(p).caisse - k).toBeLessThan(1200);
+    expect(reglerAccueil(partie(8), m, 200)).toBeNull();
+  });
+  it('préparer comme d’habitude ne change rien', () => {
+    const p = derby(8); preparerAccueil(p, ACCUEIL_HABITUEL); const k = assurerVie(p).caisse; reglerAccueil(p, { ...jouer(partie(8), true), date: p.date, homeId: p.clubId }, 200); expect(assurerVie(p).caisse).toBe(k);
   });
 });
