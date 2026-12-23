@@ -232,6 +232,7 @@ export interface Partie {
   agapes?: import('./agapes.ts').EtatAgapes;
   veillees?: import('./veillees.ts').EtatVeillees;
   installes?: import('./installes.ts').EtatInstalles;
+  protege?: import('./protege.ts').EtatProtege;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

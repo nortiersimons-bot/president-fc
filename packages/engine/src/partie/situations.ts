@@ -22,6 +22,7 @@ import { playerAbility } from '../world/positions.ts';
 import type { Position } from '../world/types.ts';
 import { assurerCommune } from './commune.ts';
 import { assurerQuotidien } from './quotidien.ts';
+import { assure, perteApresVol } from './protege.ts';
 import { inscrireEnfants } from './jeunes.ts';
 import { matchRecent } from './rythme.ts';
 
@@ -140,12 +141,12 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       ecrire: (p, rng) => ({ de: 'Le responsable de la buvette', objet: 'Cambriolage au clubhouse', texte: `La porte a été forcée cette nuit : la caisse de la buvette, ${rng.pick(['les fûts', 'la télé', 'les maillots neufs'])} et des boissons ont disparu. Perte estimée : ${echelle(p, 400)} €.`, choix: ['Porter plainte et déclarer à l’assurance', 'Installer une alarme', 'Lancer un appel aux dons'] }),
       repondre: (p, c) => {
         const perte = echelle(p, 400);
-        if (c === 0) { mouvement(p, 'frais fixes', -Math.round(perte * 0.35)); return 'L’assurance rembourse, moins la franchise.'; }
-        if (c === 1) { mouvement(p, 'frais fixes', -perte - echelle(p, 300)); assurerQuotidien(p).alarme = true; return 'Alarme posée : les prochains cambrioleurs auront une surprise.'; }
-        mouvement(p, 'frais fixes', -perte); mouvement(p, 'événements', Math.round(perte * 0.7)); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur + 3);
+        if (c === 0) { mouvement(p, 'frais fixes', -perteApresVol(p, perte, perte * 0.35)); return 'L’assurance rembourse, moins la franchise.'; }
+        if (c === 1) { mouvement(p, 'frais fixes', -perteApresVol(p, perte, perte) - echelle(p, 300)); assurerQuotidien(p).alarme = true; return 'Alarme posée : les prochains cambrioleurs auront une surprise.'; }
+        mouvement(p, 'frais fixes', -perteApresVol(p, perte, perte)); mouvement(p, 'événements', Math.round(perte * 0.7)); assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur + 3);
         return 'Le village se mobilise : une bonne partie de la perte est couverte par les dons.';
       },
-      silence: (p) => { mouvement(p, 'frais fixes', -echelle(p, 400)); return 'la perte reste à charge du club.'; },
+      silence: (p) => { mouvement(p, 'frais fixes', -perteApresVol(p, echelle(p, 400), echelle(p, 400))); return assure(p, 'vol') ? 'l’assurance a payé presque tout.' : 'la perte reste à charge du club.'; },
     },
     eclairage: {
       possible: (p) => { const m = Number(p.date.slice(5, 7)); return m >= 10 || m <= 2; },

@@ -14,6 +14,7 @@ import type { EtatComptoir, MondeComptoir } from './comptoir.ts';
 import { Cadre, couleurs, marge, type Props } from './Encadrement.tsx';
 import { graineDe } from './etat.ts';
 import type { BallePadel, EtatPadel, MondePadel } from './padel.ts';
+import { LignesProtege } from './Protege.tsx';
 import { Scene } from './Relief.tsx';
 
 /* ---------- Le padel ---------- */
@@ -125,7 +126,7 @@ export function ArrosageEcran({ p, onChange, onFin }: Props) {
 
 /** Ce qui est posé, et ce qui peut l'être. */
 export function InstallesCarte({ p }: { p: Partie }) {
-  if (enPro(p)) return null; const x = p.installes?.padel, t = p.installes?.terminal, m = x?.mois?.at(-1), c = aDeja(p, 'citerne'), sec = terrainSec(p);
+  if (enPro(p)) return <Card title="Protéger le club"><ul className="v2-ecoles"><LignesProtege p={p} /></ul></Card>; const x = p.installes?.padel, t = p.installes?.terminal, m = x?.mois?.at(-1), c = aDeja(p, 'citerne'), sec = terrainSec(p);
   return (
     <Card title="Posé au club">
       <ul className="v2-ecoles">
@@ -133,6 +134,7 @@ export function InstallesCarte({ p }: { p: Partie }) {
         <li><div><strong>Le padel</strong><small>{insecable(!x ? `Un court à louer, dès ${euros(apportPadel(false))} d’apport` : !padelOuvert(p) ? `En chantier, ouverture le ${dateCourte(x.ouvre)}` : m ? `Le mois passé : ${m.heures} heures, ${euros(m.gain)}` : 'Ouvert. Les premières réservations tombent')}</small></div><button className="v2-ghost" onClick={() => allerA({ quoi: 'padel' })}>{!x ? 'Regarder' : inaugurationPadel(p) ? 'L’ouvrir' : 'Régler'}</button></li>
         <li><div><strong>Le paiement au bar</strong><small>{insecable(t ? `Par carte, ${euros(Math.round(t.frais))} de frais depuis la pose` : 'En espèces, dans une boîte à cigares')}</small></div><button className="v2-ghost" onClick={() => allerA({ quoi: 'terminal' })}>{t ? 'Revoir' : 'Changer'}</button></li>
         <li><div><strong>L’eau du terrain</strong><small>{insecable(`${c ? `Citerne remplie à ${eauCiterne(p)} %` : 'Eau de ville'}${sec ? '. Le terrain jaunit' : ''}`)}</small></div><button className="v2-ghost" disabled={!sec} onClick={() => allerA({ quoi: 'arrosage' })}>{sec ? 'Arroser' : 'Pas soif'}</button></li>
+        <LignesProtege p={p} />
       </ul>
     </Card>
   );

@@ -115,6 +115,9 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const ps = partie('l195', 8); for (let i = 0; i < 4; i++) continuer(ps, 1); delete ps.visite; assurerVie(ps).caisse += 60_000; garder('poser', ps);
   { const q = structuredClone(ps); jusquA(q, () => E.controleAttendu(q)); garder('controleur', q); } { const q = structuredClone(ps); jusquA(q, () => E.terrainSec(q) && !jourDeMatch(q)); garder('arrosoir', q); }
   E.construirePadel(ps, { place: 'maisons', mur: true, soir: true, prix: 26, credit: true }); jusquA(ps, () => E.inaugurationPadel(ps) && !jourDeMatch(ps)); garder('padel', ps);
+  // Protéger le club : rien de posé, puis une nuit où l'alarme sonne.
+  const pg = partie('l200', 8); for (let i = 0; i < 4; i++) continuer(pg, 1); delete pg.visite; assurerVie(pg).caisse += 60_000; garder('proteger', pg);
+  E.poserAlarme(pg); E.poserCameras(pg); jusquA(pg, () => E.nuitAgitee(pg)); garder('veille', pg);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

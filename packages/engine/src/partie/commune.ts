@@ -11,6 +11,7 @@ import type { Position } from '../world/types.ts';
 import { arrive } from './benevoles.ts';
 import { EFFECTIF_MAX, distance } from './mercato.ts';
 import { totalEnfants } from './jeunes.ts';
+import { rendementSolaire } from './protege.ts';
 import { assurerStade, FICHES, projetsEnCours, type Installation } from './stade.ts';
 import { assurerSupporters } from './supporters.ts';
 import type { Partie } from './types.ts';
@@ -66,7 +67,7 @@ export function facteurEnergie(p: Partie): number {
   const c = p.commune;
   if (!c || niveau(p) <= 2) return 1;
   let eco = 0;
-  for (const m of MESURES_ENERGIE) if (c.energie[m]) eco += MESURES[m].economie;
+  for (const m of MESURES_ENERGIE) if (c.energie[m]) eco += MESURES[m].economie * (m === 'solaire' ? rendementSolaire(p) : 1);
   return 1 - PART_ENERGIE * Math.min(0.7, eco);
 }
 

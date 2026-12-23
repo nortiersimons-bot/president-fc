@@ -12,6 +12,7 @@ import { meteoDu, prochainMatchCoupe } from './coupes.ts';
 import { amende } from './federation.ts';
 import { ageDe } from './mercato.ts';
 import { estDerby } from './rivalites.ts';
+import { rembourserRemise, rembourserSoins } from './protege.ts';
 import { matchHuisClos, sanctionHuisClos } from './huisclos.ts';
 import { facteurRemise } from './stade.ts';
 import { assurerSupporters } from './supporters.ts';
@@ -81,7 +82,7 @@ export function choisirSoin(p: Partie, playerId: string, soin: Soin): Resultat {
   if (l.soin) return { ok: false, texte: 'Les soins sont déjà décidés.' };
   const f = SOINS[soin];
   if (f.cout && !peutPayer(p, f.cout)) return { ok: false, texte: `Il faut ${f.cout.toLocaleString('fr-BE')} € en caisse.` };
-  if (f.cout) mouvement(p, 'staff', -f.cout);
+  if (f.cout) { mouvement(p, 'staff', -f.cout); rembourserSoins(p, f.cout, `${j.firstName} ${j.lastName}`); }
   l.soin = soin;
   j.injuryDays = Math.max(1, Math.round(j.injuryDays * f.duree));
   l.retour = addDays(p.date, j.injuryDays);
@@ -168,6 +169,7 @@ function remises(p: Partie): void {
   r.date = nouvelle;
   if (notre) p.horaire!.base = nouvelle;
   assurerQuotidien(p).remises.push({ date: demain, nouvelle });
+  if (r.matches.some((x) => x[0] === p.clubId)) rembourserRemise(p);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${meteo.type === 'neige' ? 'Neige' : meteo.type === 'froid' ? 'Terrains gelés' : 'Terrains inondés'} : la fédération remet la journée de demain. Elle sera rejouée le mercredi ${nouvelle.split('-').reverse().slice(0, 2).join('/')}.${notre ? ' Votre match, lui, garde l’heure convenue avec le visiteur.' : ''}` });
 }
 
@@ -200,6 +202,7 @@ function securiteMatch(p: Partie, m: MatchJoue): string[] {
   let risque = l <= 2 ? 0.08 : l === 3 ? 0.05 : 0.03;
   if (estDerby(p, m.awayId)) risque *= 2.2;
   risque *= q.dispositif === 'renforce' ? 0.4 : q.dispositif === 'minimum' ? 1.9 : 1;
+  if (p.protege?.cameras) risque *= 0.8;
   if (p.jourMatch?.date === m.date) risque *= p.jourMatch.securite;
   if (!rng.chance(risque * (p.realisme ? 1.4 : 1))) return [];
   const saison = q.incidents.filter((x) => x.date >= `${p.pyramid.year}-07-01`).length;
