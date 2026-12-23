@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   addDays, ajouterTerrasse, assurerPlaces, feteDuJour, FRESQUES, installerJeux, peindreFresque, peindreTribunes, prixBarbecue, prixFresque, prixJeux, prixParasols, prixTable, prixTribunes, prochaineFete, SIEGES, STANDS, standTenu,
-  TABLES_MAX, tenirStand, TOITS, TRIBUNES_DEPART, type CouleurToit, type MotifSieges, type Partie, type Resultat, type StandFete, type ThemeFresque, type Tribunes,
+  demenager, NOMS_SITE, PLACES_SITE, planDuSite, prixDeplacer, type ElementSite, TABLES_MAX, tenirStand, TOITS, TRIBUNES_DEPART, type CouleurToit, type MotifSieges, type Partie, type Resultat, type StandFete, type ThemeFresque, type Tribunes,
 } from '@president-fc/engine';
 import { euros } from '../ClubVie.tsx';
 import { dateCourte } from '../ui.tsx';
@@ -10,14 +10,14 @@ import type { Endroit, MondeClub } from './club.ts';
 import { empreinte, etatClub, type EtatClub } from './etat.ts';
 import { Icone, Scene, type Repere } from './Relief.tsx';
 
-type Lieu = 'jeux' | 'terrasse' | 'fresque' | 'tribunes' | 'fete';
-const NOMS: Record<Lieu, [string, string]> = { jeux: ['Plaine de jeux', 'coeur'], terrasse: ['Terrasse', 'biere'], fresque: ['Fresque', 'carte'], tribunes: ['Tribunes', 'public'], fete: ['La fête', 'chant'] };
-const OU: Record<Lieu, Endroit> = { jeux: 'jeux', terrasse: 'terrasse', fresque: 'fresque', tribunes: 'tribune', fete: 'fete' };
+type Lieu = 'plan' | 'jeux' | 'terrasse' | 'fresque' | 'tribunes' | 'fete';
+const NOMS: Record<Lieu, [string, string]> = { plan: ['Le plan du site', 'chantier'], jeux: ['Plaine de jeux', 'coeur'], terrasse: ['Terrasse', 'biere'], fresque: ['Fresque', 'carte'], tribunes: ['Tribunes', 'public'], fete: ['La fête', 'chant'] };
+const OU: Record<Lieu, Endroit> = { plan: 'parking', jeux: 'jeux', terrasse: 'terrasse', fresque: 'fresque', tribunes: 'tribune', fete: 'fete' };
 /** Ce que le président est en train d'essayer, avant de payer. */
-export interface Essai { theme?: ThemeFresque; tribunes?: Tribunes }
+export interface Essai { theme?: ThemeFresque; tribunes?: Tribunes; plan?: { quoi: ElementSite; vers: string } }
 
 function lieux(p: Partie): Lieu[] {
-  return [...(feteDuJour(p) ? ['fete' as const] : []), 'jeux', 'terrasse', 'fresque', ...(assurerPlaces(p).assises ? ['tribunes' as const] : [])];
+  return [...(feteDuJour(p) ? ['fete' as const] : []), 'plan', 'jeux', 'terrasse', 'fresque', ...(assurerPlaces(p).assises ? ['tribunes' as const] : [])];
 }
 
 /** Les choix et les prix d'un aménagement ; le même panneau sert avec ou sans image en relief. */
@@ -32,6 +32,15 @@ export function ChoixDecor({ p, lieu, essai, setEssai, mot, onChange, onFermer }
   const choix = <T extends string>(nom: string, options: Record<T, string>, actuel: T, mettre: (x: T) => void) => (
     <div className="boutons serre" role="group" aria-label={nom}>{(Object.keys(options) as T[]).map((x) => <button key={x} className={actuel === x ? 'choisi' : ''} aria-pressed={actuel === x} onClick={() => mettre(x)}>{options[x]}</button>)}</div>
   );
+  if (lieu === 'plan') {
+    const plan = planDuSite(p), tr = p.site?.travaux, x = essai.plan, quoi = x?.quoi ?? 'buvette', vers = x?.vers ?? plan[quoi], places = PLACES_SITE[quoi] as Record<string, { nom: string; effet: string }>, prix = prixDeplacer(p, quoi), change = vers !== plan[quoi];
+    return cadre('Le plan du site', tr ? `${NOMS_SITE[tr.quoi]} déménage jusqu’au ${dateCourte(tr.fin)}` : places[vers]!.effet,
+      !tr && <>
+        <div className="boutons serre" role="group" aria-label="Quoi">{(Object.keys(NOMS_SITE) as ElementSite[]).map((k) => <button key={k} className={quoi === k ? 'choisi' : ''} aria-pressed={quoi === k} onClick={() => setEssai({ plan: { quoi: k, vers: plan[k] } })}>{NOMS_SITE[k]}</button>)}</div>
+        {choix('Où', Object.fromEntries(Object.entries(places).map(([k, y]) => [k, y.nom])), vers, (v) => setEssai({ plan: { quoi, vers: v } }))}
+        {change && <div className="boutons"><button className="go" onClick={() => agir(demenager(p, quoi, vers as never))}>Déménager · {euros(prix.cout)}, {prix.jours} jours</button></div>}
+      </>);
+  }
   if (lieu === 'jeux') return cadre('Plaine de jeux', d?.jeux ? 'Les familles restent plus longtemps, et les enfants ne veulent plus rentrer.' : 'Les familles restent plus longtemps : boissons et snacks partent mieux.',
     !d?.jeux && <div className="boutons"><button className="go" onClick={() => agir(installerJeux(p))}>Installer · {euros(prixJeux(p))}</button></div>);
   if (lieu === 'terrasse') {
@@ -71,6 +80,7 @@ export function ChoixDecor({ p, lieu, essai, setEssai, mot, onChange, onFermer }
 }
 
 const apercu = (p: Partie, e: EtatClub, lieu: Lieu | null, essai: Essai): EtatClub => {
+  if (lieu === 'plan' && essai.plan && essai.plan.vers !== e.plan[essai.plan.quoi]) return { ...e, demenage: null, plan: { ...e.plan, [essai.plan.quoi]: essai.plan.vers } };
   if (lieu === 'jeux' && !e.decor.jeux) return { ...e, decor: { ...e.decor, jeux: true } };
   if (lieu === 'terrasse' && !e.decor.terrasse) return { ...e, decor: { ...e.decor, terrasse: { tables: 4, parasols: true, barbecue: true } } };
   if (lieu === 'fresque' && (essai.theme || !e.decor.fresque)) return { ...e, decor: { ...e.decor, fresque: essai.theme ?? 'ecusson' } };
@@ -86,7 +96,7 @@ export function DecorRelief({ p, onChange, repli, bascule, regler }: { p: Partie
     <Scene<MondeClub>
       famille={essaie ? 'apercu' : 'club'} cle={empreinte(vu)} creer={(u) => u.creerClub(vu)} regler={essaie ? (m) => m.regler(vu) : regler(e)}
       vue={(m) => m.vues[sel === 'tribunes' ? 'tribune' : sel ?? 'batir']!} cleVue={sel ?? 'batir'} label="Le décor du club" className="relief-cadre" repli={repli}
-      marge={() => (sel && innerWidth < 900 ? [0, sel === 'tribunes' ? 270 : 200] : sel ? [260, 0] : [0, 0])}
+      marge={() => (sel && innerWidth < 900 ? [0, sel === 'tribunes' ? 270 : sel === 'plan' ? 240 : 200] : sel ? [260, 0] : [0, 0])}
       reperes={l.map((x): Repere<MondeClub> => ({ id: x, on: sel === x, ...(x === 'fete' && !standTenu(p, feteDuJour(p)!) ? { ton: 'or' as const } : {}), at: (m) => (sel ? null : m.at[OU[x]]), label: `${NOMS[x][0]} : choisir`, contenu: <><span className="r"><Icone n={NOMS[x][1]} /></span>{x === 'fete' ? feteDuJour(p)!.nom : NOMS[x][0]}</>, onClick: () => choisir(sel === x ? null : x) }))}
     >
       {bascule}

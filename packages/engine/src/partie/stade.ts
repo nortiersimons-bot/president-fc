@@ -14,6 +14,7 @@
  */
 import { facteurUsureTerrain } from './materiel.ts';
 import { Rng } from '../rng.ts';
+import { chantierPossible, dureeTravaux, parkingLoin, PART_BENEVOLES } from './amenagement.ts';
 import { emphyteose, facteurDrainage } from './commune.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie } from './types.ts';
@@ -92,6 +93,10 @@ export interface Projet {
   etape: 'dossier' | 'travaux';
   /** Fin de l'étape en cours. */
   fin: string;
+  /** Mené par les bénévoles : moins cher, deux fois plus lent. */
+  benevoles?: true;
+  /** Dernier samedi de chantier avec le président. */
+  samedi?: string;
 }
 
 export interface Stade {
@@ -180,7 +185,7 @@ export function facteurRemise(p: Partie): number {
 /** Part du public perdu à cause du mauvais temps que les abris et le parking font revenir. */
 export function abriPluie(p: Partie): number {
   const s = assurerStade(p);
-  return 0.2 * s.installations.tribune.niveau + (s.equipements?.parking ? 0.2 : 0);
+  return 0.2 * s.installations.tribune.niveau + (s.equipements?.parking ? 0.2 : 0) - (parkingLoin(p) ? 0.12 : 0);
 }
 
 /** Multiplicateur des inscriptions (cotisations). */
@@ -255,7 +260,7 @@ function avancerProjet(p: Partie, s: Stade, pr: Projet): void {
     }
     mouvement(p, 'travaux', -pr.partClub);
     pr.etape = 'travaux';
-    pr.fin = addDays(p.date, fiche.durees[pr.niveauVise - 1]!);
+    pr.fin = addDays(p.date, dureeTravaux(pr));
     p.nouvelles.push({ date: p.date, type: 'club', texte: `Début des travaux : ${motsInstallation(p, pr.installation).niveaux[pr.niveauVise]}.` });
     return;
   }
@@ -292,12 +297,13 @@ export function devis(p: Partie, i: Installation): Projet | null {
 }
 
 /** Lancer un dossier de travaux (plusieurs chantiers possibles, un par installation). */
-export function lancerProjet(p: Partie, i: Installation): Resultat {
+export function lancerProjet(p: Partie, i: Installation, benevoles = false): Resultat {
   const s = assurerStade(p);
   if (projetsEnCours(p).some((x) => x.installation === i)) return { ok: false, texte: 'Un dossier est déjà en cours pour cette installation.' };
   if (s.refusees?.[i] === p.pyramid.year) return { ok: false, texte: 'La Région a refusé ce dossier cette saison. Représentez-le la saison prochaine.' };
   const d = devis(p, i);
   if (!d) return { ok: false, texte: 'Cette installation est déjà au meilleur niveau.' };
+  if (benevoles) { if (!chantierPossible(p, i)) return { ok: false, texte: 'Il faut au moins cinq bénévoles motivés, et un chantier à leur portée.' }; d.benevoles = true; d.partClub = Math.round(d.partClub * PART_BENEVOLES); }
   if (!peutPayer(p, d.partClub)) return { ok: false, texte: `Il faudra ${d.partClub.toLocaleString('fr-BE')} € en caisse pour la part du club.` };
   // Sans subside, les travaux démarrent tout de suite ; sinon il faut la promesse ferme (environ 4 mois).
   d.fin = addDays(p.date, d.subside > 0 ? 120 : 1);

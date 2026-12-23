@@ -211,6 +211,7 @@ export * from './partie/jeunesse.ts';
 export * from './partie/acquis.ts';
 export * from './partie/projets.ts';
 export { nomAcquis } from './partie/cartes.ts';
+export * from './partie/amenagement.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';
 export * from './partie/video.ts';

@@ -228,6 +228,7 @@ export interface Partie {
   acquis?: import('./acquis.ts').Acquis[];
   /** Les décisions prises avant que ces choses existent ont été reprises ce jour-là. */
   acquisRattrapes?: string;
+  site?: import('./amenagement.ts').EtatSite;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

@@ -23,6 +23,8 @@ export interface Montage {
   toucher?: (x: number, z: number) => void;
   /** Un doigt posé sur quelqu'un : la scène cherche qui. */
   viser?: (r: T.Raycaster) => void;
+  /** Un doigt qui glisse sur le sol (la vue ne tourne plus) : `debut` au premier contact. */
+  glisser?: (x: number, z: number, debut: boolean) => void;
 }
 export interface Prise { voler: (v: Vue, d?: number) => void; changer: (m: Partial<Montage>) => void; demonter: () => void }
 
@@ -82,10 +84,11 @@ function mesurer() {
 function gestes(c: HTMLCanvasElement) {
   const doigts = new Map<number, { x: number; y: number }>();
   let ecart = 0, tape: { x: number; y: number; t: number } | null = null;
-  c.addEventListener('pointerdown', (e) => { tape = doigts.size ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (e.pointerType === 'mouse') c.setPointerCapture(e.pointerId); ecart = 0; });
+  c.addEventListener('pointerdown', (e) => { tape = doigts.size ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (e.pointerType === 'mouse' || actif?.glisser) c.setPointerCapture(e.pointerId); ecart = 0; if (actif?.glisser && doigts.size === 1) glisserSol(e.clientX, e.clientY, true); });
   c.addEventListener('pointermove', (e) => {
     const d = doigts.get(e.pointerId), g = rig!; if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
+    if (doigts.size === 1 && actif?.glisser) { glisserSol(e.clientX, e.clientY, false); return; }
     if (doigts.size === 1) { g.az -= dx * .006; tourne = performance.now(); if (e.pointerType === 'mouse' && !actif?.toucher) g.el = clamp(g.el + dy * .004, .2, 1.25); }
     else { const [a, b] = [...doigts.values()]; const n = Math.hypot(a!.x - b!.x, a!.y - b!.y); if (ecart) zoomer(ecart / n); ecart = n; }
     bouger();
@@ -108,6 +111,12 @@ function toucherSol(cx: number, cy: number) {
   if (actif.viser) actif.viser(rayon);
   if (!actif.toucher) return;
   if (rayon.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), sol) && sol.distanceTo(rig!.t) < 400) actif.toucher(sol.x, sol.z);
+}
+function glisserSol(cx: number, cy: number, debut: boolean) {
+  if (!actif?.glisser || !renderer) return;
+  const b = renderer.domElement.getBoundingClientRect(), rayon = new T.Raycaster(), sol = new T.Vector3();
+  rayon.setFromCamera(new T.Vector2(((cx - b.left) / b.width) * 2 - 1, 1 - ((cy - b.top) / b.height) * 2), rig!.cam);
+  if (rayon.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), sol) && sol.distanceTo(rig!.t) < 400) actif.glisser(sol.x, sol.z, debut);
 }
 function zoomer(k: number) { if (!actif || !rig) return; const v = actif.vue, w = rig.cam.aspect < 1 ? v.p : v.l; rig.w = clamp(rig.w * k, w * .35, w * 1.5); }
 const bouger = () => { repos = 0; reveiller(); };

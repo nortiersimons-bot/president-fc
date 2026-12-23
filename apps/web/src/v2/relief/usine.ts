@@ -50,6 +50,7 @@ export { creerSoleil, type EtatSoleil, type MondeSoleil } from './soleil.ts';
 export { creerJongle, type EtatJongle, type MondeJongle } from './jongle.ts';
 export { creerGants, type EtatGants, type MondeGants } from './gants.ts';
 export { creerLavage, type EtatLavage, type MondeLavage } from './lavage.ts';
+export { creerChantier, type EtatChantier, type MondeChantier } from './chantier.ts';
 export { creerTournoi, type EtapeTournoi, type EtatTournoi, type MondeTournoi } from './tournoi.ts';
 export { creerDevoirs, type EtatDevoirs, type MondeDevoirs } from './devoirs.ts';
 export { creerBarriere, type EtatBarriere, type MondeBarriere } from './barriere.ts';

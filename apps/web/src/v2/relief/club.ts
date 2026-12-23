@@ -11,7 +11,7 @@ export const L = 50, Wd = 32; // demi-longueur et demi-largeur du terrain
 type Hasard = () => number;
 
 /* ---------- Pelouse ---------- */
-interface Pelouse { mesh: T.Mesh; peindre: (o: { niveau: number; etat: number; neige: boolean; tonte: number }) => void }
+interface Pelouse { mesh: T.Mesh; peindre: (o: { niveau: number; etat: number; neige: boolean; tonte: number; lignes?: number[] | null; mains?: HTMLCanvasElement | null }) => void }
 function pelouse(r: Hasard): Pelouse {
   const c = document.createElement('canvas');
   c.width = 1080; c.height = 720;
@@ -21,7 +21,7 @@ function pelouse(r: Hasard): Pelouse {
   tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
   const mesh = new T.Mesh(new T.PlaneGeometry(108, 72).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: tex, roughness: .95 }));
   mesh.position.y = .2; mesh.receiveShadow = true;
-  const peindre: Pelouse['peindre'] = ({ niveau, etat, neige, tonte }) => {
+  const peindre: Pelouse['peindre'] = ({ niveau, etat, neige, tonte, lignes, mains }) => {
     const synthe = niveau === 2, u = synthe ? 0 : 1 - etat / 100;
     const fond = synthe ? '#3f9a55' : melange(niveau ? '#5c9b43' : '#6f9a48', '#93925a', u * .8);
     const [b1, b2] = synthe ? ['#46a55d', '#3a9050'] : [melange('#5c9b43', '#8a9550', u), melange('#4a8638', '#7a8a44', u)];
@@ -30,6 +30,7 @@ function pelouse(r: Hasard): Pelouse {
     const n = 18, fait = tonte * n;
     x.globalAlpha = synthe ? 1 : 1 - u * .75;
     for (let i = 0; i < n; i++) { const p = clamp(fait - i); if (p <= 0) break; x.fillStyle = i % 2 ? b1 : b2; const h = 720 * p; x.fillRect(i * 60, i % 2 ? 720 - h : 0, 60.5, h); }
+    if (mains) x.drawImage(mains, 0, 0, 1080, 720);
     if (!synthe && u > .22) { // devant les buts et au milieu, la terre
       x.globalAlpha = Math.min(.85, u * 1.1);
       for (const [a, b, q, s] of [[95, 360, 46, 1.2], [985, 360, 46, 1.2], [540, 360, 60, .7], [300, 520, 26, .8], [760, 210, 24, .8]] as const)
@@ -40,7 +41,10 @@ function pelouse(r: Hasard): Pelouse {
     x.strokeStyle = neige ? '#c2453b' : '#f6f3e6'; x.lineWidth = 3.4;
     const R = (a: number, b: number, w: number, h: number) => x.strokeRect(540 + a * k, 360 + b * k, w * k, h * k);
     const A = (a: number, b: number, q: number, s = 0, e = 7) => { x.beginPath(); x.arc(540 + a * k, 360 + b * k, q * k, s, e); x.stroke(); };
-    R(-L, -Wd, 2 * L, 2 * Wd); x.beginPath(); x.moveTo(540, 360 - Wd * k); x.lineTo(540, 360 + Wd * k); x.stroke(); A(0, 0, 9.15);
+    if (lignes) { // tracées à la main par le président : les deux touches et la médiane
+      const n = lignes.length / 3, trait = (i: number) => { x.beginPath(); for (let j = 0; j < n; j++) { const d = lignes[i * n + j]!, u = j / (n - 1), a = i === 1 ? d : -L + u * 2 * L, b = i === 1 ? -Wd + u * 2 * Wd : (i ? Wd : -Wd) + d; if (j) x.lineTo(540 + a * k, 360 + b * k); else x.moveTo(540 + a * k, 360 + b * k); } x.stroke(); };
+      for (let i = 0; i < 3; i++) trait(i); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(540 + s * L * k, 360 - Wd * k); x.lineTo(540 + s * L * k, 360 + Wd * k); x.stroke(); }
+    } else { R(-L, -Wd, 2 * L, 2 * Wd); x.beginPath(); x.moveTo(540, 360 - Wd * k); x.lineTo(540, 360 + Wd * k); x.stroke(); } A(0, 0, 9.15);
     for (const s of [-1, 1]) {
       R(s < 0 ? -L : L - 16.5, -20, 16.5, 40); R(s < 0 ? -L : L - 5.5, -9, 5.5, 18); A(s * (L - 11), 0, .3);
       if (s < 0) A(-L + 11, 0, 9.15, -.93, .93); else A(L - 11, 0, 9.15, Math.PI - .93, Math.PI + .93);
@@ -201,10 +205,59 @@ export interface MondeClub {
   /** Ce qu'on a sous le nez à cette place (comptoir, rebord de la loge). */
   asseoir: (id: PlaceMatch | null) => void;
   tondre: () => void;
+  /** Le président au travail sur sa pelouse : au volant de la tondeuse, puis derrière la traceuse. */
+  jardin: { regler: (mode: 'tonte' | 'lignes' | null) => void; aller: (x: number, z: number, debut: boolean) => void; part: () => number; ligne: () => { i: number; part: number }; ecarts: () => number[]; repere: () => V3 | null; update: (dt: number) => void };
   /** La foule qui arrive avant un grand match (parts de 0 à 1) ; null pour revenir à la vie ordinaire. */
   arrivee: (x: ArriveeVue | null) => void;
   update: (dt: number, t: number) => void;
   liberer: () => void;
+}
+
+/** La tonte et les lignes au doigt : la machine suit, à son allure ; ce qui est fait reste fait. */
+function creerJardin(scene: T.Scene, e: EtatClub, herbe: Pelouse) {
+  const [c1] = e.couleurs, tond = new Builder(), craie = new Builder(), N = 24, NX = 20, NZ = 13, cases = new Uint8Array(NX * NZ);
+  tond.block(c1, 0, .9, -.4, 4.4, 1.7, 5.4).block('#22282b', 0, .1, 2.6, 7.4, .9, 2).block('#22282b', 0, 0, -2.4, 4.8, 1.6, 1.8).block('#2a3138', 0, 2.6, -1.4, 2.4, .5, 2.2).block('#2b333d', 0, 3.1, -1.3, 1.9, 2.1, 1.3).add('ball', C.skin[1]!, 0, 5.9, -1.3, 1.5, 1.6, 1.5).add('ball', '#3a2b20', 0, 6.4, -1.4, 1.6, 1, 1.6).add('cyl', '#1c2024', 0, 3.6, .3, 1.5, .16, 1.5, 0, .7);
+  craie.block('#e9e6dc', 0, .7, 0, 1.6, 1.4, 2.2).add('cyl', '#22282b', 0, .55, 1.2, 1.1, .5, 1.1, 0, 0, Math.PI / 2).block('#8d959b', 0, 1.9, -1.5, .2, .2, 2.4).block('#2b333d', 0, 0, -2.9, 1.5, 3.4, .9).add('ball', C.skin[1]!, 0, 4.2, -2.9, 1.3, 1.4, 1.3).add('ball', '#3a2b20', 0, 4.6, -3, 1.4, .9, 1.4);
+  const engins = { tonte: tond.mesh(), lignes: craie.mesh() }; for (const m of Object.values(engins)) { m.visible = false; scene.add(m); }
+  const corde = new T.Mesh(new T.BoxGeometry(1, .12, .22), new T.MeshBasicMaterial({ color: '#ffd23f' })); corde.visible = false; scene.add(corde);
+  const cv = document.createElement('canvas'); cv.width = 540; cv.height = 360; const q = cv.getContext('2d')!;
+  let mode: 'tonte' | 'lignes' | null = null, but: [number, number] | null = null, pos: [number, number] = [-46, -30], cap = 0, fait = 0, sale = false, ecoule = 0, ligne = 0, avance = 0, ecarts: number[] = [];
+  /** De quoi part et vers où va chaque ligne : touche du haut, médiane, touche du bas. */
+  const point = (i: number, u: number): [number, number] => (i === 1 ? [0, -Wd + u * 2 * Wd] : [-L + u * 2 * L, i ? Wd : -Wd]);
+  const trace = () => { const l = [...ecarts]; while (l.length < N * 3) l.push(NaN); return l; };
+  const peindre = () => herbe.peindre({ ...e.inst.terrain, neige: false, tonte: 0, lignes: mode === 'lignes' || ecarts.length ? trace().map((x) => (Number.isNaN(x) ? 0 : x)) : e.lignes, mains: cv });
+  const cordeAu = () => { const v = ligne === 1; corde.visible = mode === 'lignes' && ligne < 3; corde.position.set(v ? 0 : 0, .3, v ? 0 : ligne ? Wd : -Wd); corde.scale.x = v ? 2 * Wd : 2 * L; corde.rotation.y = v ? Math.PI / 2 : 0; };
+  return {
+    regler(m: 'tonte' | 'lignes' | null) {
+      if (m === mode) return; mode = m; engins.tonte.visible = m === 'tonte'; engins.lignes.visible = m === 'lignes'; but = null;
+      if (m === 'tonte') { q.clearRect(0, 0, 540, 360); cases.fill(0); fait = 0; ecarts = []; pos = [-46, -30]; cap = 0; peindre(); }
+      if (m === 'lignes') { ligne = 0; avance = 0; ecarts = []; pos = [-L, -Wd]; peindre(); }
+      cordeAu(); if (!m) herbe.peindre({ ...e.inst.terrain, neige: e.meteo === 'neige', tonte: 1, lignes: e.lignes });
+    },
+    aller(x: number, z: number, _debut: boolean) { but = [clamp(x, -53, 53), clamp(z, -35, 35)]; },
+    part: () => fait / (NX * NZ), ligne: () => ({ i: ligne, part: avance }), ecarts: () => ecarts.slice(0, N * 3),
+    repere: (): V3 | null => (mode === 'lignes' && ligne < 3 ? [point(ligne, 1)[0], 1, point(ligne, 1)[1]] : null),
+    update(dt: number) {
+      if (!mode) return; ecoule += dt;
+      if (mode === 'tonte' && but) {
+        const dx = but[0] - pos[0], dz = but[1] - pos[1], d = Math.hypot(dx, dz);
+        if (d > .8) {
+          const v = Math.min(d, 78 * dt), a: [number, number] = [...pos]; pos = [pos[0] + (dx / d) * v, pos[1] + (dz / d) * v]; cap = Math.atan2(dx, dz);
+          q.strokeStyle = Math.abs(dz) > Math.abs(dx) ? (dz > 0 ? '#63a548' : '#437d33') : dx > 0 ? '#5b9b42' : '#4a8639'; q.lineWidth = 42; q.lineCap = 'round'; q.beginPath(); q.moveTo(270 + a[0] * 5, 180 + a[1] * 5); q.lineTo(270 + pos[0] * 5, 180 + pos[1] * 5); q.stroke(); sale = true;
+          for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) if (!cases[i + j * NX]) { const x = -L + ((i + .5) * 2 * L) / NX, z = -Wd + ((j + .5) * 2 * Wd) / NZ; if (Math.hypot(x - pos[0], z - pos[1]) < 5.2) { cases[i + j * NX] = 1; fait++; } }
+        }
+      }
+      if (mode === 'lignes' && but && ligne < 3) {
+        const v = ligne === 1, long = v ? 2 * Wd : 2 * L, u = clamp((v ? but[1] + Wd : but[0] + L) / long), lat = clamp(v ? but[0] : but[1] - (ligne ? Wd : -Wd), -2.5, 2.5);
+        if (u > avance && u - avance < .22) { // il faut accompagner la machine : elle ne finit pas la ligne toute seule
+          avance = Math.min(u, avance + dt * .62); const n = Math.floor(avance * (N - 1) + 1e-6) + 1; while (ecarts.length < ligne * N + n) { ecarts.push(lat); sale = true; } }
+        const p = point(ligne, avance); pos = v ? [p[0] + lat, p[1]] : [p[0], p[1] + lat]; cap = v ? 0 : Math.PI / 2;
+        if (avance >= .955) { while (ecarts.length < (ligne + 1) * N) ecarts.push(lat); ligne++; avance = 0; but = null; sale = true; if (ligne < 3) pos = point(ligne, 0); cordeAu(); }
+      }
+      const m = engins[mode]; m.position.set(pos[0], Math.sin(ecoule * 30) * .04 + .2, pos[1]); m.rotation.y = cap;
+      if (sale && ecoule > .07) { sale = false; ecoule = 0; peindre(); }
+    },
+  };
 }
 
 export function creerClub(e0: EtatClub): MondeClub {
@@ -212,6 +265,8 @@ export function creerClub(e0: EtatClub): MondeClub {
   const r = hasard(e.graine), [c1, c2] = e.couleurs, scene = new T.Scene();
   const { blocs, rail } = planTribunes(e.assises, e.debout), grand = blocs.some((b) => b.cote === 'E'), BX = grand ? 124 : 79;
   const prendre = new Set(blocs.map((b) => b.cote));
+  // Le plan choisi : décalage de la buvette (OB), des vestiaires (OV), du secrétariat (OS), du parking (PX) ; second terrain en (TX, TZ).
+  const OB = ({ coin: 0, milieu: 27, entree: 44 } as const)[e.plan.buvette], OV = OB ? -36 : 0, OS = OB === 44 ? (grand ? -39 : -35) : 0, OF = OB === 27 ? OB - 7 : OB, PX = e.plan.parking === 'ecart' ? -44 : 0;
 
   /* Lumières */
   const hemi = new T.HemisphereLight('#dfeaf2', '#7a7a4e', 1.1), sun = new T.DirectionalLight('#fff1d6', 2.6);
@@ -231,10 +286,12 @@ export function creerClub(e0: EtatClub): MondeClub {
   gnd.block(C.road, 0, 0, -72 - (grand ? 12 : 0), 900, .1, 9).block(C.road, grand ? 150 : 104, 0, 60, 8, .12, 264);
   for (let x = -440; x < 440; x += 12) gnd.block('#e8e2cd', x, .1, -72 - (grand ? 12 : 0), 4, .04, .35);
   const parc = e.equipements.includes('parking') ? '#74777a' : '#a08c66';
-  gnd.block(C.path, BX - 1, 0, 0, 30, .09, 118).block(parc, 40, 0, prendre.has('S') ? 74 : 55, 116, .1, 26).block(C.path, 0, 0, -40, 130, .07, 8);
+  gnd.block(C.path, BX - 1, 0, 0, 30, .09, 118).block(parc, 40 + PX, 0, prendre.has('S') ? 74 : 55, 116, .1, 26).block(C.path, 0, 0, -40, 130, .07, 8);
   const PZ = prendre.has('S') ? 74 : 55;
-  if (parc === '#74777a') for (let x = -14; x < 96; x += 4.6) gnd.block('#e8e2cd', x, .1, PZ + 5, .2, .03, 9).block('#e8e2cd', x, .1, PZ - 7, .2, .03, 8);
+  if (parc === '#74777a') for (let x = -14; x < 96; x += 4.6) gnd.block('#e8e2cd', x + PX, .1, PZ + 5, .2, .03, 9).block('#e8e2cd', x + PX, .1, PZ - 7, .2, .03, 8);
+  if (PX) gnd.block(C.path, 74, 0, PZ - 1, 60, .08, 8);
   gnd.block('#6f9a48', 0, 0, 0, 118, .05, 80);
+  const loin = e.plan.annexe === 'parking', TX = loin ? 26 : grand ? -128 : -98, TZ = loin ? PZ + 58 : 4;
   scene.add(gnd.mesh(sol, false));
 
   /* Main courante */
@@ -268,6 +325,7 @@ export function creerClub(e0: EtatClub): MondeClub {
   const tr = new Builder();
   const arbre = (x: number, z: number, s0 = 1) => {
     const s = s0 * (.8 + r() * .6), c = choix(C.leaf, r);
+    if (loin && Math.abs(x - TX) < 38 && Math.abs(z - TZ) < 46) { r(); r(); return; }
     tr.block('#6a4c33', x, 0, z, .8 * s, 3 * s, .8 * s);
     if (r() < .25) tr.add('cone', '#3c5f38', x, 6.4 * s, z, 6 * s, 11 * s, 6 * s, r() * 3);
     else tr.add('ball', c, x, 5.6 * s, z, 6.4 * s, 6.4 * s, 6.4 * s, r() * 3).add('rock', choix(C.leaf, r), x + 1.8 * s, 4.4 * s, z + 1 * s, 4 * s, 4 * s, 4 * s, r() * 3);
@@ -293,10 +351,10 @@ export function creerClub(e0: EtatClub): MondeClub {
   scene.add(vb.mesh(), vw.mesh(glow, false));
 
   /* Terrain d'entraînement */
-  const TX = grand ? -128 : -98, tg = new Builder();
-  tg.block('#7f9b4a', TX, .02, 4, 62, .1, 78);
-  for (const s of [-1, 1]) tg.block('#eee9d8', TX, .1, 4 + s * 36, 56, .04, .4).block('#eee9d8', TX + s * 28, .1, 4, .4, .04, 72.4).block('#fff', TX - 3.6, 0, 4 + s * 36, .25, 2.6, .25).block('#fff', TX + 3.6, 0, 4 + s * 36, .25, 2.6, .25).add('box', '#fff', TX, 2.6, 4 + s * 36, 7.4, .25, .25);
-  tg.block('#eee9d8', TX, .1, 4, 56, .04, .4);
+  const tg = new Builder();
+  tg.block('#7f9b4a', TX, .02, TZ, 62, .1, 78);
+  for (const s of [-1, 1]) tg.block('#eee9d8', TX, .1, TZ + s * 36, 56, .04, .4).block('#eee9d8', TX + s * 28, .1, TZ, .4, .04, 72.4).block('#fff', TX - 3.6, 0, TZ + s * 36, .25, 2.6, .25).block('#fff', TX + 3.6, 0, TZ + s * 36, .25, 2.6, .25).add('box', '#fff', TX, 2.6, TZ + s * 36, 7.4, .25, .25);
+  tg.block('#eee9d8', TX, .1, TZ, 56, .04, .4);
   const tgm = tg.mesh(sol); tgm.castShadow = false; scene.add(tgm);
 
   /* Tribunes et public debout */
@@ -329,24 +387,24 @@ export function creerClub(e0: EtatClub): MondeClub {
   const b = new Builder(), w = new Builder(), l = new Builder(), sale = (c: string, i: keyof EtatClub['inst']) => melange(c, '#857d6c', (1 - e.inst[i].etat / 100) * .6);
   const nb = e.inst.buvette.niveau, nv = e.inst.vestiaires.niveau;
   let hb = 5;
-  if (nb === 0) { b.block(sale('#a5865a', 'buvette'), BX, 0, -26.5, 11, 3.4, 6).add('prism', '#6f7378', BX, 3.4, -26.5, 12.4, 1.8, 7.4); w.block('#fff', BX, 1.3, -23.44, 7, 1.4, .12); }
-  else if (nb === 1) batiment(b, w, BX, -30, 22, 13, 5, sale(C.brick, 'buvette'));
-  else { hb = 9; batiment(b, w, BX, -31.5, 27, 16, 9, sale('#e4ddcc', 'buvette')); b.block(c1, BX, 4.6, -23.3, 27.2, .8, .3).block(C.wood, BX, 4.4, -21.8, 27, .3, 3.6); for (let x = -13; x <= 13; x += 2.6) b.block('#e9e6dc', BX + x, 4.7, -20.1, .14, 1.2, .14); b.add('box', '#e9e6dc', BX, 5.9, -20.1, 27, .14, .14); }
-  if (nb < 2) { const lw = nb ? 15 : 9; b.block('#c98d3a', BX, 3.4, -22.2, lw, .3, 3.4); for (const s of [-1, 1]) b.block(C.steel, BX + s * (lw / 2 - .3), 0, -20.8, .22, 3.5, .22); }
-  b.block(C.wood, BX, 0, -21.6, nb ? 13 : 8, 1.5, .8);
+  if (nb === 0) { b.block(sale('#a5865a', 'buvette'), BX, 0, -26.5 + OB, 11, 3.4, 6).add('prism', '#6f7378', BX, 3.4, -26.5 + OB, 12.4, 1.8, 7.4); w.block('#fff', BX, 1.3, -23.44 + OB, 7, 1.4, .12); }
+  else if (nb === 1) batiment(b, w, BX, -30 + OB, 22, 13, 5, sale(C.brick, 'buvette'));
+  else { hb = 9; batiment(b, w, BX, -31.5 + OB, 27, 16, 9, sale('#e4ddcc', 'buvette')); b.block(c1, BX, 4.6, -23.3 + OB, 27.2, .8, .3).block(C.wood, BX, 4.4, -21.8 + OB, 27, .3, 3.6); for (let x = -13; x <= 13; x += 2.6) b.block('#e9e6dc', BX + x, 4.7, -20.1 + OB, .14, 1.2, .14); b.add('box', '#e9e6dc', BX, 5.9, -20.1 + OB, 27, .14, .14); }
+  if (nb < 2) { const lw = nb ? 15 : 9; b.block('#c98d3a', BX, 3.4, -22.2 + OB, lw, .3, 3.4); for (const s of [-1, 1]) b.block(C.steel, BX + s * (lw / 2 - .3), 0, -20.8 + OB, .22, 3.5, .22); }
+  b.block(C.wood, BX, 0, -21.6 + OB, nb ? 13 : 8, 1.5, .8);
   const ens = textPlane((e.nomBuvette ?? (nb === 2 ? 'Club-house' : 'Buvette')).toUpperCase(), nb ? 11 : 7, 1.7, { bg: c1, fg: clair(c1) ? '#1d2a22' : '#fff' });
-  ens.position.set(BX, nb === 2 ? 8 : 4.7, nb === 2 ? -23.2 : -20.4); scene.add(ens);
-  const tr3 = e.decor.terrasse, mursDecor: Obstacle[] = tr3 ? terrasse(b, BX + 6, -15.5, tr3, e.couleurs) : [];
-  if (nb >= 1 && !tr3) for (let i = 0; i < nb * 2; i++) { const x = BX + 9.5, z = -15 + i * 5.6; b.block(C.wood, x, 0, z, 2.6, 1, 1.4).block('#444', x, 0, z, .16, 3.8, .16).add('cone', i % 2 ? c2 : c1, x, 4.2, z, 5, 1.3, 5, .78); }
-  if (e.friteuse) { const x = BX - 16, f = textPlane('FRITES', 5, 1.1, { bg: '#c92b2b', fg: '#ffe28a' }); b.block('#f0d65a', x, .8, -25, 7.5, 3.4, 4).block('#fff', x, 4.2, -22.6, 7.5, .2, 2).block('#222', x - 2.4, 0, -25, 1, 1, 4.2).block('#222', x + 2.4, 0, -25, 1, 1, 4.2); w.block('#fff', x, 2, -22.96, 5.6, 1.3, .1); f.position.set(x, 4.9, -22.7); scene.add(f); }
+  ens.position.set(BX, nb === 2 ? 8 : 4.7, (nb === 2 ? -23.2 : -20.4) + OB); scene.add(ens);
+  const tr3 = e.decor.terrasse, mursDecor: Obstacle[] = tr3 ? terrasse(b, BX + 6, -15.5 + OB, tr3, e.couleurs) : [];
+  if (nb >= 1 && !tr3) for (let i = 0; i < nb * 2; i++) { const x = BX + 9.5, z = -15 + OB + i * 5.6; b.block(C.wood, x, 0, z, 2.6, 1, 1.4).block('#444', x, 0, z, .16, 3.8, .16).add('cone', i % 2 ? c2 : c1, x, 4.2, z, 5, 1.3, 5, .78); }
+  if (e.friteuse) { const x = BX - 16, zf = -25 + OF, f = textPlane('FRITES', 5, 1.1, { bg: '#c92b2b', fg: '#ffe28a' }); b.block('#f0d65a', x, .8, zf, 7.5, 3.4, 4).block('#fff', x, 4.2, zf + 2.4, 7.5, .2, 2).block('#222', x - 2.4, 0, zf, 1, 1, 4.2).block('#222', x + 2.4, 0, zf, 1, 1, 4.2); w.block('#fff', x, 2, zf + 2.04, 5.6, 1.3, .1); f.position.set(x, 4.9, zf + 2.3); scene.add(f); }
   const dv: [number, number, number, string] = nv === 0 ? [17, 9, 3.6, '#b9b2a0'] : nv === 1 ? [18, 10, 4.6, '#d5b996'] : [23, 14, 7, '#ece8dc'];
-  batiment(b, w, BX + 1, 8, dv[0], dv[1], dv[2], sale(dv[3], 'vestiaires'));
-  if (nv === 2) b.block(c1, BX + 1, 6, 15.1, 23.2, .8, .2);
+  batiment(b, w, BX + 1, 8 + OV, dv[0], dv[1], dv[2], sale(dv[3], 'vestiaires'));
+  if (nv === 2) b.block(c1, BX + 1, 6, 15.1 + OV, 23.2, .8, .2);
   const hv = dv[2], accent = e.decor.tribunes.murs && nv < 2;
-  if (accent) b.block(c1, BX + 1, dv[2] - .9, 8, dv[0] + .3, .8, dv[1] + .3);
+  if (accent) b.block(c1, BX + 1, dv[2] - .9, 8 + OV, dv[0] + .3, .8, dv[1] + .3);
   // Secrétariat et bureau du président.
-  if (grand) batiment(b, w, BX - 2, 34, 24, 18, 13, '#cfd3d3'); else batiment(b, w, BX - 1, 27, 10, 7, 3.8, '#d8d2c2');
-  const mx = BX + (grand ? 14 : 7); b.block('#e9e6dc', mx, 0, 32, .25, 11, .25).block(c1, mx + 1.8, 9.2, 32, 3.4, 1.8, .12).block(c2, mx + 1.8, 8.4, 32, 3.4, .8, .12);
+  if (grand) batiment(b, w, BX - 2, 34 + OS, 24, 18, 13, '#cfd3d3'); else batiment(b, w, BX - 1, 27 + OS, 10, 7, 3.8, '#d8d2c2');
+  const mx = BX + (grand ? 14 : 7); b.block('#e9e6dc', mx, 0, 32 + OS, .25, 11, .25).block(c1, mx + 1.8, 9.2, 32 + OS, 3.4, 1.8, .12).block(c2, mx + 1.8, 8.4, 32 + OS, 3.4, .8, .12);
   const ne = e.inst.eclairage.niveau;
   if (grand) for (const x of [-72, 72]) for (const z of [-62, 62]) { b.block(C.steel, x, 0, z, 1.6, 40, 1.6); l.block('#fff', x, 38, z - Math.sign(z), 9, 6, 1.2); }
   else if (ne === 0) for (const s of [-1, 1]) projecteur(b, l, s * 34, 41, 10, 1);
@@ -355,7 +413,7 @@ export function creerClub(e0: EtatClub): MondeClub {
   scene.add(b.mesh(), w.mesh(glow, false), l.mesh(lamp, false));
 
   /* Aménagements et fêtes */
-  const PJ: [number, number] = [-37, PZ - (prendre.has('S') ? 0 : 3)], FX: [number, number] = grand ? [BX - 6, -66] : [BX, -55];
+  const PJ: [number, number] = [PX ? (grand ? 88 : 80) : -37, PZ - (prendre.has('S') ? 0 : 3)], FX: [number, number] = grand ? [BX - 6, -66] : [BX, -55];
   const jeux = e.decor.jeux ? plaineDeJeux(scene, PJ[0], PJ[1], e.couleurs, hasard(e.graine + 21)) : null; if (jeux) mursDecor.push(...jeux.murs);
   const bn = blocs.find((x) => x.cote === 'N'), pignon = bn && bn.rangs >= 9 && bn.long < 105;
   const FR = pignon ? { x: bn.long / 2 + .5, y: (1 + bn.rangs * .62) * .375, z: -41 - (bn.rangs * 1.15) / 2, ry: Math.PI / 2, l: bn.rangs * 1.15, h: (1 + bn.rangs * .62) * .75 } : grand ? { x: BX - 26, y: 3.6, z: -34, ry: 0, l: 24, h: 6.4 } : { x: BX - 31, y: 3.1, z: -43.6, ry: 0, l: 22, h: 5.6 };
@@ -383,7 +441,7 @@ export function creerClub(e0: EtatClub): MondeClub {
     const q = new Builder(); for (const s of [-1, 1]) q.block(C.wood, x + s * 3, 0, z + D / 2 + 1.7, .3, 3.6, .2); scene.add(q.mesh());
   };
   for (const ch of e.chantiers) {
-    const zone: [number, number, number, number, number] = ch.ou === 'buvette' ? [BX, -30, 23, 14, 7] : ch.ou === 'vestiaires' ? [BX + 1, 8, 20, 12, 6]
+    const zone: [number, number, number, number, number] = ch.ou === 'buvette' ? [BX, -30 + OB, 23, 14, 7] : ch.ou === 'vestiaires' ? [BX + 1, 8 + OV, 20, 12, 6]
       : ch.ou === 'eclairage' ? [58, 43, 4, 4, 18] : ch.ou === 'terrain' ? [0, 0, 100, 66, 0]
         : prendre.has('N') ? [-66, 0, 10, 40, 7] : [0, -45, 40, 9, 7];
     if (ch.etape === 'dossier') { lot(zone[0], zone[1], zone[2], zone[3]); continue; }
@@ -401,10 +459,20 @@ export function creerClub(e0: EtatClub): MondeClub {
     }
   }
 
+  /* Un déménagement : les barrières et l'échafaudage là où ce sera, une tente pour servir en attendant */
+  if (e.demenage) {
+    const zb = ({ coin: -30, milieu: -4, entree: 14 } as Record<string, number>)[e.demenage.vers] ?? -30, m = new Builder();
+    const [x, z, w0, d0] = e.demenage.quoi === 'buvette' ? [BX, zb, 14, 8] : e.demenage.quoi === 'parking' ? [e.demenage.vers === 'ecart' ? -30 : 84, PZ, 40, 18] : e.demenage.vers === 'parking' ? [26, PZ + 58, 56, 70] : [grand ? -128 : -98, 4, 56, 70];
+    for (let i = 0; i < 14; i++) { const u = i / 13; for (const q of [-1, 1]) m.block(i % 2 ? '#d8482f' : '#f6f3e6', x + (u - .5) * w0, .6, z + (q * d0) / 2, w0 / 14, .5, .2).block(i % 2 ? '#d8482f' : '#f6f3e6', x + (q * w0) / 2, .6, z + (u - .5) * d0, .2, .5, d0 / 14); }
+    for (let i = 0; i < 5; i++) m.add('cone', '#a5865a', x + (i - 2) * w0 * .16, 1, z + ((i * 7) % 5 - 2) * d0 * .12, 4, 2.2, 4); m.block('#e6b62e', x + w0 * .2, 1, z, 4.6, 2.4, 3).block('#333', x + w0 * .2, .1, z, 5.4, 1, 3.6).add('box', '#e6b62e', x + w0 * .2 - 4, 3.4, z, 6, .5, .5, 0, 0, .4);
+    if (e.demenage.quoi === 'buvette') { const t = [BX - 14, -8 + OB] as const; for (const q of [-1, 1]) for (const k of [-1, 1]) m.block('#d9d4c4', t[0] + q * 3.4, 0, t[1] + k * 2.6, .2, 3.4, .2); m.add('prism', c1, t[0], 3.4, t[1], 8, 2, 6.4).block(C.wood, t[0], 0, t[1] + 2, 6, 1.4, .8); }
+    scene.add(m.mesh());
+  }
+
   /* Voitures */
   const auto = (q: Builder, x: number, z: number, ry: number, c: string) => q.at(x, 0, z, ry).block(c, 0, .5, 0, 2.6, 1.3, 5.4).block('#2b3640', 0, 1.8, -.2, 2.2, 1, 2.8).block('#222', 0, 0, 1.7, 2.7, .8, 1).block('#222', 0, 0, -1.7, 2.7, .8, 1).at();
   const TEINTES = ['#b9c0c6', '#2f4866', '#8e2a2a', '#e9e6dc', '#3c4147', '#5c7a4c', '#c98d3a'], peu = new Builder(), plein = new Builder();
-  for (let i = 0; i < 24; i++) for (const z of [PZ + 5, PZ - 7.2]) if (r() < .82) auto(r() < .16 ? peu : plein, -11.7 + i * 4.6, z, 0, choix(TEINTES, r));
+  for (let i = 0; i < 24; i++) for (const z of [PZ + 5, PZ - 7.2]) if (r() < .82) auto(r() < .16 ? peu : plein, PX - 11.7 + i * 4.6, z, 0, choix(TEINTES, r));
   const pleinM = plein.mesh(); pleinM.visible = false; scene.add(peu.mesh(), pleinM);
   const roule: { m: T.Mesh; sens: number }[] = [];
   for (let i = 0; i < 5; i++) { const q = new Builder(); auto(q, 0, 0, Math.PI / 2, choix(TEINTES, r)); const m = q.mesh(); m.position.set(-200 + i * 90, 0, (i % 2 ? -70 : -74.2) - (grand ? 12 : 0)); scene.add(m); roule.push({ m, sens: i % 2 ? 1 : -1 }); }
@@ -414,7 +482,8 @@ export function creerClub(e0: EtatClub): MondeClub {
   mb.block(c1, 0, .7, 0, 2.6, 1.4, 4).block('#222', 0, 0, 1.4, 3.2, 1.3, 1.3).block('#222', 0, 0, -1.4, 3, .9, 1).block('#3d4a55', 0, 2.1, .5, 1.6, 1.4, 1.2).add('ball', C.skin[0]!, 0, 4.1, .5, 1, 1, 1);
   const tondeuse = mb.mesh(); tondeuse.visible = false; scene.add(tondeuse);
   let tonte: number | null = null, dernierePeinture = 0;
-  const peindre = (k = 1) => herbe.peindre({ ...e.inst.terrain, neige: e.meteo === 'neige', tonte: k });
+  const peindre = (k = 1) => herbe.peindre({ ...e.inst.terrain, neige: e.meteo === 'neige', tonte: k, lignes: e.lignes });
+  const jardin = creerJardin(scene, e, herbe);
 
   /* Pluie et neige */
   const N = 900, pos = new Float32Array(N * 6);
@@ -427,9 +496,9 @@ export function creerClub(e0: EtatClub): MondeClub {
   const NG = 74, gens = new People(NG, r); scene.add(gens.g);
   for (let i = 0; i < NG; i++) gens.dress(i, i < 14 ? { shirt: i < 7 ? c1 : '#e8d23c', shorts: '#fff' } : { shirt: r() < .4 ? c1 : choix(['#e8e2d0', '#41566b', '#5a6b4a', '#8a6b45', '#2c343c'], r), shorts: choix(['#2c3440', '#4a4338', '#39424c'], r) });
   const jeunes = gens.a.slice(0, 14), file = gens.a.slice(14, 36), flaneurs = gens.a.slice(36, 46), arrivants = gens.a.slice(46);
-  const chemins: [number, number][] = [[BX - 1, -14], [BX - 9, 0], [66, 22], [64, 44], [40, 43], [0, 43], [-30, 43], [BX + 11, 26], [BX + 11, -10], [62, -39], [-60, 43]];
-  jeunes.forEach((p) => { p.x = TX + (r() - .5) * 48; p.z = 4 + (r() - .5) * 64; });
-  file.forEach((p, i) => { p.x = BX + (i % 2 - .5) * 2.4; p.z = -16 + i; });
+  const chemins: [number, number][] = [[BX - 1, -14 + OB], [BX - 9, 0], [66, 22], [64, 44], [40, 43], [0, 43], [-30, 43], [BX + 11, 26], [BX + 11, -10], [62, -39], [-60, 43]];
+  jeunes.forEach((p) => { p.x = TX + (r() - .5) * 48; p.z = TZ + (r() - .5) * 64; });
+  file.forEach((p, i) => { p.x = BX + (i % 2 - .5) * 2.4; p.z = -16 + OB + i; });
   flaneurs.forEach((p, i) => { [p.x, p.z] = chemins[i % chemins.length]!; });
   let enMatch = false, attente = 3;
   const errer = (p: Perso, dt: number, lieu: () => [number, number], v: number, pause: number) => {
@@ -438,12 +507,12 @@ export function creerClub(e0: EtatClub): MondeClub {
   };
   const vie = (dt: number, h: number) => {
     const jour = h > 7.5 && h < 23, soir = !enMatch && !seance3.actif && e.entrainement && h > 17 && h < 21, ecole = !seance3.actif && balade.actif && balade.ecole && h > 13.3 && h < 16.8, seance = soir || ecole;
-    jeunes.forEach((p, i) => { p.on = seance; p.taille = ecole ? .66 : 1; if (seance) errer(p, dt, () => [TX + (r() - .5) * 48, 4 + (r() - .5) * 64], 6 + (i % 3), 0); });
-    file.forEach((p, i) => { p.on = jour && i < attente; if (!p.on) return; const k = Math.floor(i / 2); goTo(p, BX + (i % 2 - .5) * 2.4 + k * .7, -18.6 + k * 1.8, 5, dt); if (!p.v) p.h = Math.PI; });
+    jeunes.forEach((p, i) => { p.on = seance; p.taille = ecole ? .66 : 1; if (seance) errer(p, dt, () => [TX + (r() - .5) * 48, TZ + (r() - .5) * 64], 6 + (i % 3), 0); });
+    file.forEach((p, i) => { p.on = jour && i < attente; if (!p.on) return; const k = Math.floor(i / 2); goTo(p, BX + (i % 2 - .5) * 2.4 + k * .7, -18.6 + OB + k * 1.8, 5, dt); if (!p.v) p.h = Math.PI; });
     flaneurs.forEach((p, i) => { p.on = jour && (enMatch || i < 6); if (p.on) errer(p, dt, () => { const w = choix(chemins, r); return [w[0] + r() * 3, w[1] + r() * 3]; }, 4, 5); });
     arrivants.forEach((p) => {
       p.on = enMatch && !grand; if (!p.on) return;
-      if (!p.leg) { p.x = 6 + r() * 80; p.z = PZ; p.leg = 1; p.path = r() < .5 ? [[64, 43], [63, 36], [63, -34], [26 - r() * 40, -39]] : [[64, 43], [30 - r() * 70, 42.6]]; p.wait = r() * 10; }
+      if (!p.leg) { p.x = PX + 6 + r() * 80; p.z = PZ; p.leg = 1; p.path = r() < .5 ? [[64, 43], [63, 36], [63, -34], [26 - r() * 40, -39]] : [[64, 43], [30 - r() * 70, 42.6]]; p.wait = r() * 10; }
       if (p.wait > 0) { p.wait -= dt; p.v = 0; return; }
       const q = p.path[p.leg - 1]; if (!q) { p.leg = 0; return; }
       if (goTo(p, q[0], q[1], 6.5, dt)) p.leg++;
@@ -475,24 +544,24 @@ export function creerClub(e0: EtatClub): MondeClub {
   const murs: Obstacle[] = [
     ...mursDecor,
     { x: 0, z: -37, w: 114, d: .4, h: 1 }, { x: 0, z: 37, w: 114, d: .4, h: 1 }, { x: -57, z: 0, w: .4, d: 74, h: 1 }, { x: 57, z: -17.2, w: .4, d: 39.6, h: 1 }, { x: 57, z: 24.2, w: .4, d: 25.6, h: 1 },
-    { x: BX, z: nb === 2 ? -31.5 : -30, w: nb === 2 ? 27 : nb ? 22 : 11, d: nb === 2 ? 16 : 13, h: hb }, { x: BX + 1, z: 8, w: dv[0], d: dv[1], h: hv },
-    grand ? { x: BX - 2, z: 34, w: 24, d: 18, h: 13 } : { x: BX - 1, z: 27, w: 10, d: 7, h: 4 },
-    { x: 42, z: PZ + 5, w: 112, d: 5.6, h: 2 }, { x: 42, z: PZ - 7.2, w: 112, d: 5.6, h: 2 },
-    ...(e.friteuse ? [{ x: BX - 16, z: -25, w: 8, d: 5, h: 4 }] : []),
+    { x: BX, z: (nb === 2 ? -31.5 : -30) + OB, w: nb === 2 ? 27 : nb ? 22 : 11, d: nb === 2 ? 16 : 13, h: hb }, { x: BX + 1, z: 8 + OV, w: dv[0], d: dv[1], h: hv },
+    grand ? { x: BX - 2, z: 34 + OS, w: 24, d: 18, h: 13 } : { x: BX - 1, z: 27 + OS, w: 10, d: 7, h: 4 },
+    { x: 42 + PX, z: PZ + 5, w: 112, d: 5.6, h: 2 }, { x: 42 + PX, z: PZ - 7.2, w: 112, d: 5.6, h: 2 },
+    ...(e.friteuse ? [{ x: BX - 16, z: -25 + OF, w: 8, d: 5, h: 4 }] : []),
     ...(e.equipements.includes('abris') ? [-13, 13].map((x) => ({ x, z: 34.8, w: 9.4, d: 2.4, h: 2.6 })) : []),
     ...blocs.map((x): Obstacle => { const c = COTES[x.cote], f = x.rangs * 1.15 + 1, long = x.long + 1, h = x.rangs * .62 + (x.toit ? 7 : 1); return x.cote === 'N' ? { x: 0, z: c.z - f / 2 + .6, w: long, d: f, h } : x.cote === 'S' ? { x: 0, z: c.z + f / 2 - .6, w: long, d: f, h } : x.cote === 'O' ? { x: c.x - f / 2 + .6, z: 0, w: f, d: long, h } : { x: c.x + f / 2 - .6, z: 0, w: f, d: long, h }; }),
   ];
   const balade = creerBalade(scene, murs, {
-    pelouse: grand ? [[BX - 15, 21]] : [[47, 9]], buvette: [[BX - 8, -16], [BX - 11, -13]], vestiaire: [[BX - 14, 3], [BX - 14.5, 7], [BX - 13.5, 11], [BX - 17, 5]],
-    bureau: [grand ? [BX - 2, 46] : [BX - 2, 33.5]], tribune: [grand ? [BX - 20, -6] : [60.5, -9]], jeunes: [[TX + 25, 30], [TX + 22, -20]], parking: [[BX - 14, PZ - 13], [BX - 20, PZ - 12]], village: [[BX - 34, -65 - (grand ? 12 : 0)], [BX - 26, -65 - (grand ? 12 : 0)]],
-  }, [BX - 8, PZ - 14], [TX - 32, BX + 22, -68 - (grand ? 12 : 0), PZ + 16], hasard(e.graine + 9));
+    pelouse: grand ? [[BX - 15, 21]] : [[47, 9]], buvette: [[BX - 8, -16 + OB], [BX - 11, -13 + OB]], vestiaire: ([[BX - 14, 3], [BX - 14.5, 7], [BX - 13.5, 11], [BX - 17, 5]] as [number, number][]).map(([x, z]): [number, number] => [x, z + OV]),
+    bureau: [grand ? [BX - 2, 46 + OS] : [BX - 2, 33.5 + OS]], tribune: [grand ? [BX - 20, -6] : [60.5, -9]], jeunes: [[TX + 25, TZ + 26], [TX + 22, TZ - 24]], parking: [[BX - 14, PZ - 13], [BX - 20, PZ - 12]], village: [[BX - 34, -65 - (grand ? 12 : 0)], [BX - 26, -65 - (grand ? 12 : 0)]],
+  }, [BX - 8, PZ - 14], [Math.min(TX - 32, PX - 24, -60), BX + 22, -68 - (grand ? 12 : 0), loin ? TZ + 42 : PZ + 16], hasard(e.graine + 9));
 
-  const seance3 = creerSeance(scene, TX, 4, hasard(e.graine + 23));
+  const seance3 = creerSeance(scene, TX, TZ, hasard(e.graine + 23));
   const match = creerMatch(scene, hasard(e.graine + 5));
   const nez = grand ? 1.32 : 1;
   /* Les places du président les jours de match */
   const coin = grand ? 55.2 : 62, places: Record<PlaceMatch, V3> = {
-    barriere: [-14, 5.4, 43], banc: [-3, 3.9, 36.6], buvette: grand ? [coin, 5.6, -20] : [BX - 11, 5.2, -12], loge: [4, prendre.has('N') ? Math.max(9, hautN * .8) : 6.4, prendre.has('N') ? -39.4 : -42.5],
+    barriere: [-14, 5.4, 43], banc: [-3, 3.9, 36.6], buvette: grand ? [coin, 5.6, -20] : [BX - 11, 5.2, -12 + OB], loge: [4, prendre.has('N') ? Math.max(9, hautN * .8) : 6.4, prendre.has('N') ? -39.4 : -42.5],
     kop: [coin, grand ? 5.6 : 6, 13], hote: [-7, prendre.has('N') ? Math.max(9, hautN * .8) : 6.4, prendre.has('N') ? -39.4 : -42.5],
   };
   const devants = Object.fromEntries((['buvette', 'loge', 'hote', 'banc'] as const).map((id) => {
@@ -512,23 +581,24 @@ export function creerClub(e0: EtatClub): MondeClub {
   })) as Partial<Record<PlaceMatch, T.Object3D>>;
 
   const api: MondeClub = {
+    jardin,
     places, asseoir(id) { for (const [k, g] of Object.entries(devants)) g.visible = k === id; },
     scene, match, balade, seance: seance3, heure: e.heure,
     at: {
-      pelouse: [0, 3, 6], buvette: [BX, hb + 5, -26], vestiaire: [BX + 1, hv + 4, 8], bureau: [BX - 1, grand ? 17 : 8, 27], tribune: prendre.has('N') ? [-6, hautN + 3, -42] : [0, 5, -39],
-      eclairage: [-58, grand ? 48 : ne === 0 ? 14 : ne === 1 ? 22 : 33, 43], jeunes: [TX, 4, 4], parking: [36, 4, PZ], panneaux: [-32, 4, -36], village: [18, 46, -80 + VZ], maison: [MX, [16, 14, 13, 18][e.maison]!, MZ + 5],
-      jeux: [PJ[0], 10, PJ[1]], terrasse: [BX + 10, 6.5, -8], fresque: [FR.x, FR.y + FR.h / 2 + 2, FR.z], fete: [FX[0], 16, FX[1]],
+      pelouse: [0, 3, 6], buvette: [BX, hb + 5, -26 + OB], vestiaire: [BX + 1, hv + 4, 8 + OV], bureau: [BX - 1, grand ? 17 : 8, 27 + OS], tribune: prendre.has('N') ? [-6, hautN + 3, -42] : [0, 5, -39],
+      eclairage: [-58, grand ? 48 : ne === 0 ? 14 : ne === 1 ? 22 : 33, 43], jeunes: [TX, 4, TZ], parking: [36 + PX, 4, PZ], panneaux: [-32, 4, -36], village: [18, 46, -80 + VZ], maison: [MX, [16, 14, 13, 18][e.maison]!, MZ + 5],
+      jeux: [PJ[0], 10, PJ[1]], terrasse: [BX + 10, 6.5, -8 + OB], fresque: [FR.x, FR.y + FR.h / 2 + 2, FR.z], fete: [FX[0], 16, FX[1]],
     },
     vues: {
       maison: { t: [MX, 4, MZ], az: -.25, el: .3, p: 44, l: 78 }, club: { t: [grand ? 14 : 8, 0, -6], az: .5, el: .6, p: 168 * nez, l: 250 * nez }, batir: { t: [2, 0, -4], az: .42, el: .78, p: 205 * nez, l: 290 * nez },
-      pelouse: { t: [0, 0, 0], az: .3, el: .66, p: 120, l: 170 }, buvette: { t: [BX, 3, -15], az: .38, el: .42, p: 46, l: 78 }, vestiaires: { t: [BX, 3, 10], az: .5, el: .42, p: 48, l: 80 },
+      pelouse: { t: [0, 0, 0], az: .3, el: .66, p: 120, l: 170 }, buvette: { t: [BX, 3, -15 + OB], az: .38, el: .42, p: 46, l: 78 }, vestiaires: { t: [BX, 3, 10 + OV], az: .5, el: .42, p: 48, l: 80 },
       tribune: { t: [0, 4, -36], az: .3, el: .42, p: grand ? 130 : 78, l: grand ? 190 : 120 }, eclairage: { t: [-30, 6, 10], az: .5, el: .4, p: 110, l: 170 },
-      jeux: { t: [PJ[0], 2, PJ[1]], az: .3, el: .5, p: 40, l: 70 }, terrasse: { t: [BX + 9, 2, -8], az: grand ? 1.15 : .7, el: .56, p: 36, l: 62 }, fresque: { t: [FR.x, FR.y, FR.z], az: FR.ry ? 1.15 : .25, el: .24, p: FR.l * 1.5, l: 62 }, fete: { t: [FX[0], 5, FX[1]], az: .3, el: .36, p: 52, l: 86 },
-      seance: { t: [TX, 0, 4], az: .42, el: .8, p: 80, l: 128 },
+      jeux: { t: [PJ[0], 2, PJ[1]], az: .3, el: .5, p: 40, l: 70 }, terrasse: { t: [BX + 9, 2, -8 + OB], az: grand ? 1.15 : .7, el: .56, p: 36, l: 62 }, fresque: { t: [FR.x, FR.y, FR.z], az: FR.ry ? 1.15 : .25, el: .24, p: FR.l * 1.5, l: 62 }, fete: { t: [FX[0], 5, FX[1]], az: .3, el: .36, p: 52, l: 86 },
+      seance: { t: [TX, 0, TZ], az: .42, el: .8, p: 80, l: 128 }, plan: { t: [10, 0, 26], az: .3, el: 1, p: 190 * nez, l: 300 * nez }, tonte: { t: [0, 0, 0], az: Math.PI / 2, el: 1.2, p: 86, l: 190 },
       arrivee: { t: [grand ? 98 : 67, 1, PZ - 9], az: .3, el: .5, p: 40, l: 76 },
       match: { t: [0, 0, 0], az: 0, el: .56, p: 56, l: 112 }, but: { t: [40, 2, 0], az: -.35, el: .3, p: 40, l: 70 }, pied: { t: [BX - 8, 2, PZ - 14], az: .5, el: .27, p: 19, l: 40, f: 50 },
     },
-    regler(n) { const peinture = n.meteo !== e.meteo; e = n; attente = clamp(Math.round(e.affluence / 60), 2, 8); if (!enMatch && !balade.actif) api.heure = seance3.actif ? 18.6 : e.heure; if (peinture) peindre(); mp.color.set(e.meteo === 'neige' ? '#ffffff' : '#dfe8f0'); pluie.visible = e.meteo === 'pluie' || e.meteo === 'neige'; sol.emissiveIntensity = e.meteo === 'neige' ? .42 : 0; api.jourDeMatch(e.match || enMatch); },
+    regler(n) { const peinture = n.meteo !== e.meteo || JSON.stringify(n.lignes) !== JSON.stringify(e.lignes); e = n; attente = clamp(Math.round(e.affluence / 60), 2, 8); if (!enMatch && !balade.actif) api.heure = seance3.actif ? 18.6 : e.heure; if (peinture) peindre(); mp.color.set(e.meteo === 'neige' ? '#ffffff' : '#dfe8f0'); pluie.visible = e.meteo === 'pluie' || e.meteo === 'neige'; sol.emissiveIntensity = e.meteo === 'neige' ? .42 : 0; api.jourDeMatch(e.match || enMatch); },
     passerJour() { saut = 24; },
     remplir(f) { for (const x of foules) x.fill(x.total * f); },
     jourDeMatch(v) { pleinM.visible = v && !arr; },
@@ -539,6 +609,7 @@ export function creerClub(e0: EtatClub): MondeClub {
     ouvrir(v) { for (const x of devant) x.visible = !v; },
     tondre() { if (e.inst.terrain.niveau < 2 && e.meteo !== 'neige') tonte = 0; },
     update(dt, t) {
+      jardin.update(dt);
       if (saut > 0) { const d = Math.min(saut, dt * 17); saut -= d; }
       crowdU.uT.value = t;
       const h = api.heure + 24 - saut;
@@ -566,7 +637,7 @@ export function creerClub(e0: EtatClub): MondeClub {
     const g = new T.Group(), V = 84, GX = grand ? 107 : 75, GZ = PZ - 17, RX = grand ? 150 : 104, q = hasard(e.graine + 31), monde = new People(V, q, 1.9);
     g.add(monde.g); scene.add(g);
     for (let i = 0; i < V; i++) monde.dress(i, { shirt: q() < .5 ? c1 : choix([c2, '#e8e2d0', '#41566b', '#5a6b4a', '#8a6b45', '#7a3f3a'], q), shorts: choix(['#2c3440', '#4a4338', '#39424c'], q) });
-    const places: [number, number][] = []; for (let i = 0; i < 24; i++) for (const z of [PZ - 7.2, PZ + 5]) if (-11.7 + i * 4.6 < GX - 9) places.push([-11.7 + i * 4.6, z]);
+    const places: [number, number][] = []; for (let i = 0; i < 24; i++) for (const z of [PZ - 7.2, PZ + 5]) if (PX - 11.7 + i * 4.6 < GX - 9) places.push([PX - 11.7 + i * 4.6, z]);
     places.sort((a, b) => b[0] - a[0] + (q() - .5) * 14);
     const autos = places.slice(0, 40).map(([x, z]) => { const b = new Builder(); auto(b, 0, 0, 0, choix(TEINTES, q)); const m = b.mesh(); m.visible = false; g.add(m); return { m, x, z, k: 0 }; });
     const caisses = Array.from({ length: 6 }, () => { const m = new Builder().block('#efe9dc', 0, 0, 0, 1.5, 2.5, 1.3).block('#22313a', 0, 1.2, .67, .9, .8, .06).block(c1, 0, 2.5, 0, 1.9, .25, 1.7).block('#d9d4c4', 1, 0, 2.6, .12, 1, 3.6).mesh(); g.add(m); return m; });

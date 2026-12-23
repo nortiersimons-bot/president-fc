@@ -1,6 +1,8 @@
 /** Les écrans du club tenus dans une pièce en relief : buvette, comité, boutique, partenaires. */
 import { useState } from 'react';
+import { allerA } from '../nav.ts';
 import {
+  bureauDe, salleDe,
   choisirOffre, offresSponsors,
   ARTICLES, assurerBuvette, assurerComite, assurerMemoire, assurerSupporters, assurerVie, BRASSEURS, CARACTERES, commander, commanderArticle, coutAchat, demarcherSponsor, emplacementsLibres, enPro, lotArticle,
   EMPLACEMENTS, niveau, nomEmplacement, ouvertPar, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, previsionBuvette, prixRef, promessesEnCours, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
@@ -33,7 +35,7 @@ export function etatBuvette(p: Partie) {
   const stock = Object.fromEntries((Object.keys(PRODUITS) as Produit[]).map((x) => [x, produits.includes(x) ? cran(Math.min(1, b.stock[x] / Math.max(1, b.cible[x])), 6) : null]));
   return {
     graine: graineDe(p.clubId), couleurs: couleursDe(p), niveau: p.stade?.installations.buvette.niveau ?? 0, propre: cran(b.hygiene / 100, 4), stock, clients: Math.max(2, Math.min(12, Math.round((d?.visiteurs ?? 0) / 18))), enseigne: selonClub(p, 'La buvette', 'Le bar du stade'),
-    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null, photo: p.photos?.at(-1) ?? null, promesses: promessesEnCours(p).map((x): [string, string] => [PROMIS[x.type], `${Number(x.terme.slice(8))}/${Number(x.terme.slice(5, 7))}`]),
+    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null, photo: p.photos?.at(-1) ?? null, ...(Object.keys(salleDe(p)).length ? { salle: { ...salleDe(p) }, coupes: bureauDe(p).coupes } : {}), promesses: promessesEnCours(p).map((x): [string, string] => [PROMIS[x.type], `${Number(x.terme.slice(8))}/${Number(x.terme.slice(5, 7))}`]),
   };
 }
 export function BuvetteRelief({ p, onChange }: Props) {
@@ -51,6 +53,7 @@ export function BuvetteRelief({ p, onChange }: Props) {
       })}
     >
       {!sel && <div className="relief-hud">
+        <button className="sortir" onClick={() => allerA({ quoi: 'salle' })}>Aménager la salle</button>
         <div><small>Recette</small><strong>{d ? euros(d.recette) : '–'}</strong></div>
         <div><small>Clients</small><strong>{d ? d.visiteurs.toLocaleString('fr-BE') : '–'}</strong></div>
         <div><small>Hygiène</small><strong>{Math.round(b.hygiene)} %</strong>{barre(b.hygiene)}</div>
