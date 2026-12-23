@@ -20,7 +20,7 @@ import { echelleSalaires, mesureFrance, teleFrance } from './mesure.ts';
 import { aisance } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { competence } from './carriere.ts';
-import { ageDe, tempsDeJeu } from './mercato.ts';
+import { ageDe, niveauDivision, tempsDeJeu } from './mercato.ts';
 import { debutDeMois, assurerVie, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
 export interface Contrat { salaire: number; fin: string }
@@ -43,8 +43,12 @@ export interface Pro {
   /** Points retirés pour dettes échues, saison concernée. */
   retrait?: number;
   conference: Conference | null;
+  /** Dernière conférence et questions déjà posées. */
+  presse?: { le: string; questions: string[] };
   /** Dernière tentative de prolongation par joueur. */
   tentatives: Record<string, string>;
+  /** Joueurs vendus cette saison : les acheteurs ont fait leur marché, les offres se font plus rares. */
+  ventes?: { annee: number; n: number };
   nextId: number;
 }
 
@@ -68,7 +72,7 @@ export function salaireDemande(p: Partie, j: Player): number {
   const l = Math.min(2, niveau(p));
   const w = playerWageEuros(playerAbility(j), ageDe(j, p.date), reputationClub(p), l) * CALAGE_SALAIRE * echelleSalaires(l);
   // Un club très riche paie plus cher : les agents lisent les comptes.
-  return Math.max(l === 1 ? 2_500 : 1_900, Math.round((w * (1 + 0.25 * aisance(p))) / 100) * 100);
+  return Math.max(l === 1 ? 2_500 : 1_900, Math.round((w * (1 + 0.5 * aisance(p))) / 100) * 100);
 }
 
 function finSaison(p: Partie, annees: number): string {
@@ -129,6 +133,9 @@ export function valeurJoueur(p: Partie, j: Player): number {
   return Math.round(v / 5_000) * 5_000;
 }
 
+/** Ce que le club peut retenir : au-delà d'un point au-dessus de la division, les grands championnats appellent. */
+export const attraitClub = (p: Partie): number => Math.min(p.pyramid.clubs[p.clubId]!.strength, niveauDivision(p) + 1);
+
 /** Prolonger un joueur dont le contrat finit dans l'année (une tentative par mois). */
 export function prolonger(p: Partie, playerId: string, annees: number): Resultat {
   const pr = assurerPro(p);
@@ -141,7 +148,7 @@ export function prolonger(p: Partie, playerId: string, annees: number): Resultat
   pr.tentatives[playerId] = p.date;
   const demande = Math.round(Math.max(c.salaire * 1.08, salaireDemande(p, j)) / 100) * 100;
   const rng = Rng.fromSeed(`prolonger:${p.seed}:${playerId}:${p.date}`);
-  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const force = attraitClub(p);
   let chance = 0.6 + (j.morale - 50) / 200 + tempsDeJeu(p, playerId) * 0.25 - Math.max(0, playerAbility(j) - force - 0.5) * 0.25 + competence(p, 'negociation') * 0.03;
   if (ageDe(j, p.date) >= 31) chance += 0.15;
   const nom = `${j.firstName} ${j.lastName}`;
@@ -191,6 +198,8 @@ export function indemnitePro(p: Partie, j: Player, niveauOrigine: number): numbe
   return Math.round(valeurJoueur(p, j) * (niveauOrigine <= 2 ? 1 : 0.15) / 5_000) * 5_000;
 }
 
+const ventesSaison = (p: Partie): number => (p.pro?.ventes?.annee === p.pyramid.year ? p.pro.ventes.n : 0);
+
 export function repondreOffre(p: Partie, offreId: string, accepter: boolean): Resultat {
   const pr = assurerPro(p);
   const o = pr.offres.find((x) => x.id === offreId);
@@ -209,6 +218,7 @@ export function repondreOffre(p: Partie, offreId: string, accepter: boolean): Re
   j.clubId = null;
   j.left = p.date;
   mouvement(p, 'transferts', o.montant);
+  pr.ventes = { annee: p.pyramid.year, n: ventesSaison(p) + 1 };
   pr.offres = pr.offres.filter((x) => x.playerId !== o.playerId);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom} est vendu à ${o.club} pour ${o.montant.toLocaleString('fr-BE')} €.` });
   return { ok: true, texte: `${nom} part à ${o.club} : ${o.montant.toLocaleString('fr-BE')} € dans la caisse.` };
@@ -235,9 +245,12 @@ export function dossierDepose(p: Partie): boolean {
 }
 
 const QUESTIONS: Record<Conference['contexte'], string[]> = {
-  victoire: ['Belle victoire : le club peut-il viser plus haut cette saison ?', 'Vos joueurs ont répondu présent. Un mot pour eux ?'],
-  nul: ['Un point : satisfait ou frustré ?', 'Le score est serré. L’arbitrage vous a-t-il coûté la victoire ?'],
-  defaite: ['Encore une défaite : la position de l’entraîneur est-elle menacée ?', 'Les supporters grondent. Que leur dites-vous ?', 'Certaines décisions arbitrales vous ont-elles fâché ?'],
+  victoire: ['Belle victoire : le club peut-il viser plus haut cette saison ?', 'Vos joueurs ont répondu présent. Un mot pour eux ?', 'Votre entraîneur vient de gagner un pari. Allez-vous le prolonger ?',
+    'Tout le monde vous félicite. De quoi vous méfiez-vous ?', 'Des recruteurs étaient en tribune ce soir. Vont-ils repartir les mains vides ?', 'On vous a vu crier au troisième rang. Vous vivez encore les matchs comme ça ?'],
+  nul: ['Un point : satisfait ou frustré ?', 'Le score est serré. L’arbitrage vous a-t-il coûté la victoire ?', 'Votre équipe a fini le match à reculons. Est-elle fatiguée ?', 'Deux points perdus ou un point gagné : que dira le classement en mai ?',
+    'Des sifflets sont tombés de la tribune à la fin. Les comprenez-vous ?'],
+  defaite: ['Encore une défaite : la position de l’entraîneur est-elle menacée ?', 'Les supporters grondent. Que leur dites-vous ?', 'Certaines décisions arbitrales vous ont-elles fâché ?', 'Avez-vous bien recruté l’été dernier ?',
+    'Un joueur est rentré au vestiaire sans saluer le public. Que lui direz-vous ?', 'Dormirez-vous cette nuit ?'],
 };
 
 export const TONS: Record<Ton, string> = {
@@ -248,8 +261,8 @@ export const TONS: Record<Ton, string> = {
 };
 
 const QUESTIONS_FORTES = {
-  large: ['Quelle démonstration ! Faut-il commencer à parler de titre ?', 'Un score pareil, ça change une saison ?', 'Vos adversaires vont-ils se mettre à vous craindre ?'],
-  lourde: ['Comment expliquez-vous un naufrage pareil ?', 'Avez-vous honte de ce que vos supporters ont vu ?', 'Une telle défaite laisse des traces. Que dites-vous au vestiaire ?'],
+  large: ['Quelle démonstration ! Faut-il commencer à parler de titre ?', 'Un score pareil, ça change une saison ?', 'Vos adversaires vont-ils se mettre à vous craindre ?', 'Vos joueurs ont salué le public pendant dix minutes. Que leur avez-vous dit ensuite ?', 'Après une soirée pareille, comment garde-t-on les pieds sur terre ?'],
+  lourde: ['Comment expliquez-vous un naufrage pareil ?', 'Avez-vous honte de ce que vos supporters ont vu ?', 'Une telle défaite laisse des traces. Que dites-vous au vestiaire ?', 'Des supporters ont quitté le stade à la mi-temps. Les rembourserez-vous ?', 'Votre entraîneur est resté seul sur le banc après le match. Lui avez-vous parlé ?'],
 };
 
 /** Après un match, la presse attend le président (niveaux pros). */
@@ -263,7 +276,11 @@ export function proApresMatch(p: Partie, buts: number, contre: number): void {
   const signes = p.matchs.slice(-3).map((m) => Math.sign(m.homeId === p.clubId ? m.result.homeGoals - m.result.awayGoals : m.result.awayGoals - m.result.homeGoals));
   const serie = signes.length === 3 && signes[0] !== 0 && signes.every((x) => x === signes[0]);
   if (Math.abs(ecart) < 3 && !(serie && rng.chance(0.4)) && !rng.chance(0.15)) return;
-  const question = Math.abs(ecart) >= 3 ? rng.pick(ecart > 0 ? QUESTIONS_FORTES.large : QUESTIONS_FORTES.lourde) : rng.pick(QUESTIONS[contexte]);
+  // Les journalistes ne reviennent pas chaque semaine, et ils ne reposent pas la question d'hier.
+  if (pr.presse && pr.presse.le > addJours(p.date, -18)) return;
+  const deja = pr.presse?.questions ?? [], toutes = Math.abs(ecart) >= 3 ? QUESTIONS_FORTES[ecart > 0 ? 'large' : 'lourde'] : QUESTIONS[contexte], neuves = toutes.filter((q) => !deja.includes(q));
+  const question = rng.pick(neuves.length ? neuves : toutes);
+  pr.presse = { le: p.date, questions: [...deja, question].slice(-12) };
   pr.conference = { date: p.date, contexte, question, jusqua: addJours(p.date, 2) };
 }
 
@@ -344,8 +361,10 @@ export function proJour(p: Partie): void {
     for (const id of p.squads[p.clubId] ?? []) {
       const j = p.players[id];
       if (!j || pr.offres.some((o) => o.playerId === id) || p.marche?.empruntes.some((x) => x.playerId === id)) continue;
+      // Un joueur arrivé depuis moins d'une saison n'est pas encore à vendre : personne ne l'a vu jouer ici.
+      if (p.affaires?.recrues.some((x) => x.id === id && x.le > addJours(p.date, -300))) continue;
       const ecart = playerAbility(j) - force;
-      if (ecart < 0.3 || !rng.chance(Math.min(0.25, 0.04 + ecart * 0.08))) continue;
+      if (ecart < 0.3 || !rng.chance(Math.min(0.16, 0.03 + ecart * 0.05) / (1 + 0.7 * ventesSaison(p)))) continue;
       const montant = Math.round((valeurJoueur(p, j) * (0.75 + rng.next() * 0.5)) / 5_000) * 5_000;
       pr.offres.push({ id: `o${pr.nextId++}`, playerId: id, club: rng.pick(ACHETEURS), montant, jusqua: addJours(p.date, 7) });
       if (pr.offres.length >= 3) break;

@@ -162,7 +162,7 @@ function attenteDe(p: Partie, ability: number, niveauOrigine: number): number {
 
 /** Quelqu'un vous souffle un nom : un joueur de son club (ou libre), un peu au-dessus de ce qu'on trouve seul. */
 export function signalerJoueur(p: Partie, origine: string | null, cle: string): Resultat {
-  const m = assurerMercato(p), rng = Rng.fromSeed(`signaler:${p.seed}:${p.date}:${cle}`), force = p.pyramid.clubs[p.clubId]!.strength;
+  const m = assurerMercato(p), rng = Rng.fromSeed(`signaler:${p.seed}:${p.date}:${cle}`), force = niveauMarche(p);
   const club = origine && fenetreOuverte(p) ? origine : null, pos = rng.pick(POSTES_RECHERCHE), pid = `j-${p.nextPlayer++}`;
   const j = generatePlayer(rng, pid, pos, force + 0.5 + rng.normal(0, 0.4), p.date, club, [19, 30]), niv = club ? niveauDe(p, club) : niveau(p);
   p.players[pid] = j;
@@ -184,7 +184,7 @@ export function prospecter(p: Partie, poste?: Position): Resultat {
   m.candidats = m.candidats.filter((c) => !c.refus);
   const voisins = clubsVoisins(p);
   const ouvert = fenetreOuverte(p);
-  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const force = niveauMarche(p);
   const n = rng.int(3, 5) + Math.floor(competence(p, 'reseau') / 2);
   for (let i = 0; i < n; i++) {
     const libre = !ouvert || rng.chance(niveau(p) >= 8 ? 0.45 : 0.3) || voisins.length === 0;
@@ -226,6 +226,24 @@ export function inviterEssai(p: Partie, playerId: string): Resultat {
 /** Entre présidents qui s'apprécient, on s'arrange plus facilement. */
 export const lienAvec = (p: Partie, club: string | null | undefined): number => (club ? p.entourage?.liens[`club:${club}`] : undefined) ?? 50;
 
+/** Force moyenne des autres clubs de la division. */
+export function niveauDivision(p: Partie): number {
+  const l = (p.pyramid.series[p.seriesId]?.clubIds ?? []).filter((id) => id !== p.clubId).map((id) => p.pyramid.clubs[id]!.strength);
+  return l.length ? l.reduce((a, b) => a + b, 0) / l.length : p.pyramid.clubs[p.clubId]!.strength;
+}
+
+/**
+ * Niveau des joueurs que le club peut attirer. Dominer sa division n'y change presque rien : les bons joueurs regardent
+ * d'abord où l'on joue. Pour attirer mieux, il faut monter.
+ */
+export function niveauMarche(p: Partie): number {
+  const force = p.pyramid.clubs[p.clubId]!.strength, d = niveauDivision(p);
+  return force <= d ? force : d + (force - d) * 0.35;
+}
+
+/** De combien un joueur dépasse ce qu'on voit d'ordinaire dans la division (0 : il y est à sa place). */
+const tropFort = (p: Partie, j: Player): number => Math.max(0, playerAbility(j) - Math.max(niveauDivision(p), niveauMarche(p)) - 1);
+
 /** Chances qu'un joueur accepte (0 à 100), pour l'affichage. */
 export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): number {
   const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
@@ -238,6 +256,8 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
   s += 2 * competence(p, 'negociation');
   s += (c.niveauOrigine - l) * 14; // jouer plus haut attire
   if (l > 2) s += ((v.defraiement - c.attente) / Math.max(10, c.attente)) * 25;
+  // Trop fort pour la division : il a mieux ailleurs.
+  s -= tropFort(p, j) * 24;
   s += role === 'titulaire' ? 14 : role === 'rotation' ? 3 : -15;
   s -= Math.max(0, c.distanceKm - 10) * 0.5;
   s += c.origine ? -8 : 12;
@@ -297,7 +317,7 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur, force = 
   const rng = Rng.fromSeed(`offre:${p.seed}:${playerId}:${role}`);
   if (!force && !rng.chance(chance / 100)) {
     c.refus = true;
-    return { ok: false, texte: `${j.firstName} ${j.lastName} décline : ${c.niveauOrigine > niveau(p) ? 'il préfère rester à son niveau' : assurerVie(p).defraiement < c.attente ? 'la prime par point est trop faible' : 'le projet ne le convainc pas'}.` };
+    return { ok: false, texte: `${j.firstName} ${j.lastName} décline : ${tropFort(p, j) > 0.4 ? 'des clubs de la division au-dessus l’appellent' : c.niveauOrigine > niveau(p) ? 'il préfère rester à son niveau' : assurerVie(p).defraiement < c.attente ? 'la prime par point est trop faible' : 'le projet ne le convainc pas'}.` };
   }
   mouvement(p, 'transferts', -ind);
   const contrat = signerContrat(p, playerId, termes?.annees ?? 2, termes?.salaire);
@@ -353,10 +373,13 @@ function conseilEntraineur(p: Partie): void {
   const effectif = p.squads[p.clubId]?.length ?? 0;
   const rng = Rng.fromSeed(`conseil:${p.seed}:${p.date}`);
   if (effectif >= 24 || !rng.chance(effectif < 20 ? 0.6 : 0.25)) return;
-  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const force = niveauMarche(p);
   const pos = posteLePlusFaible(p, rng);
   const pid = `j-${p.nextPlayer++}`;
-  const j = generatePlayer(rng, pid, pos, force + (coach.competence - force) * 0.05 + rng.normal(0, 0.5), p.date, null, [20, 31]);
+  const tirer = () => generatePlayer(rng, pid, pos, force + (coach.competence - force) * 0.05 + rng.normal(0, 0.5), p.date, null, [20, 31]);
+  let j = tirer();
+  // Un joueur libre bien trop fort pour la division n'attend pas le coup de fil de l'entraîneur.
+  for (let k = 0; k < 6 && playerAbility(j) > Math.max(force, niveauDivision(p)) + 1.3; k++) j = tirer();
   p.players[pid] = j;
   m.candidats.push({ playerId: pid, origine: null, niveauOrigine: niveau(p), distanceKm: rng.int(3, 25), attente: attenteDe(p, playerAbility(j), niveau(p)), flou: 0, essai: Math.round(playerAbility(j) * 10) / 10, repere: p.date });
   m.conseil = { playerId: pid, texte: `${coach.nom} a repéré ${j.firstName} ${j.lastName} (${pos}, sans club) : « Il nous manque quelqu’un à ce poste. Je l’ai vu jouer, il peut nous aider. »`, jusqua: addDays(p.date, 10) };
@@ -481,7 +504,7 @@ export function mercatoJour(p: Partie): void {
   const rng = Rng.fromSeed(`demissions:${p.seed}:${p.date}`);
   const v = assurerVie(p);
   const force = p.pyramid.clubs[p.clubId]!.strength;
-  const l = niveau(p);
+  const l = niveau(p), division = niveauDivision(p);
   for (const id of p.squads[p.clubId] ?? []) {
     const j = p.players[id];
     if (!j || m.departs.some((d) => d.playerId === id) || estEmprunte(p, id)) continue;
@@ -492,7 +515,7 @@ export function mercatoJour(p: Partie): void {
     let raison: RaisonDepart | null = null;
     if (age >= 34 && rng.chance(0.35 + (age - 34) * 0.15)) raison = 'fin de carrière';
     else if (tj < 0.25 && rng.chance(promis === 'titulaire' ? 0.8 : promis === 'rotation' ? 0.55 : 0.35)) raison = 'temps de jeu';
-    else if (playerAbility(j) > force + 1.5 && l > 1 && rng.chance(0.35)) raison = 'ambition';
+    else if (l > 1 && playerAbility(j) > force + 0.5 && rng.chance(clamp((playerAbility(j) - division - 1.2) * 0.35, 0, 0.75))) raison = 'ambition';
     else if (v.defraiement < (ECHELLE[l]!.defraiementMax * 0.1) && playerAbility(j) > force && rng.chance(0.15)) raison = 'prime';
     else if (rng.chance(0.03)) raison = 'déménagement';
     if (raison && raison !== 'fin de carrière' && lien && Rng.fromSeed(`attache:${p.seed}:${id}:${p.date}`).chance(lien * 0.7)) raison = null;
@@ -541,7 +564,7 @@ export function mercatoFinSaison(p: Partie): string[] {
   if (partis.length) p.nouvelles.push({ date: p.date, type: 'club', texte: `Départs de l’été : ${partis.join(', ')}.` });
   // Un effectif trop court se complète : d'abord les jeunes du club, puis des joueurs que l'entraîneur connaît.
   const cible = EFFECTIF_MIN + 4;
-  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const force = niveauMarche(p);
   const jeunes = p.jeunes ? [...p.jeunes.pepites].sort((a, b) => b.note - a.note) : [];
   for (const pe of jeunes) {
     if ((p.squads[p.clubId]?.length ?? 0) >= cible || pe.note < force - 1.2) break;

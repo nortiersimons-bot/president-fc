@@ -267,6 +267,8 @@ export interface Partie {
   mecene?: { nom: string; montant: number };
   /** Dates des sujets posés au président ces derniers jours. */
   sujetsRecents?: string[];
+  /** Dernière fois que chaque sujet d'un jour de match a été posé au président. */
+  sujetsMatch?: Record<string, string>;
   negociations?: Record<string, import('./negociation.ts').Discussion>;
   /** Scénario choisi à la création (objectif et délai). */
   scenario?: import('./scenarios.ts').ScenarioEtat;

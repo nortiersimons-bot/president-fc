@@ -4,13 +4,14 @@
  * fait des pas, le pressé conclut vite. On propose, il contre-propose ; une offre méprisante l'agace, une dernière
  * offre (ultimatum) se prend ou se laisse.
  */
+import { playerAbility } from '../world/positions.ts';
 import { corpsSigne } from './clinique.ts';
 import { facteurSubsideCommunal } from './commune.ts';
 import { Rng } from '../rng.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, offresSponsors, peutPayer, retirerOffre, type Resultat } from './vie.ts';
 import { ageDe, assurerMercato, chancesAccord, proposer, sousCouleurs, tempsDeJeu, type RoleJoueur } from './mercato.ts';
-import { assurerPro, contratDe, estPro, prolongerAux, salaireDemande, type TermesContrat } from './pro.ts';
+import { assurerPro, attraitClub, contratDe, estPro, prolongerAux, salaireDemande, type TermesContrat } from './pro.ts';
 import type { Player } from '../world/types.ts';
 import { souvenir } from './village.ts';
 
@@ -101,7 +102,7 @@ export function ouvrirNegoContrat(p: Partie, playerId: string): Resultat & { neg
   if (c.fin > `${p.pyramid.year + 1}-06-30`) return { ok: false, texte: 'Son contrat court encore plus d’un an.' };
   const pr = assurerPro(p);
   if (pr.tentatives[playerId]?.slice(0, 7) === p.date.slice(0, 7)) return { ok: false, texte: 'Son agent ne reviendra pas à la table avant le mois prochain.' };
-  const chance = 55 + (j.morale - 50) / 2 + tempsDeJeu(p, playerId) * 25;
+  const chance = 55 + (j.morale - 50) / 2 + tempsDeJeu(p, playerId) * 25 - Math.max(0, playerAbility(j) - attraitClub(p) - 0.5) * 20;
   return ouvrirPro(p, j, 'contrat', chance, Math.max(c.salaire, salaireDemande(p, j)));
 }
 
@@ -125,7 +126,7 @@ export function ouvrirNegoJoueur(p: Partie, playerId: string, role: RoleJoueur):
   if (attente) return { ok: false, texte: attente };
   const chance = chancesAccord(p, playerId, role);
   const nom = `${j.firstName} ${j.lastName}`;
-  if (chance < 12) { c.refus = true; return { ok: false, texte: `${nom} ne veut même pas en discuter : le projet ne l’intéresse pas.` }; }
+  if (chance < 12) { c.refus = true; return { ok: false, texte: `${nom} ne veut même pas en discuter : il vise plus haut.` }; }
   if (estPro(p)) return ouvrirPro(p, j, 'joueur', chance, salaireDemande(p, j), role);
   const unite = 60 * echelle(p);
   const reserve = chance >= 85 ? 0 : ar(((85 - chance) / 10) * unite);

@@ -10,7 +10,7 @@ import { playerAbility } from '../world/positions.ts';
 import type { AttributeKey, Player, Position } from '../world/types.ts';
 import { assurerAffaires } from './affaires.ts';
 import { presidentDe } from './entourage.ts';
-import { ageDe, assurerMercato, chancesAccord, indemnite, minutesSaison, proposer, sousCouleurs, type Candidat } from './mercato.ts';
+import { ageDe, assurerMercato, chancesAccord, indemnite, minutesSaison, proposer, sousCouleurs, type Candidat, niveauMarche } from './mercato.ts';
 import { estPro, salaireDemande } from './pro.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -86,7 +86,7 @@ export const MOTS_CONFIANCE = (v: number): string => (v < 35 ? 'Il n’y croit p
 /** Fin juin, les centres font le tri : quatre jeunes doués restent sur le carreau. */
 function recalesEte(p: Partie): void {
   const a = assurerAffaires(p), an = Number(p.date.slice(0, 4)); if (p.date.slice(5) !== '06-22' || a.recales === an || niveau(p) === 1) return;
-  a.recales = an; const r = Rng.fromSeed(`recales:${p.seed}:${an}`), f = p.pyramid.clubs[p.clubId]!.strength, l = niveau(p);
+  a.recales = an; const r = Rng.fromSeed(`recales:${p.seed}:${an}`), f = niveauMarche(p), l = niveau(p);
   const centres = Object.values(p.pyramid.series).filter((s) => s.level <= 2).flatMap((s) => s.clubIds).map((c) => p.pyramid.clubs[c]!).filter((c) => !c.reserveOf && !c.u23); if (!centres.length) return;
   for (let i = 0; i < 4; i++) {
     const id = `j-${p.nextPlayer++}`, pos = r.pick(['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'] as Position[]), j = generatePlayer(r, id, pos, f + r.normal(-0.3, 0.45), p.date, null, [17, 19]); j.potential = clamp(Math.max(j.potential, playerAbility(j) + 2 + r.next() * 3), 1, 19.5); j.morale = 34;

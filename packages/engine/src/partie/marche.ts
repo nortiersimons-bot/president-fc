@@ -13,7 +13,7 @@ import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
 import { aDeja, fermerAcquis } from './acquis.ts';
-import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, lienAvec, promettre, type Candidat } from './mercato.ts';
+import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, lienAvec, promettre, type Candidat, niveauMarche } from './mercato.ts';
 import { prixOption } from './affaires.ts';
 import { INTERDIT, interditDeRecruter } from './dettes.ts';
 import type { Partie } from './types.ts';
@@ -332,7 +332,7 @@ export function heureSuivante(p: Partie): Resultat {
   d.heure++;
   if (e.candidat) {
     const rng = Rng.fromSeed(`deadline-cand:${p.seed}:${p.date}:${d.heure}`);
-    const force = p.pyramid.clubs[p.clubId]!.strength;
+    const force = niveauMarche(p);
     const pid = `j-${p.nextPlayer++}`;
     const postes: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
     const j = generatePlayer(rng, pid, rng.pick(postes), force + rng.normal(0.2, 0.7), p.date, null, [20, 31]);
@@ -401,7 +401,7 @@ export function marcheFinSaison(p: Partie): void {
     // L'accord venu par lettre est déjà payé chaque mois : pas deux fois la même somme.
     if (!aDeja(p, 'jumeauPro')) mouvement(p, 'transferts', contributionPartenaire(p));
     // Priorité sur notre meilleur espoir.
-    const force = p.pyramid.clubs[p.clubId]!.strength;
+    const force = niveauMarche(p);
     const top = p.jeunes ? [...p.jeunes.pepites].sort((a, b) => b.potentiel - a.potentiel)[0] : undefined;
     if (top && p.jeunes && top.potentiel >= force + 3 && rng.chance(0.5)) {
       p.jeunes.pepites = p.jeunes.pepites.filter((x) => x.id !== top.id);

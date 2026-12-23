@@ -8,7 +8,7 @@ import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
 import { assurerAffaires, quitterClub, valeurAffaire } from './affaires.ts';
 import { deadlineDuJour, estEmprunte } from './marche.ts';
-import { assurerMercato, clubsVoisins, EFFECTIF_MAX, EFFECTIF_MIN, posteLePlusFaible, proposer, tempsDeJeu } from './mercato.ts';
+import { assurerMercato, clubsVoisins, EFFECTIF_MAX, EFFECTIF_MIN, posteLePlusFaible, proposer, tempsDeJeu, niveauMarche } from './mercato.ts';
 import { estPro, salaireDemande } from './pro.ts';
 import type { Partie } from './types.ts';
 import { ECHELLE, mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
@@ -25,9 +25,10 @@ export const soirPossible = (p: Partie): boolean => { const d = deadlineDuJour(p
 export const soirEnCours = (p: Partie): Soir | null => deadlineDuJour(p)?.soir ?? null;
 
 function appel(p: Partie, s: Soir, r: Rng, sauf?: Appel): Appel {
-  const nous = p.squads[p.clubId] ?? [], pris = new Set([sauf?.playerId, ...s.retours.map((x) => x.a.playerId)]), f = p.pyramid.clubs[p.clubId]!.strength, sorte = r.next();
+  const nous = p.squads[p.clubId] ?? [], pris = new Set([sauf?.playerId, ...s.retours.map((x) => x.a.playerId)]), f = niveauMarche(p), sorte = r.next();
   if (sorte < 0.48 && nous.length > EFFECTIF_MIN + 1) {
-    const l = nous.filter((id) => !pris.has(id) && !estEmprunte(p, id) && p.players[id]!.injuryDays < 10).sort((a, b) => playerAbility(p.players[b]!) - playerAbility(p.players[a]!)).slice(0, 12), clubs = clubsVoisins(p).filter((c) => c !== sauf?.club && Math.abs(p.pyramid.clubs[c]!.strength - f) < 2.5);
+    const arrives = new Set(assurerAffaires(p).recrues.filter((x) => x.le === p.date).map((x) => x.id)); // signé ce soir, il n'est pas déjà à vendre
+    const l = nous.filter((id) => !pris.has(id) && !arrives.has(id) && !estEmprunte(p, id) && p.players[id]!.injuryDays < 10).sort((a, b) => playerAbility(p.players[b]!) - playerAbility(p.players[a]!)).slice(0, 12), clubs = clubsVoisins(p).filter((c) => c !== sauf?.club && Math.abs(p.pyramid.clubs[c]!.strength - f) < 2.5);
     if (l.length && clubs.length) { const id = r.pick(l), c = r.pick(clubs), j = p.players[id]!, m = rond(valeurAffaire(p, id) * (0.7 + r.next() * 0.5)); return { nature: 'vente', club: c, playerId: id, montant: m, mot: `« Ici ${p.pyramid.clubs[c]!.short}. On veut ${j.lastName}, ce soir. ${eur(m)}. »` }; }
   }
   if (sorte < 0.88) {

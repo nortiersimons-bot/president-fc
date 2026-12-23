@@ -184,7 +184,7 @@ export function applySeasonMoves(pyr: Pyramid, seed: string, refused: ReadonlySe
     m.to = s?.id ?? m.to;
   }
 
-  fixReserveConflicts(pyr, moves);
+  fixReserveConflicts(pyr, moves, protege);
 
   // 4. Évolution de la force : retour progressif vers le rang habituel, élan des montants.
   for (const s of Object.values(pyr.series)) {
@@ -317,7 +317,7 @@ function distribute(pyr: Pyramid, g: Group, incoming: string[], rng: Rng, bottom
  * niveau, elle descend d'un cran et le meilleur club de la série inférieure prend sa place. En P4, elle est retirée
  * du championnat (réservoir de la province) comme le font les clubs.
  */
-export function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[]): void {
+export function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[], protege?: string): void {
   // Conflits tolérés faute de remplaçant (aile sans séries provinciales relevées).
   const toleres = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {
@@ -359,9 +359,11 @@ export function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[]): void {
       continue;
     }
     const target = below.reduce((a, b) => (a.clubIds.length >= b.clubIds.length ? a : b));
+    const montes = new Set([...moves.filter((x) => x.kind === 'montée').map((x) => x.clubId), ...(protege ? [protege] : [])]);
     const promoted = target.clubIds
       .filter((x) => !pyr.clubs[x]!.reserveOf || (levelOf.get(pyr.clubs[x]!.reserveOf!)?.level ?? 0) < s.level)
-      .sort((a, b) => pyr.clubs[b]!.strength - pyr.clubs[a]!.strength)[0];
+      // On ne monte pas de deux divisions en un été, et le club du joueur ne monte que sur le terrain.
+      .sort((a, b) => Number(montes.has(a)) - Number(montes.has(b)) || pyr.clubs[b]!.strength - pyr.clubs[a]!.strength)[0];
     target.clubIds = target.clubIds.filter((x) => x !== promoted);
     target.clubIds.push(id);
     moves.push({ clubId: id, from: s.id, to: target.id, kind: 'descente' });

@@ -7,7 +7,7 @@ import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { AttributeKey, Player, Position } from '../world/types.ts';
 import { enPro } from './grandclub.ts';
-import { ageDe, assurerMercato, EFFECTIF_MAX, proposer } from './mercato.ts';
+import { ageDe, assurerMercato, EFFECTIF_MAX, proposer, niveauMarche } from './mercato.ts';
 import type { Partie } from './types.ts';
 import { mouvement, peutPayer, type Resultat } from './vie.ts';
 
@@ -34,7 +34,7 @@ export function ouvrirDetection(p: Partie): Resultat {
 
 /** Les trente du jour, toujours les mêmes tant que la journée dure. */
 export function inconnus(p: Partie): Inconnu[] {
-  const r = Rng.fromSeed(`detection:${p.seed}:${p.clubId}:${p.detection?.annee ?? 0}`), force = p.pyramid.clubs[p.clubId]!.strength, perles = new Set(r.shuffle(Array.from({ length: INCONNUS }, (_, i) => i)).slice(0, 3));
+  const r = Rng.fromSeed(`detection:${p.seed}:${p.clubId}:${p.detection?.annee ?? 0}`), force = niveauMarche(p), perles = new Set(r.shuffle(Array.from({ length: INCONNUS }, (_, i) => i)).slice(0, 3));
   return Array.from({ length: INCONNUS }, (_, i) => {
     const pos = r.pick(POSTES), perle = perles.has(i), j = generatePlayer(r, `essai-${i}`, pos, force + (perle ? 1.1 : -1.9) + r.normal(0, perle ? 0.3 : 0.7), p.detection?.jour ?? p.date, null, [17, 24]);
     const moy = (...k: AttributeKey[]) => k.reduce((s, x) => s + j.attributes[x], 0) / k.length, sur = (v: number) => clamp(0.5 + (v - force + 0.8) * 0.11 + r.normal(0, 0.05), 0.04, 0.98);

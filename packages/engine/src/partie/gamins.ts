@@ -2,6 +2,7 @@
  * Les gamins du club : quelques enfants dont on connaît le prénom, le rêve et les parents, et que l'on voit grandir ; le samedi matin au
  * bord du petit terrain, les voitures qu'il faut trouver pour le déplacement, et la Saint-Nicolas au clubhouse.
  */
+import { niveauMarche } from './mercato.ts';
 import { Rng } from '../rng.ts';
 import { daysBetween, weekday } from '../world/dates.ts';
 import type { Position } from '../world/types.ts';
@@ -130,7 +131,7 @@ export function gaminsJour(p: Partie): void {
 }
 /** L'été : chacun prend un an, les plus grands frappent à la porte de la première, un petit nouveau arrive. */
 export function gaminsNouvelleSaison(p: Partie): void {
-  const e = assurerGamins(p), j = assurerJeunes(p), r = Rng.fromSeed(`gamins-ete:${p.seed}:${p.pyramid.year}`), force = p.pyramid.clubs[p.clubId]!.strength;
+  const e = assurerGamins(p), j = assurerJeunes(p), r = Rng.fromSeed(`gamins-ete:${p.seed}:${p.pyramid.year}`), force = niveauMarche(p);
   for (const g of [...e.liste]) if (p.pyramid.year - Number(g.ne.slice(0, 4)) >= 18) {
     e.liste = e.liste.filter((x) => x !== g); const nom = `${g.prenom} ${g.nom}`; if (g.fille || g.don < 4.5) { const t = g.fille ? 'rejoint l’équipe dames, avec le même numéro' : 'range ses crampons, et prend un sifflet chez les petits'; e.partis.push({ nom, date: p.date, texte: t }); p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom} a dix-huit ans et ${t}.` }); continue; }
     j.pepites.push({ id: `pe-${g.id}`, nom, poste: g.poste, age: 18, note: Math.max(3, force - 2 + (g.don - 5) * 0.4), potentiel: Math.round(Math.min(20, force + (g.don - 4) * 0.7) * 10) / 10 }); e.partis.push({ nom, date: p.date, texte: 'a frappé à la porte de l’équipe première' });

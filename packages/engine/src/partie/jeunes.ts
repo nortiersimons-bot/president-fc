@@ -6,6 +6,7 @@
  * régionale, 2023) ; indemnités de formation fédérales par saison de formation : 92 € (U6-U11), 190,20 € (U12-U17),
  * 374,20 € (U18-U21).
  */
+import { playerAbility } from '../world/positions.ts';
 import { coachDe, noterForme } from './racines.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -13,7 +14,7 @@ import { generatePlayer } from '../world/generate.ts';
 import { developPlayer } from '../world/progression.ts';
 import type { Position } from '../world/types.ts';
 import type { Partie } from './types.ts';
-import { ageDe, EFFECTIF_MAX, minutesSaison } from './mercato.ts';
+import { ageDe, EFFECTIF_MAX, minutesSaison, niveauMarche } from './mercato.ts';
 import { estPrenomFeminin } from '../portrait.ts';
 import { arrive } from './benevoles.ts';
 import { assurerStade } from './stade.ts';
@@ -205,11 +206,13 @@ export function faireMonter(p: Partie, pepiteId: string): Resultat {
   if ((p.squads[p.clubId]?.length ?? 0) >= EFFECTIF_MAX) return { ok: false, texte: `L’effectif est complet (${EFFECTIF_MAX} joueurs). Libérez ou prêtez quelqu’un d’abord.` };
   const rng = Rng.fromSeed(`pepite:${p.seed}:${pe.id}`);
   const pid = `j-${p.nextPlayer++}`;
-  const pl = generatePlayer(rng, pid, pe.poste, pe.note, p.date, p.clubId, [pe.age, pe.age]);
+  // Le joueur qui monte vaut ce que les formateurs en disaient : on garde, parmi quelques tirages, le plus proche de sa note.
+  const tirages = Array.from({ length: 8 }, () => generatePlayer(rng, pid, pe.poste, pe.note + Math.max(0, 21 - pe.age) * 0.6, p.date, p.clubId, [pe.age, pe.age]));
+  const pl = tirages.reduce((a, b) => (Math.abs(playerAbility(b) - pe.note) < Math.abs(playerAbility(a) - pe.note) ? b : a));
   const [prenom, ...nom] = pe.nom.split(' ');
   pl.firstName = prenom!;
   pl.lastName = nom.join(' ');
-  pl.potential = Math.max(pl.potential, pe.potentiel);
+  pl.potential = Math.max(playerAbility(pl), pe.potentiel);
   p.players[pid] = pl;
   (p.squads[p.clubId] ??= []).push(pid);
   noterForme(p, pid);
@@ -258,7 +261,7 @@ export function jeunesNouvelleSaison(p: Partie, premiere: boolean): void {
   mouvement(p, 'jeunes', -enfants * FRAIS_ENFANT - j.equipes.length * 600);
   if (premiere) return;
   const rng = Rng.fromSeed(`pepites:${p.seed}:${p.pyramid.year}`);
-  const force = p.pyramid.clubs[p.clubId]!.strength;
+  const force = niveauMarche(p);
   // Les jeunes non retenus l'an dernier partent ; d'autres arrivent.
   const partis = j.pepites.length;
   j.pepites = [];

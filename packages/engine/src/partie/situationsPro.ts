@@ -173,7 +173,7 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
         const t = membre(p, 'entraineur');
         if (!t) return 'L’entraîneur a déjà quitté le club.';
         if (c === 0) { t.mensuel = Math.round((t.mensuel * 1.25) / 100) * 100; amb(p, 6); return `${t.nom} reste : ${somme(t.mensuel)} par mois.`; }
-        if (c === 1) { const reste = rng.chance(0.6); amb(p, reste ? 3 : -6); if (!reste) forme(p, -0.5); return reste ? 'Il a écouté, il a remercié, il est resté. Le groupe a apprécié votre calme.' : 'Il reste, mais les discussions durent deux semaines et l’équipe joue la tête ailleurs.'; }
+        if (c === 1) { const reste = rng.chance(0.6); amb(p, reste ? 3 : -6); forme(p, reste ? 0.3 : -0.5); return reste ? 'Il a écouté, il a remercié, il est resté. Le groupe a apprécié votre calme.' : 'Il reste, mais les discussions durent deux semaines et l’équipe joue la tête ailleurs.'; }
         amb(p, -5); public_(p, 2); return 'Le message est passé. Le sourire de l’entraîneur aussi.';
       },
     },

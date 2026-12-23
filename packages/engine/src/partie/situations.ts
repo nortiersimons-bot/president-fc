@@ -16,7 +16,7 @@ import { assurerVestiaire } from './vestiaire.ts';
 import { assurerCarriere } from './carriere.ts';
 import { derbyDomicileProche, nosRivaux } from './rivalites.ts';
 import { arrive } from './benevoles.ts';
-import { ageDe, assurerMercato, EFFECTIF_MAX } from './mercato.ts';
+import { ageDe, assurerMercato, EFFECTIF_MAX, niveauMarche } from './mercato.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Position } from '../world/types.ts';
@@ -52,7 +52,7 @@ function recruter(p: Partie, rng: Rng, prenom: string, famille: string, poste: P
   const ids = p.squads[p.clubId] ?? [];
   if (ids.length >= EFFECTIF_MAX) return null;
   const id = `j-${p.nextPlayer++}`;
-  const j = generatePlayer(rng, id, poste, Math.max(1, p.pyramid.clubs[p.clubId]!.strength + ecartForce), p.date, p.clubId, ages);
+  const j = generatePlayer(rng, id, poste, Math.max(1, niveauMarche(p) + ecartForce), p.date, p.clubId, ages);
   j.firstName = prenom; j.lastName = famille;
   p.players[id] = j;
   p.squads[p.clubId] = [...ids, id];

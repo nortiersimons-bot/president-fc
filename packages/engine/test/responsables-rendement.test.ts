@@ -48,17 +48,20 @@ function saison(niveau: number, delegation: 'seul' | 'propose', graines: string[
 }
 
 const G = ['rendement-1', 'rendement-2'];
+// Au niveau 3, le nombre de commandes varie de 14 à 28 d'un club à l'autre : deux clubs ne suffisent pas pour juger.
+const G3 = [...G, 'rendement-3', 'rendement-4', 'rendement-5', 'rendement-6'];
 
 describe('les responsables gardent leur rendement', () => {
   it.each([8, 5, 3])('niveau %i, « il gère seul » : chaque pôle avance toute la saison', (niveau) => {
-    const b = saison(niveau, 'seul', G);
+    const graines = niveau === 3 ? G3 : G;
+    const b = saison(niveau, 'seul', graines);
     expect(b.fait.communication ?? 0).toBeGreaterThanOrEqual(45);
     expect(b.fait.secretariat ?? 0).toBeGreaterThanOrEqual(28);
     expect(b.fait.buvette ?? 0).toBeGreaterThanOrEqual(18);
     expect(b.fait.materiel ?? 0).toBeGreaterThanOrEqual(8);
     // Le travail ne se voit pas dire chaque semaine qu'il ne sert plus à rien.
-    expect(b.uses).toBeLessThanOrEqual(1);
-    expect(b.rates / (b.total * G.length)).toBeLessThan(0.05);
+    expect(b.uses).toBeLessThanOrEqual(graines.length / 2);
+    expect(b.rates / (b.total * graines.length)).toBeLessThan(0.05);
     expect(b.vides / b.semaines).toBeLessThan(0.1);
     expect(b.ruptures / b.services).toBeLessThan(0.2);
     if (niveau <= 5) expect(b.fait.sponsors ?? 0).toBeGreaterThanOrEqual(6);
