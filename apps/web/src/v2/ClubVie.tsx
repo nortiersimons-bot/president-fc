@@ -1,4 +1,5 @@
 /** Menu Club : caisse, buvette et entrées, joueurs, bénévoles, sponsors, commune, comité, événements. */
+import { AgapesCarte } from './relief/Agapes.tsx';
 import { NegoCarte } from './Nego.tsx';
 import { useEffect, useState } from 'react';
 import {
@@ -109,6 +110,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
             </div>
             <NegoCarte p={p} cle={`commune:${p.pyramid.year}`} onChange={onChange} aide="Demandez plus que ce qu’il propose : la commune a souvent un peu de marge, surtout si la relation est bonne." />
           </Card>
+          <AgapesCarte p={p} />
           <Card title="Événements">
             <div className="v2-events-grid">
               {evenements.filter((k) => !horsSaison(k)).map(carteEvenement)}

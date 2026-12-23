@@ -4,6 +4,7 @@ import { EnchereEcran, RecruesEcran, SoirEcran } from './Affaires.tsx';
 import { CoteEcran, EmploiEcran, ParkingEcran, PatronEcran } from './Metiers.tsx';
 import { CandidatsEcran, DisputeEcran, LundiEcran, MurEcran, SecoursEcran, StageEcran } from './Encadrement.tsx';
 import { AlbumEcran, EveilEcran, FillesEcran, GantsEcran } from './Ecoles.tsx';
+import { BrocanteEcran, CartonsEcran, MarcheEcran, TablesEcran } from './Agapes.tsx';
 import { ChantierEcran, SalleEcran, TonteEcran } from './Amenagement.tsx';
 import { VoyageEcran, LavageEcran, TournoiEcran, DevoirsEcran, ParentsEcran, EtudesEcran } from './Jeunesse.tsx';
 import { GaminEcran, NicolasEcran, RamassageEcran, SamediEcran } from './Gamins.tsx';
@@ -102,6 +103,10 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'devoirs') return <DevoirsEcran {...x} />;
   if (lieu.quoi === 'parents') return <ParentsEcran {...x} />;
   if (lieu.quoi === 'etudes') return <EtudesEcran {...x} />;
+  if (lieu.quoi === 'tables') return <TablesEcran {...x} />;
+  if (lieu.quoi === 'cartons') return <CartonsEcran {...x} />;
+  if (lieu.quoi === 'brocante') return <BrocanteEcran {...x} />;
+  if (lieu.quoi === 'gourmande') return <MarcheEcran {...x} />;
   if (lieu.quoi === 'salle') return <SalleEcran {...x} />;
   if (lieu.quoi === 'tonte') return <TonteEcran {...x} />;
   if (lieu.quoi === 'chantier') return <ChantierEcran {...x} />;

@@ -351,3 +351,7 @@ button.relief-pin:focus-visible, .relief-lieux button:focus-visible, .relief-hud
 .phrases { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; } .phrases button { min-height: 54px; padding: .3rem .5rem; border: 0; border-radius: 12px; background: #f7f3e8; color: #16231d; font: 700 1.1rem/1.1 'Barlow Condensed', var(--font); } .phrases button:disabled { opacity: .4; } .phrases button:focus-visible { outline: 3px solid #ffc72c; outline-offset: 2px; }
 .phrases button.dite { opacity: .55; } .mots-bas .v2-ghost.clair { background: transparent; color: #f7f3e8; border-color: transparent; width: 100%; justify-content: center; text-align: center; text-decoration: underline; } .travail-dix.secours { grid-template-columns: repeat(16, 1fr); gap: 4px; } .mots-note { color: #f7f3e8; text-align: center; margin: 0; }
 span.relief-pin { pointer-events: none; }
+
+.bilan-tables { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; } .bilan-tables li { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; padding: .45rem .7rem; border-radius: 11px; background: rgb(15 29 23 / .8); } .bilan-tables strong { text-align: right; font-weight: 700; color: #dfe5df; } .bilan-tables .g strong { color: #ffc72c; }
+.marche-tentes button.trop { background: #a8352c; color: #fff; } .marche-tentes button small { font-size: .95rem; font-weight: 700; opacity: 1; font-variant-numeric: tabular-nums; }
+.live-places.par-trois { flex-wrap: wrap; } .live-places.par-trois button { flex: 1 1 30%; min-height: 48px; }

@@ -209,6 +209,7 @@ export * from './partie/gamins.ts';
 export * from './partie/ecoles.ts';
 export * from './partie/jeunesse.ts';
 export * from './partie/amenagement.ts';
+export * from './partie/agapes.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';
 export * from './partie/video.ts';

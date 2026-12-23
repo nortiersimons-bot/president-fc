@@ -13,6 +13,8 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
   execFileSync('node', ['--experimental-strip-types', '--no-warnings', path.join(__dirname, 'jour-de-match-parties.ts'), OUT], { stdio: 'inherit' });
   const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' });
   const browser = await chromium.launch();
+  // Le serveur peut tarder sur une machine occupée : on attend qu'il réponde.
+  for (let i = 0; i < 60; i++) { if (await fetch(BASE).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); }
   // Six pages en relief à la fois : au-delà, elles s'attendent toutes et dépassent les délais.
   let libres = 6; const file = [], prendre = () => (libres > 0 ? (libres--, Promise.resolve()) : new Promise((r) => file.push(r))), rendre = () => { const r = file.shift(); if (r) r(); else libres++; };
   const ligneJeunes = (p, t) => p.locator('.v2-ecoles li').filter({ hasText: t }).locator('button').first();
@@ -212,6 +214,27 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       }),
       jouer('chantier', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="Samedi de chantier"]').evaluate((e) => e.click()); await p.getByRole('button', { name: 'Prendre une truelle' }).click(); for (let i = 0; i < 10; i++) { await p.getByRole('button', { name: 'Poser' }).click(); await p.waitForTimeout(260); if (i === 4) { await large('chantier'); await shot('chantier'); } } await p.getByRole('button', { name: 'Rentrer se laver' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="Samedi de chantier"]').count() === 0, 'chantier : un samedi à la fois');
+      }),
+      jouer('banquet', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="table en table"]').evaluate((e) => e.click()); await p.getByText('La salle se remplit').waitFor(); await large('souper');
+        for (let i = 0; i < 4; i++) { await p.locator('.par-trois button:not([disabled])').first().click(); await p.locator('.entree-choix button').first().click(); await p.locator('.mots-bas .v2-primary').click(); }
+        check(await p.locator('.bilan-tables li').count() === 4, 'souper : quatre tables, quatre conséquences'); await large('bilan du souper'); await shot('souper'); await p.getByRole('button', { name: 'Éteindre la salle' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="table en table"]').count() === 0, 'souper : une seule fois par soirée');
+      }),
+      jouer('cartons', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="assez de vendre"]').evaluate((e) => e.click());
+        for (let i = 0; i < 3; i++) { await p.locator('.mots-bas .live-places button:not([disabled])').first().click(); if (i === 1) { check(await p.getByRole('button', { name: /^Les mettre dans mon coffre/ }).isDisabled(), 'gaufres : le coffre ne prend qu’un joueur'); await large('gaufres'); } await p.getByRole('button', { name: i ? /^Le laisser tranquille/ : /^Les mettre dans mon coffre/ }).click(); if (i < 2) await p.getByRole('button', { name: 'Le suivant' }).click(); }
+        await shot('cartons'); await p.getByRole('button', { name: 'Fermer le coffre' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="assez de vendre"]').count() === 0, 'gaufres : les trois joueurs ont eu leur réponse');
+      }),
+      jouer('brocante', async (p, { shot, large }) => {
+        const rdv = async (n) => { await p.locator('nav button').filter({ hasText: 'Club' }).first().click(); const s = p.getByText('Sponsors', { exact: true }).first(); await s.click(); await p.locator('.v2-ecoles li', { hasText: n }).getByRole('button').click(); await p.waitForSelector('.relief-balade .relief-plein.pret, .relief-balade .relief-plein'); await p.waitForTimeout(1800); };
+        await p.waitForTimeout(1200); await rdv('La brocante'); for (let y = 160; y < 480; y += 48) for (const x of [47, 106, 225, 284]) { await p.mouse.click(x, y); await p.waitForTimeout(60); }
+        await p.waitForTimeout(500); check(/^Louer \d+ stands/.test(await p.locator('.mots-bas .v2-primary').innerText()), 'brocante : les stands se posent au doigt'); await large('brocante'); await shot('brocante'); await p.locator('.mots-bas .v2-primary').click(); await p.getByRole('button', { name: 'Tracer les emplacements à la craie' }).click();
+        await rdv('La marche gourmande'); await large('marche'); await p.locator('.mots-bas .v2-primary').click(); await p.getByRole('button', { name: 'Compter les louches' }).click(); await p.waitForTimeout(600); check(/inscrits, le/.test(await p.locator('.v2-ecoles li', { hasText: 'La marche gourmande' }).innerText()), 'marche gourmande : les inscriptions sont ouvertes');
+      }),
+      jouer('gourmande', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="marche gourmande"]').evaluate((e) => e.click()); await p.getByRole('button', { name: 'Nouer son tablier' }).click(); await p.waitForTimeout(8000); await large('marche'); await shot('gourmande');
+        for (let i = 0; i < 40 && await p.locator('.marche-tentes').count(); i++) { const n = (await p.locator('.marche-tentes small').allInnerTexts()).map(Number); if (n.length) await p.locator('.marche-tentes button').nth(n.indexOf(Math.max(...n))).click({ timeout: 1000 }).catch(() => {}); await p.waitForTimeout(900); }
+        check(/€ pour le club/.test((await p.locator('.mots-bas h3').innerText()).replace(/\s/g, ' ')), 'marche gourmande : la journée se vit et rapporte'); await p.getByRole('button', { name: 'Enlever ses bottes' }).click();
       }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');

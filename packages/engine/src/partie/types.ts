@@ -225,6 +225,7 @@ export interface Partie {
   /** Tournoi de Pâques, école des devoirs, charte des parents, sport-études. */
   jeunesse?: import('./jeunesse.ts').EtatJeunesse;
   site?: import('./amenagement.ts').EtatSite;
+  agapes?: import('./agapes.ts').EtatAgapes;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;
