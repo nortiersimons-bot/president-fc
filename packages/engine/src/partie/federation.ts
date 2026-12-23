@@ -4,6 +4,7 @@
  * formateurs et label de l'école des jeunes, dépôt des comptes de l'ASBL, cotisations impayées.
  * Ordres de grandeur réalistes, adaptés au niveau ; rien n'est montré comme source au joueur.
  */
+import { aDeja } from './acquis.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { saisonsAuClub } from './carriere.ts';
@@ -54,6 +55,9 @@ export function diplomeOk(p: Partie): boolean {
   return !!t1 && ORDRE.indexOf(diplomeDe(t1.competence)) >= ORDRE.indexOf(diplomeRequis(p));
 }
 
+/** De qui sont les comptes, selon la forme du club. */
+export const duClub = (p: Partie): string => (p.presidence?.forme === 'sa' ? 'de la société' : 'de l’ASBL');
+
 /** Arbitres que le club doit fournir (selon le nombre d'équipes). */
 export function arbitresRequis(p: Partie): number {
   const equipes = 1 + (p.reserve ? 1 : 0) + (p.jeunes?.equipes.length ?? 0);
@@ -100,9 +104,9 @@ export function federationJour(p: Partie): void {
     amende(p, `Entraîneur sans ${diplomeRequis(p)}`, 60);
   }
   if (p.date.slice(5) === '12-31' && f.comptesDeposes !== p.pyramid.year - 1 && saisonsAuClub(p).length > 0) {
-    amende(p, 'Comptes de l’ASBL déposés en retard', 80);
+    amende(p, `Comptes ${duClub(p)} déposés en retard`, 80);
     f.comptesDeposes = p.pyramid.year - 1;
-    p.nouvelles.push({ date: p.date, type: 'club', texte: 'Les comptes de l’ASBL n’ont pas été déposés à temps : amende.' });
+    p.nouvelles.push({ date: p.date, type: 'club', texte: `Les comptes ${duClub(p)} n’ont pas été déposés à temps : amende.` });
   }
   // Rappel des cotisations impayées (une fois, en octobre).
   if (p.date.slice(5) === '10-15' && f.impayes > 0) p.nouvelles.push({ date: p.date, type: 'club', texte: `${f.impayes} € de cotisations sont encore impayés (Club › Direction).` });
@@ -122,14 +126,15 @@ export function federationNouvelleSaison(p: Partie, premiere: boolean): void {
     const e = labelEcole(p);
     if (e) { const s = ech(p, [0, 1000, 2500, 5000][e]!); mouvement(p, 'subsides', s); p.nouvelles.push({ date: p.date, type: 'club', texte: `Label de l’école des jeunes (${e} étoile${e > 1 ? 's' : ''}) : ${s} € de subsides.` }); }
     // Des arbitres arrêtent chaque saison.
-    if (f.arbitres > 0 && Rng.fromSeed(`arbitre-stop:${p.seed}:${p.pyramid.year}`).chance(0.3)) f.arbitres--;
+    if (f.arbitres > 0 && !aDeja(p, 'jeunesArbitres') && Rng.fromSeed(`arbitre-stop:${p.seed}:${p.pyramid.year}`).chance(0.3)) f.arbitres--;
   }
   f.fairplay = 0; f.matchsComptes = 0;
   // Une part des cotisations ne rentre pas d'elle-même : 6 à 12 % en amateur.
   if (niveau(p) >= 3) {
     const joueurs = (p.squads[p.clubId]?.length ?? 22) + (p.jeunes?.equipes.reduce((a, e) => a + e.enfants, 0) ?? 0);
     const part = 0.06 + Rng.fromSeed(`impayes:${p.seed}:${p.pyramid.year}`).next() * 0.06;
-    f.impayes = Math.round((joueurs * (assurerVie(p).cotisation || 0) * part) / 10) * 10;
+    const aide = aDeja(p, 'solidarite') ? 0.5 : 1; // la caisse de solidarité avance la part des familles en peine
+    f.impayes = Math.round((joueurs * (assurerVie(p).cotisation || 0) * part * aide) / 10) * 10;
     if (f.impayes) mouvement(p, 'cotisations', -f.impayes);
   } else f.impayes = 0;
   delete f.relance;
@@ -198,6 +203,7 @@ export function traiterImpayes(p: Partie, facon: 'relancer' | 'suspendre' | 'epo
   const rentre = Math.round((f.impayes * part) / 10) * 10;
   f.impayes -= rentre;
   mouvement(p, 'cotisations', rentre);
+  if (facon === 'suspendre' && aDeja(p, 'solidarite')) { s.humeur = clamp(s.humeur - 2); return { ok: true, texte: `${rentre} € récupérés. La caisse de solidarité a payé pour trois familles : aucun enfant n’arrête.` }; }
   if (facon === 'suspendre') { s.humeur = clamp(s.humeur - 4); if (p.jeunes?.equipes.length) { const e = rng.pick(p.jeunes.equipes); e.enfants = Math.max(6, e.enfants - rng.int(1, 3)); } return { ok: true, texte: `${rentre} € récupérés. Quelques familles claquent la porte.` }; }
   return { ok: true, texte: `${rentre} € récupérés après relance.` };
 }

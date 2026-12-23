@@ -3,7 +3,7 @@ import { AgapesCarte } from './relief/Agapes.tsx';
 import { NegoCarte } from './Nego.tsx';
 import { useEffect, useState } from 'react';
 import {
-  aidesFrance, salairesEffectif, assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
+  assurerActionnaire, aidesFrance, salairesEffectif, assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
   organiserEvenement, reglerPrix, saisonsAuClub, resultatSaison, DUREES_PRET, emprunterPourInvestir, interetsPret, mensualitePret, montantsPret, refusPret, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
@@ -58,7 +58,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
   const [onglet, setOnglet] = useState<Onglet>(() => prendreOnglet<Onglet>('caisse', TOUS)); useEffect(() => suivreOnglet(onglet), [onglet]);
   const v = assurerVie(p);
   const act = (r: Resultat) => onChange(r.texte);
-  const visible = (o: Onglet) => (o !== 'materiel' || !enPro(p)) && (o !== 'pro' || niveau(p) <= 3) && (o !== 'sportif' || niveau(p) <= 7);
+  const visible = (o: Onglet) => (o !== 'materiel' || !enPro(p)) && (o !== 'pro' || niveau(p) <= 3 || !!assurerActionnaire(p)) && (o !== 'sportif' || niveau(p) <= 7);
   const evenements = (Object.keys(EVENEMENTS) as Evenement[]).filter((k) => ficheEvenement(p, k));
   const horsSaison = (k: Evenement) => !!ficheEvenement(p, k)!.mois && !ficheEvenement(p, k)!.mois!.includes(Number(p.date.slice(5, 7)));
   const carteEvenement = (k: Evenement) => {
@@ -83,7 +83,7 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {sous.length > 1 && (
         <div className="v2-seg" role="tablist" aria-label={famille.nom}>
           {sous.map(([id, l]) => (
-            <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{l}</button>
+            <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => setOnglet(id)}>{id === 'pro' && niveau(p) > 3 ? 'Capital' : l}</button>
           ))}
         </div>
       )}

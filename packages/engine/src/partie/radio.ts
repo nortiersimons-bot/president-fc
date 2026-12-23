@@ -2,6 +2,7 @@
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
 import { estPrenomFeminin } from '../portrait.ts';
+import { aDeja } from './acquis.ts';
 import { matchHuisClos } from './huisclos.ts';
 import { enPro, selonClub } from './grandclub.ts';
 import { estDerby } from './rivalites.ts';
@@ -42,7 +43,7 @@ export function lancerRadio(p: Partie, id: string): Resultat {
   if (!v) return { ok: false, texte: 'Cette personne n’est plus libre.' };
   if (cout && !peutPayer(p, cout)) return { ok: false, texte: 'La caisse ne permet pas d’acheter le micro.' };
   if (cout) mouvement(p, 'événements', -cout);
-  if (p.radio) p.radio.voix = v; else p.radio = { voix: v, depuis: p.date, auditeurs: Math.max(6, Math.round(ECHELLE[niveau(p)]!.spect * 0.12)), dernier: 0, matchs: 0 };
+  if (p.radio) p.radio.voix = v; else p.radio = { voix: v, depuis: p.date, auditeurs: Math.max(6, Math.round(ECHELLE[niveau(p)]!.spect * (aDeja(p, 'antenne') ? 0.2 : 0.12))), dernier: 0, matchs: 0 };
   const texte = `${v.nom} commentera les matchs à la webradio du club.`;
   p.nouvelles.push({ date: p.date, type: 'club', texte });
   return { ok: true, texte };
@@ -58,7 +59,7 @@ export function radioApresMatch(p: Partie, m: MatchJoue): string | null {
   const r = p.radio, v = voixRadio(p); if (!r || !v) return null;
   const chez = m.homeId === p.clubId, adv = chez ? m.awayId : m.homeId, d = (chez ? 1 : -1) * (m.result.homeGoals - m.result.awayGoals), buts = m.result.homeGoals + m.result.awayGoals, rng = Rng.fromSeed(`radio:${p.seed}:${m.date}`);
   const n = auditeursDuMatch(p, m); r.dernier = n; r.matchs++;
-  const pas = (v.style === 'enflamme' ? 0.06 : v.style === 'taquin' ? 0.045 : 0.03) + (d > 0 ? 0.02 : d < 0 ? -0.02 : 0) + (buts >= 4 ? 0.02 : 0), plafond = ECHELLE[niveau(p)]!.spect * 0.7 + 20;
+  const pas = (v.style === 'enflamme' ? 0.06 : v.style === 'taquin' ? 0.045 : 0.03) + (d > 0 ? 0.02 : d < 0 ? -0.02 : 0) + (buts >= 4 ? 0.02 : 0) + (aDeja(p, 'antenne') ? 0.02 : 0), plafond = ECHELLE[niveau(p)]!.spect * 0.7 + 20;
   r.auditeurs = clamp(r.auditeurs * (1 + pas * (1 - r.auditeurs / plafond)), 4, plafond);
   if (r.sponsor && r.sponsor.annee !== p.pyramid.year) delete r.sponsor;
   if (r.sponsor) mouvement(p, 'sponsors', r.sponsor.montant);

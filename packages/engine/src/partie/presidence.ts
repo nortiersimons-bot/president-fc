@@ -11,6 +11,9 @@ import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player } from '../world/types.ts';
+import { nomActionnaire } from './business.ts';
+import { acheterMinibus, PRIX_MINIBUS } from './gamins.ts';
+import { assurerMateriel } from './materiel.ts';
 import { assurerCarriere } from './carriere.ts';
 import { assurerCourrier } from './courrier.ts';
 import { assurerSupporters } from './supporters.ts';
@@ -148,6 +151,7 @@ export function lancerCagnotte(p: Partie, projet: ProjetCagnotte): Resultat {
   const pr = assurerPresidence(p);
   if (pr.cagnottes.some((c) => c.projet === projet && !c.versee)) return { ok: false, texte: 'Une cagnotte est déjà ouverte pour ce projet.' };
   if (pr.cagnottes.some((c) => c.projet === projet && c.debut > addDays(p.date, -365))) return { ok: false, texte: 'Les donateurs ont déjà été sollicités pour ce projet cette année.' };
+  if (projet === 'minibus' && p.gamins?.minibus) return { ok: false, texte: 'Le club a déjà son minibus. Il est garé devant vous.' };
   pr.cagnottes.push({ projet, debut: p.date, fin: addDays(p.date, 45), recolte: 0 });
   return { ok: true, texte: `Cagnotte ouverte pour 45 jours : « ${PROJETS_CAGNOTTE[projet].nom} » (objectif ${PROJETS_CAGNOTTE[projet].objectif.toLocaleString('fr-BE')} €).` };
 }
@@ -166,6 +170,10 @@ function cagnottesJour(p: Partie): void {
       mouvement(p, 'événements', c.recolte);
       if (c.projet === 'vestiaires' && p.stade) p.stade.installations.vestiaires.etat = clamp(p.stade.installations.vestiaires.etat + Math.round(20 * Math.min(1, c.recolte / f.objectif)));
       if (c.projet === 'eclairage' && p.stade) p.stade.installations.eclairage.etat = clamp(p.stade.installations.eclairage.etat + Math.round(25 * Math.min(1, c.recolte / f.objectif)));
+      if (c.projet === 'tribune' && p.stade) p.stade.installations.tribune.etat = clamp(p.stade.installations.tribune.etat + Math.round(25 * Math.min(1, c.recolte / f.objectif)));
+      if (c.projet === 'ecole') { const part = Math.min(1, c.recolte / f.objectif); assurerMateriel(p).ballons += Math.round(12 * part); for (const e of p.jeunes?.equipes ?? []) e.qualite = clamp(e.qualite + 2 * part); }
+      // L'argent du minibus achète le minibus, si la somme y est.
+      if (c.projet === 'minibus' && c.recolte >= PRIX_MINIBUS && acheterMinibus(p).ok) p.nouvelles.push({ date: p.date, type: 'club', texte: 'Le minibus des jeunes est sur le parking, payé par la cagnotte. Les donateurs ont signé sur la portière.' });
       p.nouvelles.push({ date: p.date, type: 'club', texte: `Cagnotte « ${f.nom} » close : ${Math.round(c.recolte).toLocaleString('fr-BE')} € récoltés${c.recolte >= f.objectif ? ', objectif atteint !' : '.'}` });
       if (c.recolte >= f.objectif) s.humeur = clamp(s.humeur + 3);
       continue;
@@ -292,11 +300,14 @@ export function passerEnSA(p: Partie): Resultat {
   const apport = apportsPossibles(p);
   pr.forme = 'sa';
   mouvement(p, 'comité', apport);
+  // Le capital a un visage : quelqu'un a payé, et il regardera les résultats.
+  const a = (p.actionnaire ??= { nom: nomActionnaire(p), patience: 65, apports: {} });
+  a.apports[p.pyramid.year] = (a.apports[p.pyramid.year] ?? 0) + apport; a.patience = clamp(a.patience + 5);
   const v = assurerVie(p);
   for (const b of v.benevoles) b.motivation = clamp(b.motivation - 8);
   v.comite.confiance = clamp(v.comite.confiance + 5);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `Le club devient une société anonyme : des actionnaires apportent ${apport.toLocaleString('fr-BE')} €. Certains bénévoles se demandent s’ils travaillent encore pour un club ou pour une entreprise.` });
-  return { ok: true, texte: `Société anonyme constituée : ${apport.toLocaleString('fr-BE')} € de capital frais.` };
+  return { ok: true, texte: `Société anonyme constituée : ${apport.toLocaleString('fr-BE')} € de capital frais. Désormais, ${a.nom} regarde le classement et les comptes.` };
 }
 
 /* ---------------------------------------------------------------- fin de saison */

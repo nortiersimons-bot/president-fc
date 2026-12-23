@@ -7,11 +7,13 @@ import type { Rng } from '../rng.ts';
 import type { Partie } from './types.ts';
 import { ACQUIS, acquerir, aDeja, bouger, petit, supporteCharge, type IdAcquis, type Mensuel } from './acquis.ts';
 import { enMilliers, enPro } from './grandclub.ts';
+import { assurerGamins } from './gamins.ts';
+import { formerAuxGestes } from './liens.ts';
 import { matchRecent } from './rythme.ts';
 import type { ModeleSituation } from './situations.ts';
 import { assurerVie, mouvement, type Categorie } from './vie.ts';
 
-interface Suite { dit: string; /** Euros de P4 dans un petit club, milliers dans un grand. */ caisse?: number; cat?: Categorie; g?: Partial<Record<Mensuel, number>>; ouvre?: IdAcquis; /** Lettre qui reviendra, et dans combien de jours. */ puis?: [string, number] }
+interface Suite { dit: string; /** Euros de P4 dans un petit club, milliers dans un grand. */ caisse?: number; cat?: Categorie; g?: Partial<Record<Mensuel, number>>; ouvre?: IdAcquis; /** Lettre qui reviendra, et dans combien de jours. */ puis?: [string, number]; /** Ce que la réponse change ailleurs au club (liens.ts, gamins.ts). */ aussi?: (p: Partie) => void }
 interface Reponse extends Suite { l: string; /** Une fois sur combien ça tourne autrement. */ sinon?: Suite & { p: number } }
 interface Carte { de: string | string[]; objet: string; texte: string | string[]; choix: Reponse[]; silence?: Suite; si?: (p: Partie) => boolean; delai?: number; suite?: true }
 
@@ -41,7 +43,7 @@ export const CARTES: Record<string, Carte> = {
     { l: 'Oui, contre un loyer', dit: 'Trente tentes, un drapeau, et une herbe couchée jusqu’en septembre.', ouvre: 'camp', g: { terrain: -4 } },
     { l: 'Oui, gratuitement', dit: 'Les parents scouts ont repeint la barrière pour dire merci.', g: { commune: 6, enfants: 2, terrain: -5, benevoles: 2 } },
     { l: 'La pelouse passe avant', dit: 'Ils camperont chez le voisin. Leur chef est aussi conseiller communal.', g: { commune: -4, terrain: 1 } }] },
-  jumeauPro: { de: 'Le centre de formation d’un club professionnel', objet: 'Travailler ensemble', texte: 'Nos entraîneurs viendraient chez vous une fois par mois, et nous paierions une somme chaque saison. En échange, nous parlons les premiers à vos meilleurs jeunes.', si: petits, delai: 900, choix: [
+  jumeauPro: { de: 'Le centre de formation d’un club professionnel', objet: 'Travailler ensemble', texte: 'Nos entraîneurs viendraient chez vous une fois par mois, et nous paierions une somme chaque saison. En échange, nous parlons les premiers à vos meilleurs jeunes.', si: (p) => petits(p) && !p.marche?.partenaire, delai: 900, choix: [
     { l: 'Signer pour deux ans', dit: 'Leurs entraîneurs ont de beaux survêtements. Les parents ont déjà posé la question.', ouvre: 'jumeauPro', g: { jeunes: 2, supporters: -2 } },
     { l: 'Négocier : un entraîneur, pas de priorité', dit: 'Ils envoient quelqu’un quatre fois, puis plus personne. C’était toujours ça.', g: { jeunes: 2 }, sinon: { p: .5, dit: 'Ils ont signé avec le club voisin.', g: { enfants: -2 } } },
     { l: 'Nos jeunes restent à nous', dit: 'Applaudissements au bar. Deux pères de bons joueurs n’ont pas applaudi.', g: { supporters: 3, enfants: -1 } }] },
@@ -67,7 +69,7 @@ export const CARTES: Record<string, Carte> = {
     { l: 'Laisser tomber', dit: 'La brocante disparaît. On vous en parlera encore dans dix ans.', g: { commune: -3, supporters: -1 } }] },
   malaise: { de: 'Le délégué du club', objet: 'Un homme est tombé en tribune', texte: 'À la 60e, un spectateur s’est écroulé. Les secours ont mis onze minutes. Il va bien, mais on a tous compté les minutes.', si: (p) => !!matchRecent(p, 6, true) && !aDeja(p, 'defibrillateur'), delai: 900, choix: [
     { l: 'Acheter un défibrillateur cette semaine', dit: 'Il est au mur. L’homme est venu le voir, avec sa femme et une tarte.', caisse: -1500, cat: 'matériel', ouvre: 'defibrillateur', g: { supporters: 4 } },
-    { l: 'Former des bénévoles aux premiers gestes', dit: 'Dix bénévoles à genoux sur la moquette, un samedi entier.', caisse: -180, cat: 'bénévoles', g: { benevoles: 3, supporters: 1 } },
+    { l: 'Former des bénévoles aux premiers gestes', dit: 'Dix bénévoles à genoux sur la moquette, un samedi entier.', caisse: -180, cat: 'bénévoles', g: { benevoles: 3, supporters: 1 }, aussi: formerAuxGestes },
     { l: 'Il va bien, on n’en parle plus', dit: 'Sa femme, elle, en parle.', g: { supporters: -5, commune: -2 } }], silence: { dit: 'la famille s’étonne qu’aucun responsable n’ait appelé.', g: { supporters: -5 } } },
   sauvetage: { de: 'Le délégué du club', objet: 'Il a servi', texte: 'Dimanche, un arrière-grand-père est tombé près de la buvette. Quatre minutes, le boîtier sous l’horloge, et il a rouvert les yeux. Il demande qui paie sa bière.', si: (p) => aDeja(p, 'defibrillateur') && !!matchRecent(p, 6, true), delai: 2000, choix: [
     { l: 'Réunir tous ceux qui ont aidé', dit: 'Silence, puis une ovation. Personne n’avait vu pleurer le boucher.', g: { supporters: 6, benevoles: 5, commune: 4 } },
@@ -103,8 +105,8 @@ export const CARTES: Record<string, Carte> = {
     { l: 'Accepter, et garder le banc', dit: 'Le banc est repeint. On ne s’y assoit pas.', caisse: 1900, cat: 'événements', ouvre: 'plaques', g: { supporters: 2 } },
     { l: 'Accepter, et ranger le banc', dit: 'L’argent est arrivé. Le banc est au grenier. Tout le village le sait.', caisse: 1900, cat: 'événements', g: { supporters: -9, commune: -4 } },
     { l: 'Donner la somme aux jeunes', dit: 'Un équipement complet pour les petits, et son prénom sur la porte du local.', g: { jeunes: 3, enfants: 2, commune: 4 } }] },
-  busScolaire: { de: 'La directrice du bus scolaire', objet: 'Un car qui part à la casse', texte: 'Il roule encore, il est jaune et il fait un bruit de tracteur. Je vous le donne. L’assurance et le contrôle, c’est pour vous.', si: petits, delai: 1200, choix: [
-    { l: 'Le prendre et le repeindre', dit: 'Il démarre en troisième. Les jeunes l’adorent.', caisse: -850, cat: 'matériel', ouvre: 'covoiturage', g: { enfants: 3 } },
+  busScolaire: { de: 'La directrice du bus scolaire', objet: 'Un car qui part à la casse', texte: 'Il roule encore, il est jaune et il fait un bruit de tracteur. Je vous le donne. L’assurance et le contrôle, c’est pour vous.', si: (p) => petits(p) && !p.gamins?.minibus, delai: 1200, choix: [
+    { l: 'Le prendre et le repeindre', dit: 'Il démarre en troisième. Les jeunes l’adorent.', caisse: -850, cat: 'matériel', ouvre: 'covoiturage', g: { enfants: 3 }, aussi: (p) => { assurerGamins(p).minibus ??= p.date; } },
     { l: 'Le revendre aussitôt', dit: 'Un ferrailleur l’a payé en liquide. La directrice l’a vu passer.', caisse: 480, cat: 'événements', g: { commune: -4 } },
     { l: 'Le refuser', dit: 'Il finira au club voisin. Vous l’entendrez arriver.', g: { enfants: -1 } }] },
   rumeur: { de: 'La patronne du café', objet: 'Ce qu’on dit au comptoir', texte: 'On raconte que vous vendez le terrain, que vous partez et que l’entraîneur a une maîtresse. Je sers des bières, pas des vérités, mais il faudrait répondre.', si: saison, delai: 420, choix: [
@@ -209,6 +211,7 @@ export function cartes(programmer: (p: Partie, modele: string, jours: number, in
     if (n) mouvement(p, s.cat ?? 'événements', n);
     for (const [m, d] of Object.entries(s.g ?? {}) as [Mensuel, number][]) bouger(p, m, d);
     if (s.ouvre) acquerir(p, s.ouvre, origine);
+    s.aussi?.(p);
     if (s.puis) programmer(p, s.puis[0], s.puis[1]);
     return s.dit;
   };

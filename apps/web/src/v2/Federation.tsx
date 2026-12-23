@@ -1,6 +1,6 @@
 /** Obligations fédérales et administratives : arbitres, diplômes, fair-play, amendes, comptes, cotisations impayées, label de l'école. */
 import {
-  arbitresRequis, assurerEncadrement, assurerFederation, deposerComptes, diplomeDe, diplomeOk, diplomeRequis, formerEntraineur, formerFormateur,
+  arbitresRequis, assurerEncadrement, assurerFederation, deposerComptes, duClub, diplomeDe, diplomeOk, diplomeRequis, formerEntraineur, formerFormateur,
   labelEcole, recruterArbitre, traiterImpayes, type Partie, type Resultat, saisonsAuClub,
 } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
@@ -30,7 +30,7 @@ export function FederationVue({ p, onChange }: { p: Partie; onChange: (t?: strin
             {t1 && diplomeDe(t1.competence) !== 'UEFA Pro' && <button className="v2-mini" onClick={() => act(formerEntraineur(p))}>Financer le diplôme suivant</button>}
           </li>
           <li className={f.comptesDeposes === p.pyramid.year - 1 || !saisonsAuClub(p).length ? 'v2-fait' : ''}>
-            <strong>Comptes de l’ASBL</strong>
+            <strong>Comptes {duClub(p)}</strong>
             <small className="v2-muted">{!saisonsAuClub(p).length ? 'Première saison : rien à déposer.' : f.comptesDeposes === p.pyramid.year - 1 ? 'Déposés.' : 'À déposer avant le 31 décembre, sinon amende.'}</small>
             {saisonsAuClub(p).length > 0 && f.comptesDeposes !== p.pyramid.year - 1 && <button className="v2-mini" onClick={() => act(deposerComptes(p))}>Déposer les comptes</button>}
           </li>

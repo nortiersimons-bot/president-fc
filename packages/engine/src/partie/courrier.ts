@@ -199,8 +199,9 @@ const MODELES: Record<string, Modele> = {
     repondre: (p, c, _rng, l) => {
       const id = /\[(.+)\]$/.exec(l.objet)?.[1];
       const s = p.vie?.sponsors.find((x) => x.id === id);
-      if (c === 1) { if (s) s.fidele = false; return 'Le sponsor comprend, mais il retient.'; }
+      if (c === 1) { if (s) s.fidele = false; bouger(p, 'reputation', -0.5); return 'Le sponsor comprend, mais il retient.'; }
       if (s) s.fidele = true;
+      bouger(p, 'reputation', 1); bouger(p, 'abonnes', 1);
       return 'Une poignée de main, une photo, un verre : ce sponsor renouvellera sans discuter.';
     },
     silence: (p, l) => { const id = /\[(.+)\]$/.exec(l.objet)?.[1]; const s = p.vie?.sponsors.find((x) => x.id === id); if (s) s.fidele = false; return 'le sponsor s’est senti oublié.'; },

@@ -5,6 +5,8 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, daysBetween, weekday } from '../world/dates.ts';
+import { aDeja } from './acquis.ts';
+import { arbitreDuMatch, noterArbitre } from './arbitres.ts';
 import { meteoDu } from './coupes.ts';
 import { prochainRendezVous } from './core.ts';
 import { enPro, facteurTravaux } from './grandclub.ts';
@@ -141,12 +143,13 @@ export function tonteAFaire(p: Partie): boolean {
 }
 export function passerTonte(p: Partie, part: number, ecarts: number[]): Resultat & { tordu: number; gain: number } {
   if (!tonteAFaire(p)) return { ...NON, tordu: 0, gain: 0 };
-  const k = Math.max(0, Math.min(1, part)), e = assurerStade(p).installations.terrain, avant = e.etat, s = site(p);
+  const k = aDeja(p, 'robot') ? 1 : Math.max(0, Math.min(1, part)), e = assurerStade(p).installations.terrain, avant = e.etat, s = site(p);
   e.etat = clamp(e.etat + 7 * k);
   s.tonte = { date: p.date, part: Math.round(k * 100) / 100 };
   s.lignes = { date: p.date, ecarts: ecarts.slice(0, LIGNES_TRACEES * POINTS_LIGNE).map((x) => Math.round(Math.max(-2.5, Math.min(2.5, x)) * 10) / 10) };
   const tordu = s.lignes.ecarts.length ? s.lignes.ecarts.reduce((a, x) => a + Math.abs(x), 0) / s.lignes.ecarts.length : 0, a = assurerSupporters(p);
   if (k > 0.9 && tordu < 0.45) a.humeur = clamp(a.humeur + 1);
+  const m = prochainRendezVous(p); if (m && s.lignes.ecarts.length && (tordu > 1.1 || tordu < 0.45)) noterArbitre(p, arbitreDuMatch(p, m), tordu > 1.1 ? -0.6 : 0.3);
   const texte = tordu > 1.1 ? 'Vu de la buvette, la ligne de touche hésite. L’arbitre aussi hésitera.' : tordu > 0.45 ? 'C’est droit, si on penche un peu la tête.' : k > 0.9 ? 'Un billard. Les anciens font le tour du terrain sans rien trouver à redire. Ils cherchent encore.' : 'Les lignes sont droites. L’herbe, il en reste un peu pour les vaches.';
   return { ok: true, texte, tordu, gain: Math.round(e.etat - avant) };
 }

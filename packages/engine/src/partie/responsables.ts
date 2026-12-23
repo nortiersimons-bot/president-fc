@@ -10,6 +10,7 @@
  *   moyens, se disputent, et démissionnent quand on les ignore trop.
  * - Chaque lundi, un rapport : ce qui a été fait, l'argent engagé, les demandes à trancher.
  */
+import { assurerStade, coutEntretien, entretienPossible, INSTALLATIONS, motsInstallation, remettreEnEtat, type Installation } from './stade.ts';
 import { aHuisClos } from './huisclos.ts';
 import { dateDuMatch, effetHoraire } from './horaire.ts';
 import { Rng } from '../rng.ts';
@@ -18,7 +19,7 @@ import type { Partie } from './types.ts';
 import { poidsArgent } from './mesure.ts';
 import { modeJourMatch, postesDuMatch } from './benevoles.ts';
 import { coutReponse } from './decisions.ts';
-import { deposerComptes, assurerFederation } from './federation.ts';
+import { deposerComptes, duClub, assurerFederation } from './federation.ts';
 import { saisonsAuClub } from './carriere.ts';
 import { prochainMatchCoupe } from './coupes.ts';
 import { prochainMatchEurope } from './europe.ts';
@@ -55,7 +56,7 @@ export const POLES: Record<Pole, { nom: string; titre: string; ouvert: number; t
   secretariat: { nom: 'Secrétariat', titre: 'Secrétaire', ouvert: 9, taches: 'Répond au courrier, dépose les comptes de l’ASBL et le dossier de licence.', budget: 200 },
   jeunes: { nom: 'École des jeunes', titre: 'Responsable des jeunes', ouvert: 7, taches: 'Place les formateurs, organise portes ouvertes et stages.', budget: 600 },
   sponsors: { nom: 'Sponsors', titre: 'Responsable commercial', ouvert: 6, taches: 'Démarche les commerçants pour les emplacements libres et signe les offres.', budget: 0 },
-  materiel: { nom: 'Matériel', titre: 'Intendant', ouvert: 9, taches: 'Remplace ballons, chasubles, filets et le reste avant que ça manque.', budget: 800 },
+  materiel: { nom: 'Matériel', titre: 'Intendant', ouvert: 9, taches: 'Remplace ballons, chasubles et filets avant que ça manque, et remet en état le terrain et les bâtiments abîmés.', budget: 800 },
   evenements: { nom: 'Événements', titre: 'Responsable des événements', ouvert: 5, taches: 'Organise tombola, souper et tournoi quand les bénévoles suivent.', budget: 1_500 },
   supporters: { nom: 'Supporters', titre: 'Responsable des supporters', ouvert: 3, taches: 'Garde le contact avec les supporters, calme les tensions, recommande pour la boutique.', budget: 0 },
   teamManager: { nom: 'Team manager', titre: 'Team manager', ouvert: 4, famille: 'sportif', taches: 'Organise les déplacements, les feuilles de match et sert de délégué ; règle les petits soucis du vestiaire.', effet: 'Délégué toujours présent (réserve comprise), moins de tensions au vestiaire.', budget: 300 },
@@ -376,6 +377,7 @@ function executer(p: Partie, action: string, arg: string | undefined, qualite = 
     case 'partenaires': return visiterPartenaires(p);
     case 'signer': if (arg) choisirOffre(p, arg); return repondreSponsor(p, true, qualite >= 0.6 ? 2 : 1);
     case 'materiel': return acheterMateriel(p, (arg ?? 'ballons') as Objet);
+    case 'entretien': return remettreEnEtat(p, (arg ?? 'terrain') as Installation);
     case 'evenement': return organiserEvenement(p, (arg ?? 'tombola') as Evenement);
     case 'rencontre': return rencontrerSupporters(p);
     case 'prospecter': return prospecter(p, (arg || undefined) as Position | undefined);
@@ -549,7 +551,7 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       }
       const md = p.date.slice(5);
       // Les papiers qui ont une échéance passent avant le courrier.
-      if (md >= '09-01' && md <= '12-31' && saisonsAuClub(p).length > 0 && assurerFederation(p).comptesDeposes !== p.pyramid.year - 1) out.unshift({ action: 'comptes', texte: 'Déposer les comptes de l’ASBL', cout: 25 });
+      if (md >= '09-01' && md <= '12-31' && saisonsAuClub(p).length > 0 && assurerFederation(p).comptesDeposes !== p.pyramid.year - 1) out.unshift({ action: 'comptes', texte: `Déposer les comptes ${duClub(p)}`, cout: 25 });
       if (niveau(p) <= 3 && md >= '01-01' && md <= '02-16' && !dossierDepose(p)) out.unshift({ action: 'dossier', texte: 'Déposer le dossier de licence', cout: niveau(p) === 1 ? 25_000 : 12_000, ...(niveau(p) <= 2 ? { obligatoire: true } : {}) });
       break;
     }
@@ -586,6 +588,10 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       if (mat.ballons < (cons === 'avance' ? 16 : cons === 'economie' ? 8 : 12)) out.push({ action: 'materiel', arg: 'ballons', texte: OBJETS.ballons.achat, cout: OBJETS.ballons.cout });
       const pire = (Object.keys(mat.etat) as Exclude<Objet, 'ballons'>[]).sort((a, b) => mat.etat[a] - mat.etat[b])[0]!;
       if (mat.etat[pire] < (cons === 'avance' ? 50 : cons === 'economie' ? 15 : 30)) out.push({ action: 'materiel', arg: pire, texte: OBJETS[pire].achat, cout: OBJETS[pire].cout });
+      // Le terrain et les bâtiments s'usent aussi : il s'en occupe avant que la pelouse ne meure, une chose à la fois.
+      const etatDe = (i: Installation) => assurerStade(p).installations[i].etat, seuil = cons === 'avance' ? 55 : cons === 'economie' ? 25 : 42;
+      const abime = INSTALLATIONS.filter((i) => etatDe(i) < seuil && entretienPossible(p, i)).sort((a, b) => etatDe(a) - etatDe(b))[0];
+      if (abime) out.push({ action: 'entretien', arg: abime, texte: `Remettre en état : ${motsInstallation(p, abime).nom.toLowerCase()}`, cout: coutEntretien(p, abime) });
       break;
     }
     case 'evenements': {
@@ -683,7 +689,7 @@ function noter(p: Partie, r: Responsables, pole: Pole, texte: string, plus: Omit
 }
 
 /** Achats où un débrouillard trouve un meilleur prix, et la ligne de comptes qui en profite. */
-const RABAIS: Record<string, Categorie> = { reassort: 'achats buvette', nettoyage: 'buvette', souper: 'bénévoles', portes: 'jeunes', materiel: 'matériel', evenement: 'événements' };
+const RABAIS: Record<string, Categorie> = { reassort: 'achats buvette', nettoyage: 'buvette', souper: 'bénévoles', portes: 'jeunes', materiel: 'matériel', entretien: 'travaux', evenement: 'événements' };
 const PRIX_DEBROUILLARD = 0.85;
 
 /** Faire la tâche, payer, compter ce qui est vraiment sorti de l'enveloppe et l'écrire dans le journal. */
@@ -952,7 +958,7 @@ export function reagirIncident(p: Partie, choix: ReactionIncident): Resultat {
 }
 
 /** Ce que le comité assure quand un poste est vacant : l'urgent, pas mieux. */
-const URGENT = new Set(['reassort', 'nettoyage', 'repondre', 'comptes', 'dossier', 'appel', 'materiel']);
+const URGENT = new Set(['reassort', 'nettoyage', 'repondre', 'comptes', 'dossier', 'appel', 'materiel', 'entretien']);
 
 /** Le membre du comité qui dépanne ce poste, s'il y en a un de disponible. */
 export function depanneur(p: Partie, pole: Pole): { id: string; nom: string } | null {

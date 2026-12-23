@@ -68,12 +68,14 @@ export function assurerBusiness(p: Partie): Business | null {
 }
 
 export function assurerActionnaire(p: Partie): Actionnaire | null {
-  if (niveau(p) > 3) return null;
-  if (p.actionnaire) return p.actionnaire;
-  const rng = Rng.fromSeed(`actionnaire:${p.seed}:${p.clubId}`);
-  p.actionnaire = { nom: rng.pick(NOMS_ACTIONNAIRES), patience: 65, apports: {} };
+  // Une société anonyme garde son actionnaire un étage plus bas ; une association n'en a pas.
+  if (niveau(p) > 4 || (niveau(p) === 4 && p.presidence?.forme !== 'sa')) return null;
+  if (p.actionnaire || niveau(p) === 4) return p.actionnaire ?? null;
+  p.actionnaire = { nom: nomActionnaire(p), patience: 65, apports: {} };
   return p.actionnaire;
 }
+/** Sous les pros, celui qui entre au capital est quelqu'un du coin. */
+export const nomActionnaire = (p: Partie): string => niveau(p) >= 4 ? NOMS_ACTIONNAIRES[1]! : Rng.fromSeed(`actionnaire:${p.seed}:${p.clubId}`).pick(NOMS_ACTIONNAIRES);
 
 /** Demande de places business selon la réputation, le classement et le prix. */
 function demande(p: Partie, prix: number, refPrix: number, offre: number): number {

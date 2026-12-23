@@ -781,6 +781,8 @@ export function finDeSaison(p: Partie): void {
   mondeFinSaison(p);
   for (const id of Object.keys(p.squads)) p.pyramid.clubs[id]!.strength = forceLegere(p, id);
   applySeasonMoves(p.pyramid, p.seed, refuses, p.clubId);
+  // Une réforme peut supprimer la série du club : jusqu'à la nouvelle saison, une série du même niveau la remplace.
+  if (!p.pyramid.series[p.seriesId]) p.seriesId = (Object.values(p.pyramid.series).find((s) => s.level === series.level && s.wing === series.wing) ?? seriesOf(p.pyramid, p.clubId)!).id;
   // Le club absorbé par une fusion disparaît : un autre prend sa place.
   const absorbe = p.commune?.fusion?.acceptee ? p.commune.fusion.clubId : null;
   { const f = clubQuiPart(p); if (f && f !== absorbe && !estFusionne(p.pyramid, f)) { retirerClub(p.pyramid, f, p.clubId); delete p.rivalites?.[f]; } }

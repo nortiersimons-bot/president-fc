@@ -8,6 +8,7 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
+import { aDeja } from './acquis.ts';
 import { meteoDu, prochainMatchCoupe } from './coupes.ts';
 import { amende } from './federation.ts';
 import { ageDe } from './mercato.ts';
@@ -203,6 +204,8 @@ function securiteMatch(p: Partie, m: MatchJoue): string[] {
   if (estDerby(p, m.awayId)) risque *= 2.2;
   risque *= q.dispositif === 'renforce' ? 0.4 : q.dispositif === 'minimum' ? 1.9 : 1;
   if (p.protege?.cameras) risque *= 0.8;
+  if (aDeja(p, 'stewards')) risque *= 0.6;
+  if (aDeja(p, 'policePayee')) risque *= 0.75;
   if (p.jourMatch?.date === m.date) risque *= p.jourMatch.securite;
   if (!rng.chance(risque * (p.realisme ? 1.4 : 1))) return [];
   const saison = q.incidents.filter((x) => x.date >= `${p.pyramid.year}-07-01`).length;

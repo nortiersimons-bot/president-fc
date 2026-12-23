@@ -6,6 +6,7 @@ import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
+import { aDeja } from './acquis.ts';
 import { prochainRendezVous } from './core.ts';
 import { effetGeste } from './gestes.ts';
 import { liensDe } from './groupes.ts';
@@ -161,7 +162,7 @@ export function cabineApresMatch(p: Partie, m: MatchJoue): void {
 
 export type Menu = 'spaghetti' | 'frites' | 'barbecue';
 export const MENUS: Record<Menu, { nom: string; tete: number; gain: number }> = { spaghetti: { nom: 'Spaghetti', tete: 4, gain: 3 }, frites: { nom: 'Boulets frites', tete: 7, gain: 3.6 }, barbecue: { nom: 'Barbecue', tete: 11, gain: 4.4 } };
-export const prixRepas = (p: Partie, m: Menu): number => Math.round((MENUS[m].tete * (noyau(p).length + 4) * (niveau(p) <= 2 ? 6 : niveau(p) <= 4 ? 2 : 1)) / 5) * 5;
+export const prixRepas = (p: Partie, m: Menu): number => Math.round((MENUS[m].tete * (noyau(p).length + 4) * (niveau(p) <= 2 ? 6 : niveau(p) <= 4 ? 2 : 1) * (aDeja(p, 'restaurant') ? 0.5 : 1)) / 5) * 5;
 export const repasPossible = (p: Partie): boolean => { const md = p.date.slice(5), r = p.cabine?.repas; return weekday(p.date) === 5 && (md >= '08-10' || md <= '05-20') && !(md >= '12-20' || md <= '01-04') && noyau(p).length >= 11 && (!r || addDays(r.le, 13) <= p.date); };
 export interface Convive { id: string; role: 'capitaine' | 'ancien' | 'jeune'; histoire: string }
 export function convives(p: Partie): Convive[] {

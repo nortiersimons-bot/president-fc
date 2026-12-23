@@ -4,7 +4,8 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, daysBetween, weekday } from '../world/dates.ts';
-import { bouger, petit } from './acquis.ts';
+import { aDeja, bouger, petit } from './acquis.ts';
+import { MOIS_COLLECTE, prochaineCollecte } from './liens.ts';
 import { arrive } from './benevoles.ts';
 import { enPro } from './grandclub.ts';
 import { assurerSupporters } from './supporters.ts';
@@ -69,7 +70,7 @@ export const demandeSang = (p: Partie) => { const d = p.entraide?.sang?.demande;
 /** Ce que la buvette ne vendra pas ce soir-là. */
 export const manqueBuvette = (p: Partie, salle: 'toute' | 'moitie'): number => petit(p, salle === 'toute' ? 280 : 110);
 export function repondreSang(p: Partie, r: 'toute' | 'moitie' | 'non'): Resultat {
-  const d = demandeSang(p), s = p.entraide?.sang; if (!d || !s) return NON; delete s.demande; if (r === 'non') return { ok: true, texte: 'Ils iront à la salle paroissiale. Il y fait froid, mais le curé a dit oui.' };
+  const d = demandeSang(p), s = p.entraide?.sang; if (!d || !s) return NON; delete s.demande; if (r === 'non') { bouger(p, 'commune', -1); return { ok: true, texte: 'Ils iront à la salle paroissiale. Il y fait froid, mais le curé a dit oui.' }; }
   s.accord = { jour: d.jour, salle: r }; return { ok: true, texte: r === 'toute' ? 'La soirée cartes est reportée. Les joueurs de cartes ont demandé si ça faisait mal.' : 'Les lits d’un côté, le bar de l’autre. Un rideau entre les deux, et beaucoup de confiance.' };
 }
 export const sangDuJour = (p: Partie) => { const a = p.entraide?.sang?.accord; return a && a.jour === p.date ? a : null; };
@@ -120,6 +121,11 @@ export function finirCrue(p: Partie, aidees: Porte[]): Resultat {
 export function entraideJour(p: Partie): void {
   const e = p.entraide; if (e) { passerSang(p); const s = e.sang; if (s?.demande && p.date > addDays(s.demande.recue, 9)) delete s.demande; const r = e.repos; if (r?.promesse && p.date > r.promesse) { delete r.promesse; r.amitie.cuisiniere = clamp(r.amitie.cuisiniere - 20); p.nouvelles.push({ date: p.date, type: 'club', texte: 'À la maison de repos, Odette a barré une date sur son calendrier.' }); } if (r?.recette && debutDeMois(p.date)) mouvement(p, 'buvette', petit(p, 45)); }
   const an = Number(p.date.slice(0, 4)); if (dateCrue(p, an) === p.date) { etat(p).crue = { date: p.date }; p.nouvelles.push({ date: p.date, type: 'club', texte: 'La rivière est sortie cette nuit. Le bas du village a de l’eau aux genoux. Le club, plus haut, est au sec.' }); }
+  if (aDeja(p, 'collecte')) {
+    // Promis dans la lettre : quatre fois par an, sans qu'on doive redemander.
+    if (weekday(p.date) === 1 && !enPro(p) && MOIS_COLLECTE.includes(p.date.slice(5, 7)) && Number(p.date.slice(8)) <= 7 && !e?.sang?.accord) { const s = (etat(p).sang ??= { poches: 0, habitues: 0 }); delete s.demande; s.accord = { jour: prochaineCollecte(p.date), salle: 'moitie' }; }
+    return;
+  }
   if (weekday(p.date) === 1 && !enPro(p) && !e?.sang?.demande && !e?.sang?.accord && (!e?.sang?.derniere || daysBetween(e.sang.derniere, p.date) > 150)) { const m = p.date.slice(5, 7); if (['10', '02', '05'].includes(m) && Rng.fromSeed(`sang:${p.seed}:${p.date}`).chance(.3)) { const s = (etat(p).sang ??= { poches: 0, habitues: 0 }); s.demande = { recue: p.date, jour: addDays(p.date, 17) }; } }
 }
 /** La collecte ou la crue : ce jour-là, l'avance rapide s'arrête. */

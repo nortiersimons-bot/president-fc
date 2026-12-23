@@ -1,7 +1,7 @@
 /** Le site façonné par le président : la salle de la buvette, la tonte et les lignes, le samedi de chantier. */
 import { useEffect, useRef, useState } from 'react';
 import {
-  bureauDe, chantierDuSamedi, ENDROITS_SALLE, habituesSalle, meublerSalle, MEUBLES_SALLE, motsInstallation, passerChantier, passerTonte, PRIX_SAUCISSES, prixMeuble, salleDe, tonteAFaire,
+  aDeja, bureauDe, chantierDuSamedi, ENDROITS_SALLE, habituesSalle, meublerSalle, MEUBLES_SALLE, motsInstallation, passerChantier, passerTonte, PRIX_SAUCISSES, prixMeuble, salleDe, tonteAFaire,
   type EndroitSalle, type MeubleSalle,
 } from '@president-fc/engine';
 import { euros } from '../ClubVie.tsx';
@@ -49,11 +49,11 @@ export function TonteEcran({ p, onChange, onFin }: Props) {
     const t = setInterval(() => { const j = monde.current?.jardin; if (!j) return; if (ph === 'tonte') { setPart(j.part()); if (j.part() > .985) versLignes(); } else { const l = j.ligne(); setLigne(l.i); if (l.i >= 3) { clearInterval(t); rendre(j.ecarts()); } } }, 200);
     return () => clearInterval(t);
   }, [ph]);
-  if (!ok) return null; const etat = etatClub(p), pc = Math.round(part * 100), LIGNES = ['La première touche', 'La médiane', 'La seconde touche'];
-  const lancer = () => { if (animationsReduites()) { faite.current = 1; rendre([]); } else setPh('tonte'); };
+  if (!ok) return null; const robot = aDeja(p, 'robot'), etat = etatClub(p), pc = Math.round(part * 100), LIGNES = ['La première touche', 'La médiane', 'La seconde touche'];
+  const lancer = () => { if (animationsReduites()) { faite.current = 1; rendre([]); } else if (robot) { faite.current = 1; setPh('lignes'); } else setPh('tonte'); };
   const corps = (
     <Cadre titre={ph === 'lignes' ? 'La traceuse' : 'La tondeuse'} sous={ph === 'tonte' ? `${pc} %` : ph === 'lignes' ? `${Math.min(3, ligne + 1)} sur 3` : 'Avant le match'} sortie={ph === 'pret' ? 'Plus tard' : undefined} fin={fin} bouton="Rendre les clés" onFin={onFin}>
-      {ph === 'pret' ? <><h3>{insecable('Le bénévole du terrain vous tend les clés. Il a l’air de regretter.')}</h3><p className="mots-note">Glissez le doigt sur l’herbe : la tondeuse suit. Vos lignes à la chaux resteront là deux semaines.</p><button className="v2-primary" onClick={lancer}>Démarrer le moteur</button></>
+      {ph === 'pret' ? <><h3>{insecable(robot ? 'Le robot a tondu cette nuit. Les lignes, il ne sait pas faire.' : 'Le bénévole du terrain vous tend les clés. Il a l’air de regretter.')}</h3><p className="mots-note">{robot ? '' : 'Glissez le doigt sur l’herbe : la tondeuse suit. '}L’arbitre remarque des lignes droites, et des lignes tordues. Vos lignes à la chaux resteront là deux semaines.</p><button className="v2-primary" onClick={lancer}>{robot ? 'Prendre la traceuse' : 'Démarrer le moteur'}</button></>
         : ph === 'tonte' ? <><h3>{part < .06 ? 'Glissez le doigt sur l’herbe.' : part < .6 ? 'De belles bandes, d’un but à l’autre.' : 'Il reste les coins. Il reste toujours les coins.'}</h3><div className="barre-tonte" role="progressbar" aria-valuenow={pc} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pc}%` }} /></div><button className="v2-ghost clair" disabled={part < .25} onClick={versLignes}>Ça ira, passons aux lignes</button></>
           : <><h3>{LIGNES[Math.min(2, ligne)]}</h3><p className="mots-note">Suivez la corde jusqu’au drapeau. Si le doigt tremble, la chaux tremble aussi.</p></>}
     </Cadre>

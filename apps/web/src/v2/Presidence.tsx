@@ -42,7 +42,7 @@ export function PresidenceVue({ p, onChange, partie }: { p: Partie; onChange: (t
         {enCours.map((c) => <p key={c.projet}>{PROJETS_CAGNOTTE[c.projet].nom} : {euros(c.recolte)} sur {euros(PROJETS_CAGNOTTE[c.projet].objectif)} (jusqu’au {c.fin.split('-').reverse().join('/')}).</p>)}
         <div className="v2-actions">
           <select className="v2-ghost" value={projet} onChange={(e) => setProjet(e.target.value as ProjetCagnotte)} aria-label="Projet">
-            {(Object.keys(PROJETS_CAGNOTTE) as ProjetCagnotte[]).map((k) => <option key={k} value={k}>{PROJETS_CAGNOTTE[k].nom}</option>)}
+            {(Object.keys(PROJETS_CAGNOTTE) as ProjetCagnotte[]).filter((k) => k !== 'minibus' || !p.gamins?.minibus).map((k) => <option key={k} value={k}>{PROJETS_CAGNOTTE[k].nom}</option>)}
           </select>
           <button className="v2-ghost" onClick={() => act(lancerCagnotte(p, projet))}>Ouvrir la cagnotte</button>
         </div>
@@ -68,7 +68,7 @@ export function PresidenceVue({ p, onChange, partie }: { p: Partie; onChange: (t
       {partie === 'membres' && peutPasserEnSA(p) && (
         <Card title="Passer en société anonyme">
           <p>À ce niveau, l’ASBL devient trop petite : une société anonyme permet d’ouvrir le capital. Des investisseurs mettraient environ {euros(apportsPossibles(p))}.</p>
-          <p className="v2-muted">Coût : 8 000 € de notaire et de réviseur. Certains bénévoles n’aimeront pas.</p>
+          <p className="v2-muted">Ensuite, un actionnaire suit le classement et les comptes, et vous pouvez lui demander de l’argent. Coût : 8 000 € de notaire et de réviseur. Certains bénévoles n’aimeront pas.</p>
           <button className="v2-ghost" onClick={() => act(passerEnSA(p))}>Transformer l’ASBL</button>
         </Card>
       )}

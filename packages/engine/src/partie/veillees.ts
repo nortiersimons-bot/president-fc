@@ -5,6 +5,7 @@
 import { Rng } from '../rng.ts';
 import { ageAt, addDays, daysBetween, weekday } from '../world/dates.ts';
 import { seriesTable } from '../pyramid/season.ts';
+import { aDeja, bouger } from './acquis.ts';
 import { meteoDu } from './coupes.ts';
 import { effetGeste } from './gestes.ts';
 import { enPro } from './grandclub.ts';
@@ -143,7 +144,7 @@ export const CAUTIONS = [0, 150, 300] as const;
 export const DEGATS_SALLE: Record<DegatSalle, { nom: string; prix: number }> = { verre: { nom: 'Des verres cassés', prix: 25 }, chaise: { nom: 'Une chaise à trois pieds', prix: 45 }, mur: { nom: 'Un trou dans le mur', prix: 95 }, rideau: { nom: 'Un rideau décroché', prix: 40 }, nappe: { nom: 'Du vin sur le mur', prix: 55 }, tireuse: { nom: 'La tireuse qui fuit', prix: 90 }, ballon: { nom: 'Un ballon dans le lustre', prix: 15 }, porte: { nom: 'La poignée arrachée', prix: 60 } };
 export const demandeEnCours = (p: Partie): DemandeLocation | null => { const d = p.veillees?.demande; return d && p.date <= d.jusqua ? d : null; };
 export function repondreLocation(p: Partie, caution: number | null): Resultat {
-  const d = demandeEnCours(p), e = etat(p); if (!d) return NON; delete e.demande; if (caution === null) return { ok: true, texte: 'Ils loueront la salle de la fanfare. Elle sent le cuivre.' };
+  const d = demandeEnCours(p), e = etat(p); if (!d) return NON; delete e.demande; if (caution === null) { bouger(p, 'commune', -1); return { ok: true, texte: 'Ils loueront la salle de la fanfare. Elle sent le cuivre.' }; }
   if (!CAUTIONS.includes(caution as 0)) return NON; if (caution === 300 && LOCATIONS[d.quoi].risque <= 1) return { ok: true, texte: '« Trois cents euros, pour ça ? » Ils iront ailleurs.' };
   const r = Rng.fromSeed(`degats:${p.seed}:${d.le}`), tous = Object.keys(DEGATS_SALLE) as DegatSalle[], n = Math.max(0, LOCATIONS[d.quoi].risque - (caution === 300 ? 1 : 0) + (caution === 0 ? 1 : 0) + r.int(-1, 0)); for (let i = tous.length - 1; i > 0; i--) { const j = r.int(0, i); [tous[i], tous[j]] = [tous[j]!, tous[i]!]; }
   e.location = { ...d, caution, degats: tous.slice(0, n) }; mouvement(p, 'locations', d.prix); return { ok: true, texte: caution ? `Payé d’avance, plus ${caution} € de caution dans une enveloppe. Rendez-vous le lendemain, pour l’état des lieux.` : 'Payé d’avance, sans caution. Vous leur donnez la clé, et un porte-clés du club.' };
@@ -160,7 +161,7 @@ export function passerEtatDesLieux(p: Partie, vus: DegatSalle[]): Resultat {
 }
 function locationJour(p: Partie): void {
   const v = p.veillees, l = v?.location; if (l && p.date > addDays(l.le, 3)) { const { net } = cloreLocation(p, l.degats.filter((_, i) => i % 2 === 0)); p.nouvelles.push({ date: p.date, type: 'club', texte: `La salle louée est remise en ordre par les bénévoles : ${euros(net)} pour le club.` }); }
-  if (v?.demande && p.date > v.demande.jusqua) delete v.demande; if (enPro(p) || v?.location || v?.demande || p.date.slice(8) !== '05') return; const r = Rng.fromSeed(`location:${p.seed}:${p.date}`); if (!r.chance(0.45)) return;
+  if (v?.demande && p.date > v.demande.jusqua) delete v.demande; if (enPro(p) || v?.location || v?.demande || p.date.slice(8) !== '05') return; const r = Rng.fromSeed(`location:${p.seed}:${p.date}`); if (!r.chance(aDeja(p, 'salleLouee') ? 0.85 : 0.45)) return;
   const quoi = r.pick(Object.keys(LOCATIONS) as SorteLocation[]), s = addDays(p.date, 14), le = addDays(s, (6 - weekday(s) + 7) % 7); etat(p).demande = { quoi, qui: r.pick(['Madame Collard', 'Monsieur Servais', 'Madame Lejeune', 'Monsieur Dubois', 'Madame Henrard']), le, jusqua: addDays(p.date, 10), prix: Math.round((LOCATIONS[quoi].prix * Math.min(1.8, taille(p))) / 10) * 10 };
 }
 

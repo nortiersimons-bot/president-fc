@@ -5,6 +5,8 @@
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { enFrance } from '../pyramid/france.ts';
+import { reprendreEcharpes } from './liens.ts';
+import { aDeja } from './acquis.ts';
 import { enPro } from './grandclub.ts';
 import { assurerSupporters, type Article } from './supporters.ts';
 import type { MatchJoue, MotifMaillot, Partie } from './types.ts';
@@ -110,8 +112,10 @@ export const COUT_WEB = 90, MOIS_WEB = 19, PORT = 5, MAX_COLIS = 4;
 export const obstacleWeb = (p: Partie): string | null => (enPro(p) ? 'Une équipe s’en occupe, dans un entrepôt.' : null);
 /** Commandes attendues par semaine. */
 export const commandesPrevues = (p: Partie, offert: boolean, note = p.garderobe?.web?.note ?? 4): number => Math.min(MAX_COLIS, (.9 + Math.min(1.8, assurerSupporters(p).noyau / 130)) * (offert ? 1.45 : 1) * (note / 4) ** 1.5);
+/** La page des écharpes existe déjà : on l'agrandit, sans rien repayer. */
+export const coutWeb = (p: Partie): number => (aDeja(p, 'echarpes') ? 0 : COUT_WEB);
 export function ouvrirWeb(p: Partie, offert: boolean): Resultat {
-  if (obstacleWeb(p) || p.garderobe?.web) return NON; if (!peutPayer(p, COUT_WEB)) return { ok: false, texte: `Il faut ${euros(COUT_WEB)} en caisse.` }; mouvement(p, 'matériel', -COUT_WEB); etat(p).web = { ouvert: p.date, offert, note: 4, colis: [], prochain: 1, envoyes: 0, recette: 0, manques: 0 };
+  if (obstacleWeb(p) || p.garderobe?.web) return NON; const cout = coutWeb(p); if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${euros(cout)} en caisse.` }; if (cout) mouvement(p, 'matériel', -cout); reprendreEcharpes(p); etat(p).web = { ouvert: p.date, offert, note: 4, colis: [], prochain: 1, envoyes: 0, recette: 0, manques: 0 };
   p.nouvelles.push({ date: p.date, type: 'club', texte: 'La boutique du club est en ligne. Première visite : un membre du comité, depuis la buvette.' }); return { ok: true, texte: 'En ligne. Les premières commandes tombent lundi. Le facteur a demandé si c’était une blague.' };
 }
 export function reglerWeb(p: Partie, offert: boolean): Resultat { const w = p.garderobe?.web; if (!w) return NON; w.offert = offert; return { ok: true, texte: offert ? 'Le port est offert. On commande plus, et le timbre est pour vous.' : 'Le client paie le timbre. Il commande moins, et mieux.' }; }
@@ -124,6 +128,7 @@ function commandesSemaine(p: Partie): void {
     const veut = Array.from({ length: r.int(1, 3) }, () => demandes[r.int(0, demandes.length - 1)]!), a: ObjetColis[] = []; for (const o of veut) { const art = OBJETS_COLIS[o].article; if (s.boutique.stock[art] > 0) { s.boutique.stock[art]--; recette += s.boutique.prix[art]; a.push(o); } } if (!a.length) { w.manques++; continue; } if (w.offert) recette -= PORT;
     const enfant = a.includes('enfant'), loin = (enFrance(p) ? VILLES_FRANCE : VILLES)[r.int(0, VILLES.length - 1)]!; w.colis.push({ id: w.prochain++, client: GENS[r.int(0, GENS.length - 1)]!, ville: loin, articles: a, fragile: a.includes('mug'), mot: enfant ? 'Pour ma fille. Elle dort déjà avec le ballon.' : a.includes('mug') ? 'Le précédent est arrivé en puzzle.' : loin === 'Montréal' ? 'Je suis parti en 1994. Pas mon écharpe.' : ['C’est pour un cadeau. Ne mettez pas le prix.', 'Vite, on joue dimanche.', 'Mon beau-père supporte les autres.'][r.int(0, 2)]! });
   }
+  if (w.manques) p.nouvelles.push({ date: p.date, type: 'club', texte: `Boutique en ligne : ${w.manques > 1 ? `${w.manques} commandes perdues` : 'une commande perdue'}, l’étagère était vide. Il faut réassortir.` });
   if (recette) { mouvement(p, 'boutique', recette); s.boutique.ventesSaison += recette; w.recette += recette; } if (w.colis.length) w.expire = addDays(p.date, 4);
 }
 export const colisAPreparer = (p: Partie): ColisWeb[] => p.garderobe?.web?.colis ?? [];

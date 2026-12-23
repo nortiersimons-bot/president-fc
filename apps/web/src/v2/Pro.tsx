@@ -45,7 +45,7 @@ export function ProVue({ p, onChange }: Props) {
               </ul>
             </Card>
           )}
-      <Pli title="Licence professionnelle" ouvert={periodeDossier && !dossierDepose(p)} resume={pr.refusee === p.pyramid.year ? 'Refusée pour l’instant' : dossierDepose(p) ? 'Dossier déposé' : 'Dossier à déposer du 1er janvier au 16 février'}>
+      {l <= 3 && <Pli title="Licence professionnelle" ouvert={periodeDossier && !dossierDepose(p)} resume={pr.refusee === p.pyramid.year ? 'Refusée pour l’instant' : dossierDepose(p) ? 'Dossier déposé' : 'Dossier à déposer du 1er janvier au 16 février'}>
         <p className="v2-muted">
           Dossier à déposer entre le 1er janvier et le 16 février. Au 2 mars, une caisse dans le rouge coûte 3 points. Le 24 avril,
           la licence est refusée si les comptes sont toujours négatifs. Dernier recours le 22 mai : sans caisse remise à flot, le club quitte
@@ -57,7 +57,7 @@ export function ProVue({ p, onChange }: Props) {
             {periodeDossier ? `Déposer le dossier (audit ${euros(l === 1 ? 25_000 : 12_000)})` : 'Dépôt du 1er janvier au 16 février'}
           </button>
         )}
-      </Pli>
+      </Pli>}
       <ActionnaireCarte p={p} onChange={onChange} />
       <SalonCarte p={p} />
       {estPro(p) && <BusinessCarte p={p} onChange={onChange} />}

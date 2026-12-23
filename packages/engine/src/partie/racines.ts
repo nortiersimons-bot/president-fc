@@ -6,6 +6,7 @@ import { worldCountry } from '../world/context.ts';
 import { Rng } from '../rng.ts';
 import { addDays, daysBetween, weekday } from '../world/dates.ts';
 import type { Player } from '../world/types.ts';
+import { aDeja } from './acquis.ts';
 import { effetGeste } from './gestes.ts';
 import { assurerJeunes, type CategorieJeunes, type Equipe } from './jeunes.ts';
 import { ageDe } from './mercato.ts';
@@ -82,7 +83,7 @@ export const MOTS_APPRIS: Record<MotAppris, { mot: [string, string]; effet: stri
 export const motDe = (p: Partie, m: MotAppris): string => MOTS_APPRIS[m].mot[langueDuClub(p) === 'nl' ? 1 : 0];
 export function accueillir(p: Partie, id: string, l: Logement, parrain: string, mots: MotAppris[]): Resultat {
   const j = p.players[id], r = assurerRacines(p); if (!j || aAccueillir(p) === null || r.accueils[id]) return { ok: false, texte: 'Il a déjà trouvé ses marques.' }; const x = prixLogement(p, l); if (x && !peutPayer(p, x)) return { ok: false, texte: `Il manque ${x.toLocaleString('fr-BE')} € pour le premier mois.` }; if (x) mouvement(p, 'locations', -x);
-  const bon = envieLogement(p, id) === l, q = p.players[parrain], pareil = !!q && (q.nationality === j.nationality || langueDe(q) === langueDe(j)); r.accueils[id] = { logement: l, parrain, mots: mots.slice(0, 3), depuis: p.date, v: (bon ? 0.22 : 0.08) + (pareil ? 0.12 : 0.05) + (mots.includes('bonjour') ? 0.03 : 0) }; delete r.arrives[id];
+  const bon = envieLogement(p, id) === l, q = p.players[parrain], pareil = !!q && (q.nationality === j.nationality || langueDe(q) === langueDe(j)); r.accueils[id] = { logement: l, parrain, mots: mots.slice(0, 3), depuis: p.date, v: (bon ? 0.22 : 0.08) + (pareil ? 0.12 : 0.05) + (mots.includes('bonjour') ? 0.03 : 0) + (aDeja(p, 'accueilJoueurs') ? 0.12 : 0) }; delete r.arrives[id];
   j.morale = clamp(j.morale + (bon ? 9 : 3)); if (q) q.morale = clamp(q.morale + 3); return { ok: true, texte: `${mots[0] ? MOTS_APPRIS[mots[0]].effet : 'Il pose son sac.'} ${q ? `${q.lastName} passera le chercher demain matin.` : ''}`.trim() };
 }
 export const integration = (p: Partie, id: string): number | null => p.racines?.accueils[id]?.v ?? null;
@@ -107,8 +108,9 @@ export function saluerRue(p: Partie, vus: string[]): Resultat { if (!rueAVisiter
 /* ---------------------------------------------------------------- le préparateur mental */
 
 export const mentalPossible = (p: Partie): boolean => niveau(p) <= 2;
-export const prixMental = (p: Partie): number => (niveau(p) === 1 ? 6_500 : 2_800);
-export function engagerMental(p: Partie): Resultat { const r = assurerRacines(p); if (!mentalPossible(p) || r.mental) return { ok: false, texte: '' }; const x = prixMental(p); if (!peutPayer(p, x)) return { ok: false, texte: 'La caisse ne suit pas.' }; mouvement(p, 'staff', -x); r.mental = { nom: Rng.fromSeed(`mental:${p.seed}:${p.clubId}`).pick(['Claire Vandamme', 'Olivier Servais', 'Nathalie Brems', 'Karim Lahlou']), depuis: p.date, seances: {} }; return { ok: true, texte: `${r.mental.nom} a demandé une pièce sans téléphone.` }; }
+/** La psychologue du groupe est déjà payée par le club : ses séances ne coûtent rien de plus. */
+export const prixMental = (p: Partie): number => (aDeja(p, 'psychologue') ? 0 : niveau(p) === 1 ? 6_500 : 2_800);
+export function engagerMental(p: Partie): Resultat { const r = assurerRacines(p); if (!mentalPossible(p) || r.mental) return { ok: false, texte: '' }; const x = prixMental(p); if (!peutPayer(p, x)) return { ok: false, texte: 'La caisse ne suit pas.' }; if (x) mouvement(p, 'staff', -x); r.mental = { nom: Rng.fromSeed(`mental:${p.seed}:${p.clubId}`).pick(['Claire Vandamme', 'Olivier Servais', 'Nathalie Brems', 'Karim Lahlou']), depuis: p.date, seances: {} }; return { ok: true, texte: `${r.mental.nom} a demandé une pièce sans téléphone.` }; }
 export const arreterMental = (p: Partie): void => { if (p.racines) delete p.racines.mental; };
 export const seanceMentalePossible = (p: Partie): boolean => !!p.racines?.mental && (!p.racines.mental.derniere || daysBetween(p.racines.mental.derniere, p.date) >= 6);
 /** Ceux qui en ont le plus besoin. */
@@ -125,7 +127,7 @@ export function seanceMentale(p: Partie, id: string, justes: number): Resultat {
 
 export function racinesJour(p: Partie): void {
   const r = p.racines; if (!r) return; const s = new Set(p.squads[p.clubId] ?? []); for (const id of Object.keys(r.coachs)) if (!s.has(id) || !equipesACoacher(p).some((e) => e.cat === r.coachs[id]!.cat)) delete r.coachs[id]; for (const id of Object.keys(r.accueils)) if (!s.has(id)) delete r.accueils[id]; for (const [id, d] of Object.entries(r.arrives)) if (!s.has(id) || addDays(d, 60) < p.date) delete r.arrives[id]; if (r.formes) r.formes = r.formes.filter((id) => s.has(id));
-  if (r.mental && !mentalPossible(p)) delete r.mental; if (r.mental && p.date.slice(8) === '01') mouvement(p, 'staff', -prixMental(p));
+  if (r.mental && !mentalPossible(p)) delete r.mental; if (r.mental && prixMental(p) && p.date.slice(8) === '01') mouvement(p, 'staff', -prixMental(p));
   if (weekday(p.date) === 3 && !['06', '07'].includes(p.date.slice(5, 7))) for (const [id, c] of Object.entries(r.coachs)) { const j = p.players[id]!; if (j.injuryDays > 0) continue; c.seances++; j.fatigue = clamp(j.fatigue + 4); if (j.morale < 75) j.morale = clamp(j.morale + 1); const e = assurerJeunes(p).equipes.find((q) => q.cat === c.cat); if (e) e.qualite = clamp(e.qualite + 0.4); if (c.seances === 20) dire(p, `${j.firstName} ${j.lastName} entraîne les ${c.cat} depuis vingt mercredis. Les parents l’appellent par son prénom.`); }
-  if (weekday(p.date) === 1) for (const [id, a] of Object.entries(r.accueils)) { if (a.v >= 1) continue; const j = p.players[id]!, q = p.players[a.parrain]; a.v = Math.min(1, a.v + 0.035 + (q && s.has(q.id) ? 0.015 : 0) + a.mots.length * 0.004); if (j.morale < 70) j.morale = clamp(j.morale + 1); if (a.v >= 1) { j.form = clamp(j.form + 1, -5, 5); j.morale = clamp(j.morale + 8); const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance + 2); dire(p, `${j.firstName} ${j.lastName} a raconté sa première blague dans la langue du vestiaire. Elle était mauvaise. Tout le monde a ri.`); } }
+  if (weekday(p.date) === 1) for (const [id, a] of Object.entries(r.accueils)) { if (a.v >= 1) continue; const j = p.players[id]!, q = p.players[a.parrain]; a.v = Math.min(1, a.v + 0.035 + (q && s.has(q.id) ? 0.015 : 0) + a.mots.length * 0.004 + (aDeja(p, 'accueilJoueurs') ? 0.02 : 0)); if (j.morale < 70) j.morale = clamp(j.morale + 1); if (a.v >= 1) { j.form = clamp(j.form + 1, -5, 5); j.morale = clamp(j.morale + 8); const v = assurerVestiaire(p); v.ambiance = clamp(v.ambiance + 2); dire(p, `${j.firstName} ${j.lastName} a raconté sa première blague dans la langue du vestiaire. Elle était mauvaise. Tout le monde a ri.`); } }
 }

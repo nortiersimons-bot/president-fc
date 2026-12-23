@@ -4,6 +4,7 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays, daysBetween, weekday } from '../world/dates.ts';
+import { aDeja } from './acquis.ts';
 import { MEUBLES_SALLE, type MeubleSalle } from './amenagement.ts';
 import { arrive } from './benevoles.ts';
 import { meteoDu } from './coupes.ts';
@@ -158,7 +159,7 @@ export function standsAccessibles(places: readonly number[]): number[] {
   return [...pris].filter((i) => i >= 0 && i < COLS_BROCANTE * RANGS_BROCANTE && autour(i).some((k) => vu.has(k)));
 }
 /** Combien d'exposants viendront à ce prix ; une brocante réussie en attire davantage l'année suivante. */
-export const exposantsBrocante = (p: Partie, prix: number): number => Math.round((prix === 10 ? 21 : prix === 15 ? 16 : 11) + Math.min(4, (p.agapes?.brocantes?.length ?? 0) * 2) - (niveau(p) >= 9 ? 1 : 0));
+export const exposantsBrocante = (p: Partie, prix: number): number => Math.round((prix === 10 ? 21 : prix === 15 ? 16 : 11) + Math.min(4, (p.agapes?.brocantes?.length ?? 0) * 2) + (aDeja(p, 'brocante') ? 5 : 0) - (niveau(p) >= 9 ? 1 : 0));
 export function preparerBrocante(p: Partie, places: number[], prix: number): Resultat {
   if (!brocantePossible(p) || !PRIX_BROCANTE.includes(prix as 10)) return NON;
   const l = standsAccessibles(places); if (l.length < 4) return { ok: false, texte: 'Il faut au moins quatre stands que l’on puisse atteindre.' };

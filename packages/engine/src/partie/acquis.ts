@@ -13,6 +13,7 @@ import { assurerCourrier } from './courrier.ts';
 import { enMilliers, enPro, somme } from './grandclub.ts';
 import { levierArene } from './arene.ts';
 import { levierCentre } from './centre.ts';
+import { delier, relier, renouerLiens } from './liens.ts';
 import { assurerJeunes, inscrireEnfants } from './jeunes.ts';
 import { assurerSupporters } from './supporters.ts';
 import { assurerVestiaire } from './vestiaire.ts';
@@ -223,6 +224,7 @@ export function acquerir(p: Partie, id: IdAcquis, origine: string, depuis = p.da
     x.mission = 'adversaires';
   }
   (p.acquis ??= []).push(x);
+  relier(p, x);
   return x;
 }
 
@@ -230,7 +232,7 @@ export function fermerAcquis(p: Partie, id: IdAcquis, raison?: string): Resultat
   const x = acquisDe(p, id), f = ACQUIS[id];
   if (!x) return { ok: false, texte: 'Le club ne l’a pas, ou plus.' };
   if (!raison && !f.fermer) return { ok: false, texte: 'C’est là pour de bon.' };
-  x.fin = p.date; x.raison = raison ?? 'Fermé par vous'; delete x.pause;
+  x.fin = p.date; x.raison = raison ?? 'Fermé par vous'; delete x.pause; delier(p, id);
   // Ce que chaque mois apportait se perd d'un coup, et un peu plus.
   if (!raison) for (const [m, n] of Object.entries(f.mois ?? {}) as [Mensuel, number][]) if (m !== 'jeunes' && m !== 'enfants' && m !== 'abonnes') bouger(p, m, -n * (n > 0 ? 6 : 3));
   if (id === 'noir' && !raison) mouvement(p, 'matériel', -petit(p, 600));
@@ -291,6 +293,7 @@ export function prochainAdversaire(p: Partie): string | null {
 
 /** Chaque jour : ce qui arrive à son terme ; le premier du mois : factures, recettes et effets. */
 export function acquisJour(p: Partie): void {
+  renouerLiens(p);
   for (const x of acquisActifs(p)) if (x.jusqua && x.jusqua < p.date) {
     fermerAcquis(p, x.id, x.id === 'noir' ? 'Les jours rallongent, on n’y pense plus' : 'C’était prévu pour ce temps-là');
   }

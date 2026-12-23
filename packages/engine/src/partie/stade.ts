@@ -329,6 +329,13 @@ export function abandonnerProjet(p: Partie, i?: Installation): Resultat {
   return { ok: true, texte: 'Dossier retiré. La commune est un peu déçue.' };
 }
 
+export const coutEntretien = (p: Partie, i: Installation): number => Math.round((FICHES[i].entretien * (100 - assurerStade(p).installations[i].etat) * facteurTravaux(p)) / 100 / 10) * 10;
+/** Peut-on remettre cette installation en état aujourd'hui (délai d'un mois, trois bénévoles motivés) ? */
+export function entretienPossible(p: Partie, i: Installation): boolean {
+  const s = assurerStade(p), der = s.entretiens[i];
+  return !(der && addDays(der, 30) > p.date) && s.installations[i].etat < 95 && (enPro(p) || assurerVie(p).benevoles.filter((b) => b.motivation >= 30).length >= 3);
+}
+
 /** Remise en état par les bénévoles (une fois par mois et par installation). */
 export function remettreEnEtat(p: Partie, i: Installation): Resultat {
   const s = assurerStade(p);
@@ -339,7 +346,7 @@ export function remettreEnEtat(p: Partie, i: Installation): Resultat {
   const v = assurerVie(p);
   const dispo = v.benevoles.filter((b) => b.motivation >= 30).length;
   if (dispo < 3 && !enPro(p)) return { ok: false, texte: 'Il faut au moins trois bénévoles motivés.' };
-  const cout = Math.round((FICHES[i].entretien * (100 - e.etat) * facteurTravaux(p)) / 100 / 10) * 10;
+  const cout = coutEntretien(p, i);
   if (!peutPayer(p, cout)) return { ok: false, texte: `Il faut ${cout} € en caisse.` };
   mouvement(p, 'travaux', -cout);
   e.etat = clamp(e.etat + 40 + (enPro(p) ? 30 : Math.min(dispo, 12) * 3));

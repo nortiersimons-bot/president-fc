@@ -309,7 +309,7 @@ export function situations(programmer: Programmer): Record<string, ModeleSituati
       },
       repondre: (p, c) => {
         if (c === 0) { assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur + 4); const n = inscrireEnfants(p, 3); if (n) mouvement(p, 'cotisations', n * p.jeunes!.cotisation); return n ? `Les gamins ne parlent que de ça : ${n} inscription${n > 1 ? 's' : ''} la semaine suivante.` : 'Les gamins ne parlent que de ça. Dommage que nos équipes soient complètes.'; }
-        if (c === 1) { if (p.courrier) p.courrier.reseau.abonnes += echelle(p, 3); return 'La photo fait le tour du village.'; }
+        if (c === 1) { if (p.courrier) p.courrier.reseau.abonnes += Math.max(6, echelle(p, 3)); return 'La photo fait le tour du village.'; }
         assurerSupporters(p).humeur = clamp(assurerSupporters(p).humeur - 2); return 'Il est passé quand même, seul, s’asseoir en tribune. On vous l’a raconté.';
       },
     },

@@ -3,6 +3,7 @@
  * buvette, tribune, invité, entrée des enfants), puis, après le match, l'arbitre à recevoir. Sans réponse, ce qui
  * se fait d'habitude se fait.
  */
+import { bouger } from './acquis.ts';
 import { arbitreDuJour, noterArbitre } from './arbitres.ts';
 import { Rng } from '../rng.ts';
 import { enMilliers, enPro, somme } from './grandclub.ts';
@@ -181,9 +182,13 @@ export function decisionsJourMatch(p: Partie): DecisionMatch[] {
   return j.decisions.filter((d) => j.faits[d.cle] === undefined && (d.apres ? joue && addDays(j.date, 3) >= p.date : !joue && p.date === j.date));
 }
 
+/** Celui qu'on n'est pas allé saluer s'en souvient, un peu. */
+function ignorerInvite(p: Partie, qui: Invite): void { if (qui === 'ancien') bouger(p, 'supporters', -1); else bouger(p, 'reputation', -0.4); }
+
 function invitePro(p: Partie, qui: Invite, oui: boolean): string {
   if (!oui) {
     if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président ne l’a pas salué au match', -2); return 'L’échevin a eu sa photo et son verre. Pas votre poignée de main.'; }
+    ignorerInvite(p, qui);
     return qui === 'ancien' ? 'Il signe des autographes au salon et repart avant la fin.' : qui === 'voisin' ? 'Il a laissé sa carte. Son directeur sportif rappellera le vôtre.' : 'Visite guidée, coupe de champagne, carte de visite : il a trouvé l’accueil impeccable et un peu froid.';
   }
   if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président l’a reçu dans sa loge', effetGeste(p, 'accueil:echevin', 4)); return 'Entre deux occasions, vous parlez parking, trams et nuisances. Il repart avec le dossier sous le bras.'; }
@@ -191,7 +196,7 @@ function invitePro(p: Partie, qui: Invite, oui: boolean): string {
   if (qui === 'voisin') { const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return 'Il voulait votre meilleur joueur, il repart avec un café. Entre présidents, on se respecte.'; }
   const libre = emplacementsLibres(p)[0];
   if (libre && !assurerVie(p).offre && Rng.fromSeed(`invite:${p.seed}:${p.date}`).chance(0.5)) { const r = demarcherSponsor(p, libre); if (r.ok) return `Il est conquis. ${r.texte}`; }
-  return 'Il a posé de bonnes questions. Votre directeur commercial le rappellera lundi.';
+  bouger(p, 'reputation', 0.5); return 'Il a posé de bonnes questions. Votre directeur commercial le rappellera lundi.';
 }
 
 /** Pas assez en caisse : la question reste ouverte, un autre choix est possible. */
@@ -237,6 +242,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       if (enPro(p)) return invitePro(p, qui, oui);
       if (!oui) {
         if (qui === 'echevin') { souvenir(p, 'echevin', 'Le président ne l’a pas salué au match', -2); return 'L’échevin boit un verre au bar, seul. Il a remarqué que vous n’êtes pas passé.'; }
+        ignorerInvite(p, qui);
         if (qui === 'ancien') return 'Les anciens lui paient un verre. Il demande où est le président.';
         return qui === 'voisin' ? 'Le président d’en face regarde le match de son côté.' : 'Le commerçant boit un verre au bar et repart à la mi-temps.';
       }
@@ -245,7 +251,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       if (qui === 'voisin') { const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return 'Vous partagez un café et quelques vérités sur l’arbitrage. Entre présidents, on se comprend.'; }
       const libre = emplacementsLibres(p)[0];
       if (libre && Rng.fromSeed(`invite:${p.seed}:${p.date}`).chance(0.5)) { const r = demarcherSponsor(p, libre); if (r.ok) return `Le commerçant est séduit. ${r.texte}`; }
-      return 'Le commerçant a passé un bon moment ; il vous rappellera.';
+      bouger(p, 'reputation', 0.5); return 'Le commerçant a passé un bon moment ; il vous rappellera.';
     }
     case 'enfants': {
       if (oui) { j.affluence = 1.12; j.payants = 0.8; const s = assurerSupporters(p); s.humeur = clamp(s.humeur + effetGeste(p, 'entree:enfants', 2)); return 'Entrée gratuite pour les enfants : les familles viennent en nombre.'; }
@@ -259,7 +265,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       sup.humeur = clamp(sup.humeur - 2); return 'Un match comme un autre. Les supporters avaient déjà acheté la peinture.';
     }
     case 'vin': {
-      if (!oui) return 'Carte habituelle.';
+      if (!oui) { bouger(p, 'supporters', -0.4); return 'Carte habituelle. Au bout du comptoir, on en avait déjà parlé.'; }
       const t = meteoDu(p, p.date).temperature;
       const c = ar(40 * echelle(p));
       if (!peutPayer(p, c)) return tropCher(j, cle);
@@ -269,7 +275,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       return f >= 1.8 ? 'Le vin chaud part comme des petits pains.' : f >= 1.1 ? 'Le vin chaud se vend bien, sans plus.' : 'Il ne fait pas si froid : la moitié du vin chaud finit à l’évier.';
     }
     case 'saison': {
-      if (!oui) return 'Carte habituelle.';
+      if (!oui) { bouger(p, 'supporters', -0.4); return 'Carte habituelle. Au bout du comptoir, on en avait déjà parlé.'; }
       const hiver = p.date.slice(5, 7) === '12';
       const c = ar((hiver ? 60 : 50) * echelle(p));
       if (!peutPayer(p, c)) return tropCher(j, cle);

@@ -6,6 +6,7 @@
 import { Rng } from '../rng.ts';
 import { addDays, daysBetween, weekday } from '../world/dates.ts';
 import type { Player, Position } from '../world/types.ts';
+import { acquerir } from './acquis.ts';
 import { assurerEncadrement, engager, membre, synchroniserCoach, type CandidatStaff } from './encadrement.ts';
 import { effetGeste } from './gestes.ts';
 import { assurerJeunes } from './jeunes.ts';
@@ -162,7 +163,7 @@ export const prixCours = (_p: Partie): number => 300;
 export const VOLONTAIRES = 12;
 export const coeurClub = (p: Partie) => p.vieStaff?.coeur ?? null;
 const assurerCoeur = (p: Partie) => (assurerVieStaff(p).coeur ??= { formes: 0, sauves: 0 });
-export function acheterAppareil(p: Partie): Resultat { if (coeurClub(p)?.appareil) return NON; const x = prixAppareil(p); if (!peutPayer(p, x)) return { ok: false, texte: 'La caisse ne suit pas.' }; mouvement(p, 'matériel', -x); assurerCoeur(p).appareil = p.date; return { ok: true, texte: 'Une boîte verte, au mur, à côté de la buvette. On espère ne jamais l’ouvrir.' }; }
+export function acheterAppareil(p: Partie): Resultat { if (coeurClub(p)?.appareil) return NON; const x = prixAppareil(p); if (!peutPayer(p, x)) return { ok: false, texte: 'La caisse ne suit pas.' }; mouvement(p, 'matériel', -x); assurerCoeur(p).appareil = p.date; acquerir(p, 'defibrillateur', 'Acheté par vous'); return { ok: true, texte: 'Une boîte verte, au mur, à côté de la buvette. On espère ne jamais l’ouvrir.' }; }
 export const coursPossible = (p: Partie): boolean => { const c = coeurClub(p); return !!c?.appareil && !jourDeMatch(p) && (!c.cours || daysBetween(c.cours, p.date) >= 300); };
 export const MASSAGES = 16;
 /** `justesse` : de 0 à 1, la part des poussées tombées en rythme. */

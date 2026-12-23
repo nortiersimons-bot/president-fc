@@ -368,7 +368,7 @@ function repondre(p: Partie, e: Entourage, a: Affaire, i: number): string {
       const t = d.oui(); lier(p, c, 'Le président a rendu le service', 6); e.services[c] = { date: e.services[c]?.date ?? p.date }; return `${t} Vous êtes quittes.`;
     }
     case 'conseil': {
-      if (i === 1) return '{Il} hoche la tête. {Il} reviendra voir ce que vous en avez fait.';
+      if (i === 1) { souvenir(p, 'ancien', 'Le président a écouté, sans rien promettre', 1); return '{Il} hoche la tête. {Il} reviendra voir ce que vous en avez fait.'; }
       if (i === 2) { souvenir(p, 'ancien', 'Son conseil balayé d’une phrase', -7); return '{Il} remet sa casquette. « On verra bien. »'; }
       souvenir(p, 'ancien', 'Le président a suivi son conseil', 5);
       switch (a.sujet as SujetConseil) {

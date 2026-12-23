@@ -5,6 +5,7 @@
 import { Rng } from '../rng.ts';
 import { daysBetween, weekday } from '../world/dates.ts';
 import type { Position } from '../world/types.ts';
+import { aDeja } from './acquis.ts';
 import { effetGeste } from './gestes.ts';
 import { assurerJeunes, CATEGORIES, formateurActif, totalEnfants, type CategorieJeunes } from './jeunes.ts';
 import { jourDeMatch } from './mots.ts';
@@ -89,7 +90,7 @@ export const PRIX_MINIBUS = 9_800, PRIX_LOCATION = 95, PLACES_MINIBUS = 8, PLACE
 export const trajetEnCours = (p: Partie) => { const t = p.gamins?.trajet; return t && !t.fait && daysBetween(t.date, p.date) <= 1 ? t : null; };
 /** Les parents qui disent oui quand on les appelle, un par un. Trois appels, pas plus : après, on dérange. */
 export const APPELS = 3;
-export function appelerParent(p: Partie, k: number): { nom: string; oui: boolean; dit: string; places: number } { const t = p.gamins!.trajet!, r = Rng.fromSeed(`appel:${p.seed}:${t.date}:${k}`), nom = r.pick(['Sandrine', 'Kader', 'Bruno', 'Aurore', 'Michel', 'Fatima', 'Thierry', 'Isabelle']), oui = r.chance(0.5), places = oui ? r.int(3, 4) : 0; return { nom, oui, places, dit: oui ? r.pick(['« J’ai un break. Ça sentira le chien. »', '« D’accord, mais je choisis la musique. »', '« Je prends les plus calmes. »']) : r.pick(['« Je travaille. Désolé, vraiment. »', '« J’ai déjà fait les trois derniers. »', '« Ma voiture est au garage. »']) }; }
+export function appelerParent(p: Partie, k: number): { nom: string; oui: boolean; dit: string; places: number } { const t = p.gamins!.trajet!, r = Rng.fromSeed(`appel:${p.seed}:${t.date}:${k}`), nom = r.pick(['Sandrine', 'Kader', 'Bruno', 'Aurore', 'Michel', 'Fatima', 'Thierry', 'Isabelle']), oui = r.chance(aDeja(p, 'covoiturage') ? 0.8 : 0.5), places = oui ? r.int(3, 4) : 0; return { nom, oui, places, dit: oui ? r.pick(['« J’ai un break. Ça sentira le chien. »', '« D’accord, mais je choisis la musique. »', '« Je prends les plus calmes. »']) : r.pick(['« Je travaille. Désolé, vraiment. »', '« J’ai déjà fait les trois derniers. »', '« Ma voiture est au garage. »']) }; }
 export function reglerTrajet(p: Partie, x: Trajet, trouvees = 0): Resultat {
   const t = trajetEnCours(p), g = p.gamins; if (!t || !g) return NON; const manque = t.enfants - t.places, eux = g.liste.filter((q) => catGamin(p, q) === t.cat);
   if (x === 'minibus' && !g.minibus) return NON; if (x === 'location') { if (!peutPayer(p, PRIX_LOCATION)) return { ok: false, texte: 'La caisse ne suit pas.' }; mouvement(p, 'jeunes', -PRIX_LOCATION); }

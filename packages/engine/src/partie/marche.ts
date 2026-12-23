@@ -12,6 +12,7 @@ import { addDays } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
+import { aDeja, fermerAcquis } from './acquis.ts';
 import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, lienAvec, promettre, type Candidat } from './mercato.ts';
 import { prixOption } from './affaires.ts';
 import { INTERDIT, interditDeRecruter } from './dettes.ts';
@@ -214,7 +215,7 @@ export function romprePartenariat(p: Partie): Resultat {
   const mk = assurerMarche(p);
   if (!mk.partenaire) return { ok: false, texte: 'Aucune convention en cours.' };
   const nom = p.pyramid.clubs[mk.partenaire.clubId]?.name ?? 'le club pro';
-  delete mk.partenaire;
+  delete mk.partenaire; if (aDeja(p, 'jumeauPro')) fermerAcquis(p, 'jumeauPro');
   return { ok: true, texte: `Convention avec ${nom} terminée.` };
 }
 
@@ -397,7 +398,8 @@ export function marcheFinSaison(p: Partie): void {
   const pa = mk.partenaire;
   if (pa && p.pyramid.clubs[pa.clubId] && niveau(p) > 2) {
     const nom = p.pyramid.clubs[pa.clubId]!.name;
-    mouvement(p, 'transferts', contributionPartenaire(p));
+    // L'accord venu par lettre est déjà payé chaque mois : pas deux fois la même somme.
+    if (!aDeja(p, 'jumeauPro')) mouvement(p, 'transferts', contributionPartenaire(p));
     // Priorité sur notre meilleur espoir.
     const force = p.pyramid.clubs[p.clubId]!.strength;
     const top = p.jeunes ? [...p.jeunes.pepites].sort((a, b) => b.potentiel - a.potentiel)[0] : undefined;

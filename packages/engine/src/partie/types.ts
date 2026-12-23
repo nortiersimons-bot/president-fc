@@ -230,6 +230,8 @@ export interface Partie {
   acquis?: import('./acquis.ts').Acquis[];
   /** Les décisions prises avant que ces choses existent ont été reprises ce jour-là. */
   acquisRattrapes?: string;
+  /** Le jour où les choses du club ont été reliées entre elles (liens.ts). */
+  liensNoues?: string;
   site?: import('./amenagement.ts').EtatSite;
   agapes?: import('./agapes.ts').EtatAgapes;
   veillees?: import('./veillees.ts').EtatVeillees;
