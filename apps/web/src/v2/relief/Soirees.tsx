@@ -8,6 +8,7 @@ import { AlbumEcran, EveilEcran, FillesEcran, GantsEcran } from './Ecoles.tsx';
 import { BrocanteEcran, CartonsEcran, MarcheEcran, TablesEcran } from './Agapes.tsx';
 import { JoggingEcran, LocationEcran, VeilleeEcran } from './Veillees.tsx';
 import { ArrosageEcran, ControleEcran, PadelEcran, TerminalEcran } from './Installes.tsx';
+import { ExterieurEcran, RetroEcran, VenteRetroEcran, WebEcran } from './Garderobe.tsx';
 import { CarteMembreEcran, CercleEcran, JourneeEcran, TourneeEcran } from './Commerces.tsx';
 import { AssurancesEcran, ToitEcran, VeilleEcran } from './Protege.tsx';
 import { ChantierEcran, SalleEcran, TonteEcran } from './Amenagement.tsx';
@@ -114,6 +115,10 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'veillee') return <VeilleeEcran {...x} />;
   if (lieu.quoi === 'location') return <LocationEcran {...x} />;
   if (lieu.quoi === 'jogging') return <JoggingEcran {...x} />;
+  if (lieu.quoi === 'exterieur') return <ExterieurEcran {...x} />;
+  if (lieu.quoi === 'retro') return <RetroEcran {...x} />;
+  if (lieu.quoi === 'venteretro') return <VenteRetroEcran {...x} />;
+  if (lieu.quoi === 'web') return <WebEcran {...x} />;
   if (lieu.quoi === 'tournee') return <TourneeEcran {...x} />;
   if (lieu.quoi === 'cartemembre') return <CarteMembreEcran {...x} />;
   if (lieu.quoi === 'cercle') return <CercleEcran {...x} />;

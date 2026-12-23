@@ -43,6 +43,7 @@ import { bonusReseau } from './courrier.ts';
 import { enPro, evenementPro, nomEmplacementPro, type FicheEvenement } from './grandclub.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 import { lotsTombola } from './commerces.ts';
+import { garderobeMatch } from './garderobe.ts';
 import { facteurEnergie, facteurSubsideCommunal } from './commune.ts';
 import { absentsExamens } from './quotidien.ts';
 import { reglerAccueil } from './foule.ts';
@@ -510,7 +511,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   const poids = v.comite.objectif === 'montée' ? 1.3 : v.comite.objectif === 'maintien' ? 0.7 : 1;
   v.comite.confiance = clamp(v.comite.confiance + (gf > ga ? 2 : gf < ga ? -2.5 * poids : -0.5 * poids));
   if (dom) { const f = controleFilets(p); if (f) notes.push(f); }
-  supportersMatch(p, m, dom && !ferme ? public_ : null);
+  supportersMatch(p, m, dom && !ferme ? public_ : null); garderobeMatch(p, m);
   return notes;
 }
 

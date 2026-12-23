@@ -6,6 +6,7 @@
  * de supporters organise le car des déplacements et l'ambiance ; les écharpes et bonnets se vendent au stand les
  * jours de match.
  */
+import { attraitMaillot } from './garderobe.ts';
 import { pardonDuCru } from './racines.ts';
 import { souvenir } from './village.ts';
 import { enPro } from './grandclub.ts';
@@ -127,7 +128,7 @@ export function venteAttendue(p: Partie, a: Article): number {
   const s = assurerSupporters(p);
   const d = ARTICLES[a];
   const public_ = assurerVie(p).derniereAffluence || ECHELLE[niveau(p)]!.spect;
-  return public_ * d.part * Math.pow((d.ref * Math.min(2, Math.sqrt(echelle(p)))) / Math.max(1, s.boutique.prix[a]), 1.4) * (0.6 + s.humeur / 125);
+  return attraitMaillot(p, a) * public_ * d.part * Math.pow((d.ref * Math.min(2, Math.sqrt(echelle(p)))) / Math.max(1, s.boutique.prix[a]), 1.4) * (0.6 + s.humeur / 125);
 }
 
 /** Articles à recommander : bientôt épuisés, vendus plus cher qu'achetés, et qui partiront en quatre saisons au plus. */
@@ -229,7 +230,7 @@ export function supportersMatch(p: Partie, m: MatchJoue, affluence: number | nul
   let recette = 0;
   for (const a of Object.keys(ARTICLES) as Article[]) {
     const d = ARTICLES[a];
-    const demande = Math.round(affluence * d.part * Math.pow((d.ref * Math.min(2, Math.sqrt(echelle(p)))) / Math.max(1, s.boutique.prix[a]), 1.4) * (0.6 + s.humeur / 125) * (0.7 + rng.next() * 0.6));
+    const demande = Math.round(attraitMaillot(p, a) * affluence * d.part * Math.pow((d.ref * Math.min(2, Math.sqrt(echelle(p)))) / Math.max(1, s.boutique.prix[a]), 1.4) * (0.6 + s.humeur / 125) * (0.7 + rng.next() * 0.6));
     const vendu = Math.min(demande, s.boutique.stock[a]);
     s.boutique.stock[a] -= vendu;
     recette += vendu * s.boutique.prix[a];

@@ -121,6 +121,9 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   // Les commerçants et leurs patrons : la rue, la table du cercle, puis les penaltys de mai.
   const cm = partie('l201', 8); for (let i = 0; i < 4; i++) continuer(cm, 1); delete cm.visite; assurerVie(cm).caisse += 6000; { const s = assurerVie(cm).sponsors; while (s.length < 6) s.push({ ...structuredClone(s[0]!), id: `x${s.length}`, nom: `Maison ${s.length}` }); } garder('commerces', cm);
   for (const c of E.rueCommercante(cm).slice(0, 3)) c.avantage = true; E.fonderCercle(cm, 180); jusquA(cm, () => E.tablePossible(cm) && !jourDeMatch(cm)); garder('cercle', cm); jusquA(cm, () => E.obstacleJournee(cm) === null && !jourDeMatch(cm)); garder('journeesponsors', cm);
+  // La garde-robe : rien de cousu, des colis à préparer, un match en tenue d'époque, puis la vente du lendemain.
+  const gr = partie('l201', 8); for (let i = 0; i < 4; i++) continuer(gr, 1); delete gr.visite; assurerVie(gr).caisse += 9000; garder('exterieur', gr); { const s = E.assurerSupporters(gr).boutique.stock; s.bonnet = 30; s.mug = 40; s.maillot = 30; } E.ouvrirWeb(gr, true); jusquA(gr, () => E.colisAPreparer(gr).length > 0); garder('colis', gr);
+  E.commanderRetro(gr, 1988); jusquA(gr, () => E.venteRetroOuverte(gr) !== null); garder('venteretro', gr);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

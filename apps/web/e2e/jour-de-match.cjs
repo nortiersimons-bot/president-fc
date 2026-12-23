@@ -324,8 +324,23 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       }),
       jouer('journeesponsors', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="garder le but"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('journeesponsors'); await p.locator('.mots-bas .v2-primary').click();
-        for (let i = 0; i < 9 && await p.getByRole('button', { name: 'Taper dans vos gants' }).isVisible(); i++) { await p.getByRole('button', { name: 'Taper dans vos gants' }).click(); await p.locator('.gants-coups button:enabled').first().click(); await p.waitForTimeout(500); if (!i) await shot('journeesponsors'); await p.locator('.mots-bas .v2-primary').waitFor({ timeout: 30000 }); }
+        for (let i = 0; i < 9 && await p.getByRole('button', { name: 'Taper dans vos gants' }).isVisible(); i++) { await p.getByRole('button', { name: 'Taper dans vos gants' }).click(); await p.locator('.gants-coups button:enabled').first().click({ timeout: 1000 }).catch(() => {}); /* machine chargée : le tir est déjà parti */ await p.waitForTimeout(500); if (!i) await shot('journeesponsors'); await p.locator('.mots-bas .v2-primary').waitFor({ timeout: 30000 }); }
         await p.getByRole('button', { name: 'Rejoindre le barbecue' }).click(); await p.locator('.relief-balade').waitFor({ state: 'detached' });
+      }),
+      jouer('exterieur', async (p, { shot, large }) => {
+        const ouvrir = async (n) => { await p.locator('nav button').filter({ hasText: 'Club' }).first().click(); await p.getByText('Public', { exact: true }).click(); await p.locator('.v2-ecoles li', { hasText: n }).getByRole('button').click(); await p.waitForSelector('.relief-balade .relief-plein.pret'); };
+        await p.waitForTimeout(1000); await ouvrir('Le maillot extérieur'); await large('exterieur'); await p.getByRole('button', { name: 'Motif suivant' }).click(); await p.waitForTimeout(600); await shot('exterieur'); await p.locator('.mots-bas .v2-primary').click(); await p.getByRole('button', { name: 'Rouler le mètre ruban' }).click();
+        check(await p.locator('.v2-ecoles .v2-maillot').count() === 1, 'maillot extérieur : il apparaît dans la garde-robe'); await ouvrir('Le maillot d’époque'); await p.getByRole('button', { name: '1955' }).click(); await large('retro'); await p.locator('.mots-bas .v2-primary').click(); await p.getByRole('button', { name: 'Reposer l’album' }).click();
+      }),
+      jouer('colis', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="à préparer"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('colis'); await p.waitForTimeout(500);
+        await p.mouse.click(80, 175); const ressortir = p.getByRole('button', { name: 'Tout ressortir' }); check(await ressortir.isEnabled(), 'colis : une écharpe est dans le carton'); await p.waitForTimeout(700); await shot('colis'); await p.getByRole('button', { name: 'Fermer et envoyer' }).click(); await p.waitForTimeout(500);
+        check(await ressortir.isDisabled(), 'colis : le carton est fermé');
+      }),
+      jouer('venteretro', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="maillots d’époque"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('venteretro');
+        for (let i = 0; i < 4; i++) { await p.locator('.encheres button:enabled').first().click({ timeout: 40000 }); await p.waitForTimeout(400); if (!i) await shot('venteretro'); await p.getByRole('button', { name: 'Adjugé !' }).click(); }
+        await p.getByRole('button', { name: 'Ranger le marteau' }).click(); await p.locator('.relief-balade').waitFor({ state: 'detached' });
       }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');

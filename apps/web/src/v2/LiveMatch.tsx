@@ -2,6 +2,7 @@
  * Match en direct : le stade en relief (ou un terrain vu d'en haut en 2D), le chrono, les buts, les cartons et les ordres du président.
  * Le match est déjà calculé par le moteur ; le direct le raconte minute par minute (on peut accélérer ou sauter).
  */
+import { tenueDuJour } from './relief/Garderobe.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORMATIONS, MI_TEMPS, STYLES_ARBITRE, arbitreDuMatch, tirMilieuPossible, type ResultatMilieu, buvettePossible, ordresPossibles, placesDuMatch, proposDuMatch, type PlaceMatch, type CauserieMiTemps, type MatchJoue, type OrdreJeu, type OrdreMatch, type Partie } from '@president-fc/engine';
 import { auditeursDuMatch, matchHuisClos, phraseRadio, salutPossible, voixRadio, type IssuePanne } from '@president-fc/engine';
@@ -69,7 +70,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
   const r = m.result;
   const home = p.pyramid.clubs[m.homeId]!;
   const away = p.pyramid.clubs[m.awayId]!;
-  const kit = tenues(home.colors, away.colors);
+  const nosCouleurs = tenueDuJour(p, m), kit = tenues((m.homeId === p.clubId && nosCouleurs) || home.colors, (m.awayId === p.clubId && nosCouleurs) || away.colors);
   const [minute, setMinute] = useState(0);
   const [vitesse, setVitesse] = useState<(typeof VITESSES)[number]>(1);
   const [pause, setPause] = useState(false);

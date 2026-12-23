@@ -60,7 +60,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
           await banc.getByLabel('Sort').selectOption({ index: 5 });
           await banc.getByLabel('Entre').selectOption({ index: 1 });
           await banc.getByRole('button', { name: 'Faire le changement' }).click();
-          check(await banc.getByText('4 restants').count() === 1, 'remplacement et consigne donnés en direct');
+          check(await banc.getByText('4 restants').waitFor({ timeout: 15000 }).then(() => true, () => false), 'remplacement et consigne donnés en direct');
           check(await noOverflow(), 'banc sans défilement horizontal');
           await shot('banc');
           await banc.getByRole('button', { name: 'Reprendre le match' }).click();

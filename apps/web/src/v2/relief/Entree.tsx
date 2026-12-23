@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HOMMAGES, STYLES_SPEAKER, assurerVie, choisirSpeaker, enPro, entreeDuJour, motsSpeaker, preparerEntree, speakersPossibles, type CategorieJeunes, type ChoixEntree, type Partie, type TypeHommage } from '@president-fc/engine';
 import { euros } from '../ClubVie.tsx';
 import { tenues } from '../LiveMatch.tsx';
+import { tenueDuJour } from './Garderobe.tsx';
 import { animationsReduites } from '../reglages.ts';
 import { clameur } from '../son.ts';
 import { Visage } from '../Visage.tsx';
@@ -20,7 +21,7 @@ export function EntreeEcran({ p, onChange, onFin }: { p: Partie; onChange: (t?: 
   useEffect(() => { if (fait && seul) setFini(true); }, [fait]);
   useEffect(() => { bouton.current?.focus({ preventScroll: true }); }, [fini]);
   if (!n) return null;
-  const nous = p.pyramid.clubs[p.clubId]!, eux = p.pyramid.clubs[n.adversaire]!, k = tenues(nous.colors, eux.colors), taille = (cat: CategorieJeunes | null) => n.equipes.find((e) => e.cat === cat)?.enfants ?? null;
+  const nous = p.pyramid.clubs[p.clubId]!, eux = p.pyramid.clubs[n.adversaire]!, k = tenues(tenueDuJour(p, { date: p.date, homeId: p.clubId, awayId: n.adversaire }) ?? nous.colors, eux.colors), taille = (cat: CategorieJeunes | null) => n.equipes.find((e) => e.cat === cat)?.enfants ?? null;
   const etat = { graine: graineDe(p.seed), club: nous.short, eux: eux.short, couleurs: [...k.home] as [string, string], autres: [...k.away] as [string, string], pro: enPro(p), public: enPro(p) ? .9 : Math.min(1, .35 + assurerVie(p).derniereAffluence / 350), figure: n.hommage?.nom ?? null };
   const mots = p.speaker ? motsSpeaker(p, p.speaker, n, c) : [], vue = fait ? (fini ? 'rang' : 'film') : volet;
   const regler = (m: MondeEntree) => { m.composer({ enfants: taille(c.enfants), ramasseurs: taille(c.ramasseurs), donateur: c.ballon, haie: c.haie, hommage: !!c.hommage, speaker: !!p.speaker || volet === 'speaker' }); if (fait && !lance.current) { lance.current = true; m.entrer(() => { setFini(true); clameur(true); }, seul); } };

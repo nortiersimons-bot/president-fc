@@ -9,6 +9,7 @@ import { rendezVousVeillee, veilleesJour } from './veillees.ts';
 import { installesJour, rendezVousInstalles } from './installes.ts';
 import { protegeJour, rendezVousProtege } from './protege.ts';
 import { commercesJour, rendezVousCommerces } from './commerces.ts';
+import { garderobeJour, rendezVousGarderobe } from './garderobe.ts';
 import { amenagementJour } from './amenagement.ts';
 import { jeunesseJour, jeunesseNouvelleSaison } from './jeunesse.ts';
 import { acquisJour, levier, rattraperAcquis } from './acquis.ts';
@@ -649,7 +650,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     staffvieJour(p);
     gaminsJour(p);
     ecolesJour(p);
-    jeunesseJour(p); amenagementJour(p); agapesJour(p); veilleesJour(p); installesJour(p); protegeJour(p); commercesJour(p);
+    jeunesseJour(p); amenagementJour(p); agapesJour(p); veilleesJour(p); installesJour(p); protegeJour(p); commercesJour(p); garderobeJour(p);
     acquisJour(p);
     groupesJour(p);
     equipeJour(p);
@@ -676,7 +677,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     jouerCoupesDuJour(p, (cp, paire) => jouerMatchCoupe(p, cp, paire));
     defisJour(p);
     if (reunion || p.comite?.fin) return { jours, arret: p.comite?.fin ? 'fin' : 'reunion' };
-    if (deadline || rendezVousDuJour(p) || rendezVousVeillee(p) || rendezVousInstalles(p) || rendezVousProtege(p) || rendezVousCommerces(p)) return { jours, arret: 'semaine' };
+    if (deadline || rendezVousDuJour(p) || rendezVousVeillee(p) || rendezVousInstalles(p) || rendezVousProtege(p) || rendezVousCommerces(p) || rendezVousGarderobe(p)) return { jours, arret: 'semaine' };
   }
   return { jours, arret: 'semaine' };
 }
@@ -842,7 +843,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   // Tout ce qui appartient au club quitté reste au club quitté.
   entourageDepart(p);
   delete p.horaire; delete p.reports; delete p.huisClos; delete p.radio; delete p.radioProposee;
-  delete p.metiers; delete p.racines; delete p.vieStaff; delete p.gamins; delete p.ecoles; delete p.jeunesse; delete p.site; delete p.agapes; delete p.veillees; delete p.installes; delete p.protege; delete p.commerces; delete p.acquis; delete p.acquisRattrapes; delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection; delete p.affaires; delete p.cabine; delete p.clinique;
+  delete p.metiers; delete p.racines; delete p.vieStaff; delete p.gamins; delete p.ecoles; delete p.jeunesse; delete p.site; delete p.agapes; delete p.veillees; delete p.installes; delete p.protege; delete p.commerces; delete p.garderobe; delete p.acquis; delete p.acquisRattrapes; delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection; delete p.affaires; delete p.cabine; delete p.clinique;
   delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;

@@ -234,6 +234,8 @@ export interface Partie {
   installes?: import('./installes.ts').EtatInstalles;
   protege?: import('./protege.ts').EtatProtege;
   commerces?: import('./commerces.ts').EtatCommerces;
+  /** Maillot extérieur, maillot d'époque et sa vente, boutique en ligne. */
+  garderobe?: import('./garderobe.ts').EtatGarderobe;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

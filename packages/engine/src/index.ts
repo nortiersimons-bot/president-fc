@@ -217,6 +217,7 @@ export * from './partie/veillees.ts';
 export * from './partie/installes.ts';
 export * from './partie/protege.ts';
 export * from './partie/commerces.ts';
+export * from './partie/garderobe.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';
 export * from './partie/video.ts';
