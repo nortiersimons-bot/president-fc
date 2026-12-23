@@ -30,7 +30,7 @@ export interface Prise { voler: (v: Vue, d?: number) => void; changer: (m: Parti
 
 let renderer: T.WebGLRenderer | null = null, rig: Rig | null = null, observateur: ResizeObserver | null = null;
 const pile: Montage[] = [];
-let actif: Montage | null = null, visible = true, W = 1, H = 1, avant = 0, temps = 0, image = 0, boucle = 0, cumul = 0, mesures = 0, finesse = 1, palier = 1, repos = 0;
+let actif: Montage | null = null, visible = true, W = 1, H = 1, avant = 0, temps = 0, image = 0, boucle = 0, mesures: number[] = [], finesse = 1, palier = 1, repos = 0;
 /** Du plus fin au plus léger : points dessinés par pixel, et ombres ou non. */
 const PALIERS = [{ f: 2.5, ombres: true }, { f: 1.75, ombres: true }, { f: 1.25, ombres: true }, { f: 1, ombres: false }, { f: .7, ombres: false }];
 const DERNIER = PALIERS.length - 1;
@@ -47,6 +47,7 @@ function initialiser(): T.WebGLRenderer {
   const leger = lireReglages().relief === 'leger';
   renderer = new T.WebGLRenderer({ canvas: c, antialias: !leger, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = !leger; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.debug.checkShaderErrors = false; // attendre le verdict de chaque programme fige l'écran
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const su = lireFinesse();
   if (leger) palier = plafond = 3;
@@ -69,7 +70,7 @@ function changerPalier(n: number) {
   palier = Math.max(0, Math.min(DERNIER, n)); finesse = finesseDe(palier);
   if (actif) ombres(actif.monde, PALIERS[palier]!.ombres);
   if (renderer) renderer.shadowMap.needsUpdate = true;
-  cumul = 0; mesures = 0; fluide = 0; image = 0;
+  mesures = []; fluide = 0; image = 0;
   mesurer();
 }
 const voir = new IntersectionObserver((l) => { for (const x of l) if (actif && x.target === actif.hote) { visible = x.isIntersecting; if (visible) reveiller(); } });
@@ -164,16 +165,32 @@ function ajuster(ms: number) {
     if (!essaiPlafond) ecrireFinesse({ palier, teste: false });
   }
 }
+/** Un écran à 120 images par seconde n'en a pas besoin d'autant : au-delà de soixante, le téléphone chauffe et finit par ralentir. */
+const SOIXANTE = 10.5;
+/** La cadence ordinaire : un hoquet isolé (une sauvegarde, un décor qui se construit) ne fait pas perdre en finesse. */
+export function cadenceTypique(l: readonly number[]): number { const t = [...l].sort((a, b) => a - b).slice(2, -4); return t.reduce((a, x) => a + x, 0) / Math.max(1, t.length); }
+/** Les mondes dont la carte graphique connaît déjà toutes les matières. */
+const prets = new WeakSet<Monde>(), enPreparation = new WeakSet<Monde>();
+/** La carte graphique apprend les matières pendant que l'écran reste vivant ; la scène paraît quand tout est su. */
+function preparer(m: Monde) {
+  if (enPreparation.has(m)) return;
+  enPreparation.add(m);
+  const suite = () => { if (prets.has(m)) return; prets.add(m); if (actif?.monde === m) reveiller(); };
+  try { renderer!.compileAsync(m.scene, rig!.cam).then(suite, suite); } catch { suite(); return; }
+  setTimeout(suite, 2500); // au pire, on l'apprend en dessinant
+}
 function tour(now: number) {
   boucle = 0;
   // Temps réel entre deux passages juste après un dessin : le processeur et la puce graphique comptent tous les deux.
   const passe = now - tourAvant; tourAvant = now;
-  if (dessine && passe < 400) { cumul += passe; mesures++; }
+  // Les toutes premières images préparent la scène : elles ne disent rien de l'appareil.
+  if (dessine && passe < 400 && image > 6) mesures.push(passe);
   dessine = false;
-  if (mesures >= 30) { const moy = cumul / mesures; cumul = 0; mesures = 0; ajuster(moy); }
+  if (mesures.length >= 30) { const m = cadenceTypique(mesures); mesures = []; ajuster(m); }
   if (!actif || !visible || document.hidden || !renderer) return;
+  if (!prets.has(actif.monde)) { preparer(actif.monde); return; }
   const calme = animationsReduites() && !actif.vif;
-  const pas = actif.vif || essai ? (palier === DERNIER ? 40 : 7) : rig!.vole ? 7 : palier === DERNIER ? 160 : palier > 2 ? 60 : 31;
+  const pas = actif.vif || essai ? (palier === DERNIER ? 40 : SOIXANTE) : rig!.vole ? SOIXANTE : palier === DERNIER ? 160 : palier > 2 ? 60 : 31;
   if (now - avant < pas) { boucle = requestAnimationFrame(tour); return; }
   const dt = Math.min(.1, avant ? (now - avant) / 1000 : .016); avant = now;
   if (!calme) temps += dt;
@@ -201,7 +218,7 @@ function activer(m: Montage | null) {
   r.domElement.style.visibility = 'hidden'; // jamais l'image de la pièce précédente
   m.hote.prepend(r.domElement);
   ombres(m.monde, PALIERS[palier]!.ombres);
-  visible = true; image = 0; mesures = 0; cumul = 0; repos = 0;
+  visible = true; image = 0; mesures = []; repos = 0;
   mesurer(); rig!.set(m.vue);
   rig!.off = m.marge?.() ?? [0, 0];
   observateur!.observe(m.hote); voir.observe(m.hote);

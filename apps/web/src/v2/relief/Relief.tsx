@@ -68,7 +68,9 @@ export function Scene<M extends Monde>(x: SceneProps<M>) {
           const m = dernier.current.creer(u), ancien = garde.get(x.famille);
           garde.set(x.famille, { cle: x.cle, monde: m });
           mondeRef.current = m; prise.current?.changer({ monde: m });
-          setMonde(m); ancien?.monde.liberer();
+          setMonde(m);
+          // L'ancien décor s'en va plus tard : le nouveau reprend ses matières au lieu de les réapprendre.
+          if (ancien) setTimeout(() => ancien.monde.liberer(), 4000);
         } catch (e) { console.warn('Relief indisponible', e); setPossible(false); }
       }, 0);
     }).catch(() => { if (!mort) setPossible(false); });

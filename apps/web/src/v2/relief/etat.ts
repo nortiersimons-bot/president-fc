@@ -102,5 +102,7 @@ export function etatClub(p: Partie): EtatClub {
 
 /** Ce qui oblige à reconstruire le décor (le reste change sans rien reconstruire). */
 export function empreinte(e: EtatClub): string {
-  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette, e.decor, e.fete, e.maison, e.plan, e.demenage, e.poses, e.drap]);
+  // L'usure se voit par paliers : cinq points de moins ne valent pas de tout redessiner.
+  const inst = Object.values(e.inst).map((x) => [x.niveau, Math.round(x.etat / 20)]);
+  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette, e.decor, e.fete, e.maison, e.plan, e.demenage, e.poses, e.drap]);
 }
