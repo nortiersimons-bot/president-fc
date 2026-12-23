@@ -5,7 +5,7 @@ import {
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
   brocanteDuJour, brocantePossible, marcheDuJour, soireeDuJour, vendeursLas, chantierDuSamedi, chantierPossible, PART_BENEVOLES, tonteAFaire, departTournoi, incidentParent, invitationPaques, jeudiDevoirs, lavagePossible, albumPossible, mercrediFilles, mercrediGants, seanceEveilPossible, catGamin, gaminEnSouci, nicolasPossible, samediPossible, trajetEnCours, candidatsCoach, lireDesaccord, lundiPossible, malaiseEnCours, stagiaireAccueil, stagiaireFin, aAccueillir, mercrediAVoir, rueAVisiter, seanceMentalePossible, parkingDuJour, patronAVoir, seanceDEte,
-  adieuDuJour, alHopital, brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, quiRevient, repasPossible,
+  ACQUIS, acquisNeufs, adieuDuJour, alHopital, brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, quiRevient, repasPossible,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
 import { allerA, demanderOnglet } from '../nav.ts';
@@ -114,6 +114,8 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   for (const pr of projetsEnCours(p)) poser(LIEU_INST[pr.installation], { id: `c-${pr.installation}`, label: `${motsInstallation(p, pr.installation).nom} : voir le chantier`, contenu: bulle('chantier', pr.etape === 'dossier' ? 'Dossier' : `Fini dans ${joursEntre(p.date, pr.fin)} j`), onClick: () => { demanderOnglet('stade'); go('club'); } });
   if (photoAFaire(p)) poser('pelouse', { id: 'photo', ton: 'or', contenu: bulle('photo', 'Photo d’équipe'), label: 'Le photographe est là : placer tout le monde', onClick: onPhoto });
   if (detectionPossible(p) && !e.match) poser('pelouse', { id: 'detection', contenu: bulle('sifflet', 'Détection'), label: 'Organiser une journée de détection : trente inconnus sur le terrain', onClick: () => allerA({ quoi: 'detection' }) });
+  const neufs = e.match ? [] : acquisNeufs(p);
+  if (neufs.length) { const x = neufs[neufs.length - 1]!, c = x.id === 'cellule'; poser(c ? 'bureau' : 'maison', { id: 'neuf', ton: 'or', contenu: bulle(c ? 'loupe' : 'maison', c ? 'La cellule' : 'Nouveau au club'), label: `${ACQUIS[x.id].nom} : aller voir`, onClick: () => allerA(c ? { quoi: 'cellule' } : { quoi: 'acquis', id: x.id }) }); }
   if (tonteAFaire(p) && reperes.length < 6) poser('pelouse', { id: 'tonte', contenu: bulle('volant', 'La tonte'), label: 'Match à domicile bientôt : tondre et tracer les lignes', onClick: () => allerA({ quoi: 'tonte' }) });
   const libre = !e.match && reperes.length < 5;
   if (departTournoi(p) && !e.match) poser('parking', { id: 'tournoi', ton: 'or', contenu: bulle('coupe', 'Pâques'), label: 'Le car est là : partir en tournoi avec les petits', onClick: () => allerA({ quoi: 'tournoi' }) });

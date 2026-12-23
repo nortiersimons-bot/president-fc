@@ -10,13 +10,14 @@ import { Rng } from '../rng.ts';
 import { enMilliers, enPro, somme } from './grandclub.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { playerAbility } from '../world/positions.ts';
+import { acquerir } from './acquis.ts';
 import type { Partie } from './types.ts';
 import { ageDe, promettre, tempsDeJeu } from './mercato.ts';
 import { assurerStade } from './stade.ts';
 import { mouvement, peutPayer } from './vie.ts';
 import { noterSujet, semaineChargee } from './rythme.ts';
 
-export type TypeSituation = 'dispute' | 'retards' | 'temps' | 'fete' | 'mariage' | 'douches' | 'jeune';
+export type TypeSituation = 'dispute' | 'retards' | 'temps' | 'fete' | 'mariage' | 'douches' | 'jeune' | 'musique' | 'blague' | 'cagnotte' | 'clans' | 'rituel';
 
 export interface Situation { id: string; type: TypeSituation; joueurs: string[]; date: string }
 
@@ -28,6 +29,8 @@ export interface Vestiaire {
   derniere?: string;
   /** Absences prévues : date du match → joueurs. */
   conges: Record<string, string[]>;
+  /** Petites histoires de vestiaire déjà vécues cette saison. */
+  vues?: { annee: number; types: TypeSituation[] };
   nextId: number;
 }
 
@@ -105,7 +108,7 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
     choix: [
       { label: 'Amende de 20 € (caisse des joueurs)', effet: (p, s) => { moral(p, s.joueurs[0]!, -6); amb(p, 3); mouvement(p, 'événements', 20); return 'L’amende tombe, le message passe.'; } },
       { label: 'Simple avertissement', effet: (p, s) => { moral(p, s.joueurs[0]!, -2); amb(p, 1); return 'Il promet de faire attention.'; } },
-      { label: 'Fermer les yeux', effet: (p) => { amb(p, -4); return 'D’autres commencent à arriver en retard.'; } },
+      { label: 'Fermer les yeux', effet: (p) => { amb(p, -2); acquerir(p, 'fetards', 'Un retard sur lequel on a fermé les yeux'); return 'D’autres commencent à arriver en retard.'; } },
     ],
   },
   temps: {
@@ -150,6 +153,51 @@ export const SITUATIONS: Record<TypeSituation, Fiche> = {
       { label: 'C’est l’entraîneur qui décide', effet: (p, s) => { moral(p, s.joueurs[0]!, -4); amb(p, 2); return 'Le père repart mécontent, le vestiaire apprécie.'; } },
     ],
   },
+  musique: {
+    titre: (p, s) => `${nom(p, s.joueurs[0]!)} et ${nom(p, s.joueurs[1]!)} se disputent l’enceinte`,
+    texte: (_p, s) => varier(s, ['L’un veut du rap, l’autre des chansons de mariage. Dimanche, l’équipe est entrée sur le terrain sans avoir choisi, et ça s’est vu.', 'Deux enceintes, deux musiques, un seul vestiaire. L’entraîneur fait sa causerie dans le couloir.']),
+    choix: [
+      { label: 'Un tour chacun, tiré au sort', effet: (p, s) => { s.joueurs.forEach((id) => moral(p, id, 2)); amb(p, 3); return 'Le sort a choisi l’accordéon. On a gagné, alors on n’ose plus changer.'; } },
+      { label: 'Plus de musique du tout', effet: (p, s) => { s.joueurs.forEach((id) => moral(p, id, -8)); amb(p, -3); for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.min(5, j.form + 0.3); } return 'Un silence de bibliothèque. On écoute mieux la causerie, on sourit moins.'; } },
+      { label: 'C’est le capitaine qui choisit', effet: (p) => { const c = assurerVestiaire(p).capitaine; if (c) moral(p, c, 8); amb(p, 1); return 'Le capitaine a pris l’enceinte sous le bras. Il a des goûts terribles, mais c’est le capitaine.'; } },
+    ],
+  },
+  blague: {
+    titre: (p, s) => `La blague de trop sur ${nom(p, s.joueurs[0]!)}`,
+    texte: (_p, s) => varier(s, ['Ses vêtements ont fini dans la fontaine de la place. Tout le monde a ri. Lui est rentré chez lui en survêtement, sans un mot.', 'On a changé le nom sur son casier, son téléphone et sa voiture. La vidéo tourne dans tout le village. Il ne l’a pas trouvée drôle.']),
+    choix: [
+      { label: 'Exiger des excuses devant le groupe', effet: (p, s) => { moral(p, s.joueurs[0]!, 12); moral(p, s.joueurs[1]!, -6); amb(p, 2); return 'Des excuses bafouillées, puis une vraie poignée de main.'; } },
+      { label: 'Lui laisser préparer sa vengeance', effet: (p, s) => { const ok = Rng.fromSeed(`blague:${p.seed}:${s.id}`).chance(0.6); moral(p, s.joueurs[0]!, ok ? 10 : -4); amb(p, ok ? 6 : -7); return ok ? 'Une semaine plus tard, douze paires de chaussures étaient collées au plafond. Le groupe n’a jamais été aussi uni.' : 'Sa vengeance est allée trop loin aussi. On ne rit plus du tout.'; } },
+      { label: 'Ce sont des histoires de vestiaire', effet: (p, s) => { moral(p, s.joueurs[0]!, -16); amb(p, -2); return 'Il vient, il joue, il repart. Il ne reste plus jamais boire un verre.'; } },
+    ],
+  },
+  cagnotte: {
+    titre: () => 'Le groupe veut partir ensemble en juin',
+    texte: () => 'Le capitaine a une boîte à chaussures, une fente découpée au couteau et un projet : quatre jours tous ensemble en fin de saison. Il manque presque tout.',
+    choix: [
+      { label: 'Mettre la main à la poche', effet: (p) => { const k = enPro(p) ? enMilliers(p, 30) : 300; if (!peutPayer(p, k)) { amb(p, -2); return 'La caisse est vide. Le capitaine a refermé la boîte sans rien dire.'; } mouvement(p, 'événements', -k); acquerir(p, 'voyage', 'La cagnotte du voyage'); amb(p, 3); return `${somme(k)} dans la boîte. Depuis, on parle du voyage à chaque entraînement.`; } },
+      { label: 'Un euro par but, payé par vous', effet: (p) => { amb(p, 4); for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) j.form = Math.min(5, j.form + 0.2); } return 'La boîte est posée au bord du terrain. Même les défenseurs montent.'; } },
+      { label: 'On verra si on gagne', effet: (p) => { amb(p, -4); return 'La boîte est restée vide au milieu de la table. On la regarde.'; } },
+    ],
+  },
+  clans: {
+    titre: () => 'Deux tables au repas d’équipe',
+    texte: (p, s) => `D’un côté les anciens, de l’autre les nouveaux. ${nom(p, s.joueurs[0]!)} mange debout, entre les deux, pour ne vexer personne.`,
+    choix: [
+      { label: 'Placer tout le monde vous-même', effet: (p, s) => { moral(p, s.joueurs[0]!, 8); amb(p, 3); return 'Des petits cartons avec les prénoms, comme à un mariage. On a râlé, puis on a parlé.'; } },
+      { label: 'Confier chaque nouveau à un ancien', effet: (p) => { const ok = Rng.fromSeed(`clans:${p.seed}:${p.date}`).chance(0.65); amb(p, ok ? 7 : -3); return ok ? 'Un mois plus tard, on ne sait plus qui est nouveau.' : 'Deux anciens ont refusé, et ça s’est su.'; } },
+      { label: 'Ils sont adultes', effet: (p, s) => { moral(p, s.joueurs[0]!, -6); amb(p, -6); return 'Dimanche, les passes aussi restaient à la même table.'; } },
+    ],
+  },
+  rituel: {
+    titre: (p, s) => `${nom(p, s.joueurs[0]!)} ne joue plus sans son maillot d’avant`,
+    texte: (_p, s) => varier(s, ['Il a marqué avec, il y a trois ans. Depuis, il le porte sous l’autre, et il ne l’a jamais lavé. Le vestiaire demande votre aide.', 'Il est troué, il a une odeur, et il lui porte bonheur. L’arbitre a menacé de l’exclure.']),
+    choix: [
+      { label: 'Le faire laver en cachette', effet: (p, s) => { const ok = Rng.fromSeed(`rituel:${p.seed}:${s.id}`).chance(0.5); moral(p, s.joueurs[0]!, ok ? 3 : -18); amb(p, ok ? 5 : 1); return ok ? 'Il n’a rien remarqué. Le vestiaire respire, vraiment.' : 'Il l’a senti tout de suite. Enfin, il n’a plus rien senti.'; } },
+      { label: 'Lui en faire coudre un neuf avec un morceau de l’ancien', effet: (p, s) => { moral(p, s.joueurs[0]!, 14); mouvement(p, 'matériel', enPro(p) ? -400 : -40); return 'Il l’a embrassé. Le carré de tissu est cousu sur le cœur.'; } },
+      { label: 'Le règlement, c’est le règlement', effet: (p, s) => { moral(p, s.joueurs[0]!, -14); amb(p, 2); return 'Il joue sans. Il touche son épaule vide avant chaque corner.'; } },
+    ],
+  },
 };
 
 /** Les mêmes tensions dans un vestiaire professionnel, avec d'autres mots et d'autres sommes. */
@@ -160,7 +208,7 @@ const SITUATIONS_PRO: Partial<Record<TypeSituation, Fiche>> = {
     choix: [
       { label: 'Appliquer le règlement : amende', effet: (p, s) => { const k = enMilliers(p, 5); moral(p, s.joueurs[0]!, -6); amb(p, 3); mouvement(p, 'événements', k); return `Amende de ${somme(k)}, versée à la fondation du club.`; } },
       { label: 'Une remarque en privé', effet: (p, s) => { moral(p, s.joueurs[0]!, -2); amb(p, 1); return 'Il promet de changer de réveil.'; } },
-      { label: 'Fermer les yeux', effet: (p) => { amb(p, -4); return 'Le règlement intérieur ne vaut plus grand-chose.'; } },
+      { label: 'Fermer les yeux', effet: (p) => { amb(p, -2); acquerir(p, 'fetards', 'Un retard sur lequel on a fermé les yeux'); return 'Pour quelques mois, le règlement intérieur ne vaut plus grand-chose.'; } },
     ],
   },
   fete: {
@@ -220,6 +268,9 @@ export function vestiaireJour(p: Partie): void {
   const joueurs = ids.map((id) => p.players[id]!).filter(Boolean);
   if (joueurs.length < 2) return;
   const types: TypeSituation[] = p.cabine?.charte?.regles.includes('heure') && p.cabine.charte.tenue >= 40 ? ['dispute', 'mariage'] : ['dispute', 'retards', 'mariage'];
+  // Le reste de la vie d'un groupe : une fois par saison et par sujet, pas plus.
+  const vues = v.vues?.annee === p.pyramid.year ? v.vues.types : [];
+  for (const t of ['musique', 'blague', 'cagnotte', 'clans', 'rituel'] as TypeSituation[]) if (!vues.includes(t) && (t !== 'cagnotte' || ['11', '12', '01', '02', '03'].includes(p.date.slice(5, 7)))) types.push(t);
   const frustres = joueurs.filter((j) => tempsDeJeu(p, j.id) < 0.3 && p.matchs.length >= 4);
   if (frustres.length) types.push('temps', 'temps');
   const jeunes = joueurs.filter((j) => ageDe(j, p.date) <= 20 && tempsDeJeu(p, j.id) < 0.4);
@@ -233,11 +284,12 @@ export function vestiaireJour(p: Partie): void {
   const type = rng.pick(types);
   const choisir = (liste: typeof joueurs) => rng.pick(liste).id;
   const j1 = type === 'temps' ? choisir(frustres) : type === 'jeune' ? choisir(jeunes) : choisir(joueurs);
+  if (['musique', 'blague', 'cagnotte', 'clans', 'rituel'].includes(type)) v.vues = { annee: p.pyramid.year, types: [...vues, type] };
   let j2 = choisir(joueurs);
   if (j2 === j1) j2 = joueurs.find((j) => j.id !== j1)!.id;
   // On se dispute d'abord avec celui qu'on ne supporte pas.
   const froid = type === 'dispute' ? liensDuGroupe(p, joueurs.map((j) => j.id)).filter((l) => l.v < 0)[Number(p.date.slice(8)) % 3] : undefined;
-  v.situation = { id: `sit${v.nextId++}`, type, joueurs: froid ? [froid.a, froid.b] : type === 'dispute' ? [j1, j2] : [j1], date: p.date };
+  v.situation = { id: `sit${v.nextId++}`, type, joueurs: froid ? [froid.a, froid.b] : type === 'dispute' || type === 'musique' || type === 'blague' ? [j1, j2] : [j1], date: p.date };
   v.derniere = p.date;
   noterSujet(p);
 }

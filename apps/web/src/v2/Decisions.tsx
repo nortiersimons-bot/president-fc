@@ -4,6 +4,7 @@ import {
   assurerVie, choixAvecEnjeux, consignes, decisionsOuvertes, donnerConsigne, INDICATEURS, passerSoiree, responsableDe, ROUTINES, soireesLibres, soireesProposees, enPro, trancherDecision,
   type DecisionVue, type Effet, type Enjeu, type Indicateur, type Partie, type ResultatDecision, type Routine, type SoireeLibre,
 } from '@president-fc/engine';
+import { EffetsAcquis, Naissance } from './Acquis.tsx';
 import { allerA } from './nav.ts';
 import { reliefPossible } from './relief/Relief.tsx';
 import { dateCourte, joursEntre, Pli } from './ui.tsx';
@@ -64,8 +65,9 @@ export function DecisionCarte({ p, d, onTranche }: { p: Partie; d: DecisionVue; 
             <span className="v2-signes">
               {c.enjeux.map((e) => <Signe key={e.quoi} e={e} />)}
               {c.soiree && <span className={`v2-signe ${libres > 0 ? 'soiree' : 'moins'}`}>{libres > 0 ? 'Une soirée' : 'Une soirée de trop'}</span>}
+              {c.ouvre.map((id) => <EffetsAcquis key={id} p={p} id={id} court />)}
               {c.suite && <span className="v2-signe suite">Aura des suites</span>}
-              {!c.enjeux.length && !c.soiree && !c.suite && <span className="v2-signe suite">Sans effet immédiat</span>}
+              {!c.enjeux.length && !c.soiree && !c.suite && !c.ouvre.length && <span className="v2-signe suite">Sans effet immédiat</span>}
             </span>
           </button>
         ))}
@@ -85,6 +87,7 @@ export function ResultatCarte({ p, r, onFermer }: { p: Partie; r: ResultatDecisi
       </header>
       <p>{r.texte}</p>
       <Effets effets={r.effets} />
+      {r.ouvre.map((id) => <Naissance key={id} p={p} id={id} />)}
       {r.suite && <p className="v2-muted">Vous en entendrez encore parler.</p>}
       <div className="v2-actions"><button className="v2-ghost" onClick={onFermer}>Compris</button></div>
     </section>

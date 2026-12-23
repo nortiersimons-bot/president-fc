@@ -1,10 +1,12 @@
 /** Comité : objectif de la saison, réunion du mois et votes, membres du conseil, assemblée générale. */
 import { Visage } from './Visage.tsx';
 import {
-  assurerComite, assurerVie, CARACTERES, negocierObjectif, nomObjectif, objectifSelon, prendrePosition, voter, pointage, DELAI_REUNION,
+  assurerComite, assurerVie, CARACTERES, negocierObjectif, nomObjectif, objectifSelon, ouvertPar, prendrePosition, voter, pointage, DELAI_REUNION,
   DELAI_MI_SAISON, objectifRevu, repondreMiSaison, resultatSaison,
   type AmbitionComite, type Partie, enPro,
 } from '@president-fc/engine';
+import { EffetsAcquis } from './Acquis.tsx';
+import { allerA } from './nav.ts';
 import { Card, dateCourte, Pli } from './ui.tsx';
 import { ComiteRelief } from './relief/Salles.tsx';
 import { reliefPossible } from './relief/Relief.tsx';
@@ -97,6 +99,7 @@ function ReunionVue({ p, onChange, sansCarte }: Props & { sansCarte?: boolean })
               <li key={i}>
                 <strong>{pt.titre}</strong>
                 <p>{pt.texte}{pt.cout > 0 ? ` Coût : ${euros(pt.cout)}.` : ''}</p>
+                {ouvertPar(pt.sujet) && <p className="v2-signes"><EffetsAcquis p={p} id={ouvertPar(pt.sujet)!} /></p>}
                 <small className="v2-muted">Mis à l’ordre du jour par {nom(pt.porteur)}.</small>
                 <Pointage p={p} i={i} />
                 {pt.sujet === 'defiance' ? (
@@ -166,8 +169,9 @@ export function ComiteVue({ p, onChange }: Props) {
               <li key={i}>
                 <span>{d.titre}</span>
                 <small className="v2-muted">
-                  {dateCourte(d.date)} · <strong>{d.adopte ? 'adopté' : 'rejeté'}</strong> par {d.pour} voix contre {d.contre}{d.president === 'absent' ? ', voté sans vous' : ''}
+                  {d.attend ? <><strong>Attend que la caisse puisse payer</strong> · </> : null}{dateCourte(d.date)} · <strong>{d.adopte ? 'adopté' : 'rejeté'}</strong> par {d.pour} voix contre {d.contre}{d.president === 'absent' ? ', voté sans vous' : ''}
                 </small>
+                {d.ouvre && <button className="v2-ghost" onClick={() => allerA(d.ouvre === 'cellule' ? { quoi: 'cellule' } : { quoi: 'acquis', id: d.ouvre! })}>Aller voir</button>}
               </li>
             ))}
           </ul>

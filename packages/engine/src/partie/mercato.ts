@@ -27,6 +27,7 @@ import { competence } from './carriere.ts';
 import { addDays } from '../world/dates.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
+import { levier } from './acquis.ts';
 import type { Player, Position } from '../world/types.ts';
 import type { Partie } from './types.ts';
 import { commissionAgent, estPro, fenetrePro, indemnitePro, salaireDemande, signerContrat, type TermesContrat } from './pro.ts';
@@ -196,7 +197,7 @@ export function prospecter(p: Partie, poste?: Position): Resultat {
     p.players[pid] = j;
     m.candidats.push({
       playerId: pid, origine, niveauOrigine: Math.min(9, niv), distanceKm: origine ? distance(p, p.clubId, origine) : rng.int(3, 30),
-      attente: attenteDe(p, playerAbility(j), Math.min(9, niv)), flou: rng.normal(0, 1.3 * (1 - 0.6 * effetStaff(p, 'recruteur'))), repere: p.date,
+      attente: attenteDe(p, playerAbility(j), Math.min(9, niv)), flou: rng.normal(0, 1.3 * (1 - 0.6 * effetStaff(p, 'recruteur')) * (1 - levier(p, 'recrutement'))), repere: p.date,
     });
   }
   ajouterFrontalier(p, rng, poste ?? rng.pick(POSTES_RECHERCHE), force - 0.3);

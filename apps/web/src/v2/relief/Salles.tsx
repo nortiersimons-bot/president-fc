@@ -5,9 +5,10 @@ import {
   bureauDe, salleDe,
   choisirOffre, offresSponsors,
   ARTICLES, assurerBuvette, assurerComite, assurerMemoire, assurerSupporters, assurerVie, BRASSEURS, CARACTERES, commander, commanderArticle, coutAchat, demarcherSponsor, emplacementsLibres, enPro, lotArticle,
-  EMPLACEMENTS, niveau, nomEmplacement, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, previsionBuvette, prixRef, promessesEnCours, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
+  EMPLACEMENTS, niveau, nomEmplacement, ouvertPar, panneauxMax, pointage, portraitOf, prendrePosition, PRODUITS, previsionBuvette, prixRef, promessesEnCours, reglerPrix, reglerPrixArticle, reglerPrixProduit, selonClub, voter,
   type Article, type Emplacement, type Partie, type Produit, type Resultat,
 } from '@president-fc/engine';
+import { EffetsAcquis } from '../Acquis.tsx';
 import { dateCourte } from '../ui.tsx';
 import { euros, Pas } from '../ClubVie.tsx';
 import { Visage } from '../Visage.tsx';
@@ -155,6 +156,7 @@ export function ComiteRelief({ p, onChange }: Props) {
       ) : pt && r ? (
         <div className="relief-panneau" role="group" aria-label={`Point ${i + 1} : ${pt.titre}`}>
           <div className="tete"><div><h3>{pt.titre}</h3><p>{pt.texte}{pt.cout > 0 ? ` Coût : ${euros(pt.cout)}.` : ''}</p></div></div>
+          {ouvertPar(pt.sujet) && <p className="v2-signes"><EffetsAcquis p={p} id={ouvertPar(pt.sujet)!} /></p>}
           <p className="voix"><span style={{ '--c': VOIX.pour } as React.CSSProperties}>{compte.pour} pour</span><span style={{ '--c': VOIX.hesite } as React.CSSProperties}>{compte.hesite} hésite{compte.hesite > 1 ? 'nt' : ''}</span><span style={{ '--c': VOIX.contre } as React.CSSProperties}>{compte.contre} contre</span></p>
           <div className="boutons">
             {pt.sujet === 'defiance' ? <button disabled>Vous votez contre</button> : (['pour', 'contre'] as const).map((x) => <button key={x} aria-pressed={pt.position === x} className={pt.position === x ? 'choisi' : ''} onClick={() => { prendrePosition(p, i, x); onChange(); }}>{x === 'pour' ? 'Pour' : 'Contre'}</button>)}

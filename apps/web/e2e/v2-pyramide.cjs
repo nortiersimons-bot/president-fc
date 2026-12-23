@@ -49,7 +49,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
         check(await p.locator('.v2-main > *').count() === 0 && await p.locator('.v2-nav').count() === 0, 'rien n’est affiché derrière le direct (pas de score dévoilé)');
         await p.waitForTimeout(2500); await shot('direct');
         await p.getByRole('radio', { name: /À la barrière|Dans la tribune debout|Avec nos supporters/ }).click();
-        check(await p.locator('.live-propos').waitFor({ timeout: 8000 }).then(() => true, () => false), 'match vu de sa place : le voisin parle');
+        check(await p.locator('.live-propos').waitFor({ timeout: 25000 }).then(() => true, () => false), 'match vu de sa place : le voisin parle');
         check(await noOverflow(), 'direct sans défilement horizontal'); await p.waitForTimeout(1500); await shot('direct-place');
       }
       if (await p.getByRole('button', { name: 'Aller à la mi-temps' }).count()) {

@@ -7,6 +7,7 @@ import { effetStaff } from './responsables.ts';
 import { distance } from './mercato.ts';
 import { rivalite } from './rivalites.ts';
 import type { Partie } from './types.ts';
+import { levier } from './acquis.ts';
 
 export interface FicheAdversaire {
   nom: string;
@@ -50,7 +51,7 @@ export function ficheAdversaire(p: Partie, advId: string): FicheAdversaire | nul
   }
   const nous = p.pyramid.clubs[p.clubId]!.strength;
   const eux = p.pyramid.clubs[advId]!.strength;
-  const analyste = effetStaff(p, 'analyste') > 0;
+  const cellule = levier(p, 'preparation') > 0.3, analyste = cellule || effetStaff(p, 'analyste') > 0;
   // Sans analyste, l'estimation est approximative.
   const ecart = Math.round((eux - nous) * (analyste ? 1 : 0.7) * 10) / 10;
   const forme = r.form.slice(-5);
@@ -69,7 +70,7 @@ export function ficheAdversaire(p: Partie, advId: string): FicheAdversaire | nul
   return {
     nom: p.pyramid.clubs[advId]!.name, rang: i + 1, taille: table.length, points: r.points, forme, buts: r.gf, encaisses: r.ga,
     domicile: `${dom.v} V, ${dom.n} N, ${dom.d} D`, exterieur: `${ext.v} V, ${ext.n} N, ${ext.d} D`,
-    ...(dernierDuel ? { dernierDuel } : {}), ecart, mot, auteur: analyste ? 'L’analyste vidéo' : 'L’entraîneur',
+    ...(dernierDuel ? { dernierDuel } : {}), ecart, mot, auteur: cellule ? 'La cellule d’analyse' : analyste ? 'L’analyste vidéo' : 'L’entraîneur',
   };
 }
 

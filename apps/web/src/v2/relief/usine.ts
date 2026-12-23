@@ -59,3 +59,5 @@ export { creerBanquet, type EtatBanquet, type MondeBanquet } from './banquet.ts'
 export { creerCartons, type EtatCartons, type MondeCartons } from './cartons.ts';
 export { creerEtals, type EtatEtals, type MondeEtals } from './etals.ts';
 export { creerRavito, type EtatRavito, type MondeRavito } from './ravito.ts';
+export { creerCellule, type EtatCellule, type MondeCellule } from './cellule.ts';
+export { creerVitrine, type EtatVitrine, type MondeVitrine } from './vitrine.ts';

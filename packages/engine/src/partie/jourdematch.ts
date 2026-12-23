@@ -249,14 +249,14 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
     }
     case 'enfants': {
       if (oui) { j.affluence = 1.12; j.payants = 0.8; const s = assurerSupporters(p); s.humeur = clamp(s.humeur + effetGeste(p, 'entree:enfants', 2)); return 'Entrée gratuite pour les enfants : les familles viennent en nombre.'; }
-      return 'Tarif normal pour tout le monde.';
+      j.affluence = Math.min(j.affluence, 0.97); return 'Tarif normal. Deux familles ont compté leurs pièces au guichet, puis sont reparties.';
     }
     case 'grand': {
       const sup = assurerSupporters(p);
       if (index === 0) { const c = enPro(p) ? enMilliers(p, 30) : ar(120 * echelle(p)); if (!peutPayer(p, c)) return tropCher(j, cle); mouvement(p, 'supporters', -c); j.affluence = 1.1; sup.humeur = clamp(sup.humeur + effetGeste(p, 'grand:tifo', 6)); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 4); } return 'Un tifo aux couleurs du club, un cortège dans les rues : les joueurs ont des frissons à l’entrée.'; }
       if (index === 1 && enPro(p)) { j.affluence = 1.08; j.payants = 0.95; sup.humeur = clamp(sup.humeur + effetGeste(p, 'grand:entree', 4)); return 'Trois mille jeunes de plus en tribune : on les a entendus du parking.'; }
       if (index === 1) { j.affluence = 1.3; j.payants = 0; sup.humeur = clamp(sup.humeur + effetGeste(p, 'grand:entree', 4)); sup.noyau = Math.round(sup.noyau * 1.02); return 'Entrée gratuite : les tribunes sont pleines, la buvette compensera.'; }
-      return 'Un match comme un autre.';
+      sup.humeur = clamp(sup.humeur - 2); return 'Un match comme un autre. Les supporters avaient déjà acheté la peinture.';
     }
     case 'vin': {
       if (!oui) return 'Carte habituelle.';
@@ -279,7 +279,7 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
       return hiver ? 'Les bières de Noël partent avant la mi-temps : les habitués en redemandent.' : f > 2 ? 'Grand soleil : la terrasse est pleine, les bières de saison s’arrachent.' : f < 1.5 ? 'Il pleut : les bières de saison restent au frigo.' : 'Les bières de saison se vendent bien.';
     }
     case 'programme': {
-      if (!oui) return 'Pas de programme cette fois.';
+      if (!oui) { const s = assurerSupporters(p); s.humeur = clamp(s.humeur - 0.6); return 'Pas de programme. Les collectionneurs, ils sont trois, vous l’ont fait remarquer.'; }
       const c = ar(40 * echelle(p));
       if (!peutPayer(p, c)) return tropCher(j, cle);
       mouvement(p, 'matériel', -c); const f = 0.5 + Rng.fromSeed(`prog:${p.seed}:${p.date}`).next() * 1.4;
@@ -289,12 +289,12 @@ export function deciderJourMatch(p: Partie, cle: CleDecision, index: number): st
     case 'diffusion': {
       if (index === 0) { if (p.courrier) p.courrier.reseau.abonnes += Math.round(8 * echelle(p)); return 'Diffusion gratuite : les expatriés et les grands-parents suivent le match.'; }
       if (index === 1) { mouvement(p, 'droits TV', ar(25 * echelle(p) * (0.6 + Rng.fromSeed(`diff:${p.seed}:${p.date}`).next()))); j.affluence = Math.min(j.affluence, 0.97); return 'Quelques dizaines d’abonnés paient le match. Certains sont restés chez eux.'; }
-      return 'Pas de diffusion.';
+      if (p.courrier) p.courrier.reseau.abonnes = Math.max(0, p.courrier.reseau.abonnes - Math.round(3 * echelle(p))); return 'Pas de diffusion. Quelques abonnés partis loin se désabonnent.';
     }
     case 'arbitre': {
       const sifflet = arbitreDuJour(p); if (sifflet && index < 2) noterArbitre(p, sifflet, oui ? 0.8 : -1.5);
       const perdu = j.decisions.find((d) => d.cle === 'arbitre')?.texte.includes('défaite');
-      if (index === 2) return 'Il finit son verre et s’en va. Personne ne dit rien.';
+      if (index === 2) { if (sifflet) noterArbitre(p, sifflet, -0.4); return 'Il finit son verre seul et s’en va. Il a retenu l’accueil.'; }
       if (oui) { if (perdu) { const s = assurerSupporters(p); s.humeur = clamp(s.humeur - 2); } const k = assurerCarriere(p); k.reputation = clamp(k.reputation + 1); return perdu ? 'Vous trinquez avec lui. Au comptoir, certains supporters ont tourné le dos.' : 'Un verre avec l’arbitre et ses assistants : on se quitte bons amis.'; }
       const rng = Rng.fromSeed(`arbitre:${p.seed}:${p.date}`);
       const s = assurerSupporters(p);

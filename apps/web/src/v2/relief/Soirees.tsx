@@ -3,6 +3,7 @@ import { HuisClosEcran, RadioEcran } from './Antenne.tsx';
 import { EnchereEcran, RecruesEcran, SoirEcran } from './Affaires.tsx';
 import { CoteEcran, EmploiEcran, ParkingEcran, PatronEcran } from './Metiers.tsx';
 import { CandidatsEcran, DisputeEcran, LundiEcran, MurEcran, SecoursEcran, StageEcran } from './Encadrement.tsx';
+import { AcquisEcran, CelluleEcran } from './Acquis.tsx';
 import { AlbumEcran, EveilEcran, FillesEcran, GantsEcran } from './Ecoles.tsx';
 import { BrocanteEcran, CartonsEcran, MarcheEcran, TablesEcran } from './Agapes.tsx';
 import { ChantierEcran, SalleEcran, TonteEcran } from './Amenagement.tsx';
@@ -107,6 +108,8 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'cartons') return <CartonsEcran {...x} />;
   if (lieu.quoi === 'brocante') return <BrocanteEcran {...x} />;
   if (lieu.quoi === 'gourmande') return <MarcheEcran {...x} />;
+  if (lieu.quoi === 'cellule') return <CelluleEcran {...x} />;
+  if (lieu.quoi === 'acquis') return <AcquisEcran {...x} {...(lieu.id ? { id: lieu.id } : {})} />;
   if (lieu.quoi === 'salle') return <SalleEcran {...x} />;
   if (lieu.quoi === 'tonte') return <TonteEcran {...x} />;
   if (lieu.quoi === 'chantier') return <ChantierEcran {...x} />;
