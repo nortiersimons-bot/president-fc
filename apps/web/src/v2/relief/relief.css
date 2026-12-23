@@ -181,3 +181,23 @@ button.relief-pin:focus-visible, .relief-lieux button:focus-visible, .relief-hud
 .decor-liste { display: grid; gap: .6rem; --verre: #15291f; --or: #ffc72c; } .decor-liste .relief-panneau { position: static; width: auto; animation: none; }
 .relief-bascule button:focus-visible { outline: 3px solid #ffc72c; outline-offset: -3px; }
 .relief-panneau p.neuf { color: #fff; font-weight: 600; }
+/* Le personnage, le bureau et la photo d'équipe */
+.moi { display: grid; gap: .6rem; }
+.moi .relief.moi-scene { height: 300px; width: 100%; max-width: 420px; justify-self: center; border-radius: 18px; background: #20362b; } .moi-plat { display: grid; place-items: center; padding: 1rem; }
+.moi-choix { display: flex; flex-wrap: wrap; gap: .4rem; } .moi-choix button { flex: 1 1 auto; min-height: 46px; padding: .3rem .8rem; border-radius: 12px; border: 2px solid var(--v2-line, #8886); background: none; color: inherit; font: 700 1.05rem/1.05 'Barlow Condensed', var(--font); }
+.moi-choix button.on, .moi-passe button.on { border-color: #ffc72c; background: #ffc72c33; }
+.moi-couleurs { display: flex; flex-wrap: wrap; gap: .5rem; } .moi-couleurs button { width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 0 0 1px #0003; } .moi-couleurs button.on { outline: 3px solid #ffc72c; outline-offset: 2px; }
+.moi-passe { margin-bottom: .8rem; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } .moi-passe button { display: grid; gap: .2rem; text-align: left; padding: .6rem .8rem; border-radius: 14px; border: 2px solid var(--v2-line, #8886); background: none; color: inherit; }
+.moi-passe strong { font: 700 1.2rem/1.1 'Barlow Condensed', var(--font); } .moi-passe small { font-size: .88rem; line-height: 1.3; }
+.moi .plus::before, .moi-passe .plus::before, .moi-carte .plus::before { content: '+ '; font-weight: 800; color: #3f9a4b; } .moi-passe .moins::before, .moi-carte .moins::before { content: '− '; font-weight: 800; color: #d0503d; }
+.moi-carte { display: grid; gap: .15rem; margin: .4rem 0; } .moi-ouvrir { margin: .4rem 0; } .moi-ouvrir > summary { min-height: 46px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .moi-ouvrir > .v2-primary { margin-top: .6rem; }
+.bureau-objet { display: grid; gap: .6rem; margin: .6rem 0; } .bureau-ligne { display: grid; gap: .5rem; } .bureau-objet p { margin: 0; }
+.bureau-coupes { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; } .bureau-coupes li { display: flex; align-items: center; gap: .6rem; min-height: 44px; } .bureau-coupes strong { flex: 1; } .bureau-coupes .relief-i { color: #c9971c; }
+.bureau-pages { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.photo-equipe { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 6px 22px #0006; }
+.photo-bas { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: grid; gap: .55rem; padding: 0 .7rem calc(.7rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0c1712d9 35%); }
+.photo-bas .photo-gens { position: static; margin: 0 -.7rem; padding: .3rem .7rem; background: none; } .photo-bas .photo-gens button { min-height: 48px; }
+.photo-poses { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; } .photo-poses button { min-height: 46px; border-radius: 12px; border: 2px solid transparent; background: var(--verre); color: #f7f3e8; font: 700 1.05rem/1 'Barlow Condensed', var(--font); } .photo-poses button[aria-checked=true] { border-color: var(--or); }
+.photo-tirage { position: absolute; inset: 0; z-index: 3; display: grid; align-content: center; justify-items: center; gap: .7rem; padding: 1.1rem; background: #0c1712d9; text-align: center; animation: relief-voile .5s; } .photo-tirage canvas { max-width: 640px; transform: rotate(-1.2deg); } .photo-tirage p { margin: .4rem 0 0; color: #fff; font-size: 1.1rem; max-width: 40ch; } .photo-tirage small { color: #b9c4bb; } .photo-tirage .v2-primary { width: min(100%, 340px); }
+@media (min-width: 900px) { .photo-bas { left: 50%; right: auto; width: 760px; transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .photo-tirage { animation: none; } }

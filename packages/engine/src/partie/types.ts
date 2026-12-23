@@ -66,7 +66,9 @@ export interface Partie {
   version: number;
   seed: string;
   date: IsoDate;
-  president: { nom: string; titre: 'Président' | 'Présidente' };
+  president: { nom: string; titre: 'Président' | 'Présidente'; look?: import('./personnage.ts').Look; passe?: import('./personnage.ts').PassePresident };
+  /** Photos d'équipe, de la plus ancienne à la plus récente. */
+  photos?: import('./photo.ts').PhotoEquipe[];
   mode: ModeGestion;
   /** Bac à sable : argent illimité et aucune sanction financière. */
   bacASable: boolean;

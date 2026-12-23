@@ -60,7 +60,9 @@ function Beard({ p }: { p: Portrait }) {
   }
 }
 
-export function Avatar({ kind, colors, label, size = 48, mood, seed, age, femme }: {
+export function Avatar({ kind, colors, label, size = 48, mood, seed, age, femme, portrait }: {
+  /** Visage déjà choisi (le président) : il remplace celui tiré de l'identifiant. */
+  portrait?: Portrait;
   kind: AvatarKind; colors: [string, string]; label?: string; size?: number; mood?: number;
   /** Identifiant de la personne (joueur, membre du staff) : le visage en découle. À défaut, le nom affiché. */
   seed?: string;
@@ -69,7 +71,7 @@ export function Avatar({ kind, colors, label, size = 48, mood, seed, age, femme 
 }) {
   const [a, b] = colors;
   const ring = mood === undefined ? 'var(--line-strong)' : mood >= 65 ? 'var(--ok)' : mood >= 40 ? 'var(--warn)' : 'var(--danger)';
-  const p = portraitOf(seed ?? label ?? `${kind}-${a}-${b}`, { kind, ...(femme ? { femme } : {}), ...(age !== undefined ? { age } : {}) });
+  const p = portrait ?? portraitOf(seed ?? label ?? `${kind}-${a}-${b}`, { kind, ...(femme ? { femme } : {}), ...(age !== undefined ? { age } : {}) });
   const id = `av-${(seed ?? label ?? kind).replace(/[^a-zA-Z0-9]/g, '')}-${a.replace('#', '')}${b.replace('#', '')}`;
   const mouth = mood === undefined || (mood >= 40 && mood < 65) ? 'M22.3 24.4h3.4' : mood >= 65 ? 'M22 24q2 1.6 4 0' : 'M22 24.9q2-1.3 4 0';
   return (

@@ -1,6 +1,9 @@
 /** Les pièces du club en relief : la buvette, la salle du comité, la boutique, le local des partenaires et la salle de presse. */
 import { Builder, C, choix, clair, clamp, crowd, hasard, liberer, melange, People, T, textPlane, type V3, type Vue } from './kit.ts';
 import { lumieres, maillot } from './lieux.ts';
+import type { PhotoEquipe } from '@president-fc/engine';
+import { cadrePhoto } from './bureau.ts';
+import { personnage, type Habit, type Traits } from './personnage.ts';
 
 export interface MondeSalle {
   scene: T.Scene; at: Record<string, V3>; vues: Record<string, Vue>;
@@ -12,14 +15,14 @@ type Deux = [string, string];
 const TAILLE = 1.32;
 
 /** Une pièce ouverte vers la caméra : deux murs, un sol, une frise aux couleurs du club. */
-function piece(b: Builder, l: number, p: number, [c1, c2]: Deux, mur: string, sol: [string, string], h = 4.6): void {
+export function piece(b: Builder, l: number, p: number, [c1, c2]: Deux, mur: string, sol: [string, string], h = 4.6): void {
   const pas = 1.2, nx = Math.round(l / pas), nz = Math.round(p / pas);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) b.block(sol[(i + j) % 2]!, -l / 2 + (i + .5) * (l / nx), -.12, -p / 2 + (j + .5) * (p / nz), l / nx - .02, .12, p / nz - .02);
   b.block(mur, 0, -.12, -p / 2 - .15, l + .3, h, .3).block(mur, -l / 2 - .15, -.12, 0, .3, h, p + .3);
   b.block(c1, 0, h - .75, -p / 2 + .02, l, .3, .05).block(c2, 0, h - .87, -p / 2 + .02, l, .1, .05);
   b.block(c1, -l / 2 + .02, h - .75, 0, .05, .3, p).block(c2, -l / 2 + .02, h - .87, 0, .05, .1, p);
 }
-function depart(couleurs: Deux, fond = '#2a2622', portee = 11) {
+export function depart(couleurs: Deux, fond = '#2a2622', portee = 11) {
   const scene = new T.Scene();
   lumieres(scene, fond, 2.1, portee);
   return { scene, b: new Builder(), couleurs };
@@ -35,7 +38,7 @@ function ardoise(titre: string, lignes: [string, string][], w: number, h: number
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: .9, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .25 }));
 }
-const poser = (scene: T.Scene, m: T.Object3D, x: number, y: number, z: number, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
+export const poser = (scene: T.Scene, m: T.Object3D, x: number, y: number, z: number, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
 /** Les flâneurs : chacun va d'un point à l'autre et s'arrête un moment. */
 function flaner(g: People, points: [number, number][], r: () => number, dt: number, de: number): void {
   for (let i = de; i < g.a.length; i++) {
@@ -55,6 +58,7 @@ export interface EtatBuvette {
   stock: Record<string, number | null>;
   carte: [string, string][];
   clients: number; enseigne: string; brasseur: string | null;
+  /** La dernière photo d'équipe, au mur. */ photo?: PhotoEquipe | null;
 }
 export function creerBuvette(e: EtatBuvette): MondeSalle {
   const { scene, b } = depart(e.couleurs, '#241c16'), [c1, c2] = e.couleurs, r = hasard(e.graine), sale = 1 - e.propre;
@@ -90,7 +94,8 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
     for (let k = 0; k < 2 + (i % 2); k++) b.add('cyl', '#e8b23a', x - .35 + k * .35, 1.66, z + (k % 2) * .25, .17, .34, .17).add('cyl', '#fffdf4', x - .35 + k * .35, 1.86, z + (k % 2) * .25, .18, .08, .18);
   });
   // Trophées, écharpe et télé
-  b.block(c1, -7.85, 2.2, 2.4, .05, .55, 2.6).block(c2, -7.82, 2.4, 2.4, .05, .16, 2.6);
+  const ey = e.photo ? 1.35 : 2.2; b.block(c1, -7.85, ey, 2.4, .05, .55, 2.6).block(c2, -7.82, ey + .2, 2.4, .05, .16, 2.6);
+  if (e.photo) poser(scene, cadrePhoto(e.photo, 2.3), -7.84, 3, 2.4, Math.PI / 2);
   for (let i = 0; i < 9; i++) b.add('ball', '#ffdf9a', -7 + i * 1.75, 4.15 + Math.sin(i * 1.7) * .1, -4.4, .2, .2, .2);
   scene.add(b.mesh());
   poser(scene, ardoise('LA CARTE', e.carte, 2.9, 2.7), -7.8, 2.15, -1.7, Math.PI / 2);
@@ -115,7 +120,7 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
 }
 
 /* ---------- La salle du comité ---------- */
-export interface EtatConseil { graine: number; couleurs: Deux; /** 0 : arrière-salle, 1 : bureau, 2 : salle de conseil d'un club pro. */ rang: number; membres: { peau: string; cheveux: string; veste: string; humeur: number }[]; trophees: number }
+export interface EtatConseil { moi: { traits: Traits; habit: Habit }; graine: number; couleurs: Deux; /** 0 : arrière-salle, 1 : bureau, 2 : salle de conseil d'un club pro. */ rang: number; membres: { peau: string; cheveux: string; veste: string; humeur: number }[]; trophees: number }
 export function creerConseil(e: EtatConseil): MondeSalle {
   const { scene, b } = depart(e.couleurs, '#231f1c'), [c1, c2] = e.couleurs, r = hasard(e.graine), pro = e.rang === 2;
   const bois = ['#a57a4c', '#8a5f3a', '#4a3226'][e.rang]!;
@@ -143,7 +148,7 @@ export function creerConseil(e: EtatConseil): MondeSalle {
     if (pro) b.add('box', '#2b3035', s.x + dx * 1.3 + dz * .55, 1.43, s.z + dz * 1.3 + dx * .55, .5, .03, .4, s.ry); else b.add('cyl', e.rang ? '#f4f1e6' : '#e8b23a', s.x + dx * 1.05 + dz * .5, 1.52, s.z + dz * 1.05 - dx * .5, .17, .26, .17);
     const o = new T.Mesh(new T.RingGeometry(.2, .3, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffc72c', toneMapped: false })); o.visible = false; poser(scene, o, s.x + dx * 1.62, 1.425, s.z + dz * 1.62); ronds.push(o);
   });
-  const moi = assis(melange(c1, '#1b2027', .45), C.skin[0]!, C.hair[0]!, 60, true); poser(scene, moi, .4, 0, 2.15, Math.PI); at.moi = [.4, 3, 2.15];
+  const moi = new T.Group(), fauteuil = new Builder(); chaise(fauteuil); const corpsMoi = personnage(e.moi.traits, e.moi.habit, e.couleurs, true).g; corpsMoi.scale.setScalar(1.42); moi.add(fauteuil.mesh(), corpsMoi); poser(scene, moi, .4, 0, 2.15, Math.PI); at.moi = [.4, 3, 2.15];
   // Murs : fenêtre, vitrine à trophées, fanion
   b.block('#f4f1e6', 4.2, 1.7, -5.36, 2.9, 1.9, .08).block('#9fc4d6', 4.2, 1.82, -5.31, 2.65, 1.65, .06).block('#f4f1e6', 4.2, 1.8, -5.27, .08, 1.7, .06);
   b.block(bois, -4.2, 0, -5, 3.4, 1.1, .7).block(bois, -4.2, 1.95, -5.1, 3.4, .1, .5);
@@ -232,7 +237,7 @@ export function creerPartenaires(e: EtatPartenaires): MondeSalle {
 }
 
 /* ---------- La salle de presse : présentation d'une recrue ---------- */
-export interface EtatPresse { graine: number; couleurs: Deux; nom: string; numero: number; peau: string; cheveux: string; sponsors: string[]; photographes: number }
+export interface EtatPresse { moi: { traits: Traits; habit: Habit }; graine: number; couleurs: Deux; nom: string; numero: number; peau: string; cheveux: string; sponsors: string[]; photographes: number }
 export function creerPresse(e: EtatPresse): MondeSalle {
   const { scene, b } = depart(e.couleurs, '#23292f', 9), [c1, c2] = e.couleurs, r = hasard(e.graine);
   piece(b, 13, 10, e.couleurs, '#7d868d', ['#59626a', '#535c64']);
@@ -240,8 +245,8 @@ export function creerPresse(e: EtatPresse): MondeSalle {
   const logos = e.sponsors.length ? e.sponsors : [e.nom];
   for (let i = 0; i < 12; i++) poser(scene, textPlane(logos[i % logos.length]!, 1.55, .42, i % 2 ? { bg: '#f7f3e8', fg: '#16201a' } : { bg: c2, fg: clair(c2) ? '#16201a' : '#fff' }), -2.7 + (i % 4) * 1.8, 1.2 + Math.floor(i / 4) * .95, -4.1);
   scene.add(b.mesh());
-  const gens = new People(2 + e.photographes, r, 1.45), j = gens.dress(0, { shirt: c1, shorts: c2, skin: e.peau, hair: e.cheveux, socks: c1 }), moi = gens.dress(1, { shirt: '#262c35', shorts: '#262c35' });
-  Object.assign(j, { on: true, x: -.75, y: .35, z: -2.3 }); Object.assign(moi, { on: true, x: .95, y: .35, z: -2.4, h: -.15 });
+  const gens = new People(2 + e.photographes, r, 1.45), j = gens.dress(0, { shirt: c1, shorts: c2, skin: e.peau, hair: e.cheveux, socks: c1 }), moi = gens.a[1]!, vrai = personnage(e.moi.traits, e.moi.habit, e.couleurs);
+  Object.assign(j, { on: true, x: -.75, y: .35, z: -2.3 }); moi.on = false; vrai.g.scale.setScalar(1.45); poser(scene, vrai.g, .95, .35, -2.4, -.15);
   for (let i = 0; i < e.photographes; i++) { const q = gens.dress(2 + i, { shirt: choix(['#4c5a68', '#5a4a3b', '#3a4a40', '#2c333b'], r) }); /* De part et d'autre, l'allée du milieu reste libre. */ const k = Math.floor(i / 2); Object.assign(q, { on: true, x: (i % 2 ? 1 : -1) * (3 + (k % 2) * 1.1), z: -1.6 + k * 1.05 }); q.h = Math.atan2(-.2 - q.x, -2.4 - q.z); }
   scene.add(gens.g);
   const m = maillot(e.numero, e.nom, e.couleurs); m.scale.setScalar(1.25); poser(scene, m, -.72, 2.05, -1.72);

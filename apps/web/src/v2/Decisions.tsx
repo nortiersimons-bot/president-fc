@@ -37,7 +37,7 @@ function Effets({ effets }: { effets: Effet[] }) {
 
 const etiquette = (d: DecisionVue) => (d.source === 'vestiaire' ? 'À trancher' : d.source === 'presse' ? 'Conférence de presse' : d.categorie);
 
-function DecisionCarte({ p, d, onTranche }: { p: Partie; d: DecisionVue; onTranche: (r: ResultatDecision) => void }) {
+export function DecisionCarte({ p, d, onTranche }: { p: Partie; d: DecisionVue; onTranche: (r: ResultatDecision) => void }) {
   const [toujours, setToujours] = useState(false);
   const choix = useMemo(() => choixAvecEnjeux(p, d.cle), [p, d.cle, p.date, assurerVie(p).caisse]);
   const { libres } = soireesLibres(p);
@@ -73,7 +73,7 @@ function DecisionCarte({ p, d, onTranche }: { p: Partie; d: DecisionVue; onTranc
 }
 
 /** Le résultat prend la place de la carte tranchée. */
-function ResultatCarte({ p, r, onFermer }: { p: Partie; r: ResultatDecision; onFermer: () => void }) {
+export function ResultatCarte({ p, r, onFermer }: { p: Partie; r: ResultatDecision; onFermer: () => void }) {
   return (
     <section className="v2-situation v2-decision v2-resultat" aria-label="Résultat de votre décision" role="status">
       <header>

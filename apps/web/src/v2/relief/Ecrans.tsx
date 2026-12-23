@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
-  monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, portraitOf, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
+  monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
 import { demanderOnglet } from '../nav.ts';
@@ -42,7 +42,7 @@ const LIEU_ALERTE: Record<string, [Endroit, string, string]> = {
 const LIEU_INST: Record<Installation, Endroit> = { terrain: 'pelouse', eclairage: 'eclairage', vestiaires: 'vestiaire', tribune: 'tribune', buvette: 'buvette' };
 const ICONE_INST: Record<Installation, string> = { terrain: 'ballon', eclairage: 'lampe', vestiaires: 'maillot', tribune: 'public', buvette: 'biere' };
 
-export function TeteAccueil({ p, go, repli, onBalade, onSeance }: { onBalade: () => void; onSeance: () => void; p: Partie; go: (m: Menu) => void; repli: ReactNode }) {
+export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onPhoto: () => void; onBalade: () => void; onSeance: () => void; p: Partie; go: (m: Menu) => void; repli: ReactNode }) {
   const e = etatClub(p), v = assurerVie(p), s = assurerSupporters(p);
   const [lieu, setLieu] = useState<string>('club');
   const reperes: Repere<MondeClub>[] = [], pris = new Set<Endroit>();
@@ -61,6 +61,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance }: { onBalade: ()
     poser(l[0], { id: `a-${a.onglet}`, ...(a.grave ? { ton: 'alerte' as const } : {}), label: `${l[2]} : ${a.texte}`, contenu: bulle(l[1], a.onglet === 'buvette' ? selonClub(p, 'Buvette', 'Bars') : l[2]), onClick: () => { demanderOnglet(a.onglet); go(a.menu); } });
   }
   for (const pr of projetsEnCours(p)) poser(LIEU_INST[pr.installation], { id: `c-${pr.installation}`, label: `${motsInstallation(p, pr.installation).nom} : voir le chantier`, contenu: bulle('chantier', pr.etape === 'dossier' ? 'Dossier' : `Fini dans ${joursEntre(p.date, pr.fin)} j`), onClick: () => { demanderOnglet('stade'); go('club'); } });
+  if (photoAFaire(p)) poser('pelouse', { id: 'photo', ton: 'or', contenu: bulle('photo', 'Photo d’équipe'), label: 'Le photographe est là : placer tout le monde', onClick: onPhoto });
   if (e.entrainement) poser('jeunes', { id: 'seance', contenu: bulle('ballon', 'Entraînement'), label: 'Entraînement ce soir : y assister', onClick: onSeance });
   if (e.fete && !e.fete.stand) poser('fete', { id: 'fete', ton: 'or', contenu: bulle('chant', NOMS_FETES[e.fete.id]), label: `${NOMS_FETES[e.fete.id]} : tenir un stand`, onClick: () => { ouvrirDecor = true; demanderOnglet('stade'); go('club'); } });
   return (

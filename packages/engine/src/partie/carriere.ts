@@ -4,6 +4,7 @@
  */
 import { Rng } from '../rng.ts';
 import { addDays } from '../world/dates.ts';
+import { apportPasse } from './personnage.ts';
 import type { Partie, SaisonPassee } from './types.ts';
 
 export type Competence = 'negociation' | 'reseau' | 'gestion' | 'communication';
@@ -49,7 +50,7 @@ export function assurerCarriere(p: Partie): Carriere {
 
 /** Niveau d'une compétence (0 à 5). */
 export function competence(p: Partie, c: Competence): number {
-  return p.carriere?.competences[c] ?? 0;
+  return (p.carriere?.competences[c] ?? 0) + apportPasse(p, c);
 }
 
 /** Points encore utilisables : jamais plus que les niveaux qui restent à prendre (zéro quand tout est au maximum). */

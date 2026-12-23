@@ -6,6 +6,8 @@ import {
 } from '@president-fc/engine';
 import { Crest, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, PALETTE, Stars } from './ui.tsx';
 import type { MotifEcusson, MotifMaillot, ScenarioDepart } from '@president-fc/engine';
+import { lookDepart, type Look, type PassePresident } from '@president-fc/engine';
+import { ChoixPasse, EditeurLook } from './Personnage.tsx';
 import { SCENARIOS_DEPART, scenariosPour } from '@president-fc/engine';
 
 type Etape = 'president' | 'niveau' | 'club' | 'reglages';
@@ -31,6 +33,8 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const [level, setLevel] = useState(9);
   const [seriesId, setSeriesId] = useState<string | null>(null);
   const [club, setClub] = useState<PyramidClub | null>(null);
+  const [lookChoisi, setLook] = useState<Look | null>(null), [passe, setPasse] = useState<PassePresident | null>(null);
+  const look = lookChoisi ?? lookDepart(`${seed}:president`, titre === 'Présidente');
   const [couleurs, setCouleurs] = useState<[string, string]>(['#c8102e', '#ffffff']);
   const [motif, setMotif] = useState<MotifEcusson>('parti');
   const [maillot, setMaillot] = useState<MotifMaillot>('uni');
@@ -63,7 +67,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   function lancer() {
     if (!club) return;
     try { localStorage.setItem('pfc2-direct', direct ? 'oui' : 'non'); } catch { /* sans gravité */ }
-    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac && !realisme, realisme: realisme && !bac, pyramid, couleurs, guide, identite: { motif, maillot }, scenario }));
+    onStart(nouvellePartie({ seed, presidentNom: nom || (titre === 'Présidente' ? 'la présidente' : 'le président'), titre, clubId: club.id, mode, bacASable: bac && !realisme, realisme: realisme && !bac, pyramid, couleurs, guide, identite: { motif, maillot }, scenario, look, ...(passe ? { passe } : {}) }));
   }
 
   return (
@@ -90,6 +94,9 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
               <button key={t} role="radio" aria-checked={titre === t} className={titre === t ? 'on' : ''} onClick={() => setTitre(t)}>{t}</button>
             ))}
           </div>
+          <EditeurLook look={look} onLook={setLook} couleurs={couleurs} />
+          <h2 className="v2-sub">Avant le club, vous étiez…</h2>
+          <ChoixPasse passe={passe} onPasse={setPasse} />
           <button className="v2-primary" onClick={() => setEtape('niveau')}>Choisir le niveau</button>
         </section>
       )}

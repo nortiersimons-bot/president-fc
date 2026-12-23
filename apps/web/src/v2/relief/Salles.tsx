@@ -10,6 +10,7 @@ import { dateCourte } from '../ui.tsx';
 import { euros, Pas } from '../ClubVie.tsx';
 import { Visage } from '../Visage.tsx';
 import { graineDe } from './etat.ts';
+import { moiDe } from '../moi.ts';
 import { Icone, Scene } from './Relief.tsx';
 import type { MondeSalle } from './salles.ts';
 
@@ -32,7 +33,7 @@ export function BuvetteRelief({ p, onChange }: Props) {
   const stock = Object.fromEntries((Object.keys(PRODUITS) as Produit[]).map((x) => [x, produits.includes(x) ? cran(part(x), 6) : null]));
   const etat = {
     graine: graineDe(p.clubId), couleurs: couleursDe(p), niveau: inst, propre: cran(b.hygiene / 100, 4), stock, clients, enseigne: selonClub(p, 'La buvette', 'Le bar du stade'),
-    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null,
+    carte: produits.map((x): [string, string] => [x === 'cuvee' ? 'Bière du club' : PRODUITS[x].nom, `${prixFr(prix(x))} €`]), brasseur: b.brasseur ? BRASSEURS[b.brasseur.id].nom : null, photo: p.photos?.at(-1) ?? null,
   };
   const lot = sel ? PRODUITS[sel].lot : 0;
   return (
@@ -119,7 +120,7 @@ export function ComiteRelief({ p, onChange }: Props) {
   const c = assurerComite(p), v = assurerVie(p), r = c.reunion, [sel, setSel] = useState<string | null>(null), [vu, setVu] = useState(0);
   const membres = c.administrateurs.slice(0, 8), i = r ? Math.min(vu, r.points.length - 1) : 0, pt = r?.points[i], avis = pt ? pointage(p, i) : [];
   const etat = {
-    graine: graineDe(p.clubId) + 7, couleurs: couleursDe(p), rang: niveau(p) <= 2 ? 2 : niveau(p) <= 5 ? 1 : 0, trophees: Math.min(8, assurerMemoire(p).trophees.length),
+    moi: moiDe(p), graine: graineDe(p.clubId) + 7, couleurs: couleursDe(p), rang: niveau(p) <= 2 ? 2 : niveau(p) <= 5 ? 1 : 0, trophees: Math.min(8, assurerMemoire(p).trophees.length),
     membres: membres.map((m, k) => { const t = portraitOf(`${p.seed}:${m.id}`, { kind: 'owner' }); return { peau: t.skin, cheveux: t.hairColor, veste: ['#39424f', '#5a4a3b', '#2f4a3d', '#4a3b52', '#6b5a45', '#30363b', '#7a4038', '#3f5566'][k % 8]!, humeur: m.satisfaction < 40 ? 20 : m.satisfaction > 65 ? 80 : 50 }; }),
   };
   const m0 = membres.find((m) => m.id === sel), a0 = avis.find((a) => a.id === sel), compte = { pour: 0, hesite: 0, contre: 0 };

@@ -21,6 +21,8 @@ export interface Montage {
   suivre?: (rig: Rig, dt: number) => void;
   /** Un doigt posé sans glisser : le point du sol touché. */
   toucher?: (x: number, z: number) => void;
+  /** Un doigt posé sur quelqu'un : la scène cherche qui. */
+  viser?: (r: T.Raycaster) => void;
 }
 export interface Prise { voler: (v: Vue, d?: number) => void; changer: (m: Partial<Montage>) => void; demonter: () => void }
 
@@ -100,9 +102,11 @@ function gestes(c: HTMLCanvasElement) {
 let tourne = -1e9;
 export const depuisGeste = () => (performance.now() - tourne) / 1000;
 function toucherSol(cx: number, cy: number) {
-  if (!actif?.toucher || !renderer) return;
+  if ((!actif?.toucher && !actif?.viser) || !renderer) return;
   const b = renderer.domElement.getBoundingClientRect(), rayon = new T.Raycaster(), sol = new T.Vector3();
   rayon.setFromCamera(new T.Vector2(((cx - b.left) / b.width) * 2 - 1, 1 - ((cy - b.top) / b.height) * 2), rig!.cam);
+  if (actif.viser) actif.viser(rayon);
+  if (!actif.toucher) return;
   if (rayon.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), sol) && sol.distanceTo(rig!.t) < 400) actif.toucher(sol.x, sol.z);
 }
 function zoomer(k: number) { if (!actif || !rig) return; const v = actif.vue, w = rig.cam.aspect < 1 ? v.p : v.l; rig.w = clamp(rig.w * k, w * .35, w * 1.5); }

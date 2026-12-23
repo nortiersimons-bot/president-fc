@@ -1,6 +1,7 @@
 /**
  * Boucle de jeu de la nouvelle partie : création, bouton Continuer, matchs du club, fin de saison.
  */
+import { choisirPasse } from './personnage.ts';
 import { courbePlace, courbesJour } from './courbes.ts';
 import { villageJour } from './village.ts';
 import { rivaliteApresMatch, rivalitesNouvelleSaison } from './rivalites.ts';
@@ -89,6 +90,9 @@ export interface NouvellePartieParams {
   identite?: { motif: import('./types.ts').MotifEcusson; maillot: import('./types.ts').MotifMaillot };
   /** Scénario de départ (partie libre par défaut). */
   scenario?: import('./scenarios.ts').ScenarioDepart;
+  /** Le visage et la tenue du président, et ce qu'il faisait avant. */
+  look?: import('./personnage.ts').Look;
+  passe?: import('./personnage.ts').PassePresident;
 }
 
 export function nouvellePartie(params: NouvellePartieParams): Partie {
@@ -104,7 +108,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
     version: PARTIE_VERSION,
     seed: params.seed,
     date: `${pyramid.year}-07-01`,
-    president: { nom: params.presidentNom.trim() || 'Président', titre: params.titre },
+    president: { nom: params.presidentNom.trim() || 'Président', titre: params.titre, ...(params.look ? { look: params.look } : {}) },
     mode: params.mode,
     bacASable: params.bacASable && !params.realisme,
     ...(params.realisme && !params.bacASable ? { realisme: true } : {}),
@@ -145,6 +149,7 @@ export function nouvellePartie(params: NouvellePartieParams): Partie {
   p.photoSaison = photoSaison(p);
   if (params.guide !== false) p.guide = { debut: p.date, vus: [] };
   if (params.identite) p.identite = params.identite;
+  if (params.passe) choisirPasse(p, params.passe);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${p.president.titre} ${p.president.nom} reprend ${club.name}, en ${series.name}.` });
   return p;
 }

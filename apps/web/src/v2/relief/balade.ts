@@ -1,5 +1,6 @@
 /** Se promener dans son club : le président marche, contourne les bâtiments, et croise les gens présents à cette heure. */
-import { clamp, goTo, People, type Perso, type Rig, type T, type V3 } from './kit.ts';
+import { Builder, clamp, goTo, People, type Perso, type Rig, type T, type V3 } from './kit.ts';
+import { echarpe, tete, type Habit, type Traits } from './personnage.ts';
 
 /** Emprise au sol d'un bâtiment (centre, largeur, profondeur) et sa hauteur. */
 export interface Obstacle { x: number; z: number; w: number; d: number; h: number }
@@ -7,7 +8,7 @@ export interface Croise { id: string; lieu: string; de: number; a: number; haut:
 export interface Balade {
   actif: boolean;
   /** Des enfants s'entraînent l'après-midi. */ ecole: boolean;
-  entrer: (gens: Croise[], moi: { peau: string; cheveux: string }, h: number, ou?: [number, number]) => void;
+  entrer: (gens: Croise[], moi: { traits: Traits; habit: Habit; couleurs: [string, string] }, h: number, ou?: [number, number]) => void;
   sortir: () => void;
   /** Une nouvelle journée commence : ce ne sont plus les mêmes personnes. */
   gens: (l: Croise[], h: number) => void;
@@ -68,7 +69,7 @@ export function carteAPied(murs: Obstacle[], x0: number, x1: number, z0: number,
 }
 
 export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<string, Point[]>, entree: Point, bornes: [number, number, number, number], r: () => number): Balade {
-  let carte: ReturnType<typeof carteAPied> | null = null, monde: People | null = null, liste: Croise[] = [], cible: string | null = null, parle: string | null = null, heure = 9;
+  let carte: ReturnType<typeof carteAPied> | null = null, monde: People | null = null, liste: Croise[] = [], cible: string | null = null, parle: string | null = null, heure = 9, allure: T.Mesh | null = null;
   const places = new Map<string, Point>();
   const moi = () => monde!.a[0]!, de = (id: string) => { const i = liste.findIndex((x) => x.id === id); return i < 0 ? undefined : monde!.a[i + 1]; };
   const la = (c: Croise, h: number) => h >= c.de && h < c.a;
@@ -80,7 +81,12 @@ export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<stri
       carte ??= carteAPied(murs, ...bornes);
       if (!monde) { monde = new People(MAX + 1, r, 1.9, true); scene.add(monde.g); }
       monde.g.visible = true; api.actif = true; cible = parle = null;
-      const p = monde.dress(0, { shirt: '#22304a', shorts: '#1b2436', skin: m.peau, hair: m.cheveux });
+      const p = monde.dress(0, { shirt: m.habit.haut, shorts: m.habit.bas, skin: m.traits.peau, hair: m.traits.peau });
+      // Sa vraie tête et son écharpe, posées sur le personnage qui marche.
+      if (allure) { monde.g.remove(allure); allure.geometry.dispose(); }
+      const v = new Builder(); tete(v, m.traits, 0, 1.75, .02, .43); if (m.habit.echarpe) echarpe(v, m.couleurs, .02);
+      if (m.habit.type === 'costume' || m.habit.type === 'veste') v.add('box', '#f6f3ea', 0, 1.42, .145, .15, .26, .02).add('box', m.habit.type === 'costume' ? m.couleurs[0] : '#8fb0cc', 0, 1.4, .157, .06, .24, .02);
+      allure = v.mesh(); monde.g.add(allure);
       [p.x, p.z] = carte.pres(...(ou ?? entree)); p.path = []; p.on = true; p.h = Math.atan2(-p.x, -p.z);
       api.gens(l, h);
     },
@@ -152,6 +158,7 @@ export function creerBalade(scene: T.Scene, murs: Obstacle[], lieux: Record<stri
       });
       if (cible && !parle) { const p = de(cible); if (!p?.on) cible = null; else if (Math.hypot(m.x - p.x, m.z - p.z) < 4.2 || !m.path.length) { const id = cible; m.path = []; m.v = 0; if (Math.hypot(m.x - p.x, m.z - p.z) < 9) api.surRencontre?.(id); else cible = null; } }
       monde.update(t);
+      if (allure) { const pas = Math.sin(t * (5 + m.v * .75) + m.ph) * Math.min(m.v / 5, 1.1) * .85; allure.scale.setScalar(1.9); allure.position.set(m.x, m.y + Math.abs(pas) * .06 * 1.9, m.z); allure.rotation.y = m.h; }
     },
   };
   return api;

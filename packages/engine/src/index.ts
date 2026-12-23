@@ -182,3 +182,5 @@ export * from './partie/recherches.ts';
 export * from './partie/promenade.ts';
 export * from './partie/decor.ts';
 export * from './partie/seance.ts';
+export * from './partie/personnage.ts';
+export * from './partie/photo.ts';

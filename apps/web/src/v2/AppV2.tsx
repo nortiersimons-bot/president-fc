@@ -42,6 +42,9 @@ import { BaladeEcran } from './relief/Balade.tsx';
 import { SeanceEcran } from './relief/Seance.tsx';
 import { EssaiRelief, TeteAccueil, VestiaireRelief } from './relief/Ecrans.tsx';
 import { MomentEcran, useMoments } from './relief/Moments.tsx';
+import { PhotoEcran } from './relief/PhotoEquipe.tsx';
+import { BureauRelief } from './relief/Bureau.tsx';
+import { VousVue } from './Personnage.tsx';
 import { precharger, reliefPossible } from './relief/Relief.tsx';
 import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
 
@@ -67,7 +70,7 @@ export function AppV2() {
   /** Le président se promène à pied dans son club. */
   const [balade, setBalade] = useState(false);
   /** Il assiste à l'entraînement du soir. */
-  const [seance, setSeance] = useState(false);
+  const [seance, setSeance] = useState(false), [photo, setPhoto] = useState(false);
   const [vite, setVite] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
   const [live, setLive] = useState<MatchJoue | null>(null);
@@ -251,14 +254,14 @@ export function AppV2() {
       </header>
       {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
-      {live || balade || seance ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
+      {live || balade || seance || photo ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
         {menu !== 'club' && <h1 className="v2-cache">{MENUS.find((m) => m.id === menu)!.label}</h1>}
-        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
+        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onSeance={() => setSeance(true)} onPhoto={() => setPhoto(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'president' && (
-          <President p={p} slot={slot} direct={direct} setDirect={setDirect} onChange={(t?: string) => { if (t) setMsg(t); refresh(); void enregistrer(p); }}
+          <President p={p} go={setMenu} slot={slot} direct={direct} setDirect={setDirect} onChange={(t?: string) => { if (t) setMsg(t); refresh(); void enregistrer(p); }}
             onQuit={async () => { setSlots(await listSlots()); setPartie(null); setEcran('accueil-jeu'); }} />
         )}
       </main>}
@@ -303,13 +306,14 @@ export function AppV2() {
           </div>
         </div>
       )}
+      {photo && !live && <PhotoEcran p={p} onChange={() => { refresh(); void enregistrer(p); }} onFin={() => setPhoto(false)} />}
       {seance && !live && <SeanceEcran p={p} onChange={() => { refresh(); void enregistrer(p); }} onFin={() => setSeance(false)} />}
       {balade && !seance && !live && <BaladeEcran p={p} go={setMenu} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
-      {momentVu && !balade && !seance && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
-      {!live && !feuille && !momentVu && !balade && !seance && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
-      {!live && !feuille && !momentVu && !balade && !seance && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
+      {momentVu && !balade && !seance && !photo && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
+      {!live && !feuille && !momentVu && !balade && !seance && !photo && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
+      {!live && !feuille && !momentVu && !balade && !seance && !photo && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
@@ -360,7 +364,7 @@ function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
 
 /* ---------- Accueil ---------- */
 
-function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance }: { onBalade: () => void; onSeance: () => void; p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
+function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { onPhoto: () => void; onBalade: () => void; onSeance: () => void; p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
   const next = prochainRendezVous(p);
   const meteo = next ? meteoDu(p, next.date) : null;
   const series = p.pyramid.series[p.seriesId]!;
@@ -463,7 +467,7 @@ function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance }: { onBalade:
   if (!relief) return corps;
   return (
     <div className="relief-page">
-      <TeteAccueil p={p} go={go} onBalade={onBalade} onSeance={onSeance} repli={<StadeDessin p={p} compact />} />
+      <TeteAccueil p={p} go={go} onBalade={onBalade} onSeance={onSeance} onPhoto={onPhoto} repli={<StadeDessin p={p} compact />} />
       <div className="relief-feuille">{corps}</div>
     </div>
   );
@@ -725,7 +729,7 @@ function ClubScreen({ p, onChange }: { p: Partie; onChange: (t?: string) => void
 
 /* ---------- Président ---------- */
 
-function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie; slot: SlotId; direct: boolean; setDirect: (v: boolean) => void; onChange: (t?: string) => void; onQuit: () => void }) {
+function President({ p, slot, direct, setDirect, onChange, onQuit, go }: { go: (m: Menu) => void; p: Partie; slot: SlotId; direct: boolean; setDirect: (v: boolean) => void; onChange: (t?: string) => void; onQuit: () => void }) {
   const [onglet, setOnglet] = useState(() => prendreOnglet<'vous' | 'club' | 'defis' | 'reglages'>('vous', ['vous', 'club', 'defis', 'reglages']));
   const [confirm, setConfirm] = useState(false);
   const [nom, setNom] = useState<string | null>(null);
@@ -739,8 +743,9 @@ function President({ p, slot, direct, setDirect, onChange, onQuit }: { p: Partie
       </div>
       {onglet === 'vous' && (<>
       <Card title={`${p.president.titre} ${p.president.nom}`}>
-        <BureauDessin p={p} />
+        <BureauRelief p={p} onChange={onChange} go={go} repli={<BureauDessin p={p} />} />
         <p className="v2-muted"><strong>{bureauDe(p).nom}</strong> · {p.historique.length} saison{p.historique.length > 1 ? 's' : ''} terminée{p.historique.length > 1 ? 's' : ''}{p.bacASable ? ' · mode bac à sable' : ''}{p.realisme ? ' · mode réalisme total' : ''}</p>
+        <VousVue p={p} onChange={onChange} />
       </Card>
       <PresidenceVue p={p} onChange={onChange} partie="vous" />
       <ConsignesVue p={p} onChange={onChange} />

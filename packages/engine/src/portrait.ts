@@ -18,10 +18,10 @@ export interface Portrait {
 }
 
 export const SKINS = ['#f2d3bb', '#e7b894', '#d49d74', '#b67c54', '#8f5c3c', '#613d28'] as const;
-const SHADES = ['#d9b39a', '#cc9a76', '#b47f58', '#956140', '#734630', '#4a2d1d'] as const;
-const HAIR_COLORS = ['#1c1917', '#3a2a20', '#64462d', '#9c7046', '#cfa767'] as const;
-const GREY = '#8d939b';
-const WHITE = '#d3d7dc';
+export const SHADES = ['#d9b39a', '#cc9a76', '#b47f58', '#956140', '#734630', '#4a2d1d'] as const;
+export const HAIR_COLORS = ['#1c1917', '#3a2a20', '#64462d', '#9c7046', '#cfa767'] as const;
+export const GREY = '#8d939b';
+export const WHITE = '#d3d7dc';
 
 /** Prénoms féminins utilisés par le jeu : le visage et les accords suivent le prénom. */
 const PRENOMS_FEMININS = new Set([

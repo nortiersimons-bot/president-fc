@@ -5,6 +5,7 @@ import { animationsReduites, lireReglages } from '../reglages.ts';
 import { POSTES } from '../ui.tsx';
 import type { MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe } from './etat.ts';
+import { moiDe } from '../moi.ts';
 import { reliefPossible, Scene } from './Relief.tsx';
 import type { MondeSalle } from './salles.ts';
 
@@ -47,7 +48,7 @@ export function MomentEcran({ p, m, onFin }: { p: Partie; m: Moment; onFin: () =
   let scene, sur: string, titre: string, texte: string;
   if (m.quoi === 'recrue') {
     const j = p.players[m.id]!, num = Math.min(99, monEffectif(p).length);
-    const etat = { graine: graineDe(m.id), couleurs, nom: j.lastName, numero: num, ...peauDe(p, m.id), sponsors: assurerVie(p).sponsors.map((s) => s.nom).slice(0, 4), photographes: p.pyramid.series[p.seriesId]!.level <= 2 ? 8 : p.pyramid.series[p.seriesId]!.level <= 5 ? 5 : 3 };
+    const etat = { moi: moiDe(p), graine: graineDe(m.id), couleurs, nom: j.lastName, numero: num, ...peauDe(p, m.id), sponsors: assurerVie(p).sponsors.map((s) => s.nom).slice(0, 4), photographes: p.pyramid.series[p.seriesId]!.level <= 2 ? 8 : p.pyramid.series[p.seriesId]!.level <= 5 ? 5 : 3 };
     sur = 'Nouveau joueur'; titre = `${j.firstName} ${j.lastName}`; texte = `${POSTES[j.position]}. Il pose avec vous et le maillot de ${club.short}.`;
     scene = <Scene<MondeSalle> famille="presse" cle={JSON.stringify(etat)} creer={(u) => u.creerPresse(etat)} vue={(x) => x.vues[vue]!} cleVue={vue} label="Présentation du joueur" className="relief-plein" repli={null} marge={() => [0, innerWidth < 900 ? 170 : 120]} />;
   } else if (m.quoi === 'inauguration') {

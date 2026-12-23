@@ -5,6 +5,7 @@ import { animationsReduites } from '../reglages.ts';
 import { demanderOnglet } from '../nav.ts';
 import { dateCourte } from '../ui.tsx';
 import { Visage } from '../Visage.tsx';
+import { moiDe } from '../moi.ts';
 import type { Croise } from './balade.ts';
 import type { Endroit, MondeClub } from './club.ts';
 import { empreinte, etatClub, type EtatClub } from './etat.ts';
@@ -13,7 +14,7 @@ import { Icone, Scene, useUsine, type Repere } from './Relief.tsx';
 type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
 /** Heures de jeu par seconde : on se promène, ou on laisse filer la journée. */
 const ALLURES = [0, 1 / 22, 1 / 3.2], MATIN = 8, NUIT = 22.5;
-const PORTES: [Endroit, string, string, Menu, string][] = [['buvette', 'biere', 'Buvette', 'club', 'buvette'], ['vestiaire', 'maillot', 'Vestiaire', 'effectif', 'vestiaire'], ['bureau', 'bureau', 'Bureau', 'club', 'comite'], ['jeunes', 'ballon', 'École des jeunes', 'club', 'jeunes'], ['tribune', 'public', 'Supporters', 'club', 'supporters']];
+const PORTES: [Endroit, string, string, Menu, string][] = [['buvette', 'biere', 'Buvette', 'club', 'buvette'], ['vestiaire', 'maillot', 'Vestiaire', 'effectif', 'vestiaire'], ['bureau', 'bureau', 'Bureau', 'president', 'vous'], ['jeunes', 'ballon', 'École des jeunes', 'club', 'jeunes'], ['tribune', 'public', 'Supporters', 'club', 'supporters']];
 const LIEUX: Record<Passant['lieu'], string> = { pelouse: 'sur la pelouse', buvette: 'à la buvette', vestiaire: 'près du vestiaire', bureau: 'au secrétariat', tribune: 'au bord du terrain', jeunes: 'au terrain d’entraînement', parking: 'près du parking', village: 'dans la rue' };
 const CIVILS = ['#e8e2d0', '#5a6b4a', '#8a6b45', '#6b4a5a', '#41566b', '#a0573f'];
 
@@ -61,8 +62,7 @@ export function BaladeEcran({ p, onChange, onFin, onSeance, go }: { onSeance: ()
     mondeRef.current = m; m.balade.surRencontre = rencontrer; m.balade.ecole = l.some((x) => x.lieu === 'jeunes' && x.de === 13);
     const cle = `${p.clubId}:${p.date}`;
     if (!m.balade.actif) {
-      const moi = portraitOf(`${p.seed}:president`, { kind: 'staff', ...(p.president.titre === 'Présidente' ? { femme: true } : {}) });
-      m.balade.entrer(croiser(p, l), { peau: moi.skin, cheveux: moi.hairColor }, heure.current, ou.current);
+      m.balade.entrer(croiser(p, l), { ...moiDe(p), couleurs: [...c.colors] as [string, string] }, heure.current, ou.current);
     } else if (jour.current !== cle) m.balade.gens(croiser(p, l), heure.current);
     jour.current = cle; m.heure = heure.current;
   };
