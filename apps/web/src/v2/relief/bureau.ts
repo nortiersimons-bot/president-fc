@@ -1,7 +1,7 @@
 /** Le bureau du président : un coin de table à la buvette au début, une baie vitrée sur le stade tout en haut. */
 import type { PhotoEquipe } from '@president-fc/engine';
 import { Builder, C, clair, hasard, liberer, melange, T, textPlane, type V3 } from './kit.ts';
-import { personnage, type Habit, type Traits } from './personnage.ts';
+import { personnage, type Habit, type Personnage, type Traits } from './personnage.ts';
 import { toilePhoto } from './photo2d.ts';
 import { depart, piece, poser, type MondeSalle } from './salles.ts';
 
@@ -15,7 +15,7 @@ export function cadrePhoto(f: PhotoEquipe, l: number): T.Group {
   return g;
 }
 
-export function creerBureau(e: EtatBureau): MondeSalle {
+export function creerBureau(e: EtatBureau): MondeSalle & { moi: Personnage } {
   const { scene, b } = depart(e.couleurs, '#241f1b'), [c1, c2] = e.couleurs, r = hasard(e.graine), R = e.rang;
   const bois = ['#9b7046', '#a98a63', '#8a5f3a', '#4a2f22'][R]!;
   piece(b, 13, 9.6, e.couleurs, ['#d8c7a0', '#dfe0da', '#e9e2d0', '#6b4a35'][R]!, ([['#8a7455', '#7d694d'], ['#9aa0a2', '#8f9597'], ['#b59a72', '#a98e67'], ['#3f4a55', '#3a4550']] as [string, string][])[R]!);
@@ -75,7 +75,7 @@ export function creerBureau(e: EtatBureau): MondeSalle {
   const lampe = new T.PointLight('#ffdca6', R === 3 ? 20 : 26, 14, 1.8); lampe.position.set(-.4, 4.1, 1.4); scene.add(lampe);
   const at: Record<string, V3> = { telephone: [PX, H + .75, Z + .35], courrier: [TX, H + .5 + Math.min(14, e.plis * 3) * .055, Z + .35], coupes: [EX, 3.35, -4.3], photos: [-.75, 3.6, -4.6], carnet: [-.95, H + .35, Z + .6], moi: [0, 3.4, -1.7] };
   return {
-    scene, at, vues: { carnet: { t: [-.95, 1.45, Z + .55], az: .1, el: .62, p: 3.6, l: 7 }, salle: { t: [-.1, 1.75, -1.5], az: .16, el: .25, p: 7.7, l: 15 }, telephone: { t: [PX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, courrier: { t: [TX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, coupes: { t: [EX, 1.9, -4.2], az: .2, el: .16, p: 5, l: 10 }, photos: { t: [-.75, 2.6, -4.6], az: .05, el: .1, p: 4.4, l: 9 } },
+    scene, moi, at, vues: { carnet: { t: [-.95, 1.45, Z + .55], az: .1, el: .62, p: 3.6, l: 7 }, salle: { t: [-.1, 1.75, -1.5], az: .16, el: .25, p: 7.7, l: 15 }, telephone: { t: [PX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, courrier: { t: [TX, 1.5, .4], az: .1, el: .5, p: 4.4, l: 9 }, coupes: { t: [EX, 1.9, -4.2], az: .2, el: .16, p: 5, l: 10 }, photos: { t: [-.75, 2.6, -4.6], az: .05, el: .1, p: 4.4, l: 9 } },
     update(_d, t) {
       const phase = t % 2.6, sonne = e.appels > 0 && phase < 1.1;
       combine.position.y = .36 + (sonne ? Math.abs(Math.sin(t * 34)) * .045 : 0); combine.rotation.z = sonne ? Math.sin(t * 41) * .06 : 0;

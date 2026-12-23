@@ -54,6 +54,8 @@ import { informateursJour } from './informateurs.ts';
 import { groupesJour } from './groupes.ts';
 import { travailDuSoir } from './travail.ts';
 import { abordsJour } from './abords.ts';
+import { affairesJour, bonusApresMatch, bonusFinSaison } from './affaires.ts';
+import { bilanRecrues, recalesJour } from './encheres.ts';
 import { quotidienApresMatch, quotidienJour } from './quotidien.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
@@ -504,6 +506,7 @@ export function jouerMatchClub(
   const feuille = feuilleApresMatch(p, mine); if (feuille) p.nouvelles.push({ date: p.date, type: 'club', texte: feuille });
   if (dom) apresMatchDomicile(p, gf < ga);
   proApresMatch(p, gf, ga);
+  bonusApresMatch(p, mine);
   if (p.mode === 'total' && p.terrain) p.terrain.apresEnAttente = true;
   return mine;
 }
@@ -613,6 +616,8 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     encadrementJour(p);
     suivisJour(p);
     informateursJour(p);
+    affairesJour(p);
+    recalesJour(p);
     recherchesJour(p);
     vestiaireJour(p);
     groupesJour(p);
@@ -700,6 +705,7 @@ export function finDeSaison(p: Partie): void {
     if (q) p.nouvelles.push({ date: p.date, type: 'saison', texte: q });
   } else delete p.europeQualif;
   const bilan = bilanSportif(p, pos);
+  bilanRecrues(p);
   proFinSaison(p);
   const avantIds = [...series.clubIds];
   mondeFinSaison(p);
@@ -760,6 +766,7 @@ export function finDeSaison(p: Partie): void {
   // On garde les nouvelles des derniers mois ; l'histoire du club vit dans la mémoire et les bilans.
   if (p.nouvelles.length > 300) p.nouvelles = p.nouvelles.slice(-300);
   staffFinSaison(p, mine?.kind ?? 'maintien');
+  bonusFinSaison(p, mine?.kind === 'montée');
   mercatoFinSaison(p);
   marcheFinSaison(p);
   renouvelerAdversaires(p, niveauxAvant);
@@ -801,7 +808,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   // Tout ce qui appartient au club quitté reste au club quitté.
   entourageDepart(p);
   delete p.horaire; delete p.reports; delete p.huisClos; delete p.radio; delete p.radioProposee;
-  delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection;
+  delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords; delete p.travail; delete p.groupes; delete p.convocations; delete p.suivis; delete p.informateurs; delete p.detection; delete p.affaires;
   delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;

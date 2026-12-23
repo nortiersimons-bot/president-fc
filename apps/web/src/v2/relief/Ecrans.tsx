@@ -1,7 +1,7 @@
 /** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  detectionPossible, tuyauEnCours, assurerInformateurs, empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
+  bilanAVoirRecrues, offresListe, optionsOuvertes, soirPossible, detectionPossible, tuyauEnCours, assurerInformateurs, empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
@@ -63,6 +63,10 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (feuilleAControler(p) && !arbitreASaluer(p)) poser('tribune', { id: 'feuille', ton: 'or', contenu: bulle('lettre', 'Les feuilles'), label: 'Contrôler les feuilles de match', onClick: () => allerA({ quoi: 'arbitre' }) });
   if (huisClosATrancher(p)) poser('tribune', { id: 'huisclos', ton: 'alerte', contenu: bulle('alerte', 'Huis clos'), label: 'La commission ordonne un huis clos : répondre', onClick: () => allerA({ quoi: 'huisclos' }) });
   if (p.groupes?.suivre && !empechementBureau(p, p.groupes.suivre.id)) { const id = p.groupes.suivre.id; poser('bureau', { id: 'ami', ton: 'alerte', contenu: bulle('maillot', p.players[id]!.lastName), label: `${p.players[id]!.lastName} a perdu son ami et pense à partir : le recevoir`, onClick: () => allerA({ quoi: 'convoquer', id }) }); }
+  if (soirPossible(p)) poser('bureau', { id: 'soir', ton: 'alerte', contenu: bulle('telephone', 'Dernier soir'), label: 'Le mercato ferme à minuit : s’installer au bureau', onClick: () => allerA({ quoi: 'soir' }) });
+  if (offresListe(p).length) { const o = offresListe(p)[0]!; poser('bureau', { id: 'vente', ton: 'or', contenu: bulle('maillot', p.players[o.playerId]!.lastName), label: `${p.pyramid.clubs[o.clubId]!.short} veut acheter ${p.players[o.playerId]!.lastName}`, onClick: () => { demanderOnglet('recrutement'); go('effectif'); } }); }
+  if (bilanAVoirRecrues(p) && !e.match) poser('pelouse', { id: 'recrues', contenu: bulle('maillot', 'Vos recrues'), label: 'Le bilan de vos recrues de la saison', onClick: () => allerA({ quoi: 'recrues' }) });
+  if (p.date.slice(5) >= '05-10' && optionsOuvertes(p).length) poser('vestiaire', { id: 'option', contenu: bulle('maillot', p.players[optionsOuvertes(p)[0]!]!.lastName), label: `Garder ${p.players[optionsOuvertes(p)[0]!]!.lastName} : son prêt finit en juin`, onClick: () => { demanderOnglet('recrutement'); go('effectif'); } });
   if (stadeAChoisir(p)) poser('pelouse', { id: 'stadecoupe', ton: 'or', contenu: bulle('billet', 'Grand match'), label: 'Un club professionnel tiré en coupe : choisir le stade', onClick: () => allerA({ quoi: 'stadecoupe' }) });
   if (fanzonePossible(p)) poser('parking', { id: 'fanzone', ton: 'or', contenu: bulle('chant', 'Fan-zone'), label: 'Grand match cette semaine : préparer la place', onClick: () => allerA({ quoi: 'fanzone' }) });
   if (fideleASaluer(p) || (!e.match && abordsAProposer(p))) poser('parking', { id: 'devant', ...(fideleASaluer(p) ? { ton: 'or' as const } : {}), contenu: bulle('fauteuil', vieuxFidele(p).prenom), label: fideleASaluer(p) ? `${vieuxFidele(p).nom} revient au stade` : `${vieuxFidele(p).nom} est arrêté devant les marches`, onClick: () => allerA({ quoi: 'devant' }) });
@@ -192,7 +196,7 @@ export function VestiaireRelief({ p, onChange, repli }: { p: Partie; onChange: C
           </div>
         )}
       </Scene>
-      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} />}
+      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} onChange={onChange} />}
     </>
   );
 }

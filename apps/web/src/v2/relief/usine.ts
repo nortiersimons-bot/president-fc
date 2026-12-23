@@ -24,3 +24,6 @@ export { creerExercice, type EtatExercice, type MondeExercice } from './exercice
 export { creerEntretien, type EtatEntretien, type MondeEntretien } from './entretien.ts';
 export { creerExtrait, type EtatExtrait, type MondeExtrait } from './extrait.ts';
 export { creerInconnus, type EtatInconnus, type MondeInconnus } from './inconnus.ts';
+export { creerTable, type EtatTable, type MondeTable, type ReglageTable } from './table.ts';
+export { creerSoir, type EtatSoir, type MondeSoir, type ReglageSoir } from './soir.ts';
+export { creerRecrues, type EtatRecrues, type MondeRecrues } from './recrues.ts';

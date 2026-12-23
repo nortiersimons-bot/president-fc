@@ -10,6 +10,8 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { accorderBonus, assurerAffaires } from './affaires.ts';
+import { noterRecrue } from './encheres.ts';
 import { INTERDIT, interditDeRecruter } from './dettes.ts';
 import { effetStaff } from './responsables.ts';
 import { ajouterFrontalier, estEmprunte, signatureFrontalier } from './marche.ts';
@@ -46,6 +48,15 @@ export interface Candidat {
   observe?: boolean;
   /** Il ne se plaît plus dans son club. */
   mecontent?: boolean;
+  /** Indemnité convenue dans un échange. */
+  arrange?: number;
+  /** Bonus promis s'il signe. */
+  bonus?: import('./affaires.ts').CleBonus[];
+  /** Centre professionnel qui ne l'a pas gardé. */
+  recale?: string;
+  /** Invité à jouer l'amical de cette date, puis vu dans ce match. */
+  amical?: string;
+  vuAmical?: boolean;
   /** Réponse déjà donnée. */
   refus?: boolean;
   /** Un autre club s'intéresse à lui (il peut signer ailleurs la semaine suivante). */
@@ -223,6 +234,7 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
   s -= Math.max(0, c.distanceKm - 10) * 0.5;
   s += c.origine ? -8 : 12;
   if (c.mecontent) s += 20;
+  s += (c.bonus?.length ?? 0) * 5 + (c.vuAmical ? 4 : 0) + ((p.affaires?.flair ?? 50) - 50) * 0.12;
   s += (v.comite.confiance - 50) * 0.1;
   if (ageDe(j, p.date) >= 32) s += 6;
   s += (lienAvec(p, c.origine) - 50) * 0.16;
@@ -233,6 +245,7 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
 export function indemnite(p: Partie, playerId: string): number {
   const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
   if (!c?.origine) return 0;
+  if (c.arrange !== undefined) return c.arrange;
   const j = p.players[playerId]!;
   if (estPro(p)) return indemnitePro(p, j, c.niveauOrigine);
   const age = ageDe(j, p.date);
@@ -281,6 +294,9 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur, force = 
   p.squads[p.clubId] = effectif;
   m.candidats = m.candidats.filter((x) => x.playerId !== playerId);
   promettre(p, playerId, role);
+  noterRecrue(p, playerId, Math.round(ind - 12.5) + (termes?.prime ?? 0));
+  for (const b of c.bonus ?? []) accorderBonus(p, playerId, b);
+  if (c.recale) assurerAffaires(p).confiance[playerId] = { v: 25, centre: c.recale };
   if (p.terrain) p.terrain.cohesion = Math.max(20, p.terrain.cohesion - 2); // un nouveau à intégrer
   const mois = Number(p.date.slice(5, 7));
   if (c.origine && mois >= 9 && mois <= 12) m.nonQualifies[playerId] = `${Number(p.date.slice(0, 4)) + 1}-07-01`;

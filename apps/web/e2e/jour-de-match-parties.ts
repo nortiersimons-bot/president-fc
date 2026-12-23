@@ -57,6 +57,12 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const rc = partie('r186', 8); for (let i = 0; i < 4; i++) continuer(rc, 1); delete (rc as { visite?: unknown }).visite; garder('detection', rc);
   E.prospecter(rc); E.faireSuivre(rc, E.assurerMercato(rc).candidats[0]!.playerId); for (let i = 0; i < 14; i++) continuer(rc, 1); garder('suivi', rc);
   for (let i = 0; i < 120 && (!E.tuyauEnCours(rc) || jourDeMatch(rc) || E.equipeAuBar(rc)); i++) continuer(rc, 1); garder('tuyau', rc);
+  // Le mercato : un joueur en vente, une table à trois, le dernier soir et les recrues en juin.
+  const mc = partie('l187', 8); for (let i = 0; i < 4; i++) continuer(mc, 1); delete (mc as { visite?: unknown }).visite; E.assurerVie(mc).caisse = 15_000; E.prospecter(mc);
+  const vendu = mc.squads[mc.clubId]![3]!; E.mettreEnVente(mc, vendu, E.valeurAffaire(mc, vendu)); for (let i = 0; i < 30 && !E.offresListe(mc).length; i++) continuer(mc, 1);
+  E.assurerMercato(mc).candidats[0]!.convoite = Object.values(mc.pyramid.series).find((s) => s.level === 8)!.clubIds.find((x) => x !== mc.clubId)!; garder('mercato', mc);
+  for (let i = 0; i < 200 && !E.soirPossible(mc); i++) continuer(mc, 1); garder('soir', mc); for (const c of [...E.assurerMercato(mc).candidats].slice(0, 3)) E.proposer(mc, c.playerId, 'rotation', true); if (!mc.affaires?.recrues.length) { E.prospecter(mc); for (const c of [...E.assurerMercato(mc).candidats]) E.proposer(mc, c.playerId, 'rotation', true); }
+  for (let i = 0; i < 700 && !(E.bilanAVoirRecrues(mc) && !jourDeMatch(mc)); i++) continuer(mc, 1); garder('recrues', mc);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

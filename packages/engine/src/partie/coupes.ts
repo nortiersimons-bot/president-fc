@@ -5,6 +5,7 @@
  * dimanches de fin juillet et d'août ; tours suivants en semaine ; les clubs de division inférieure reçoivent ;
  * les clubs des divisions supérieures entrent au fil des tours (D2 amateur, D1 amateur, Challenger, Pro League).
  */
+import { essaisAmical } from './encheres.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import type { Partie, MatchJoue } from './types.ts';
@@ -276,6 +277,7 @@ export function jouerAmicaux(p: Partie): string | null {
     j.form = Math.max(-5, Math.min(5, Math.round((j.form + 0.5) * 10) / 10));
     j.fatigue = Math.min(100, j.fatigue + 20);
   }
+  essaisAmical(p);
   if (a.domicile) mouvement(p, 'buvette', 90 + rng.int(0, 120));
   const texte = `Amical : ${a.pour}-${a.contre} ${a.domicile ? 'contre' : 'à'} ${p.pyramid.clubs[a.adversaire]!.short}.`;
   p.nouvelles.push({ date: p.date, type: 'match', texte });

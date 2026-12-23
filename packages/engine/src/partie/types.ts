@@ -208,6 +208,8 @@ export interface Partie {
   suivis?: Record<string, import('./recruteur.ts').Suivi>;
   informateurs?: import('./informateurs.ts').Informateurs;
   detection?: import('./detection.ts').Detection;
+  /** Ventes, échanges, bonus, enchères et recrues. */
+  affaires?: import('./affaires.ts').Affaires;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

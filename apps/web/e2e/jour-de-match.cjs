@@ -68,6 +68,20 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       jouer('tuyau', async (p, { shot, large, pin }) => {
         await pin('Un tuyau'); await p.getByRole('button', { name: 'Noter le nom' }).click(); await large('tuyau'); await shot('tuyau'); await p.getByRole('button', { name: 'Finir son verre' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin', { hasText: 'Un tuyau' }).count() === 0, 'tuyau : une seule fois');
       }),
+      jouer('mercato', async (p, { shot, large }) => {
+        await p.locator('.v2-nav button, nav button').filter({ hasText: 'Effectif' }).first().click(); await p.locator('button', { hasText: /^Recrute/ }).first().click(); await p.getByRole('button', { name: 'Vendre', exact: true }).first().click(); await p.waitForTimeout(400); check(await p.locator('.vente-offre').count() === 0, 'vente : le joueur vendu quitte la liste');
+        await p.locator('.v2-arguments summary').first().click(); await p.locator('.vente-bonus button').first().click(); check(await p.locator('.vente-bonus button[aria-pressed=true]').count() === 1, 'bonus : un bonus promis pendant la discussion'); await large('recrutement');
+        await p.locator('.vente-table').first().click(); await p.getByRole('button', { name: /Un cran au-dessus/ }).click(); await large('table à trois'); await p.waitForTimeout(1500); await shot('table'); await p.getByRole('button', { name: /Lui demander de choisir|Le faire signer/ }).click(); await p.getByRole('button', { name: /Lui serrer la main|Finir son café/ }).click();
+        await p.waitForTimeout(600); const retour = p.getByRole('button', { name: 'Retour au club' }); if (await retour.count()) await retour.click(); await p.locator('button', { hasText: /^Joueurs/ }).first().click(); await p.locator('[aria-label^="Fiche de"]').first().click(); check(await p.locator('.v2-sheet .vente-prix').count() === 1, 'fiche : le joueur peut être mis en vente'); await large('fiche'); await shot('fiche-vente');
+      }),
+      jouer('soir', async (p, { shot, large, pin }) => {
+        await pin('Dernier soir'); await large('dernier soir'); for (let i = 0; i < 40 && !await p.getByRole('button', { name: 'Éteindre la lampe' }).count(); i++) { for (const n of [/^Attendre/, /^Non merci|pas à vendre/, /^Le fixe/]) if (await p.getByRole('button', { name: n }).count()) { await p.getByRole('button', { name: n }).first().click(); break; } if (i === 1) { await p.waitForTimeout(1500); await shot('soir'); } await p.waitForTimeout(120); }
+        await p.getByRole('button', { name: 'Éteindre la lampe' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin', { hasText: 'Dernier soir' }).count() === 0, 'dernier soir : minuit ferme le mercato');
+      }),
+      jouer('recrues', async (p, { shot, large, pin }) => {
+        await pin('Vos recrues'); await large('recrues'); await p.getByRole('button', { name: 'Passer devant eux' }).click(); await p.waitForTimeout(1500); await shot('recrues'); for (let i = 0; i < 9 && !await p.getByRole('button', { name: 'Rentrer au bureau' }).count(); i++) await p.getByRole('button', { name: 'Au suivant' }).click();
+        await p.getByRole('button', { name: 'Rentrer au bureau' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin', { hasText: 'Vos recrues' }).count() === 0, 'recrues : passées en revue une seule fois');
+      }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');
         check(/Moral/.test(await p.locator('.convocation .zone-bilan').innerText()), 'entretien : le moral du joueur réagit'); await p.getByRole('button', { name: 'Le raccompagner' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="perdu son ami"]').count() === 0, 'entretien : reçu une seule fois');

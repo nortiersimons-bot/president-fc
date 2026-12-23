@@ -13,11 +13,12 @@ import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Player, Position } from '../world/types.ts';
 import { assurerMercato, ageDe, distance, EFFECTIF_MAX, EFFECTIF_MIN, fenetreOuverte, lienAvec, promettre, type Candidat } from './mercato.ts';
+import { prixOption } from './affaires.ts';
 import { INTERDIT, interditDeRecruter } from './dettes.ts';
 import type { Partie } from './types.ts';
 import { mouvement, niveau, peutPayer, type Resultat } from './vie.ts';
 
-export interface Pret { playerId: string; club: string; retour: string }
+export interface Pret { playerId: string; club: string; retour: string; /** Prix convenu pour le garder. */ option?: number }
 export interface Clause { nom: string; club: string; pct: number; ability: number; naissance: string; jusqua: number; versee?: number }
 export interface OffreAmateur { playerId: string; club: string; montant: number; pct: number; jusqua: string }
 export interface Deadline {
@@ -29,6 +30,8 @@ export interface Deadline {
   /** Candidats apparus pendant la journée : ils s'en vont à minuit. */
   urgents: string[];
   fini?: boolean;
+  /** La soirée vécue au bureau. */
+  soir?: import('./derniersoir.ts').Soir;
 }
 
 export interface Marche {
@@ -139,7 +142,7 @@ export function chancesPret(p: Partie, playerId: string): number {
 }
 
 /** Demander à son club de nous le prêter pour la saison : pas d'indemnité, il repart le 30 juin. */
-export function emprunter(p: Partie, playerId: string): Resultat {
+export function emprunter(p: Partie, playerId: string, avecOption = false): Resultat {
   if (!fenetreOuverte(p)) return { ok: false, texte: 'Les prêts se font pendant la période des transferts.' };
   const m = assurerMercato(p);
   const mk = assurerMarche(p);
@@ -152,7 +155,7 @@ export function emprunter(p: Partie, playerId: string): Resultat {
   if (!peutPayer(p, 12.5)) return { ok: false, texte: 'Pas de quoi payer les frais administratifs.' };
   const j = p.players[playerId]!;
   const rng = Rng.fromSeed(`emprunter:${p.seed}:${playerId}`);
-  if (!rng.chance(chancesPret(p, playerId) / 100)) {
+  if (!rng.chance((chancesPret(p, playerId) - (avecOption ? 10 : 0)) / 100)) {
     c.refus = true;
     return { ok: false, texte: `${p.pyramid.clubs[c.origine]?.name ?? 'Son club'} refuse de prêter ${nomDe(j)}.` };
   }
@@ -162,7 +165,7 @@ export function emprunter(p: Partie, playerId: string): Resultat {
   p.squads[p.clubId] = eff;
   m.candidats = m.candidats.filter((x) => x.playerId !== playerId);
   promettre(p, playerId, 'rotation');
-  mk.empruntes.push({ playerId, club: c.origine, retour: `${p.pyramid.year + 1}-06-30` });
+  mk.empruntes.push({ playerId, club: c.origine, retour: `${p.pyramid.year + 1}-06-30`, ...(avecOption ? { option: prixOption(p, playerId) } : {}) });
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${nomDe(j)} arrive en prêt de ${p.pyramid.clubs[c.origine]?.name ?? 'un club voisin'}.` });
   return { ok: true, texte: `${nomDe(j)} est prêté au club jusqu’au 30 juin.` };
 }

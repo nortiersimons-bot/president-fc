@@ -83,7 +83,7 @@ export type Geste = 'tir' | 'tete' | 'course' | 'dribble' | 'passe' | 'tacle' | 
 export interface Extrait { titre: string; geste: Geste; ok: boolean; minute: number; texte: string }
 const GESTE: Record<AttributeKey, Geste> = { finishing: 'tir', heading: 'tete', pace: 'course', stamina: 'course', dribbling: 'dribble', passing: 'passe', vision: 'passe', composure: 'passe', tackling: 'tacle', marking: 'tacle', strength: 'tacle', positioning: 'tacle', goalkeeping: 'arret' };
 /** Une vidéo existe après deux passages, ou tout de suite pour un joueur d'une division filmée. */
-export const videoPrete = (p: Partie, id: string): boolean => { const c = assurerMercato(p).candidats.find((x) => x.playerId === id); return !!c && !!p.players[id] && ((suiviDe(p, id)?.passages ?? 0) >= 2 || (c.origine !== null && c.niveauOrigine <= 2)); };
+export const videoPrete = (p: Partie, id: string): boolean => { const c = assurerMercato(p).candidats.find((x) => x.playerId === id); return !!c && !!p.players[id] && (!!c.vuAmical || (suiviDe(p, id)?.passages ?? 0) >= 2 || (c.origine !== null && c.niveauOrigine <= 2)); };
 export function extraits(p: Partie, id: string): Extrait[] {
   const j = p.players[id]!, l = lesAttributs(j), r = Rng.fromSeed(`extraits:${p.seed}:${id}`), gardien = j.position === 'GK', bon = gardien ? 'goalkeeping' as const : l[0]!, bas = l.at(-1)!, force = p.pyramid.clubs[p.clubId]!.strength;
   const g1 = GESTE[bon], duel: Geste = gardien ? 'arret' : j.attributes.tackling >= j.attributes.dribbling ? 'tacle' : 'dribble', val = gardien ? j.attributes.goalkeeping : j.attributes[duel === 'tacle' ? 'tackling' : 'dribbling'], gagne = r.chance(Math.max(0.15, Math.min(0.9, 0.55 + (val - force) * 0.09)));

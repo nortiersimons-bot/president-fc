@@ -308,7 +308,7 @@ export function AppV2() {
         if (t.joueur) { setFiche(t.joueur); return; }
         demanderOnglet(t.onglet); demanderSerie(t.serie); setMenu(t.menu); setSaut((n) => n + 1); montrer(t.cible);
       }} />}
-      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} />}
+      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
       {vite && (
         <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Avancer plus vite" onClick={() => setVite(false)}>
           <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
@@ -619,7 +619,7 @@ function Joueurs({ p, onChange }: { p: Partie; onChange: (t?: string) => void })
           );
         })}
       </ul>
-      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} />}
+      {fiche && <FicheJoueurSheet p={p} id={fiche} onClose={() => setFiche(null)} onChange={onChange} />}
     </Card>
   );
 }
