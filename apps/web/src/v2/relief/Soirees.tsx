@@ -12,6 +12,9 @@ import { ExterieurEcran, RetroEcran, VenteRetroEcran, WebEcran } from './Gardero
 import { AnniversaireEcran, MenageEcran, MuseeEcran } from './Souvenirs.tsx';
 import { DivisionsEcran, OrphelinsEcran, SiffletEcran } from './Voisinage.tsx';
 import { CurieuxEcran, TropheeEcran, ValiseEcran, VisiteVoisinEcran } from './Horizon.tsx';
+import { AreneEcran } from './Arene.tsx';
+import { CentreEcran } from './Centre.tsx';
+import { EscaleEcran, NavetteEcran, TablesVipEcran } from './Sorties.tsx';
 import { PassageEcran, ReleveEcran, SiegeEcran } from './Siege.tsx';
 import { BudgetEcran, CapEcran, FicellesEcran, FilmEcran } from './Cap.tsx';
 import { AncienEcran, CoachEcran, JournalEcran } from './Lundi.tsx';
@@ -134,6 +137,11 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'curieux') return <CurieuxEcran {...x} />;
   if (lieu.quoi === 'valise') return <ValiseEcran {...x} />;
   if (lieu.quoi === 'trophee') return <TropheeEcran {...x} />;
+  if (lieu.quoi === 'arene') return <AreneEcran {...x} />;
+  if (lieu.quoi === 'centre') return <CentreEcran {...x} />;
+  if (lieu.quoi === 'u23') return <NavetteEcran {...x} />;
+  if (lieu.quoi === 'salonvip') return <TablesVipEcran {...x} />;
+  if (lieu.quoi === 'escale') return <EscaleEcran {...x} />;
   if (lieu.quoi === 'siege') return <SiegeEcran {...x} />;
   if (lieu.quoi === 'releve') return <ReleveEcran {...x} />;
   if (lieu.quoi === 'adieux') return <PassageEcran {...x} />;

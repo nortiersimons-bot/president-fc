@@ -67,6 +67,12 @@ export { creerPrintemps, type EtatPrintemps, type MondePrintemps } from './print
 export { creerCurieux, type EtatCurieux, type MondeCurieux } from './curieux.ts';
 export { creerValise, type EtatValise, type MondeValise } from './valise.ts';
 export { creerGala, type EtatGala, type MondeGala } from './gala.ts';
+export { creerMaquettes, type EtatMaquettes, type MondeMaquettes } from './maquettes.ts';
+export { creerDemenage, type EtatDemenage, type MondeDemenage } from './demenage.ts';
+export { creerCentreSite, type EtatCentreSite, type MondeCentreSite } from './centresite.ts';
+export { creerNavette, type EtatNavette, type MondeNavette } from './navette.ts';
+export { creerTablesVip, type EtatTablesVip, type MondeTablesVip } from './tablesvip.ts';
+export { creerEscale, type EtatEscale, type MondeEscale } from './escale.ts';
 export { creerHemicycle, type EtatHemicycle, type MondeHemicycle } from './hemicycle.ts';
 export { creerCles, type EtatCles, type MondeCles } from './cles.ts';
 export { creerPassage, type EtatPassage, type MondePassage } from './passage.ts';

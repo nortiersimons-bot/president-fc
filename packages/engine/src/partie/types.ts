@@ -245,6 +245,9 @@ export interface Partie {
   /** Le journal du lundi : équipe type, anciens suivis, ancien entraîneur en face. */
   lundi?: import('./lundi.ts').EtatLundi;
   /** Le cap à cinq ans, les jetons du budget et le film du club. */
+  arene?: import('./arene.ts').EtatArene;
+  centre?: import('./centre.ts').EtatCentre;
+  sorties?: import('./sorties.ts').EtatSorties;
   siege?: import('./siege.ts').EtatSiege;
   horizon?: import('./horizon.ts').EtatHorizon;
   voisinage?: import('./voisinage.ts').EtatVoisinage;

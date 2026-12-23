@@ -2,6 +2,8 @@
  * Stade et bureau illustrés (dessinés en code) : ils changent avec les installations, leur état, le niveau du club
  * et son palmarès. Onglet « Stade » du menu Club : chantiers, devis, remise en état.
  */
+import { AreneCarte } from './relief/Arene.tsx';
+import { CentreCarte } from './relief/Centre.tsx';
 import { allerA } from './nav.ts';
 import {
   abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, dossierRefuse, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, enPro, motsInstallation, INSTALLATIONS, LEVEL_LABELS,
@@ -268,6 +270,8 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
         <div className="v2-actions"><button className="v2-ghost" onClick={() => allerA({ quoi: 'devant' })}>Accès, vélos et familles</button></div>
       </Card>
       {!relief && <Card title="Le décor"><DecorListe p={p} onChange={onChange} /></Card>}
+      <AreneCarte p={p} />
+      <CentreCarte p={p} />
       <CapaciteCarte p={p} onChange={onChange} />
       {INSTALLATIONS.map((i) => {
         const f = motsInstallation(p, i);

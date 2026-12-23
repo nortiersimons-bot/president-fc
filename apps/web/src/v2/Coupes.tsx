@@ -1,4 +1,5 @@
 /** Coupes (parcours, prochain tour) et matchs amicaux de préparation. */
+import { EscaleCarte } from './relief/Sorties.tsx';
 import { useState } from 'react';
 import { adversairesAmicaux, COMP_NAME, libelleEurope, METEO, meteoDu, nomTour, programmerAmical, type Partie } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
@@ -15,6 +16,7 @@ export function CoupesVue({ p, onChange }: { p: Partie; onChange: (t?: string) =
   return (
     <>
       <EuropeCarte p={p} />
+      <EscaleCarte p={p} />
       {co.liste.length === 0 && <Card title="Coupes"><p className="v2-muted">Le club ne joue aucune coupe cette saison.</p></Card>}
       {co.liste.map((c) => {
         const paire = c.tirage.find((x) => x.home === p.clubId || x.away === p.clubId);

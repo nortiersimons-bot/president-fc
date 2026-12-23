@@ -1,0 +1,22 @@
+/** Le dernier soir : la vieille tribune, un camion hayon ouvert, et quatre choses qui ont tout vu. */
+import { Builder, clair, hasard, liberer, smooth, T, textPlane, type Vue } from './kit.ts';
+import { personnage } from './personnage.ts';
+import { haie, plaine } from './pre.ts';
+import { poser, type MondeSalle } from './salles.ts';
+import type { Quelquun } from './soirees.ts';
+
+export interface EtatDemenage { graine: number; couleurs: [string, string]; club: string; moi: Pick<Quelquun, 'traits' | 'habit'> }
+export interface MondeDemenage extends MondeSalle { vues: Record<string, Vue>; viser: (r: T.Raycaster) => string | null; regler: (r: { choisi: string | null; charge: boolean }) => void }
+export function creerDemenage(e: EtatDemenage): MondeDemenage {
+  const [c1, c2] = e.couleurs, { scene, b, r } = plaine(e.graine, { ciel: '#e8a574', portee: 11 }); haie(b, r, -12); for (let i = 0; i < 4; i++) b.block('#9a9184', 0, 0, -5.6 - i * .8, 9.4, .35 + i * .4, .8); for (let i = 0; i < 4; i++) for (let k = 0; k < 12; k++) if (r() > .25) b.block(k % 3 ? c1 : c2, -4.2 + k * .76, .35 + i * .4, -5.6 - i * .8, .44, .1, .4); for (const x of [-4.6, 0, 4.6]) b.block('#6b5a48', x, 0, -8.5, .16, 3.4, .16); b.add('box', '#7a4a3a', 0, 3.45, -7.3, 10, .12, 3.2, 0, .1); b.block('#8d8478', 2.5, .004, 1.3, 9, .02, 3.6);
+  // Le camion.
+  b.at(3.05, 0, -1.7); b.block('#f4f5f2', 0, .7, 0, 2.3, .1, 3.4).block('#f4f5f2', -1.12, .8, 0, .08, 2, 3.4).block('#f4f5f2', 1.12, .8, 0, .08, 2, 3.4).block('#f4f5f2', 0, 2.8, 0, 2.3, .08, 3.4).block('#dfe3e2', 0, .8, -1.68, 2.3, 2, .06).block(c1, -1.17, 1.4, 0, .03, .5, 3.4).block('#8b949c', 0, .05, 2.35, 2.1, .07, 1.4).block('#22282b', 0, .3, 0, 2, .4, 3.2); for (const s of [-1, 1]) b.add('cyl', '#1c2024', s * 1, .42, .8, .84, .3, .84, 0, 0, Math.PI / 2); b.at(); scene.add(b.mesh()); const n = textPlane(e.club.toUpperCase(), 3.6, .5, { bg: c1, fg: clair(c1) ? '#16201a' : '#fff' }); poser(scene, n, 0, 3.05, -5.66);
+  const o = { but: new Builder().block('#f4f5f2', -.62, 0, 0, .09, 1.1, .09).block('#f4f5f2', .62, 0, 0, .09, 1.05, .09).add('box', '#f4f5f2', 0, 1.1, 0, 1.34, .09, .09, 0, 0, .05).block('#c9d1cd', 0, .1, -.3, 1.2, .9, .02), banc: new Builder().block('#a87b4f', 0, .42, 0, 1.4, .1, .42).block('#6b4f38', -.55, 0, 0, .12, .42, .36).block('#6b4f38', .55, 0, 0, .12, .42, .36).block(c1, .3, .52, 0, .4, .06, .3), cloche: new Builder().block('#6b4f38', 0, 0, 0, .14, 1.15, .14).block('#6b4f38', .2, 1.1, 0, .5, .1, .12).add('cone', '#e2ac2c', .36, .86, 0, .42, .42, .42).add('ball', '#b8862a', .36, .64, 0, .12, .12, .12), herbe: new Builder().block('#7a5a3c', 0, 0, 0, .9, .16, .7).block('#5aa854', 0, .16, 0, .9, .08, .7).block('#fbfbf6', 0, .245, 0, .14, .01, .7) };
+  const L: [string, number, number][] = [['but', -2.2, -1.5], ['banc', -.4, -2.6], ['cloche', -2.35, .7], ['herbe', -.55, .2]], objets = L.map(([id, x, z]) => { const g = new T.Group(), m = o[id as keyof typeof o].mesh(); g.add(m); const rond = new T.Mesh(new T.RingGeometry(.72, .84, 32), new T.MeshBasicMaterial({ color: '#ffd84d', side: T.DoubleSide })); rond.rotation.x = -Math.PI / 2; rond.position.y = .03; g.add(rond); const zz = new T.Mesh(new T.BoxGeometry(1.5, 1.4, 1.1), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); zz.position.y = .6; zz.userData.objet = id; g.add(zz); poser(scene, g, x, 0, z, .15); return { id, g, m, rond, x, z }; });
+  const moi = personnage(e.moi.traits, e.moi.habit, e.couleurs); poser(scene, moi.g, .9, 0, 1.7, -.6); const l = new T.PointLight('#ffce8a', 30, 12, 1.5); l.position.set(-1, 3.4, 2); scene.add(l); let R = { choisi: null as string | null, charge: false }, u = 0; void hasard;
+  return {
+    scene, at: {}, vues: { cour: { t: [.35, .95, -1.1], az: .08, el: .34, p: 7.2, l: 13 } }, viser(ray) { const h = ray.intersectObjects(objets.map((x) => x.g), true).find((x) => x.object.userData.objet); return h ? h.object.userData.objet as string : null; }, regler(z) { R = z; },
+    update(dt, t) { if (R.charge) u = Math.min(1, u + dt * .55); const k = smooth(u); objets.forEach((x) => { const on = R.choisi === x.id; x.rond.visible = on && !R.charge; x.g.position.set(on ? x.x + (3.05 - x.x) * k : x.x, on ? (R.charge ? .82 * k + Math.sin(k * Math.PI) * .9 : .1 + Math.sin(t * 4) * .05) : 0, on ? x.z + (-1.2 - x.z) * k : x.z); }); moi.bras[1].rotation.x = R.charge ? -2.4 + Math.sin(t * 5) * .3 : R.choisi ? -1.3 : -.1; moi.g.rotation.y = R.charge ? 2.3 : -.6 + Math.sin(t * .5) * .15; },
+    liberer() { liberer(scene); },
+  };
+}

@@ -2,12 +2,15 @@
 import { assurerReserve, classementReserve, inscrireReserve, joueursReserve, renfortsJeunes, type Partie, type Resultat } from '@president-fc/engine';
 import { Card, dateCourte } from './ui.tsx';
 
+import { U23Carte } from './relief/Sorties.tsx';
+
 export function ReserveVue({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const r = assurerReserve(p);
   const act = (x: Resultat) => onChange(x.texte);
   const ids = joueursReserve(p);
   return (
     <>
+      <U23Carte p={p} />
       <Card title="Équipe réserve">
         <p className="v2-muted">
           {r.active

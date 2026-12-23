@@ -372,6 +372,13 @@ export function creerClub(e0: EtatClub): MondeClub {
     if (b.cote === 'S') devant.push(t.g);
     if (b.cote === 'N') { hautN = t.haut; fondN = t.fond; }
   }
+  if (e.arene) {
+    const q = new Builder(), X = grand ? 80 : 66, Z = 42 + (fondN || 12), y = hautN + 2;
+    if (e.arene === 'anneau') for (let i = 0; i < 56; i++) { const a = (i / 56) * Math.PI * 2, n = .6, x = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** n * X, z = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** n * Z; if (!grand && z > 0) continue; q.block(i % 2 ? '#f4f5f2' : c1, x, y, z, 7.4, 1.6, 2.6, -a + Math.PI / 2); if (i % 7 === 0) q.block('#e9ebe6', x, 0, z, 1, y, 1); }
+    else if (e.arene === 'chaudron') for (const s of [-1, 1]) for (const k of [-1, 1]) q.block('#33383f', s * X, 0, k * Z, 9, y + 7, 9).block('#e2622c', s * X, y + 7, k * Z, 9.6, 1.2, 9.6).block(c1, s * X, y + 2, k * Z + 4.6, 6, 3, .2);
+    else { const F = fondN || 10, zc = -39 - F * .55; q.block('#a5713f', 0, y - 1, zc, 116, 1, F + 5).block('#6aa54f', 0, y, zc, 114, .8, F + 3); for (let i = 0; i < 11; i++) { const x = -56 + i * 11.2; q.add('box', '#a5713f', x, y / 2, zc - F / 2 - 3, 1.6, y + 3, 1.6, 0, -.12).add('ball', i % 2 ? '#4f8a45' : '#7dbb55', x, y + 1.6, zc + (i % 3) * 2.4 - 2, 6, 3.4, 5); } }
+    scene.add(q.mesh());
+  }
   if (rail) {
     const sp: T.Vector3[] = [];
     if (!prendre.has('S')) for (let x = -52; x < 52; x += 1.15) sp.push(new T.Vector3(x, .4, 38.6 + r() * 1.4));

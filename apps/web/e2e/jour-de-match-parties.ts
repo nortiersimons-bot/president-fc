@@ -163,6 +163,18 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
     { const q = structuredClone(sg); q.date = '2027-04-12'; garder('election', q); } { const q = structuredClone(sg); q.date = '2027-05-12'; q.siege = { mandat: { jusqua: 2027 } }; garder('texte', q); } garder('releve', sg);
     { const q = structuredClone(sg); E.choisirReleve(q, 'ecole'); E.confierCle(q, 'caisse'); q.siege!.releve!.cles.caisse = '2026-05-01'; garder('echarpe', q); }
   }
+  // Un grand club : ses U23, son salon, ses voyages.
+  {
+    const pyramid = createPyramid('v2'), id = takeoverCandidates(pyramid, Object.values(pyramid.series).find((x) => x.level === 1)!.id).find((c) => Object.values(pyramid.clubs).some((x) => x.reserveOf === c.id && Object.values(pyramid.series).some((s) => s.clubIds.includes(x.id))))!.id;
+    const gr = nouvellePartie({ seed: 'v2', presidentNom: 'Président Test', titre: 'Président', clubId: id, mode: 'president', bacASable: false, pyramid }); garder('u23', gr);
+    { const q = structuredClone(gr), e = q.europe!.matchs[0]!; e.domicile = false; q.date = E.addDays(e.date, -1); garder('escale', q); }
+    { const q = structuredClone(gr); for (let i = 0; i < 120 && !E.soireeSalon(q); i++) { delete q.visite; delete q.accueil; continuer(q, 1); const m = E.prochainRendezVous(q); if (m && m.homeId === q.clubId && i % 2) q.date = m.date; } garder('salonvip', q); }
+  }
+  // Un second site, et un nouveau stade.
+  {
+    const na = partie('v2', 4); for (let i = 0; i < 4; i++) { continuer(na, 1); delete na.visite; } assurerVie(na).caisse += 900_000; assurerVie(na).commune.relation = 70; garder('centre', na); garder('maquette', na);
+    { const q = structuredClone(na); E.choisirArene(q, 'sortie', 'chaudron'); E.signerArene(q, ['commune', 'banque']); garder('voisinage', q); for (const r of E.LISTE_RIVERAINS) E.repondreRiverain(q, r, true); q.arene!.etape = 'demenage'; garder('camion', q); }
+  }
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

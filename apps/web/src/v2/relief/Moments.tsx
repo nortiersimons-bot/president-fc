@@ -54,6 +54,7 @@ export function MomentEcran({ p, m, onFin }: { p: Partie; m: Moment; onFin: () =
   } else if (m.quoi === 'inauguration') {
     const f = motsInstallation(p, m.ou), e = etatClub(p);
     sur = 'Inauguration'; titre = f.niveaux[p.stade!.installations[m.ou].niveau]!; texte = `Les travaux sont finis. ${f.effet}`;
+    if (p.arene?.ouvert === p.date) { titre = p.arene.nom!; texte = `${p.arene.places.toLocaleString('fr-BE')}\u00a0places, et une odeur de peinture. Vous êtes chez vous.`; }
     scene = <Scene<MondeClub> famille="club" cle={empreinte(e)} creer={(u) => u.creerClub(e)} regler={(x) => x.regler(e)} vue={(x) => (vue === 'large' ? x.vues.club! : x.vues[m.ou === 'terrain' ? 'pelouse' : m.ou]!)} cleVue={vue} label={`Le bâtiment inauguré : ${titre}`} className="relief-plein" repli={null} marge={() => [0, 170]} />;
   } else {
     const etat = { graine: graineDe(p.clubId + m.titre), couleurs, bandeau: m.titre.startsWith('Champion') ? 'Champions !' : m.titre.startsWith('Montée') ? 'On monte !' : 'Vainqueurs !', joueurs: monEffectif(p).slice(0, 11).map((j) => peauDe(p, j.id)), public: .35 + (9 - p.pyramid.series[p.seriesId]!.level) * .08 };

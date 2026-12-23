@@ -1,4 +1,5 @@
 /** Football professionnel : contrats, salaires, droits TV, offres pour nos joueurs, licence, presse. */
+import { SalonCarte } from './relief/Sorties.tsx';
 import {
   liensDe, assurerPro, contratDe, deposerDossier, dossierDepose, droitsTV, estPro, masseSalariale, negociation, niveau, ouvrirNegoContrat, repondreOffre,
  valeurJoueur, type Partie,
@@ -58,6 +59,7 @@ export function ProVue({ p, onChange }: Props) {
         )}
       </Pli>
       <ActionnaireCarte p={p} onChange={onChange} />
+      <SalonCarte p={p} />
       {estPro(p) && <BusinessCarte p={p} onChange={onChange} />}
       {estPro(p) && (
         <>

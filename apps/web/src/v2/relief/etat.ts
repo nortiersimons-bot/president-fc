@@ -36,7 +36,7 @@ export interface EtatClub {
   decor: { jeux: boolean; terrasse: Decor['terrasse'] | null; fresque: import('@president-fc/engine').ThemeFresque | null; tribunes: import('@president-fc/engine').Tribunes };
   /** Où le président a posé la buvette, le parking et le second terrain ; un déménagement en cours. */
   /** Ce que le président a fait poser. */ poses: { padel: 'maisons' | 'champ' | null; mur: boolean; ouvert: boolean; citerne: boolean; solaire: boolean; cameras: boolean; local: boolean };
-  /** Ce que le nettoyage de printemps a laissé dehors, et les fanions de l'anniversaire. */ propre: import('@president-fc/engine').Corvee[]; fanions: boolean; /** L'eau dans le bas du village. */ crue: boolean; /** Les bornes du cap tenu, devant le stade. */ bornes: number; /** Le banc d'un club recueilli. */ banc: [string, string] | null;
+  /** Le nouveau stade, une fois habité. */ arene?: 'anneau' | 'chaudron' | 'clairiere' | null; /** Ce que le nettoyage de printemps a laissé dehors, et les fanions de l'anniversaire. */ propre: import('@president-fc/engine').Corvee[]; fanions: boolean; /** L'eau dans le bas du village. */ crue: boolean; /** Les bornes du cap tenu, devant le stade. */ bornes: number; /** Le banc d'un club recueilli. */ banc: [string, string] | null;
   /** Le drap du kop, les jours de match ici. */ drap: { texte: string; contre: boolean } | null;
   plan: PlanSite; demenage: { quoi: ElementSite; vers: string } | null;
   /** Ses lignes à la chaux, tordues ou non. */
@@ -90,6 +90,7 @@ export function etatClub(p: Partie): EtatClub {
     remplissage: Math.min(1, (v.derniereAffluence || 0) / total), affluence: v.derniereAffluence || 0,
     heure: entrainement ? 18.6 : match ? 14.2 : [9.5, 10.5, 16.2, 15, 11.5, 16.8, 13][jour % 7]!,
     nomClub: c.short || c.name, maison: maisonDe(p).rang,
+    arene: p.arene?.etape === 'fini' ? p.arene.plan : null,
     decor: { jeux: !!d?.jeux, terrasse: d?.terrasse ? { ...d.terrasse } : null, fresque: d?.fresque?.theme ?? null, tribunes: d?.tribunes ?? TRIBUNES_DEPART },
     plan: planDuSite(p), demenage: p.site?.travaux ? { quoi: p.site.travaux.quoi, vers: p.site.travaux.vers } : null, lignes: lignesDuPresident(p),
     propre: propreDehors(p), fanions: fanionsDehors(p), crue: eauAuVillage(p), bornes: p.cap?.bornes ?? 0, banc: bancOrphelin(p),

@@ -11,6 +11,8 @@ import { ficheAdversaire } from './adversaire.ts';
 import { assurerCarriere } from './carriere.ts';
 import { assurerCourrier } from './courrier.ts';
 import { enMilliers, enPro, somme } from './grandclub.ts';
+import { levierArene } from './arene.ts';
+import { levierCentre } from './centre.ts';
 import { assurerJeunes, inscrireEnfants } from './jeunes.ts';
 import { assurerSupporters } from './supporters.ts';
 import { assurerVestiaire } from './vestiaire.ts';
@@ -184,9 +186,9 @@ export function leviersDe(p: Partie, x: Acquis): Partial<Record<Levier, number>>
 
 /** Somme d'un levier sur tout ce que le club a construit. */
 export function levier(p: Partie, l: Levier): number {
-  if (!p.acquis?.length) return 0;
-  let n = 0;
-  for (const x of p.acquis) n += leviersDe(p, x)[l] ?? 0;
+  if (!p.acquis?.length && !p.centre && !p.arene) return 0;
+  let n = levierCentre(p, l) + levierArene(p, l);
+  for (const x of p.acquis ?? []) n += leviersDe(p, x)[l] ?? 0;
   const max: Record<Levier, number> = { preparation: 1.8, recrutement: 0.7, blessures: 0.4, recuperation: 0.6, public: 0.15, sponsors: 0.35 };
   return clamp(n, -0.7, max[l]);
 }
