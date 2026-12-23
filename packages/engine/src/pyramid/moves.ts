@@ -315,7 +315,7 @@ function distribute(pyr: Pyramid, g: Group, incoming: string[], rng: Rng, bottom
  * niveau, elle descend d'un cran et le meilleur club de la série inférieure prend sa place. En P4, elle est retirée
  * du championnat (réservoir de la province) comme le font les clubs.
  */
-function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[]): void {
+export function fixReserveConflicts(pyr: Pyramid, moves: SeasonMove[]): void {
   // Conflits tolérés faute de remplaçant (aile sans séries provinciales relevées).
   const toleres = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {

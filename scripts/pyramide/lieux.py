@@ -10,7 +10,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
 SORTIE = RACINE / 'apps/web/src/v2/relief/lieux2026.ts'
-ZONES = {'HT': 'WHT', 'LG': 'WLG'}
+ZONES = {'HT': ('WHT',), 'LG': ('WLG',), 'NA': ('WNA',), 'LX': ('WLX',), 'BW': ('WBR', 'BRU'), 'ANT': ('VAN',), 'LIM': ('VLI',), 'OVL': ('VOV',), 'WVL': ('VWV',), 'VBR': ('VBR', 'BRU')}
 # Mots de noms de clubs qui sont aussi des lieux-dits.
 VIDES = {'union', 'entente', 'royal', 'etoile', 'racing', 'sporting', 'jeunesse', 'alliance', 'espoir', 'star', 'france', 'patro', 'avenir', 'celtic', 'elan', 'club', 'football', 'star', 'olympic', 'standard'}
 
@@ -29,6 +29,21 @@ HABITANTS = {
     'montignies': 'montignies sur sambre', 'borset': 'vaux et borset', 'weywertz': 'weywertz',
 }
 
+# Provinces de décembre 2026 : clubs qui ne portent pas le nom complet de leur village.
+VILLAGES = {
+    'Condrusien': 'hamois', 'Union Dinantaise': 'dinant', 'Étoile Taminoise': 'tamines', 'Waret': 'waret la chaussee', 'ES Sommenoise': 'somme leuze',
+    'La Roche': 'la roche en ardenne', 'Salm': 'vielsalm', 'Molenbeek': 'molenbeek saint jean', 'Jeunesse Molenbeek': 'molenbeek saint jean',
+    'White Star Woluwe': 'woluwe saint lambert', 'Renaissance Forestoise': 'forest', 'RC Forestois': 'forest', 'Saint-Michel': 'etterbeek',
+    'Saint-Josse': 'saint josse ten noode', 'ES Braine': 'braine l alleud', 'Braine': 'braine l alleud', 'Stéphanois': 'court saint etienne', 'Léopold': 'uccle',
+    'Boitsfort': 'watermael boitsfort', 'Anneessens 25': 'bruxelles', 'Zwarte Leeuw': 'rijkevorsel', 'Antonia': 'zoersel', 'Ternesse': 'wommelgem',
+    'Wavria': 'onze lieve vrouw waver', 'Groen Rood Katelijne': 'sint katelijne waver', 'Katelijne-Waver': 'sint katelijne waver', 'Nielse SV': 'niel',
+    'Sint-Job': 'sint job in t goor', 'Sint-Dimpna': 'geel', 'Heist': 'heist op den berg', 'RBW Molse SK': 'mol', 'Schorvoort Zevendonk': 'turnhout',
+    'Komen-Waasten': 'comines', 'Winkel Sport': 'sint eloois winkel', 'Wiemesmeer': 'zutendaal', 'Kolderbos': 'genk', 'Hades': 'hasselt',
+    'Flandria Termolen': 'zonhoven', 'Latem': 'sint martens latem', 'Houtem': 'sint lievens houtem', 'Robur': 'sint niklaas', 'Eizer': 'overijse',
+    'Leerne': 'sint martens leerne', 'Windeke': 'scheldewindeke', 'Hoger Op Veltem': 'veltem', 'Sint-Goriks': 'sint goriks oudenhove', 'As VV': 'as',
+    'Sint-Denijs': 'sint denijs westrem', 'Kapelle': 'kapelle op den bos', 'Borgstraat Kapelle': 'kapelle op den bos', 'Korbeek': 'korbeek lo',
+}
+
 
 def norme(s):
     s = unicodedata.normalize('NFD', s.lower().replace('œ', 'oe'))
@@ -45,7 +60,7 @@ for ligne in open(sys.argv[1], encoding='utf-8'):
     lieux.append({'nom': c[1], 'noms': {n for n in noms if len(n) >= 3 and n not in VIDES}, 'lat': round(float(c[4]), 4), 'lon': round(float(c[5]), 4),
                   'zone': c[11], 'pop': int(c[14] or 0), 'code': c[7]})
 
-js = "import { SERIES_2026 } from './packages/engine/src/pyramid/data2026.ts'; console.log(JSON.stringify(SERIES_2026));"
+js = "import { SERIES_2026 } from './packages/engine/src/pyramid/data2026.ts'; import { SERIES_PROVINCES } from './packages/engine/src/pyramid/provinces2026.ts'; console.log(JSON.stringify([...SERIES_2026, ...SERIES_PROVINCES]));"
 series = json.loads(subprocess.run(['node', '--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', js], cwd=RACINE, capture_output=True, text=True, check=True).stdout)
 
 positions, rates = {}, []
@@ -55,7 +70,7 @@ for s in series:
         continue
     index = {}
     for l in lieux:
-        if l['zone'] == zone:
+        if l['zone'] in zone:
             for n in l['noms']:
                 if n not in index or l['pop'] > index[n]['pop']:
                     index[n] = l
@@ -66,6 +81,9 @@ for s in series:
         for mot in norme(club['n']).split():
             if mot in HABITANTS and HABITANTS[mot] in index:
                 trouve = (9, index[HABITANTS[mot]])
+        village = VILLAGES.get(re.sub(r' B$', '', club['n']))
+        if village and village in index:
+            trouve = (9, index[village])
         for nom in () if trouve else (club['s'], club['n']):
             mots = norme(nom).split()
             for taille in range(min(5, len(mots)), 0, -1):

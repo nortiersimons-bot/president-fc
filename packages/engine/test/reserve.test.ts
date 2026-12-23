@@ -8,7 +8,8 @@ describe('équipe réserve', () => {
     const p = nouvellePartie({ seed: 'reserve', presidentNom: 'T', titre: 'Président', clubId: c.id, mode: 'president', bacASable: true, pyramid: pyr });
     expect(p.reserve?.active ?? false).toBe(false);
     expect(inscrireReserve(p, true).ok).toBe(true);
-    for (let i = 0; i < 12; i++) continuer(p);
+    // Un long parcours en coupe retarde la réserve : on va jusqu'à ses premiers matchs.
+    while (p.date < '2026-10-10') continuer(p);
     const r = p.reserve!;
     expect(r.matchs.length).toBeGreaterThanOrEqual(3);
     const joue = r.matchs.find((m) => !m.forfait);

@@ -47,7 +47,7 @@ describe('le 1er juillet', () => {
     expect(p.nouvelles.some((n) => n.texte.startsWith('Fusion avec') && n.date === '2027-07-01')).toBe(true);
     expect(seriesOf(p.pyramid, voisin)).toBeUndefined();
     expect(estFusionne(p.pyramid, voisin)).toBe(true);
-    for (const s of Object.values(p.pyramid.series)) if (s.level < 9) expect(s.clubIds.length, s.id).toBe(s.phases ? 12 : tailles[s.id]); // la réforme refait la D2 et la D3
+    for (const s of Object.values(p.pyramid.series)) if (s.level < 9 && (s.level < 6 || Object.values(p.pyramid.series).some((x) => x.province === s.province && x.level > s.level))) expect(s.clubIds.length, s.id).toBe(s.phases ? 12 : tailles[s.id]); // la réforme refait la D2 et la D3
     passerSaison(p);
     expect(seriesOf(p.pyramid, voisin)).toBeUndefined();
   });

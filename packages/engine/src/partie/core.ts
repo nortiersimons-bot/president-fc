@@ -56,6 +56,8 @@ import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position, World } from '../world/types.ts';
 import { createPyramid, seriesOf } from '../pyramid/build.ts';
 import { placerClubsPro } from '../pyramid/positionsPro.ts';
+import { ajouterProvinces } from '../pyramid/complement.ts';
+import { PROVINCE_NAMES } from '../pyramid/types.ts';
 import { applySeasonMoves, estFusionne, retirerClub, upCount } from '../pyramid/moves.ts';
 import { lastRoundDate, playLightUntil, scheduleSeason, seriesTable } from '../pyramid/season.ts';
 import type { Pyramid } from '../pyramid/types.ts';
@@ -758,6 +760,7 @@ export function finDeSaison(p: Partie): void {
   const absorbe = p.commune?.fusion?.acceptee ? p.commune.fusion.clubId : null;
   { const f = clubQuiPart(p); if (f && f !== absorbe && !estFusionne(p.pyramid, f)) { retirerClub(p.pyramid, f, p.clubId); delete p.rivalites?.[f]; } }
   if (absorbe) { retirerClub(p.pyramid, absorbe, p.clubId); delete p.rivalites?.[absorbe]; }
+  { const l = ajouterProvinces(p.pyramid, p.seed); if (l.length) p.nouvelles.push({ date: `${p.pyramid.year}-07-01`, type: 'saison', texte: `Dix provinces au complet : ${l.map((q) => PROVINCE_NAMES[q]).join(', ')} ont maintenant leurs vrais clubs, à retrouver sur la carte.` }); }
   // Seul le niveau compte : un club relégué puis repêché a deux mouvements, mais il reste dans sa division.
   const niveauSuivant = seriesOf(p.pyramid, p.clubId)!.level;
   const mine = niveauSuivant < series.level ? { kind: 'montée' as const } : niveauSuivant > series.level ? { kind: 'descente' as const } : undefined;

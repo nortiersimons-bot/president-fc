@@ -365,3 +365,13 @@ span.relief-pin { pointer-events: none; }
 .bingo-carton { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; max-width: 300px; width: 100%; margin: 0 auto; } .bingo-carton button { min-height: 50px; border-radius: 9px; border: 2px solid #d9d2bf; background: #fffdf6; color: #1c2126; font: 800 1.5rem 'Barlow Condensed', sans-serif; } .bingo-carton button.on { background: #c8322b; border-color: #c8322b; color: #fff; }
 .course-souffle { position: relative; height: 30px; border-radius: 15px; overflow: hidden; background: #2c3a40; } .course-souffle i { position: absolute; inset: 0 auto 0 0; background: #3f8f5a; transition: width .15s linear; } .course-souffle.bas i { background: #b8402f; } .course-souffle span { position: absolute; inset: 0; display: grid; place-content: center; color: #fff; font-weight: 700; font-size: 1rem; }
 .entree-choix.deux { grid-template-columns: 1fr 1fr; }
+/* Carte de départ : les dix provinces dessinées par leurs vrais clubs. */
+.depart-carte { display: grid; gap: .5rem; margin: 1rem 0; min-height: 300px; align-content: start; }
+.depart-carte > svg { width: 100%; max-width: 640px; border-radius: 16px; background: #12384f; touch-action: manipulation; cursor: pointer; }
+.depart-carte > svg path { fill: none; stroke-linecap: round; }
+.depart-carte .terre { stroke: #4f8a4a; } .depart-carte .t1 { stroke: #6a9a4b; } .depart-carte .t2 { stroke: #44795a; } .depart-carte .t3 { stroke: #7d9b52; } .depart-carte .t4 { stroke: #8a9c4a; }
+.depart-carte .loin { opacity: .35; } .depart-carte .clubs { stroke: #0d2a1a; opacity: .45; } .depart-carte .niveau { stroke: #ffd34d; }
+.depart-carte > svg text { fill: #fff; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #0b2233; stroke-width: .28em; pointer-events: none; }
+.depart-carte .nom { font-weight: 600; } .depart-carte .nom.vise { font-weight: 800; } .depart-carte circle.vise { fill: none; stroke: #fff; }
+.depart-titre { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; } .depart-carte .enfance { margin: 0; } .depart-carte .enfance small { display: block; opacity: .75; }
+.depart-club { display: flex; align-items: center; gap: .7rem; } .depart-club > div { flex: 1; min-width: 0; } .depart-club strong, .depart-club small { display: block; overflow-wrap: anywhere; }

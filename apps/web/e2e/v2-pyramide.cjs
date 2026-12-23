@@ -93,6 +93,21 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.fill('.v2-field input', 'Test');
     await p.getByRole('button', { name: 'Choisir le niveau' }).click();
     check(await p.locator('.v2-level').count() === 9, 'neuf niveaux proposés, de la P4 à la Pro League');
+    // La carte des dix provinces : on touche, on cherche, et tout s'efface.
+    await p.waitForSelector('.depart-carte svg');
+    check(await p.locator('.v2-group').count() === 8, 'carte de départ : huit provinces ont une P4');
+    { const b = await p.locator('.depart-carte > svg').boundingBox(); await p.locator('.depart-carte > svg').click({ position: { x: b.width * 0.82, y: b.height * 0.8 } }); }
+    check(await p.locator('.depart-titre strong').innerText() === 'Luxembourg', 'carte de départ : la province touchée s’agrandit');
+    { const b = await p.locator('.depart-carte > svg').boundingBox(); await p.locator('.depart-carte > svg').click({ position: { x: b.width * 0.5, y: b.height * 0.5 } }); }
+    check(await p.locator('.depart-club').count() === 1, 'carte de départ : un club se touche');
+    await shot('carte-depart');
+    await p.getByLabel('Chercher un club ou un village').fill('Lissewege');
+    check(await p.locator('.depart-carte .enfance li').count() === 1, 'carte de départ : on trouve un club par son nom');
+    await p.getByRole('button', { name: 'Effacer' }).click();
+    check(await p.locator('.depart-carte .enfance li').count() === 0, 'carte de départ : la croix efface la recherche');
+    await p.getByRole('button', { name: 'Toute la Belgique' }).click();
+    await p.locator('.v2-level').first().click();
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'carte de départ sans défilement horizontal');
     await p.locator('.v2-chips button', { hasText: 'Hainaut A' }).first().click();
     await shot('niveau');
     await p.getByRole('button', { name: 'Choisir le club' }).click();

@@ -8,4 +8,7 @@ Génère `packages/engine/src/pyramid/data2026.ts` à partir des listes de clubs
 - `build_data.py` : assemble `pyramid.json` et écrit le fichier TypeScript :
   `python3 -I build_data.py pyramid.json ../../packages/engine/src/pyramid/data2026.ts`
 
-Sources relevées dans `sources/`. P4 E à G du Hainaut : classements RBFA (competition-finder, CHP_131271, CHP_131272, CHP_131403), sources/rbfa. Manque : les provinces non relevées.
+Sources relevées dans `sources/`. P4 E à G du Hainaut : classements RBFA (competition-finder, CHP_131271, CHP_131272, CHP_131403), sources/rbfa. Trois équipes sans équipe première connue (Thudinienne, Frasnoise, Roux) y jouent comme des clubs, corrigé à la main.
+
+`provinces.py` : les huit autres provinces, de `sources/provinces.txt` vers `provinces2026.ts` (relevé du 23/12/2026). Manquent trois séries de P4 :
+Limbourg E, Flandre orientale F, Flandre occidentale E. Relancer ensuite `lieux.py` pour placer les clubs.

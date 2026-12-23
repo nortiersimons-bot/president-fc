@@ -118,6 +118,7 @@ export * from './licencePlan.ts';
 export * from './worldView.ts';
 export * from './firstSteps.ts';
 export * from './pyramid/types.ts';
+export { ajouterProvinces } from './pyramid/complement.ts';
 export * from './pyramid/build.ts';
 export * from './pyramid/season.ts';
 export * from './pyramid/moves.ts';

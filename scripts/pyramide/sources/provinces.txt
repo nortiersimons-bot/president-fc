@@ -1,0 +1,88 @@
+# Séries provinciales 2026-27 : une ligne par série, « code | clubs ». B en fin de nom : équipe B.
+NA-P1 | Condrusien, Aische, Gedinne, JS Tamines, Spy, Meux B, Union Dinantaise, Loyers, Beauraing, Ligny, Lustin, Grand-Leez, Nismes, Bossière-Gembloux, Chevetogne, Naninne
+NA-P2A | Moustier, FC Dinant, Bioul, Anhée, Profondeville, Biesme B, Houyet, Pondrôme, Somzée, Tarcienne, Surice, Petigny-Frasnes, Thy-le-Château, Malonne, Flavion-Morialmé, Jemeppe
+NA-P2B | Ciney B, Ohey, Rhisnes, Méan, Arquet Namur B, Havelange, Fernelmont-Hemptinne, Assesse, Gesves, Emines, Flawinne, Taviers, Wépion, Éghezée, Jambes, Sclayn
+NA-P3A | Florennes, Floreffe, Moustier B, JS Tamines B, Spy B, Philippeville, Saint-Gérard, Nismes B, Petigny-Frasnes B, Thy-le-Château B, Pesche, Malonne B, Flavion-Morialmé B, Étoile Taminoise, Bois-de-Villers, Fraire
+NA-P3B | Leuze, Rhisnes B, Aische B, Sauvenière, Temploux, Loyers B, Ligny B, Grand-Leez B, Emines B, Boninne, Petit-Waret, Naninne B, Saint-Germain, Wépion B, Mazy, FCO Namur
+NA-P3C | Sinsin, FC Dinant B, Condrusien B, Yvoir, Hastière, Bièvre, Union Dinantaise B, Beauraing B, Leignon, Haversin, Vencimont, Lustin B, Gesves B, Onhaye B, Han-sur-Lesse, Achêne
+NA-P4A | Ham-sur-Sambre B, Couvin-Mariembourg B, Florennes B, Auvelais B, Bioul B, Saint-Gérard B, Somzée B, Tarcienne B, Falisolle-Aisemont B, Mesnil, Denée, Fraire B, Clermont
+NA-P4B | Ham-sur-Sambre, Auvelais, Anhée B, Profondeville B, Sauvenière B, Bossière-Gembloux B, Flawinne B, Falisolle-Aisemont, Onoz, Mazy B, Lesve-Arbre, Jemeppe B, Salzinnes, Moignelée-Sambreville
+NA-P4C | Couvin-Mariembourg, Gedinne B, Treignes, Philippeville B, Pondrôme B, Graide, Surice B, Olloy, Feschaux, Dion, Rienne, Pesche B, ES Frontières
+NA-P4D | Leuze B, Ohey B, Andenne-Evelette B, Waret, Fernelmont-Hemptinne B, Assesse B, Faulx-les-Tombes, Boninne B, Bonneville, Petit-Waret B, Taviers B, Andoy, Jambes B
+NA-P4E | Natoye, Méan B, Schaltin, Miécret, ES Sommenoise, Leignon B, Haversin B, Faulx-les-Tombes B, Bonneville B, Chevetogne B, Han-sur-Lesse B, Pessoux, Achêne B
+LX-P1 | Oppagne, Bastogne, Aye, Libin, Houffalize, Florenville, Gouvy, Harre-Manhay, Marloie, Ochamps, Roy, Nothomb-Post, Vaux-sur-Sûre, Assenois, Arlon, Bercheux
+LX-P2A | Virton B, Messancy B, Halanzy, Aubange, Fouches, Meix-devant-Virton B, Saint-Mard, Rossignol, Martelange, Nothomb-Post B, Habay-la-Vieille, Vance, Autelbas, Gérouville
+LX-P2B | Bouillon, Léglise, Libramont B, Champlon, Sainte-Ode, Florenville B, Warmifontaine, Tellin, Neuvillers, Grandvoir, Ochamps B, Saint-Pierre, Bourcy, Bertrix
+LX-P2C | Houffalize B, Sart, Lierneux, La Roche, Melreux-Hotton, Mormont B, Marloie B, Halthier, Izier, Vaux-Noville, Érezée-Amonines, Vecmont, Mageret, Bomal
+LX-P3A | Athus, Freylange, Saint-Mard B, Saint-Léger, Tontelange, Signeulx, Rachecourt, Châtillon, Meix-le-Tige, Toernich, Waltzing, Étalle, Ethe-Belmont
+LX-P3B | Bouillon B, Muno, Marbehan, Les Bulles, Longlier B, Tintigny, Corbion, Sainte-Marie-sur-Semois, Villers-devant-Orval, Jamoigne-Chiny, Namoussart, Musson, Assenois B, Sainte-Cécile
+LX-P3C | Orgeo, Libin B, Neuvillers B, Sainte-Marie-Wideumont, Witry, Cobreville, Paliseul, Haut-Fays, Fays-les-Veneurs, Bras, Wellin, Saint-Pierre B, Petitvoir, Bertrix B
+LX-P3D | Bastogne B, Sainte-Ode B, Nassogne, Saint-Hubert, Compogne, Givry, Petit-Han B, Vaux-Noville B, Sibret, Tenneville, Tavigny, Chaumont, Bure
+LX-P3E | Salm, Aye B, Melreux-Hotton B, Harre-Manhay B, Houmart, Rendeux, Halthier B, Odeigne, Roy B, Petit-Han, Heyd, Waha-Marche, Montleban
+BW-P1 | Etterbeek, BX Brussels, Jette B, Suryoyés, Auderghem, Anderlecht Youth Talents, Stockel, Wavre-Limal, Orp-Noduwez, Saintes, Genappe, Waterloo, Lasne-Ohain, La Hulpe, Ophain, Rebecq
+BW-P2A | Maccabi Uccle, Molenbeek, Crossing Schaerbeek B, Sporting Bruxelles B, White Star Woluwe, Amicii Bruxelles, Renaissance Forestoise, SC Ixelles, Jeunesse Molenbeek, Etterbeek B, Olympic Forest, Saint-Michel B, Berchem Brussels, Brussels City, FC Forest, Saint-Josse
+BW-P2B | Clabecq, Tubize B, Rixensart, Grez-Doiceau, Lasne-Ohain B, ES Braine, Stéphanois, Beauvechain, Walhain, Genappe B, Villers-la-Ville, Ottignies, Bierges, Orp-Noduwez B, Léopold B, Boitsfort
+BW-P3A | Bosanci Jette, Suryoyés B, Berchem Brussels B, Anderlecht-Milan B, Jeunesse Molenbeek B, RC Forestois, Brussels City B, Anneessens 25, Dawn Anderlecht, Molenbeek B, Black Star, Africa Bruxelles
+BW-P3B | BX Brussels B, Auderghem B, Boitsfort B, Anderlecht-Milan, Stockel B, Wolves Brussels, Polonia Bruxelles, Maccabi Uccle B, Olympic Anderlecht, Olympic Forest B, Black Star B, FEF Anderlecht, Racing Anderlecht
+BW-P3C | Braine B, Jodoigne B, Waterloo B, Rebecq B, Nivelles, Saintes B, Villers-la-Ville B, Ophain B, Ittre, ES Braine B, Chastre, Clabecq B, Romania Limelette, Ottignies-Limelette, Mont-Saint-Guibert, Rixensart B
+BW-P3D | Grez-Doiceau B, Jodoigne, Stéphanois B, Ottignies B, Beauvechain B, Nivelles B, Mélin, Incourt, Huppaye, Chastre B, Ronvau, Walhain B, Perwez, Wavre-Limal B, Bierges B
+ANT-P1 | Zwarte Leeuw, Witgoor Sport, Duffel, Ranst, Sporting Tisselt, Retie, Bevel, Kontich, Punt-Larum, Antonia, Zandhoven, Berlaar-Heikant, RVC Hoboken, TOR Deurne Pirates, Wezel Sport B, Aartselaar
+ANT-P2A | Berchem Sport B, Brasschaat, Wuustwezel, Ternesse, Rupel Boom B, Kalmthout, Loenhout, Broechem, 's Gravenwezel-Schilde, Schelle Sport, Mariaburg, Wavria, Walem, Oppuurs, FC Ekeren, Voetbal Puurs
+ANT-P2B | OG Vorselaar, Lentezon Beerse, Dessel Sport B, Arendonk Sport, Zoersel, Oostmalle Sport, Putte, Vosselaar, Lille United B, Noordstar, Herselt, Booischot, Ezaart Sport, Weelde, Sefa Herentals, Minderhout
+ANT-P3A | Bornem, Hallaar, Groen Rood Katelijne, Nielse SV, Bonheiden, Wintam Eikevliet, Red Boys Elzestraat, Katelijne-Waver, Hove Sport, Schriek, Mariekerke-Branst, Sint-Amands, Peulis, Rita Berlaar, Leest, Kessel United
+ANT-P3B | Wijnegem, Brecht, Meer, Sint-Job, KVNA Wortel, Gooreind, Berendrecht Sport, Horendonk, Achterbroek, Heibos, Zandvliet Sport, Merksem, Turk Sport Antwerpen, Mortsel OG, Verbroedering Zwijndrecht, Oxaco-Boechout
+ANT-P3C | Ramsel, Verbroedering Balen, Pulderbos, Excelsior Bouwel, Zwaluwen Olmen, Vlimmeren Sport, Merksplas, Kasterlee, De Kempen B, Houtvenne B, Pulle, Zammel, Sint-Dimpna, Poppel, Schorvoort Zevendonk, Zwaneven
+ANT-P4A | Bornem B, Wintam Eikevliet B, Rumst, Hingene, Reet, Schelle Sport B, Mariekerke-Branst B, Heindonk, Sint-Amands B, Herleving Lippelo, Blaasveld, Sporting Tisselt B, Oppuurs B, Oxford Hemiksem, Voetbal Puurs B
+ANT-P4B | Tubantia Borgerhout, Maccabi Antwerpen, City Pirates Antwerpen B, Wijnegem B, Kontich B, Aartselaar B, Merksem B, Wilrijk B, Mortsel OG B, Verbroedering Zwijndrecht B, Warriors Antwerpen, Los Incas Antwerpen, Sporting Club Antwerpen, United Borgerhout, Sporting Club Schoten
+ANT-P4C | Cappellen B, Brasschaat B, Maria-ter-Heide, Kalmthout B, Excelsior Essen, Gooreind B, Putte SK, Ekeren Donk, Wildert, Mariaburg B, Nieuwmoer B, Heibos B, Zandvliet Sport B, FC Ekeren B, Noorse
+ANT-P4D | Muizen, Lint, Putte B, Beerzel, Hooikt, Heffen, Bonheiden B, Wavria B, KSC Mechelen, KVV Duffel, Rijmenam, Grasheide, Zennester Hombeek, Duffel B, Atletico Adler Bonheiden
+ANT-P4E | Wuustwezel B, Westmalle, Sint-Jozef Rijkevorsel, Wechelderzande, Zwarte Leeuw B, Zoersel B, Antonia B, Sint-Lenaarts B, Sint-Martinus Halle, Meerle, Sint-Job B, Loenhout B, Minderhout B, Alberta Schilde, Bucovina Loenhout
+ANT-P4F | Grobbendonk, OG Vorselaar B, Zandhoven B, Herenthout, Nijlen B, Oelegem, Next Laakdal B, Heist B, Hallaar B, 's Gravenwezel-Schilde B, Ranst B, Wiekevorst, Berlaar-Heikant B, VC Herentals, Immer Oost-Oosterwijk
+ANT-P4G | Heultje, Mol, Olen United, Tongerlo, Witgoor Sport B, Blauwvoet Oevel, Oosthoven, Next Laakdal, Rauw Sport Mol, Flandria Ravels, Oud-Turnhout, Alberta Geel, Beekhoek Sport, Westerlo Kemphanen, RBW Molse SK
+WVL-P1 | Wielsbeke, Ardooie, Varsenare, KRC Waregem, Marke, Bissegem, Heestert, Aalbeke Sport, KFC Heist, Wevelgem City, Club Roeselare, Boezinge, Beveren-Leie, Veurne, Ingelmunster, Eendracht Wervik
+WVL-P2A | Jong Male, Oudenburg, Houthulst, Hooglede, Koekelare, Torhout 1992, Zedelgem, KV Oostende, De Haan, Dosko Sint-Kruis, Ruddervoorde, Jabbeke, Wingene, Daring Brugge, Zerkegem, Bredene
+WVL-P2B | Poperinge, Geluwe, Nieuwkerke, Moorslede, Vlamertinge, Pittem, Meulebeke, Zonnebeke, Avelgem, Komen-Waasten, Desselgem-Beveren, Lendelede, Moorsele, KRC Waregem B, Ingooigem, Kachtem
+WVL-P3A | Westkapelle, Koksijde-Oostduinkerke, Eernegem, Snaaskerke, Veldegem, Lichtervelde, Wenduine, Keiem, Loppem, Beernem, Oostkamp B, Nieuwpoort, Aartrijke, Blankenberge B, Gistel, Jabbeke B
+WVL-P3B | De Ruiter Roeselare, Proven, Turkse Rangers Menen, Winkel Sport, Dadizele, Dikkebus, Boezinge B, Ledegem, Gits, Geluveld, Langemark-Poelkapelle, Staden, Kruiseke, Alveringem, White Star Lauwe B, Vleteren
+WVL-P3C | Stasegem, Otegem, Deerlijk, Kortrijk Sport, Bellegem, Tielt, Zwevezele, Dentergem, Kanegem, Heule, Helkijn, Hulste, Kuurne, Oostrozebeke, Doomkerke, Jong Anzegem
+WVL-P4A | Oostnieuwkerke, Elverdinge, Nieuwkapelle, Houthulst B, Merkem Sport, De Panne, Brielen, Lo-Reninge, Koksijde-Oostduinkerke B, Veurne B, Beaufort Middelkerke, Westrozebeke, Jonkershove, Bulskamp
+WVL-P4B | Beaufort Middelkerke B, Ruddervoorde B, Zedelgem B, Kortemark, Lombardsijde, Handzame, Zerkegem B, Koekelare B, Eernegem B, Ichtegem, Nieuwpoort B, Bredene B, Fortuna Oostende, Zandvoorde
+WVL-P4C | Damme, Lissewege, Hertsberge, Steenbrugge, Eendracht Brugge, Varsenare B, Ruiselede, Wingene B, Aarsele, Sint-Joris, Dudzele, KFC Heist B, Zeebrugge, Beernem B, Westkapelle B
+LIM-P1 | Helson Helchteren, Vlijtingen, Kadijk, Lindelhoeven, Koersel, Park Houthalen, Torpedo Hasselt, Herk-de-Stad, Hoeselt, Anadol, Kortessem, Landen, Zonhoven United, Turkse Rangers, Velm, Sint-Elen
+LIM-P2A | Meeuwen, Lutlommel, Eendracht Mechelen aan de Maas, Maasland Noordoost, Gruitrode, Racing Peer, Opglabbeek, Hamont 99, Eksel, Houthalen VV, Turkse Sport Tessenderlo, Boorsem, Flandria Paal, Kaulille, Turkse FC, Bree-Beek B
+LIM-P2B | Diepenbeek, KMR Biesen, Heide Hoeselt, Linkhout, Hoepertingen, Jekervallei Sluizen, Wiemesmeer, Lanaken, Spalbeek, Gravelo, 's Herenelderen, Lummen, Moelingen, Kolmont, Embo, Vliermaal
+LIM-P3A | Spouwen-Mopertingen, Daring Jeuk, Zutendaal, Kolderbos, Hades B, KMR Biesen B, Zonhoven United B, Stevoort, Munsterbilzen, Nieuwerkerken, Herk-de-Stad B, Godsheide, Habo, Halveweg Zonhoven, Herk Sport, Torpedo Hasselt B
+LIM-P4A | Sporting Aalst, Diepenbeek B, Hoepertingen B, Velm B, KDH Jeuk, Spalbeek B, Alken, Alken United, Heers, Landen B, Zepperen-Brustem B, Flandria Termolen, Herk Sport B, Eigenbilzen B, Habo B
+LIM-P4B | Ham United, Beringen, Meldert, Anadol B, Linkhout B, Bolderberg, Lummen B, Halen, Flandria Paal B, Helson Helchteren B, Leopoldsburg B, Heusden-Zolder B, Turkse FC B, Loksbergen
+OVL-P1 | Aalter, Latem, Borsbeke, Eeklo, Maldegem, Haasdonk, Munkzwalm, Grembergen, KSK Beveren, Evergem 2020, Berlare, Nokere-Kruishoutem, Ninove B, Schelde Serskamp-Schellebelle, Denderhoutem, Vlaamse Ardennen
+OVL-P2A | Merendree, VC Zwijnaarde, Lovendegem, Waarschoot, Poesele, Massemen, Laarne-Kalken, Oostakker, Zeveren, Nazareth-Eke, Assenede, Kleit, Hoger Op Zwijnaarde, Sleidinge, Melsen, Lembeke
+OVL-P2B | Sportief Kluisbergen, Meldert-Aalst, Wortegem, Sottegem, Houtem, Meerbeke, Horebeke, Winnik, Nederhasselt, Zingem, Michelbeke, Wit-Zwart, Oudenhove, Breivelde-Zottegem, Volkegem, Standaard Denderleeuw
+OVL-P2C | Heikant, Kruibeke, Doorslaar, Kieldrecht, Schoonaarde, Sint-Gillis-Waas, Vrasene, Melsele, Zaffelare, Waasmunster, Blauw Wit Temse, Robur, Opdorp, Sint-Gillis-Dendermonde, Eksaarde, White Boys
+OVL-P3A | Muide, Sint-Laureins, Hansbeke, Eendracht Mariakerke, Bellem, Sint-Kruis-Winkel, Belzele, Knesselare, Wachtebeke, Kaprijke-Bentille, Ursel, Vinkt, Aalter B, Maria-Aalter, Zomergem, Evergem 2020 B
+VBR-P1 | Bierbeek, Wolvertem-Merchtem, Kampenhout, Hoegaarden, Herent, Pepingen-Halle, Mazenzele-Opwijk, Kester-Gooik, Huizingen, Boka United, Beigem-Humbeek, Grimbergen, Tervuren-Duisburg, Holsbeek, Wemmel, Hoeilaart
+VBR-P3B | Zemst, Steenhuffel, Sint-Jozef Londerzeel, Hofstade, FFF Brussels, Boskant Peizegem, Merchtem United, Grimbergen B, Ramsdonk, Mazenzele-Opwijk B, Vilvoorde City, Inkad Diegem, Sparta Melsbroek, Boortmeerbeek, Delta Londerzeel B, Nossegem B
+VBR-P3C | Herent B, Eizer, Wezemaal, Tremelo, Rotselaar B, Erps-Kwerps, Vossem, Plenke Werchter, Baal, Berg-Op, Keerbergen, Huldenberg B, Wijgmaal B, Bertem-Leefdaal B, Tervuren-Duisburg B, Kampenhout B
+VBR-P3D | Averbode-Okselaar, Lubbeek, Vissenaken, Kortenaken, Hoegaarden B, Roosbeek, Aarschot, Meensel, Wolfsdonk, Meldert-Hoegaarden, Korbeek, SNA Keiberg, Kessel-Lo B, Bekkevoort, Haasrode B, Zoutleeuw
+WVL-P4D | Hollebeke, Wevelgem City B, Moorsele B, Comines, Passendale, Zonnebeke B, Ploegsteert, Vlamertinge B, Westouter, Eendracht Wervik B, De Ruiter Roeselare B, Dadizele B, Voormezele, Reningelst
+OVL-P3B | Latem B, Machelen, Maarkedal, Eine, De Pinte, Boekel, Sportief Petegem, Munkzwalm B, Jong Zulte, Sportief Kluisbergen B, Leerne, Zevergem, Gavere-Asper, Bevere, Nokere-Kruishoutem B, Olsene
+OVL-P3C | Lochristi, VSV Gent, Toekomst Melle, Club Melle, Oudegem, Heusden, Overmere, Hoger Op Kalken B, Beervelde, Windeke, Edeboys, Doorslaar B, Wichelen, Schoonaarde B, Gijzenzele, Schellebelle
+OVL-P3D | Baardegem, Smetlede, Doggen, Grotenberge, Bonanza, Erembodegem, Ressegem, Olympic Brakel, Deftinge, Nederhasselt B, Meldert-Aalst B, Houtem B, Vlierzele, Wit-Zwart B, Eendracht Moerbeke, Haaltert
+OVL-P3E | Kemzeke, Waasmunster B, Moerbeke, Kallo, Hamme-Zogge, Belsele, De Klinge, Bosdam-Beveren, PD Kruibeke, Melsele B, Sinaai, Burcht, Bazel, Grembergen B, Haasdonk B, Hoogeinde
+OVL-P4A | Poesele B, Sint-Laureins B, Averroes Gent, Sint-Denijs, Balgerhoeke, Hansbeke B, Drongen B, Vinderhoute, Merendree B, Zeveren B, Kleit B, Lotenhulle, Bassevelde, Santos Gent, Donk
+VBR-P2A | Rhodienne-De Hoek, Leeuw-Brucom, Eppegem, Liedekerke-Teralfene, CS Machelen, Meise, Lennik, Schepdaal, Perk, Asse-Zellik, Herne, Relegem, Delta Londerzeel, Hekelgem, Galmaarden, Liedekerke
+VBR-P2B | Wijgmaal, Nossegem, Binkom, Haasrode, Bertem-Leefdaal, Sterrebeek, Bierbeek B, Hoger Op Veltem, Meerbeek, Kessel-Lo, Moorsel-Tervuren, Drieslinter, Haacht, Kraainem, Kortenberg
+VBR-P4A | Pepingen-Halle B, Huizingen B, Holleken Linkebeek, Beersel, Kester-Gooik B, Tollembeek, Galmaarden B, Vlezenbeek, Lennik B, Oetingen B, Zuun B, Herne B, Negenmanneke, Lembeek B
+VBR-P4B | Meise B, Hekelgem B, Eizeringen, Essene B, Steenhuffel B, Schepdaal B, Dilbeek B, Liedekerke B, Asse-ter-Heide B, Ritterklub B, Boskant Peizegem B, Anderlecht Brothers, Jong Opwijk, Borchtlombeek B, Merchtem United B
+OVL-P4B | Dikkelvenne, De Pinte B, FC Kluisbergen, Zingem B, Nazareth-Eke B, Maarkedal B, Hoger Op Zwijnaarde B, VC Zwijnaarde B, Vlaamse Ardennen B, Gavere-Asper B, Huise-Ouwegem, Eine B, Volkegem B, Petegem, FCLC Ronse
+OVL-P4C | Velzeke, Geraardsbergen United, Olsa Nederbrakel, Idegem, Strijpen, Zegelsem, Sint-Goriks, Deftinge B, Opbrakel, Breivelde-Zottegem B, Oudenhove B, Bonanza B, Appelterre B, Sottegem B, Michelbeke B
+OVL-P4D | Eendracht Zele, Lede B, Laarne-Kalken B, Bottelare, Heikant B, Daknam, Massemen B, Moortsele, VSV Gent B, Sint-Amandsberg, Heusden B, Smetlede B, Generation Zele
+OVL-P4E | Meerbeke B, Burst, Moorsel, Winnik B, Hofstade-Aalst, Herdersem, Aaigem, Denderhoutem B, Oudegem B, Nieuwerkerken-Aalst, Jong Sint-Gillis Dendermonde, Neigem, Ressegem B, Gijzegem, Opstal
+LIM-P3B | Leopoldsburg, Verbroedering Lommel, Hechtel, Heusden-Zolder, Kattenbos, Grote Heide, Wijchmaal, Stal, Koersel B, Bocholt B, Lommel Kolonie, Achel B, Kadijk B, Eendracht Houthalen, Heusden 06, Hamont 99 B
+LIM-P3C | Wurfeld, Kesselt, Rekem, Veldwezelt, Genk VV, Louwel, Ümitspor Maasmechelen, Future Winterslag, Opitter, As VV, Stokkem, Neeroeteren, Eendracht Mechelen aan de Maas B, Ellikom, Waterloos, Boorsem B
+LIM-P4C | Herkol, Racing Peer B, Lutlommel B, Sint-Huibrechts-Lille, Lindelhoeven B, Eksel B, Meeuwen B, Neerpelt, Molenbeersel, Gruitrode B, Maasland Noordoost B, Peer SV, Wijshagen, Grote-Brogel, Hechtel B
+LIM-P4D | Smeermaas, Wiemesmeer B, 's Herenelderen B, Uikhoven, Membruggen, Hoeselt B, Herderen-Millen, Kortessem B, Lanaken B, Riemst, Jekervallei Sluizen B, Eigenbilzen, Vroenhoven, Zutendaal B, Vliermaalroot
+VBR-P3A | Essene, Zuun, Borchtlombeek, Oetingen, Wambeek B, Ritterklub, Kapelle, Wemmel B, Dilbeek, Lembeek, Liedekerke-Teralfene B, Rhodienne-De Hoek B, Dworp, Leeuw-Brucom B, Asse-ter-Heide, Asse-Zellik B
+VBR-P4C | Eppegem B, Perk B, Peutie, Zemst B, Ramsdonk B, SC Vilvoorde, CS Machelen B, Laar, Beigem-Humbeek B, Borgstraat Kapelle, Elewijt B, Tange, Inkad Diegem B
+VBR-P4D | Wezembeek-Oppem, Hoger Op Veltem B, Linden B, Moorsel-Tervuren B, Holsbeek B, Kortenberg B, Wechter, SC Keerbergen, Hoeilaart B, Haacht-Wespelaar, Vossem B, Kraainem B, Sterrebeek B, Baal B
+VBR-P4E | Begijnendijk, Betekom B, Langdorp, Butsel, Wolfsdonk B, Binkom B, Schaffen, Tielt-Winge, Lubbeek B, Molenbeek-Wersbeek, SC Aarschot, Deurne-Diest, Plenke Werchter B
+VBR-P4F | Glabbeek, Waanrode, Bunsbeek, Rummen, Drieslinter B, Goetsenhoven, Budingen, Atletico Linter, Geetbets, Neerwinden, Zoutleeuw B, Valahia Tienen, Houtem-Oplinter, Halle-Booienhoven

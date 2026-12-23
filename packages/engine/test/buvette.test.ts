@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acheterFriteuse, assurerBuvette, assurerVie, commander, continuer, createPyramid, creerCuvee, nouvellePartie, signerBrasseur,
+  acheterFriteuse, assurerBuvette, assurerVie, commander, continuer, createPyramid, creerCuvee, nouvellePartie, prochainRendezVous, signerBrasseur,
   takeoverCandidates, vendre,
 } from '../src/index.ts';
 
@@ -29,7 +29,9 @@ describe('buvette', () => {
     expect(commander(p, 'soft', 24).ok).toBe(true);
     expect(assurerVie(p).caisse).toBeLessThan(caisse);
     b.stock.pils = 0;
-    continuer(p);
+    // On se réapprovisionne le lundi, la semaine où l'on reçoit.
+    const recoit = () => { const n = prochainRendezVous(p)!; return n.homeId === p.clubId && n.date === p.date; };
+    for (let i = 0; i < 30 && !recoit(); i++) continuer(p);
     expect(b.stock.pils).toBeGreaterThan(0);
     expect(assurerVie(p).bilan['achats buvette']).toBeLessThan(0);
   });

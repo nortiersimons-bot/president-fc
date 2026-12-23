@@ -1,8 +1,8 @@
 /** Création de partie : président, niveau de départ, série, vrai club, couleurs, mode et bac à sable. */
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   createPyramid, LEVEL_LABELS, LEVEL_STRENGTH, nouvellePartie, PROVINCE_NAMES, takeoverCandidates,
-  type ModeGestion, type Partie, type PyramidClub, type PyramidSeries,
+  type ModeGestion, type Partie, type Province, type PyramidClub, type PyramidSeries,
 } from '@president-fc/engine';
 import { Crest, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, PALETTE, Stars } from './ui.tsx';
 import type { MotifEcusson, MotifMaillot, ScenarioDepart } from '@president-fc/engine';
@@ -10,6 +10,8 @@ import { lookDepart, type Look, type PassePresident } from '@president-fc/engine
 import { ChoixEnfance } from './Entourage.tsx';
 import { ChoixPasse, EditeurLook } from './Personnage.tsx';
 import { SCENARIOS_DEPART, scenariosPour } from '@president-fc/engine';
+
+const CarteDepart = lazy(() => import('./CarteDepart.tsx'));
 
 type Etape = 'president' | 'niveau' | 'club' | 'reglages';
 
@@ -34,6 +36,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
   const [level, setLevel] = useState(9);
   const [seriesId, setSeriesId] = useState<string | null>(null);
   const [club, setClub] = useState<PyramidClub | null>(null);
+  const [province, setProvince] = useState<Province | null>(null);
   const [lookChoisi, setLook] = useState<Look | null>(null), [passe, setPasse] = useState<PassePresident | null>(null), [enfance, setEnfance] = useState<string | null>(null);
   const look = lookChoisi ?? lookDepart(`${seed}:president`, titre === 'Présidente');
   const [couleurs, setCouleurs] = useState<[string, string]>(['#c8102e', '#ffffff']);
@@ -119,8 +122,12 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
               </button>
             ))}
           </div>
+          <Suspense fallback={<div className="depart-carte" />}>
+            <CarteDepart pyramid={pyramid} level={level} province={province} onProvince={(x) => { setProvince(x); setSeriesId(null); if (level === 9 && (x === 'LX' || x === 'BW')) setLevel(8); }}
+              onChoisir={(c, s) => { setLevel(s.level); setSeriesId(s.id); choisirClub(c); }} />
+          </Suspense>
           <h2 className="v2-sub">Série</h2>
-          {parProvince.map(([prov, list]) => (
+          {parProvince.filter(([, l]) => !province || level < 6 || l[0]!.province === province).map(([prov, list]) => (
             <div key={prov} className="v2-group">
               <h3>{prov}</h3>
               <div className="v2-chips">
@@ -132,7 +139,7 @@ export function NewGameV2({ onStart, onCancel }: { onStart: (p: Partie) => void;
               </div>
             </div>
           ))}
-          {level >= 6 && <p className="v2-muted">Provinces disponibles pour l’instant : Hainaut et Liège. Les autres arrivent.</p>}
+          {level === 9 && (province === 'LX' || province === 'BW') && <p className="v2-muted">Cette province s’arrête à la P3.</p>}
           <div className="v2-actions">
             <button className="v2-ghost" onClick={() => setEtape('president')}>Retour</button>
             <button className="v2-primary" disabled={!seriesId} onClick={() => setEtape('club')}>Choisir le club</button>
