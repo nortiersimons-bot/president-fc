@@ -8,6 +8,10 @@ import { enPro, selonClub } from './grandclub.ts';
 import { assurerResponsables, POLES } from './responsables.ts';
 import type { Partie } from './types.ts';
 import { assurerVie, niveau } from './vie.ts';
+import { detectionPossible } from './detection.ts';
+import { gensDeStage } from './tablee.ts';
+import { mentalPossible } from './racines.ts';
+import { relevePossible } from './siege.ts';
 import { ROLES_VILLAGE, assurerVillage, titreHabitant } from './village.ts';
 
 export type MenuLoupe = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
@@ -17,7 +21,7 @@ export interface Trouve {
   /** Ce qu'il faut montrer une fois sur l'écran. */ cible?: string;
   joueur?: string; club?: string; serie?: string; /** Indice dans `p.matchs`. */ match?: number;
   visage?: string; genre?: 'player' | 'staff' | 'supporter' | 'partner' | 'owner';
-  /** Un endroit en plein écran. */ lieu?: 'maison' | 'pied';
+  /** Un endroit en plein écran. */ lieu?: 'maison' | 'pied' | 'cabine';
 }
 
 type Endroit = [nom: string, menu: MenuLoupe, onglet: string | undefined, mots: string, cible?: string | undefined, si?: (p: Partie) => boolean];
@@ -39,6 +43,36 @@ const ENDROITS: Endroit[] = [
   ['Votre bureau', 'president', 'vous', 'bureau telephone courrier carnet adresses photo'], ['Compétences', 'president', 'vous', 'competences points negociation reseau reputation carriere', 'Compétences'], ['Consignes de la saison', 'president', 'vous', 'consignes routine questions', 'Vos consignes de la saison'],
   ['Lettre et vote du maillot', 'president', 'club', 'lettre membres cagnotte jumelage vote communication'], ['Défis', 'president', 'defis', 'defis succes objectifs saisons'], ['Réglages', 'president', 'reglages', 'reglages options son relief image texte exporter sauvegarde guide difficulte'],
 ];
+
+/** Tout ce que l'on peut lancer ou visiter, rangé par envie. Le détail dit où ça se trouve. */
+export const THEMES_ENVIE = ['Faire la fête', 'Les jeunes', 'Le public', 'L’équipe', 'Bâtir et protéger', 'L’argent', 'Le village', 'Vous'] as const;
+type Activite = [envie: (typeof THEMES_ENVIE)[number], nom: string, icone: string, menu: MenuLoupe, onglet: string, cible: string, mots: string, si?: (p: Partie) => boolean];
+const village = (p: Partie) => !enPro(p);
+const ACTIVITES: Activite[] = [
+  ['Faire la fête', 'La vente des joueurs', 'gaufre', 'club', 'partenaires', 'La vente des joueurs', 'gaufres cartons vente chocolats', village], ['Faire la fête', 'La brocante', 'loupe', 'club', 'partenaires', 'La brocante', 'brocante stands parking', village],
+  ['Faire la fête', 'La marche gourmande', 'pied', 'club', 'partenaires', 'La marche gourmande', 'marche gourmande', village], ['Faire la fête', 'Cartes, quiz et bingo', 'carte', 'club', 'partenaires', 'Les soirées d’hiver', 'bingo quiz cartes soiree hiver veillee belote couyon', village],
+  ['Faire la fête', 'Le jogging du club', 'pied', 'club', 'partenaires', 'Le jogging du club', 'jogging course', village], ['Faire la fête', 'Louer la salle', 'lettre', 'club', 'partenaires', 'La location de la salle', 'location louer salle mariage', village], ['Faire la fête', 'L’anniversaire du club', 'coeur', 'club', 'histoire', 'L’anniversaire', 'anniversaire gateau bougies'],
+  ['Les jeunes', 'L’éveil, dès 3 ans', 'coeur', 'effectif', 'jeunes', 'L’éveil, dès 3 ans', 'eveil tout petits'], ['Les jeunes', 'L’école des filles', 'ballon', 'effectif', 'jeunes', 'L’école des filles', 'filles feminin'], ['Les jeunes', 'L’école des gardiens', 'sifflet', 'effectif', 'jeunes', 'L’école des gardiens', 'gardiens gants'],
+  ['Les jeunes', 'L’album d’autocollants', 'photo', 'effectif', 'jeunes', 'L’album d’autocollants', 'album autocollants panini images'], ['Les jeunes', 'Le tournoi de Pâques', 'coupe', 'effectif', 'jeunes', 'Le tournoi de Pâques', 'paques tournoi voyage'], ['Les jeunes', 'L’école des devoirs', 'lettre', 'effectif', 'jeunes', 'L’école des devoirs', 'devoirs ecole'],
+  ['Les jeunes', 'La charte des parents', 'alerte', 'effectif', 'jeunes', 'La charte des parents', 'parents charte'], ['Les jeunes', 'Le sport-études', 'carnet', 'effectif', 'jeunes', 'Le sport-études', 'sport etudes ecole'],
+  ['Le public', 'Le kop', 'chant', 'club', 'supporters', 'Le kop', 'kop ultras tambour banderole'], ['Le public', 'Les maillots : extérieur, époque', 'maillot', 'club', 'supporters', 'La garde-robe', 'maillot exterieur retro epoque garde robe'], ['Le public', 'La boutique en ligne', 'carte', 'club', 'supporters', 'La boutique en ligne', 'boutique internet colis site web', village], ['Le public', 'La webradio', 'chant', 'club', 'supporters', 'La webradio du club', 'radio webradio micro'],
+  ['Le public', 'Accès, vélos et familles', 'velo', 'club', 'stade', 'Accès, vélos et familles', 'velo rampe fauteuil handicap familles acces'], ['Le public', 'Les gobelets', 'biere', 'club', 'buvette', 'obelets', 'gobelets verres consigne', village], ['Le public', 'Le petit musée', 'coupe', 'club', 'histoire', 'Le petit musée', 'musee'],
+  ['L’équipe', 'Journée de détection', 'sifflet', 'effectif', 'recrutement', 'ournée de détection', 'detection essai', detectionPossible], ['L’équipe', 'Numéros, brassard et murs', 'maillot', 'effectif', 'vestiaire', '', 'numero numeros brassard capitaine decorer'], ['L’équipe', 'Préparateur mental', 'coeur', 'club', 'staff', 'Préparateur mental', 'mental psychologue', mentalPossible],
+  ['L’équipe', 'Le cours de premiers secours', 'coeur', 'club', 'staff', 'Le cœur', 'defibrillateur secours coeur malaise'], ['L’équipe', 'Les stagiaires', 'maillot', 'club', 'staff', 'Les stagiaires', 'stage stagiaire', (p) => gensDeStage(p).length > 0], ['L’équipe', 'Le mur du clubhouse', 'cadre', 'club', 'staff', 'Le mur du clubhouse', 'devise mur fresque'],
+  ['Bâtir et protéger', 'Le terrain de padel', 'ballon', 'club', 'stade', 'Le padel', 'padel tennis court', village], ['Bâtir et protéger', 'Le terminal de paiement', 'billet', 'club', 'stade', 'Le paiement au bar', 'bancontact carte paiement terminal', village], ['Bâtir et protéger', 'L’eau du terrain', 'goutte', 'club', 'stade', 'L’eau du terrain', 'arrosage citerne eau secheresse', village],
+  ['Bâtir et protéger', 'Les assurances', 'lettre', 'club', 'stade', 'assurance', 'assurance assurances vol incendie'], ['Bâtir et protéger', 'Le toit solaire', 'lampe', 'club', 'stade', 'Le toit de la buvette', 'solaire panneaux electricite', village], ['Bâtir et protéger', 'Le centre d’entraînement', 'sifflet', 'club', 'stade', 'Le centre d’entraînement', 'centre entrainement', (p) => niveau(p) <= 5],
+  ['Bâtir et protéger', 'Un nouveau stade', 'chantier', 'club', 'stade', 'Le nouveau stade', 'nouveau stade arene demenager', (p) => niveau(p) <= 4], ['Bâtir et protéger', 'Le nettoyage de printemps', 'eponge', 'club', 'histoire', 'Le nettoyage de printemps', 'nettoyage menage printemps'],
+  ['L’argent', 'La tournée des commerçants', 'billet', 'club', 'partenaires', 'La tournée des commerçants', 'commercants tournee tombola', village], ['L’argent', 'La carte de membre', 'carte', 'club', 'partenaires', 'La carte de membre', 'membre carte', village], ['L’argent', 'Le cercle des entrepreneurs', 'cafe', 'club', 'partenaires', 'Le cercle des entrepreneurs', 'cercle entrepreneurs business', village],
+  ['L’argent', 'La journée des sponsors', 'ballon', 'club', 'partenaires', 'La journée des sponsors', 'penalty journee sponsors', village], ['L’argent', 'Les dix jetons du budget', 'carnet', 'club', 'comite', 'Les dix jetons', 'budget jetons bocaux'],
+  ['Le village', 'La maison de repos', 'fauteuil', 'club', 'village', 'La maison de repos', 'repos anciens odette vieux'], ['Le village', 'La collecte de sang', 'goutte', 'club', 'village', 'Donner un coup de main', 'sang collecte don'], ['Le village', 'Visiter les stades voisins', 'carte', 'club', 'carte', '', 'voisins visiter espionner'], ['Le village', 'Le journal du lundi', 'lettre', 'club', 'histoire', 'Le journal', 'journal gazette'],
+  ['Vous', 'Le cap à cinq ans', 'drapeau', 'club', 'comite', 'Le cap à cinq ans', 'cap plan avenir vision'], ['Vous', 'Le mur aux ficelles', 'loupe', 'club', 'comite', 'Le mur aux ficelles', 'ficelles consequences suites decisions'], ['Vous', 'Le film du club', 'photo', 'club', 'comite', 'Le film du club', 'film'], ['Vous', 'La relève', 'public', 'club', 'comite', 'La relève', 'releve successeur succession', (p) => !!p.siege?.releve || relevePossible(p)],
+];
+export interface LieuDActivite extends Trouve { envie: (typeof THEMES_ENVIE)[number]; icone: string }
+const OU: Record<string, string> = { partenaires: 'Club › Finances › Sponsors', jeunes: 'Effectif › Jeunes', supporters: 'Club › Public › Supporters', stade: 'Club › Stade › Installations', buvette: 'Club › Finances › Buvette', histoire: 'Club › Public › Histoire', recrutement: 'Effectif › Recrutement', vestiaire: 'Effectif › Vestiaire', staff: 'Club › Personnel › Entraîneurs', comite: 'Club › Direction › Comité', village: 'Club › Public › Le village', carte: 'Club › Public › La région' };
+/** Tout ce qui existe dans ce club, avec le chemin pour y aller. */
+export function annuaire(p: Partie): LieuDActivite[] {
+  return ACTIVITES.filter(([, , , , , , , si]) => !si || si(p)).map(([envie, nom, icone, menu, onglet, cible]) => ({ id: `envie:${nom}`, sorte: 'lieu', nom, detail: OU[onglet]!, menu, onglet, envie, icone, ...(nom === 'Numéros, brassard et murs' ? { lieu: 'cabine' as const } : {}), ...(cible ? { cible } : {}) }));
+}
 
 export const aplatir = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`.-]/g, ' ').replace(/œ/g, 'oe').replace(/\s+/g, ' ').trim();
 /** Une seule faute de frappe : une lettre en trop, en moins, changée ou deux inversées. */
@@ -65,6 +99,7 @@ function tout(p: Partie): (Trouve & { mots?: string; poids?: number })[] {
     const lieu = nom === 'Chez vous' ? 'maison' as const : nom === 'Le club à pied' ? 'pied' as const : undefined;
     l.push({ id: `lieu:${nom}`, sorte: 'lieu', nom: nom === 'Buvette' ? selonClub(p, 'Buvette', 'Billets et bars') : nom, detail: { accueil: 'Accueil', effectif: 'Effectif', competition: 'Compétition', club: 'Club', president: 'Président' }[menu], menu, mots, poids: 1.5, ...(onglet ? { onglet } : {}), ...(cible ? { cible } : {}), ...(lieu ? { lieu } : {}) });
   }
+  for (const x of annuaire(p)) l.push({ ...x, mots: ACTIVITES.find((a) => a[1] === x.nom)![6], poids: -2 });
   for (const id of p.squads[p.clubId] ?? []) { const j = p.players[id]; if (j) l.push({ id: `j:${id}`, sorte: 'joueur', nom: `${j.firstName} ${j.lastName}`, detail: 'Votre équipe', menu: 'effectif', onglet: 'joueurs', joueur: id, visage: id, genre: 'player', poids: 2 }); }
   const vus = new Set<string>(), gens = (x: { id: string; nom: string; role: string; visage: string; genre: NonNullable<Trouve['genre']>; menu: MenuLoupe; onglet: string; cible?: string }) => {
     if (vus.has(x.visage)) return; vus.add(x.visage);

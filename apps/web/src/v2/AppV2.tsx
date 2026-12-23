@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import {
   auTravail, gardiensDuClub, placesTravail, assurerTerrain, assurerVie, changerMode, compositionAuto, continuer, LEVEL_LABELS, monEffectif, playerAbility, prochainRendezVous, seriesTable, upCount, meteoDu, METEO, nomCompetition, nomTour,
   avancerVite, equipeAuBar, dateDuMatch, effetHoraire, HEURES_MATCH, horairePossible, reglerMiTemps, reglerTirMilieu, arbitreDuMatch, STYLES_ARBITRE, reglerOrdres, reglerPlace, saisonsAuClub, estDerby, type Jusqua, type Resume, type MatchJoue, type MotifEcusson, type MotifMaillot, type Partie, type PyramidSeries,
-  bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
+  allerAuJour, invitationsSemaine, bureauDe, fermerSoiree, libelleEurope, apercuMatch, verifierComposition, bilanEnAttente, soireeEnAttente, masquerGuide, reporterAlerte, agendaSemaine, alertes, nomJour, donnerOrdres, rejouerMatch, assurerVestiaire, choisirCapitaine, humeur,
 } from '@president-fc/engine';
 import { NewGameV2 } from './NewGameV2.tsx';
 import { reglerPays } from './pays.ts';
@@ -36,6 +36,7 @@ import { FicheJoueurSheet } from './Fiche.tsx';
 import { appliquerReglages, ecrireReglages, lireReglages, type Reglages } from './reglages.ts';
 import { BilanSaisonEcran, PreparationSaison, SaisonsPassees, SoireeEcran } from './Bilan.tsx';
 import { allerA, demanderOnglet, demanderSerie, prendreSerie, ecouterLieux, prendreOnglet, suivreOnglet, type Lieu } from './nav.ts';
+import { Programme } from './Programme.tsx';
 import { Loupe, montrer } from './Loupe.tsx';
 import { RetrouvaillesEcran } from './relief/Retour.tsx';
 import { TableauPromesses } from './Entourage.tsx';
@@ -286,7 +287,7 @@ export function AppV2() {
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
       {live || balade || seance || photo || lieu || retour ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main" key={saut}>
         {menu !== 'club' && <h1 className="v2-cache">{MENUS.find((m) => m.id === menu)!.label}</h1>}
-        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onSeance={() => setSeance(true)} onPhoto={() => setPhoto(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
+        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onSeance={() => setSeance(true)} onPhoto={() => setPhoto(true)} onChercher={() => setLoupe(true)} onAttendre={(d) => { const ok = allerAuJour(p, d); setMsg(ok ? 'Vous y êtes.' : 'Une affaire du club vous a retenu en route.'); refresh(); window.scrollTo(0, 0); void enregistrer(p); }} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -305,7 +306,7 @@ export function AppV2() {
       </nav>}
       {loupe && !live && <Loupe p={p} onFermer={() => setLoupe(false)} onAller={(t) => {
         setLoupe(false);
-        if (t.lieu === 'maison') { allerA({ quoi: 'maison' }); return; }
+        if (t.lieu === 'maison' || t.lieu === 'cabine') { allerA({ quoi: t.lieu }); return; }
         if (t.lieu === 'pied') { setBalade(true); return; }
         if (t.match !== undefined) { setFeuille(p.matchs[t.match]!); return; }
         if (t.joueur) { setFiche(t.joueur); return; }
@@ -405,7 +406,7 @@ function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
 
 /* ---------- Accueil ---------- */
 
-function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { onPhoto: () => void; onBalade: () => void; onSeance: () => void; p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
+function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto, onChercher, onAttendre }: { onChercher: () => void; onAttendre: (date: string) => void; onPhoto: () => void; onBalade: () => void; onSeance: () => void; p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
   const next = prochainRendezVous(p);
   const meteo = next ? meteoDu(p, next.date) : null, heure = next ? effetHoraire(p, next.date, next.awayId) : null;
   const series = p.pyramid.series[p.seriesId]!;
@@ -441,6 +442,7 @@ function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { 
       <div className="v2-col">
         <VisiteCarte p={p} onChange={onChange} />
         <GuideAccueil p={p} go={go} onChange={onChange} />
+        <Programme p={p} go={go} onSeance={onSeance} onPhoto={onPhoto} onChercher={onChercher} />
         <section className="v2-zone v2-zone-decider" aria-label="À décider maintenant">
           <h2 className="v2-zone-titre">À décider maintenant</h2>
           <AFaire p={p} go={go} onChange={onChange} />
@@ -465,7 +467,7 @@ function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance, onPhoto }: { 
           <div className="v2-zone-corps">
             {prochain}
             <RapportLundi p={p} go={() => { demanderOnglet('responsables'); go('club'); }} />
-            <Semaine p={p} />
+            <Semaine p={p} onAttendre={onAttendre} />
             <SoireesAccueil p={p} onChange={onChange} />
             <TableauPromesses p={p} onChange={onChange} />
             {p.scenario && !p.scenario.fin && <ScenarioCarte p={p} />}
@@ -1020,11 +1022,11 @@ function FileDecisions({ cle, children }: { cle: string; children: ReactNode }) 
   );
 }
 
-function Semaine({ p }: { p: Partie }) {
-  // Les entraînements tiennent en une ligne ; le reste se lit jour par jour.
-  const semaine = agendaSemaine(p);
+function Semaine({ p, onAttendre }: { p: Partie; onAttendre: (date: string) => void }) {
+  // Les entraînements tiennent en une ligne ; le reste se lit jour par jour. Ce qui se vit un autre jour que le match se touche.
+  const semaine = agendaSemaine(p), invites = invitationsSemaine(p);
   const soirs = semaine.filter((j) => j.evenements.includes('Entraînement')).map((j) => nomJour(j.date).replace('.', ''));
-  const jours = semaine.map((j) => ({ ...j, evenements: j.evenements.filter((e) => e !== 'Entraînement') })).filter((j) => j.evenements.length > 0);
+  const jours = semaine.map((j) => ({ ...j, evenements: j.evenements.filter((e) => e !== 'Entraînement'), ici: invites.filter((x) => x.date === j.date) })).filter((j) => j.evenements.length > 0 || j.ici.length > 0);
   if (!jours.length && !soirs.length) return null;
   return (
     <Card title="Cette semaine">
@@ -1032,8 +1034,9 @@ function Semaine({ p }: { p: Partie }) {
         {jours.map((j) => (
           <li key={j.date} className={j.evenements.some((e) => /^Match|^Derby|Coupe|Amical/.test(e)) ? 'match' : ''}>
             <time>{nomJour(j.date)} {j.date.slice(8, 10)}</time>
-            <span>{j.evenements.join(' · ')}</span>
+            <span>{[...j.evenements, ...j.ici.map((x) => x.nom)].join(' · ')}</span>
             <small>{j.meteo}</small>
+            {j.ici.length > 0 && <button className="v2-ghost" aria-label={`Aller au ${nomJour(j.date)} ${j.date.slice(8, 10)} : ${j.ici.map((x) => x.nom).join(', ')}`} onClick={() => onAttendre(j.date)}>Y être</button>}
           </li>
         ))}
       </ol>

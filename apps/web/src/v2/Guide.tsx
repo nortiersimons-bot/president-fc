@@ -22,7 +22,7 @@ export function GuideAccueil({ p, go, onChange }: { p: Partie; go: (m: Menu) => 
           <p>{e.texte}</p>
           {e.menu
             ? <button className="v2-ghost" onClick={() => { guideVu(p, e.id); demanderOnglet(e.onglet); go(e.menu!); onChange(); }}>Y aller</button>
-            : ['accueil', 'courrier', 'delegation', 'rapport'].includes(e.id) && <button className="v2-ghost" onClick={() => { guideVu(p, e.id); onChange(); }}>Compris</button>}
+            : ['accueil', 'semaine', 'courrier', 'delegation', 'rapport'].includes(e.id) && <button className="v2-ghost" onClick={() => { guideVu(p, e.id); onChange(); }}>Compris</button>}
         </>
       ) : <p>Tout est vu pour cette semaine. Appuyez sur Continuer.</p>}
       <small className="v2-muted">{faites} sur {g.etapes.length} cette semaine</small>

@@ -673,3 +673,17 @@
 .mots-bas .salle-voix { width: 100%; min-width: 0; max-width: calc(100vw - 1.6rem); overflow-x: auto; justify-content: flex-start; } .mots-bas .salle-voix button { flex: 0 0 auto; }
 .bocaux-reglage { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 2px; } .bocaux-reglage div { display: flex; align-items: center; justify-content: center; gap: 8px; } .bocaux-reglage b { font-size: 1.35rem; min-width: 1.2em; text-align: center; } .bocaux-reglage button { width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgb(255 255 255 / .16); color: #fff; font-size: 1.4rem; font-weight: 800; } .bocaux-reglage button:disabled { opacity: .3; } .film-bande { display: flex; gap: 3px; margin: 8px 0; } .film-bande i { flex: 1; height: 8px; border-radius: 3px; background: rgb(255 255 255 / .2); } .film-bande i.vu { background: #f5b81f; }
 .barre-tonte { height: 10px; border-radius: 6px; background: rgb(255 255 255 / .18); overflow: hidden; } .barre-tonte i { display: block; height: 100%; background: #ffc72c; transition: width .2s; } .entree-choix.meubles { grid-template-columns: repeat(3, 1fr); }
+
+/* Le programme du jour, sous le stade */
+.v2-programme { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .45rem; }
+.v2-programme > button { min-height: 62px; padding: .4rem .3rem; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: inherit; display: grid; justify-items: center; align-content: center; gap: .15rem; font: 700 1rem/1.05 'Barlow Condensed', var(--font); }
+.v2-programme > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.v2-programme svg { width: 22px; height: 22px; }
+.v2-programme > button.or { border-color: #d9a514; } .v2-programme > button.alerte { border-color: #d1493a; }
+.v2-programme > button.tout strong { font-size: 1.35rem; line-height: 1; }
+.v2-programme-liste ul { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .35rem; }
+.v2-programme-liste li button { width: 100%; min-height: 52px; display: grid; grid-template-columns: 26px 1fr auto; gap: .7rem; align-items: center; text-align: left; padding: .5rem .8rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: inherit; }
+.v2-programme-liste li button.or { border-left: 5px solid #d9a514; } .v2-programme-liste li button.alerte { border-left: 5px solid #d1493a; }
+.neuf { font: 700 .82rem/1 'Barlow Condensed', var(--font); background: #ffc72c; color: #12211b; border-radius: 6px; padding: .2rem .4rem; }
+.relief-pin .neuf { margin-left: .35rem; }
+.v2-semaine li:has(> button) { grid-template-columns: 4rem 1fr auto; } .v2-semaine li > button { grid-column: 3; grid-row: 1 / 3; align-self: center; min-height: 44px; }

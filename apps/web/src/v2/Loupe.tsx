@@ -1,6 +1,6 @@
 /** La loupe : on tape un nom ou un mot, on touche, et on y est. */
 import { useEffect, useRef, useState } from 'react';
-import { alertes, chercherPartout, decisionsOuvertes, type Partie, type Trouve } from '@president-fc/engine';
+import { alertes, annuaire, chercherPartout, THEMES_ENVIE, decisionsOuvertes, type Partie, type Trouve } from '@president-fc/engine';
 import { animationsReduites } from './reglages.ts';
 import { Icone } from './relief/Relief.tsx';
 import { Crest } from './ui.tsx';
@@ -48,12 +48,18 @@ export function Loupe({ p, onAller, onFermer }: { p: Partie; onAller: (t: Trouve
             const c = t.club ? p.pyramid.clubs[t.club] : undefined;
             return (
               <li key={t.id}><button onClick={() => onAller(t)}>
-                <span className="i">{c ? <Crest colors={c.colors} name={c.short} size={34} /> : t.visage ? <Visage p={p} id={t.visage} nom={t.nom} genre={t.genre ?? 'staff'} taille={40} /> : <Icone n={t.lieu ?? (t.sorte === 'match' ? 'ballon' : ICONES[t.onglet ?? ''] ?? 'lettre')} />}</span>
+                <span className="i">{c ? <Crest colors={c.colors} name={c.short} size={34} /> : t.visage ? <Visage p={p} id={t.visage} nom={t.nom} genre={t.genre ?? 'staff'} taille={40} /> : <Icone n={(t as { icone?: string }).icone ?? t.lieu ?? (t.sorte === 'match' ? 'ballon' : ICONES[t.onglet ?? ''] ?? 'lettre')} />}</span>
                 <span className="t"><strong>{t.nom}</strong><small>{t.detail}</small></span>
               </button></li>
             );
           })}
         </ul>
+        {vide && <h2>Tout ce qu’on peut faire</h2>}
+        {vide && THEMES_ENVIE.map((envie) => (
+          <details key={envie} className="v2-pli loupe-envie"><summary>{envie}</summary><ul>
+            {annuaire(p).filter((t) => t.envie === envie).map((t) => <li key={t.id}><button onClick={() => onAller(t)}><span className="i"><Icone n={t.icone} /></span><span className="t"><strong>{t.nom}</strong><small>{t.detail}</small></span></button></li>)}
+          </ul></details>
+        ))}
         {!vide && !l.length && <p className="v2-muted">Rien à ce nom. Essayez un joueur, un club, « bière », « dette »…</p>}
       </div>
     </div>

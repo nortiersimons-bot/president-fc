@@ -279,6 +279,8 @@ export interface Partie {
   identite?: { motif: MotifEcusson; maillot: MotifMaillot };
   /** Guidage des premières semaines. */
   guide?: import('./guide.ts').Guide;
+  /** Les petites choses à faire déjà rencontrées, et depuis quand. */
+  decouvertes?: Record<string, string>;
   /** Gens rencontrés en se promenant dans le club : date et sujet de la dernière conversation. */
   promenade?: import('./promenade.ts').Promenade;
   /** Aménagements choisis par le président. */

@@ -8,6 +8,9 @@ const AIDE: Record<Menu, { titre: string; texte: string; points: [string, string
     titre: 'Accueil',
     texte: 'Votre bureau : ce qui attend une décision, la semaine à venir et l’état du club. Touchez « Continuer » pour aller jusqu’au prochain rendez-vous, ou » pour avancer plus vite.',
     points: [
+      ['Tout voir', 'Sous le stade : tout ce qui se passe au club aujourd’hui, même ce qui n’a pas de place sur le dessin.'],
+      ['Y être', 'Dans « Cette semaine » : passer les jours jusqu’à un entraînement, une réunion ou un samedi avec les petits.'],
+      ['La loupe', 'Tout ce qu’on peut faire au club, rangé par envie, et la recherche d’un nom ou d’un mot.'],
       ['À décider', 'Ce qui n’attend que vous. Si vous laissez traîner, la personne concernée finit par trancher seule, rarement comme vous l’auriez voulu.'],
       ['Prochain match', 'Touchez « Pourquoi ce chiffre ? » pour voir ce qui fait venir ou fuir le public.'],
       ['Rapport du lundi', 'Ce que vos responsables ont fait, dépensé et demandé pendant la semaine.'],
