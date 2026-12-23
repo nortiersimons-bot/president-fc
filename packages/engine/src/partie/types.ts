@@ -222,6 +222,8 @@ export interface Partie {
   gamins?: import('./gamins.ts').EtatGamins;
   /** Album d'autocollants, éveil, école des filles, école des gardiens. */
   ecoles?: import('./ecoles.ts').EtatEcoles;
+  /** Tournoi de Pâques, école des devoirs, charte des parents, sport-études. */
+  jeunesse?: import('./jeunesse.ts').EtatJeunesse;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

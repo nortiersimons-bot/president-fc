@@ -1,6 +1,7 @@
 /** École des jeunes : catégories, formateurs, cotisation, journées, pépites à faire monter. */
 import { useState } from 'react';
 import {
+  devoirsOuvrable, departTournoi, DESTINATIONS, ECOLES_SECONDAIRES, empechementEtudes, etudesNegociables, incidentParent, invitationPaques, jeudiDevoirs, lancerTombola, lavagePossible, ouvrirDevoirs, PRIX_DEVOIRS, resteAReunir, subsideDevoirs, tombolaPaques, voyagePrevu,
   albumPossible, ouvrirEveil, ouvrirFilles, ouvrirGants, PRIX_EVEIL, PRIX_FILLES, PRIX_GANTS, manquantesAlbum, mercrediFilles, mercrediGants, seanceEveilPossible, acheterMinibus, ageGamin, assurerGamins, catGamin, envieEnMots, motPossible, PRIX_MINIBUS, assurerJeunes, selonClub, assurerVie, CATEGORIES, changerFormateur, faireMonter, FRAIS_ENFANT, organiserStage, ouvrirCategorie, portesOuvertes,
   reglerCotisationJeunes, totalEnfants, type CategorieJeunes, type Partie, type Resultat,
 } from '@president-fc/engine';
@@ -10,7 +11,7 @@ import { euros, Jauge, Pas } from './ClubVie.tsx';
 
 export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) {
   const j = assurerJeunes(p);
-  const v = assurerVie(p), ec = p.ecoles;
+  const v = assurerVie(p), ec = p.ecoles, je = p.jeunesse, voyage = voyagePrevu(p), incident = incidentParent(p);
   const act = (r: Resultat) => onChange(r.texte);
   const manquantes = CATEGORIES.filter((c) => !j.equipes.some((e) => e.cat === c));
   const [nouvelle, setNouvelle] = useState<CategorieJeunes | ''>('');
@@ -54,6 +55,20 @@ export function EcoleDesJeunes({ p, onChange }: { p: Partie; onChange: (t?: stri
             {ec?.gants ? <button className="v2-ghost" disabled={!mercrediGants(p)} onClick={() => allerA({ quoi: 'gants' })}>{mercrediGants(p) ? 'Y aller' : 'Mercredi'}</button> : <button className="v2-ghost" onClick={() => act(ouvrirGants(p))}>Ouvrir, {euros(PRIX_GANTS)}</button>}</li>
           <li><div><strong>L’album d’autocollants</strong><small>{albumPossible(p) ? 'C’est la saison pour l’imprimer' : ec?.album ? `${18 - manquantesAlbum(ec.album).length} cases remplies sur 18` : 'S’imprime en octobre ou en novembre'}</small></div>
             <button className="v2-ghost" disabled={!albumPossible(p) && !ec?.album} onClick={() => allerA({ quoi: 'album' })}>{albumPossible(p) ? 'Le préparer' : ec?.album?.pochettes ? 'Ouvrir une pochette' : 'Feuilleter'}</button></li>
+        </ul>
+      </Card>
+      <Card title="En dehors du terrain">
+        <ul className="v2-ecoles">
+          <li><div><strong>Le tournoi de Pâques</strong><small>{invitationPaques(p) ? 'Une invitation est arrivée' : voyage ? insecable(resteAReunir(p) ? `${DESTINATIONS[voyage.ou].nom}, il manque ${euros(resteAReunir(p))}` : `${DESTINATIONS[voyage.ou].nom}, tout est payé`) : je?.coupes?.length ? `La dernière fois : ${je.coupes.at(-1)!.rang === 1 ? 'premiers' : `${je.coupes.at(-1)!.rang}es`} sur 16` : 'Les invitations arrivent en janvier'}</small></div>
+            {departTournoi(p) ? <button className="v2-ghost" onClick={() => allerA({ quoi: 'tournoi' })}>Partir</button> : voyage ? <button className="v2-ghost" disabled={!lavagePossible(p)} onClick={() => allerA({ quoi: 'lavage' })}>{lavagePossible(p) ? 'Laver des voitures' : 'Lavage samedi'}</button> : <button className="v2-ghost" disabled={!invitationPaques(p)} onClick={() => allerA({ quoi: 'voyage' })}>Répondre</button>}
+            {voyage && !voyage.tombola && !departTournoi(p) && <button className="v2-ghost large" onClick={() => act(lancerTombola(p))}>{insecable(`Lancer une tombola, environ ${euros(tombolaPaques(p))}`)}</button>}</li>
+          <li><div><strong>L’école des devoirs</strong><small>{je?.devoirs ? `${je.devoirs.enfants} enfants le jeudi, avec ${je.devoirs.qui}` : 'Un local, des lampes, un bénévole patient'}</small></div>
+            {devoirsOuvrable(p) ? <button className="v2-ghost" onClick={() => act(ouvrirDevoirs(p))}>{insecable(`Ouvrir, ${euros(PRIX_DEVOIRS)}`)}</button> : <button className="v2-ghost" disabled={!jeudiDevoirs(p)} onClick={() => allerA({ quoi: 'devoirs' })}>{jeudiDevoirs(p) ? 'Y aller' : 'Jeudi'}</button>}
+            {je?.devoirs && je.devoirs.subside !== p.pyramid.year && <button className="v2-ghost large" onClick={() => act(subsideDevoirs(p))}>Demander un coup de main à la commune</button>}</li>
+          <li><div><strong>La charte des parents</strong><small>{incident ? `${incident.nom} a dépassé les bornes` : je?.parents ? (je.parents.calme >= 65 ? 'On entend les oiseaux le samedi' : je.parents.calme >= 45 ? 'Elle tient, clouée près de la barrière' : 'Le vent l’emporte, les cris aussi') : 'Trois phrases près de la barrière'}</small></div>
+            <button className="v2-ghost" disabled={!!je?.parents && !incident} onClick={() => allerA({ quoi: 'parents' })}>{incident ? 'Trancher' : je?.parents ? 'Signée' : 'L’écrire'}</button></li>
+          <li><div><strong>Le sport-études</strong><small>{je?.etudes ? `${ECOLES_SECONDAIRES[je.etudes.ecole].nom}, ${je.etudes.eleves} élèves, ${je.etudes.note >= 2.4 ? 'un bel horaire' : 'un horaire serré'}` : empechementEtudes(p) ?? 'S’entraîner pendant les heures d’école'}</small></div>
+            <button className="v2-ghost" disabled={!etudesNegociables(p)} onClick={() => allerA({ quoi: 'etudes' })}>{je?.etudes ? (etudesNegociables(p) ? 'Renouveler' : 'Signé') : 'Voir le directeur'}</button></li>
         </ul>
       </Card>
       {j.pepites.length > 0 && (
