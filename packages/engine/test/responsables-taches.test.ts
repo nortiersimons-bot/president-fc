@@ -273,3 +273,56 @@ describe('consignes, dépannage, formation, erreurs', () => {
     expect(sans.signes).toBe(0); expect(sans.demandes).toBeGreaterThan(0);
   });
 });
+
+describe('« il propose » laissé sans réponse', () => {
+  it('il prend l’habitude de faire ce qui est gratuit, et redemande dès que vous répondez', () => {
+    const p = partie(9);
+    seulement(p, 'communication', 'propose');
+    lundi(p);
+    const r = assurerResponsables(p);
+    responsablesJour(p);
+    expect(r.demandes.some((d) => d.action === 'publier')).toBe(true);
+    // Ensuite, une publication chaque semaine, sans nouvelle demande.
+    for (let i = 0; i < 5; i++) {
+      semaineSuivante(p);
+      responsablesJour(p);
+      expect(journalPole(p, 'communication').some((l) => l.date === p.date), `semaine ${i}`).toBe(true);
+    }
+    r.demandes.push({ id: 'dx', pole: 'communication', date: p.date, texte: 'X', cout: 0, action: 'publier', arg: 'coulisses' });
+    refuserDemande(p, 'dx');
+    semaineSuivante(p);
+    responsablesJour(p);
+    expect(journalPole(p, 'communication').some((l) => l.date === p.date)).toBe(false);
+    expect(r.demandes.some((d) => d.action === 'publier')).toBe(true);
+  });
+});
+
+describe('un poste jamais pourvu', () => {
+  it('une vieille partie voit arriver trois noms, une seule fois', () => {
+    const p = partie(9);
+    const r = assurerResponsables(p);
+    r.membres = r.membres.filter((m) => m.pole !== 'materiel');
+    delete r.presentes;
+    lundi(p);
+    responsablesJour(p);
+    expect(r.candidats.filter((c) => c.pole === 'materiel')).toHaveLength(3);
+    r.candidats = [];
+    semaineSuivante(p);
+    responsablesJour(p);
+    expect(r.candidats).toHaveLength(0);
+  });
+});
+
+describe('le responsable sponsors', () => {
+  it('soigne les partenaires en place quand le bassin est épuisé, au lieu d’essuyer des refus', () => {
+    const p = partie(3);
+    seulement(p, 'sponsors', 'seul');
+    const v = assurerVie(p);
+    v.sponsors = [{ id: 's1', nom: 'Garage Test', montant: 1000, saison: p.pyramid.year, emplacement: 'panneau', jusqua: p.pyramid.year + 1 }];
+    v.demarches = { annee: p.pyramid.year, n: 30 };
+    while (Number(p.date.slice(8)) > 7 || new Date(`${p.date}T12:00:00Z`).getUTCDay() !== 1) p.date = addDays(p.date, 1);
+    responsablesJour(p);
+    expect(v.sponsors[0]!.visibilite).toBe(1);
+    expect(journalPole(p, 'sponsors').some((l) => l.rate)).toBe(false);
+  });
+});

@@ -21,7 +21,7 @@ import { prochainMatchCoupe } from './coupes.ts';
 import { prochainMatchEurope } from './europe.ts';
 import { interditDeRecruter } from './dettes.ts';
 import { playerAbility } from '../world/positions.ts';
-import { choisirOffre, offresSponsors, affluencePrevue, appelBenevoles, assurerVie, demarcherSponsor, ECHELLE, EMPLACEMENTS, nomEmplacement, emplacementsLibres, ficheEvenement, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Categorie, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
+import { choisirOffre, offresSponsors, affluencePrevue, appelBenevoles, assurerVie, chanceSponsor, visiterPartenaires, demarcherSponsor, ECHELLE, EMPLACEMENTS, nomEmplacement, emplacementsLibres, ficheEvenement, mouvement, niveau, organiserEvenement, peutPayer, remercierBenevoles, repondreSponsor, type Categorie, type Emplacement, type Evenement, type Resultat, type Role } from './vie.ts';
 import { alaCarte, assurerBuvette, coutAchat, commander, demandeParVisiteur, grandNettoyage, PRODUITS, type Produit } from './buvette.ts';
 import { nonLues, publier, repondre, type Publication } from './courrier.ts';
 import { assurerJeunes, changerFormateur, formateurActif, formateursLibres, organiserStage, portesOuvertes } from './jeunes.ts';
@@ -111,7 +111,8 @@ export interface CandidatResponsable extends Responsable { pourquoi: string }
 export interface PoleEtat { delegation: Delegation; budget: number; depense: number; /** Dernier refus d'une rallonge. */ refus?: string;
   /** Consigne du président (voir consignes.ts). */ consigne?: string;
   /** Directeur sportif : il signe seul sous ces montants. */ plafond?: { indemnite: number; salaire: number };
-  /** Semaines où le comité a dépanné ce poste vacant. */ depanne?: number }
+  /** Semaines où le comité a dépanné ce poste vacant. */ depanne?: number;
+  /** « Il propose » : ce qu'il fait sans attendre, faute de réponse, avec la date de la dernière fois. */ habitudes?: Record<string, string> }
 
 /** Erreur grave d'un responsable : le président réagit, ou laisse passer. */
 export interface Incident { id: string; pole: Pole; membre: string; date: string; texte: string; /** Prix de la réparation, si c'est réparable. */ reparation?: number }
@@ -139,6 +140,7 @@ export interface Responsables {
   /** L'enveloppe de la boutique a été ouverte. */ boutique?: boolean;
   /** Lettres laissées au président, déjà signalées. */ laissees?: number[];
   /** Pôles déjà ouverts, pour annoncer les nouveaux. */ ouverts?: Pole[];
+  /** Pôles pour lesquels des noms ont déjà été présentés. */ presentes?: Pole[];
   rapport: Rapport | null;
   /** Joueurs prêtés à d'autres clubs, de retour en fin de saison. */
   pretes?: { playerId: string; club: string; depuis: string }[];
@@ -235,6 +237,7 @@ export function assurerResponsables(p: Partie): Responsables {
   for (const pole of POLES_ORDRE) r.poles[pole] = { delegation: pole === 'buvette' ? 'seul' : 'propose', budget: 0, depense: 0 };
   p.responsables = r;
   r.ouverts = polesOuverts(p);
+  r.presentes = polesOuverts(p);
   for (const pole of POLES_ORDRE) r.poles[pole].budget = budgetConseille(p, pole);
   // Au départ : la buvette et le secrétariat sont tenus, les autres pôles le sont une fois sur deux.
   const admins = p.comite?.administrateurs ?? [];
@@ -366,6 +369,7 @@ function executer(p: Partie, action: string, arg: string | undefined, qualite = 
     }
     case 'demarcher': return demarcherSponsor(p, (arg ?? 'panneau') as Emplacement);
     case 'boutique': return commanderArticle(p, (arg ?? 'echarpe') as Article);
+    case 'partenaires': return visiterPartenaires(p);
     case 'signer': if (arg) choisirOffre(p, arg); return repondreSponsor(p, true, qualite >= 0.6 ? 2 : 1);
     case 'materiel': return acheterMateriel(p, (arg ?? 'ballons') as Objet);
     case 'evenement': return organiserEvenement(p, (arg ?? 'tombola') as Evenement);
@@ -483,6 +487,9 @@ function renfortPour(p: Partie, poste: Position): Tache | null {
   return { action: 'signerJoueur', arg: vu.c.playerId, texte: `Faire signer ${vu.j.firstName} ${vu.j.lastName} (${POSTES_COURT[poste] ?? 'joueur'}, ${club}${salaire})`, cout: Math.round(prix + 12.5), ...(permis ? { obligatoire: true } : { accord: true }) };
 }
 
+/** En dessous, une démarche auprès d'un nouveau sponsor est presque toujours un refus. */
+const CHANCE_UTILE = 0.12;
+
 /** Ce que le responsable voudrait faire cette semaine, le plus pressé d'abord. */
 function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
   const out: Tache[] = [];
@@ -518,7 +525,11 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
       if (cons === 'public' && domicile) publie('billetterie');
       if (victoire) publie('resultat');
       if (cons !== 'public' && domicile) publie('billetterie');
-      if (!out.length) publie(rng.pick(['coulisses', 'sponsors', 'benevoles'] as Publication[]));
+      // Il varie : le sujet laissé de côté depuis le plus longtemps.
+      if (!out.length) {
+        const vus = p.courrier?.reseau.parType ?? {};
+        publie((['coulisses', 'sponsors', 'benevoles'] as Publication[]).sort((a, b) => (vus[a] ?? '').localeCompare(vus[b] ?? ''))[0]!);
+      }
       break;
     }
     case 'secretariat': {
@@ -557,7 +568,11 @@ function tachesDe(p: Partie, m: Responsable, rng: Rng): Tache[] {
         const vises: Emplacement[] = cons === 'maillot' ? ['poitrine', 'dos', 'short'] : cons === 'proches' ? ['panneau', 'buvette'] : [];
         const rang = (x: Emplacement) => (vises.includes(x) ? 0 : 1);
         const e = emplacementsLibres(p).sort((a, b) => rang(a) - rang(b) || (dem[a] ?? '').localeCompare(dem[b] ?? '') || EMPLACEMENTS[b].valeur - EMPLACEMENTS[a].valeur)[0];
-        if (e && Number(p.date.slice(8)) <= 7) out.push({ action: 'demarcher', arg: e, texte: `Chercher un sponsor (${nomEmplacement(p, e).toLowerCase()})`, cout: 0 });
+        if (Number(p.date.slice(8)) <= 7) {
+          // Quand les commerçants ont déjà tous été sollicités, il soigne ceux qui paient plutôt que d'essuyer des refus.
+          if (e && (chanceSponsor(p, e) >= CHANCE_UTILE || !v.sponsors.length)) out.push({ action: 'demarcher', arg: e, texte: `Chercher un sponsor (${nomEmplacement(p, e).toLowerCase()})`, cout: 0 });
+          else if (v.sponsors.length) out.push({ action: 'partenaires', texte: 'Faire le tour des partenaires', cout: 0 });
+        }
       }
       break;
     }
@@ -653,7 +668,9 @@ const ERREURS: Record<Pole, (p: Partie) => string> = {
 const POSTES_COURT: Partial<Record<Position, string>> = { GK: 'gardien', CB: 'défenseur central', FB: 'latéral', DM: 'milieu défensif', CM: 'milieu', AM: 'meneur', W: 'ailier', ST: 'attaquant' };
 
 /** Ce qu'un responsable « il propose » finit par faire sans réponse : gratuit, et sans engager le club. */
-const COURANT = new Set(['publier', 'repondre', 'appel', 'formateur', 'demarcher', 'prospecter', 'stage', 'rencontre', 'ressouder']);
+const COURANT = new Set(['publier', 'repondre', 'appel', 'formateur', 'demarcher', 'partenaires', 'prospecter', 'stage', 'rencontre', 'ressouder']);
+/** Une habitude prise sans réponse du président tient tant qu'elle sert, au plus ce nombre de jours sans servir. */
+const JOURS_HABITUDE = 42;
 
 function noter(p: Partie, r: Responsables, pole: Pole, texte: string, plus: Omit<LigneRapport, 'pole' | 'texte'> = {}): void {
   const l: LigneRapport = { pole, texte, ...plus };
@@ -697,6 +714,7 @@ export function validerDemande(p: Partie, id: string): Resultat {
   // La buvette se fait livrer à crédit ; pour le reste, sans argent, la demande reste ouverte.
   if (d.action !== 'budget' && d.action !== 'conflit' && d.action !== 'reassort' && d.cout > 0 && !peutPayer(p, d.cout)) return { ok: false, texte: `Il faut ${d.cout.toLocaleString('fr-BE')} € en caisse.` };
   r.demandes = r.demandes.filter((x) => x.id !== id);
+  delete r.poles[d.pole].habitudes?.[d.action]; // le président répond : il redemandera la prochaine fois
   const m = responsableDe(p, d.pole);
   if (d.action === 'budget') {
     r.poles[d.pole].budget += d.cout;
@@ -721,6 +739,7 @@ export function refuserDemande(p: Partie, id: string): Resultat {
   const d = r.demandes.find((x) => x.id === id);
   if (!d) return { ok: false, texte: 'Cette demande n’existe plus.' };
   r.demandes = r.demandes.filter((x) => x.id !== id);
+  delete r.poles[d.pole].habitudes?.[d.action];
   if (d.action === 'conflit') {
     const [a, b] = (d.arg ?? ':').split(':');
     for (const x of r.membres.filter((m) => m.id === a || m.id === b)) x.motivation = clamp(x.motivation - 5);
@@ -795,7 +814,10 @@ export function responsablesJour(p: Partie): void {
       // En bac à sable, l'enveloppe n'est qu'un repère.
       const trop = cout > 0 && cout > restant && !t.obligatoire && !p.bacASable;
       const prudence = m.caractere === 'prudent' && !t.obligatoire && !p.bacASable && cout > restant * 0.5;
-      const parDefaut = t.cout === 0 && sansReponse.some((d) => d.action === t.action && (t.action !== 'repondre' || d.arg === t.arg));
+      // Une fois l'habitude prise, il continue chaque semaine ; les lettres, elles, vous sont toujours soumises d'abord.
+      const habitude = etat.habitudes?.[t.action];
+      const parDefaut = t.cout === 0 && etat.delegation === 'propose' && (sansReponse.some((d) => d.action === t.action && (t.action !== 'repondre' || d.arg === t.arg))
+        || (!!habitude && addDays(habitude, JOURS_HABITUDE) > p.date));
       const seul = parDefaut || (etat.delegation === 'seul' && !t.accord && !trop && !prudence);
       if (!seul) {
         if (etat.delegation === 'seul' && trop) bloque = Math.max(bloque, cout);
@@ -804,6 +826,7 @@ export function responsablesJour(p: Partie): void {
         reste--;
         continue;
       }
+      if (parDefaut && t.action !== 'repondre') (etat.habitudes ??= {})[t.action] = p.date;
       const res = realiser(p, r, m.pole, m, { ...t, cout });
       if (!res.ok) continue;
       reste--;
@@ -828,6 +851,7 @@ export function responsablesJour(p: Partie): void {
       r.demandes.push({ id: `d${r.nextId++}`, pole: a.pole, date: p.date, texte: `${a.nom} et ${b.nom} se disputent sur ${sujet}. Donner raison à ${a.nom} ?`, cout: 0, action: 'conflit', arg: `${a.id}:${b.id}` });
     }
   }
+  proposerNouveauxPostes(p, r, ouverts);
   for (const pole of ouverts) if (familleDe(pole) === 'club' && !responsableDe(p, pole)) depannage(p, r, pole, rng);
   const suite = r.rapport && r.debutAvance && r.rapport.date > r.debutAvance ? r.rapport.lignes : [];
   r.rapport = { date: p.date, lignes: [...suite, ...r.semaine].slice(-40) };
@@ -942,7 +966,7 @@ function depannage(p: Partie, r: Responsables, pole: Pole, rng: Rng): void {
   if (!t) return;
   if (!realiser(p, r, pole, m, t).ok) return;
   etat.depanne = (etat.depanne ?? 0) + 1;
-  if (etat.depanne % 6 !== 0) return;
+  if (etat.depanne % 12 !== 6) return;
   const adm = p.comite!.administrateurs.find((x) => x.id === a.id)!;
   adm.satisfaction = clamp(adm.satisfaction - 4);
   noter(p, r, pole, `${a.nom} dépanne depuis des semaines et commence à râler : trouvez quelqu’un pour ce poste.`, { grave: true });
@@ -964,6 +988,17 @@ function partir(p: Partie, r: Responsables, m: Responsable): void {
     r.candidats = r.candidats.filter((c) => c.pole !== m.pole);
     noter(p, r, m.pole, `${m.nom} passe le relais à ${s.nom}, choisi par le comité, et lui montre les ficelles.`);
   } else noter(p, r, m.pole, `${m.nom} est parti : le pôle est sans responsable.`, { grave: true });
+}
+
+/** Un poste ouvert par une montée ou une mise à jour du jeu : le comité présente tout de suite trois noms. */
+function proposerNouveauxPostes(p: Partie, r: Responsables, ouverts: Pole[]): void {
+  const connus = r.presentes ?? r.membres.map((m) => m.pole);
+  const nouveaux = ouverts.filter((x) => !connus.includes(x) && !responsableDe(p, x) && !r.candidats.some((c) => c.pole === x));
+  r.presentes = [...new Set([...connus.filter((x) => ouverts.includes(x)), ...ouverts])];
+  for (const pole of nouveaux) {
+    genererCandidats(p, r, pole);
+    noter(p, r, pole, `Poste à pourvoir (${motsPole(p, pole).titre.toLowerCase()}) : le comité vous présente trois noms.`);
+  }
 }
 
 function genererCandidats(p: Partie, r: Responsables, pole: Pole): void {

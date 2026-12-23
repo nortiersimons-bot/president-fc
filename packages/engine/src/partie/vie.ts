@@ -548,6 +548,30 @@ export function attraitSportif(p: Partie): number {
   return 1.3 - (0.6 * i) / (t.length - 1);
 }
 
+/** Chance qu'un commerçant s'engage aujourd'hui pour cet emplacement. */
+export function chanceSponsor(p: Partie, emplacement: Emplacement): number {
+  const v = assurerVie(p);
+  const l = niveau(p);
+  const saturation = v.sponsors.length / (l >= 6 ? 8 : l >= 3 ? 16 : 30);
+  const popularite = 0.5 + v.comite.confiance / 200;
+  // Les commerçants suivent les résultats, et chaque contrat signé dans la saison rend le suivant plus difficile.
+  const signes = v.sponsors.filter((s) => s.depuis === p.pyramid.year).length;
+  const lasses = v.demarches?.annee === p.pyramid.year ? v.demarches.n : 0;
+  const gros = EMPLACEMENTS[emplacement].valeur >= 2.5 ? 0.75 : 1;
+  return clamp((0.65 * popularite * gros * attraitSportif(p)) / (1 + 0.3 * signes) / (1 + (LASSITUDE[l] ?? 0) * lasses) - saturation * 0.25, 0.02, 0.8);
+}
+
+/** Faire le tour des partenaires en place : ils se sentent suivis, et renouvellent plus volontiers. */
+export function visiterPartenaires(p: Partie): Resultat {
+  const v = assurerVie(p);
+  if (!v.sponsors.length) return { ok: false, texte: 'Aucun partenaire à aller voir.' };
+  // Ceux qu'on a le moins mis en avant passent d'abord.
+  const vus = [...v.sponsors].sort((a, b) => (a.visibilite ?? 0) - (b.visibilite ?? 0)).slice(0, 3);
+  for (const s of vus) s.visibilite = (s.visibilite ?? 0) + 1;
+  v.derniers.sponsor = p.date;
+  return { ok: true, texte: `Visite aux partenaires : ${vus.map((s) => s.nom).join(', ')}. Ils se sentent suivis et renouvelleront plus volontiers.` };
+}
+
 /** Démarcher les commerçants du coin pour un emplacement (une fois par semaine). */
 export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'): Resultat {
   const v = assurerVie(p);
@@ -560,17 +584,12 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   if (dem[emplacement] && addDays(dem[emplacement]!, 7) > p.date) return { ok: false, texte: 'Vous avez déjà démarché pour cet emplacement cette semaine.' };
   dem[emplacement] = p.date;
   v.derniers.sponsor = p.date;
-  const lasses = v.demarches?.annee === p.pyramid.year ? v.demarches.n : 0;
-  v.demarches = { annee: p.pyramid.year, n: lasses + 1 };
+  const chance = chanceSponsor(p, emplacement);
+  v.demarches = { annee: p.pyramid.year, n: (v.demarches?.annee === p.pyramid.year ? v.demarches.n : 0) + 1 };
   const rng = rngOf(p, `sponsor:${emplacement}`);
   const e = ECHELLE[niveau(p)]!;
   const l = niveau(p);
-  const saturation = v.sponsors.length / (l >= 6 ? 8 : l >= 3 ? 16 : 30);
-  const popularite = 0.5 + v.comite.confiance / 200;
-  // Les commerçants suivent les résultats, et chaque contrat signé dans la saison rend le suivant plus difficile.
-  const signes = v.sponsors.filter((s) => s.depuis === p.pyramid.year).length;
-  const gros = EMPLACEMENTS[emplacement].valeur >= 2.5 ? 0.75 : 1;
-  if (!rng.chance(clamp((0.65 * popularite * gros * attraitSportif(p)) / (1 + 0.3 * signes) / (1 + (LASSITUDE[l] ?? 0) * lasses) - saturation * 0.25, 0.02, 0.8))) {
+  if (!rng.chance(chance)) {
     v.nextId++;
     return { ok: false, texte: 'Personne n’a voulu s’engager cette fois-ci.' };
   }
@@ -590,7 +609,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
 }
 
 /** Combien chaque démarche de la saison rend la suivante plus difficile : nul en provinciale, fort en nationale. */
-const LASSITUDE: Record<number, number> = { 1: 0.15, 2: 0.15, 3: 0.8, 4: 0.8, 5: 0.4 };
+const LASSITUDE: Record<number, number> = { 1: 0.15, 2: 0.15, 3: 0.55, 4: 0.7, 5: 0.25 };
 
 /** Demander plus : le sponsor accepte, propose un compromis ou s'en va. */
 export function negocierSponsor(p: Partie, demande: number): Resultat {

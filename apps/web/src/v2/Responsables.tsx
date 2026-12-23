@@ -167,7 +167,7 @@ export function ResponsablesVue({ p, onChange, famille = 'club' }: Props & { fam
         {famille === 'sportif' && <p className="v2-muted">Comme les responsables du club : chacun a sa compétence, son caractère et son enveloppe. Leur effet sur l’équipe joue tant qu’ils sont en poste.</p>}
         <p className="v2-muted">
           Chaque lundi, vos responsables font le tour de leurs tâches. « Je décide » : ils ne font rien sans vous. « Il propose » : vous validez ;
-          sans réponse après une semaine, il fait ce qui est gratuit et courant, et ce qui coûte attend. « Il gère seul » : il agit et vous rend compte.
+          sans réponse après une semaine, il fait ce qui est gratuit et courant et continue ainsi jusqu’à votre réponse ; les lettres vous sont toujours soumises d’abord, et ce qui coûte attend. « Il gère seul » : il agit et vous rend compte.
           {p.bacASable ? ' En bac à sable, l’enveloppe est un simple repère : elle ne bloque rien.' : ' Au-delà de son enveloppe de la saison, il vous demande.'}
         </p>
       </Card>
