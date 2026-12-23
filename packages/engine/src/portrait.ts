@@ -28,7 +28,7 @@ const PRENOMS_FEMININS = new Set([
   'Christiane', 'Martine', 'Nadine', 'Josiane', 'Brigitte', 'Sylvie', 'Isabelle', 'Sabrina', 'Chantal', 'Véronique',
   'Marie-Claire', 'Fabienne', 'Anne', 'Sandrine', 'Laetitia', 'Carine', 'Valérie', 'Nadia', 'Pascale', 'Aurélie',
   'Mélanie', 'Céline', 'Sarah', 'Audrey', 'Julie', 'Ginette', 'Monique', 'Françoise', 'Paulette', 'Annick', 'Myriam',
-  'Danielle', 'Sophie', 'Nathalie', 'Ghislaine', 'Jacqueline',
+  'Danielle', 'Sophie', 'Nathalie', 'Ghislaine', 'Jacqueline', 'Corinne', 'Samira', 'Laura', 'Cindy', 'Jessica', 'Tatiana',
 ]);
 
 export function estPrenomFeminin(nom: string): boolean {

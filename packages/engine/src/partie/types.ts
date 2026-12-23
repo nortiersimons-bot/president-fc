@@ -167,6 +167,8 @@ export interface Partie {
   /** Consignes du président pour les questions de routine des jours de match, valables pour la saison. */
   consignes?: import('./jourdematch.ts').Consignes;
   /** Ordres donnés pendant le dernier match à domicile. */
+  placeMatch?: import('./regarder.ts').PlaceFaite;
+  mots?: import('./mots.ts').MotsVestiaire;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */
   gestes?: import('./gestes.ts').Gestes;

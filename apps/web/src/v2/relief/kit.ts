@@ -215,7 +215,7 @@ export class Rig {
     const d = this.dist = this.w / 2 / (Math.tan((c.fov * Math.PI) / 360) * c.aspect), ce = Math.cos(this.el);
     c.position.set(this.t.x + Math.sin(this.az) * ce * d, this.t.y + Math.sin(this.el) * d, this.t.z + Math.cos(this.az) * ce * d);
     c.lookAt(this.t);
-    c.near = Math.max(.5, d * .25); c.far = d + 900;
+    c.near = this.f > 40 ? .6 : Math.max(.5, d * .25); c.far = d + 900;
     c.setViewOffset(W, H, this.off[0] / 2, this.off[1] / 2, W, H);
     c.updateProjectionMatrix();
   }

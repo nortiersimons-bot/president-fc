@@ -1,7 +1,7 @@
 /** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
+  jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
@@ -53,6 +53,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   };
   if (e.match) poser('pelouse', { id: 'match', ton: 'or', contenu: bulle('ballon', 'Jour de match') });
   if (visiteAFaire(p)) poser('pelouse', { id: 'visite', ton: 'or', contenu: bulle('pied', 'La visite'), label: 'On vous attend pour faire le tour du club', onClick: () => allerA({ quoi: 'visite' }) });
+  if (jourDeMatch(p) && motsEnReserve(p) > 0) poser('vestiaire', { id: 'mots', ton: 'or', contenu: bulle('maillot', 'Leur parler'), label: 'Parler aux joueurs avant le match', onClick: () => allerA({ quoi: 'mots' }) });
   const decisions = decisionsOuvertes(p), parLieu = new Map<Endroit, { n: number; icone: string; titre: string }>();
   for (const d of decisions) { const [ou, icone] = LIEU_DECISION[d.source] ?? ['bureau', 'lettre']; const x = parLieu.get(ou); if (x) x.n++; else parLieu.set(ou, { n: 1, icone, titre: d.categorie }); }
   for (const [ou, x] of parLieu) poser(ou, { id: `d-${ou}`, ton: 'alerte', label: `${x.n > 1 ? `${x.n} décisions` : x.titre} : y aller`, contenu: bulle(x.icone, x.n > 1 ? `${x.n} décisions` : x.titre), onClick: () => versDecisions(ou) });
@@ -135,8 +136,11 @@ export function BatirRelief({ p, onChange, repli }: { p: Partie; onChange: Chang
 }
 
 /* ---------- Vestiaire ---------- */
-const COULEUR_MORAL = (m: number) => (m >= 65 ? '#7fd67a' : m >= 45 ? '#ffc72c' : '#ff6a55');
-function joueursAssis(p: Partie): (JoueurVestiaire & { j: Player })[] {
+export const COULEUR_MORAL = (m: number) => (m >= 65 ? '#7fd67a' : m >= 45 ? '#ffc72c' : '#ff6a55');
+type Assis = JoueurVestiaire & { j: Player };
+const pas = (m: number) => (m < 45 ? 0 : m > 75 ? 2 : 1);
+export const CLE_VESTIAIRE = (p: Partie, l: Assis[]) => { const i = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 }; return JSON.stringify([p.seed, p.clubId, p.pyramid.clubs[p.clubId]!.colors, i.niveau, Math.round(i.etat / 20), l.map((x) => [x.id, pas(x.moral), x.blesse])]); };
+export function joueursAssis(p: Partie): Assis[] {
   const onze = p.mode === 'total' ? assurerTerrain(p).titulaires : (p.matchs.at(-1)?.result.lineups[p.matchs.at(-1)!.homeId === p.clubId ? 'home' : 'away'].starters.map((x) => x.playerId) ?? []);
   const eff = monEffectif(p), rang = new Map(onze.flatMap((id, i) => (id ? [[id, i] as const] : [])));
   return eff.sort((a, b) => (rang.get(a.id) ?? 99) - (rang.get(b.id) ?? 99) || playerAbility(b) - playerAbility(a)).slice(0, 18).map((j, i) => {
@@ -147,9 +151,9 @@ function joueursAssis(p: Partie): (JoueurVestiaire & { j: Player })[] {
 export function VestiaireRelief({ p, onChange, repli }: { p: Partie; onChange: Changer; repli: ReactNode }) {
   const [sel, setSel] = useState(-1), [fiche, setFiche] = useState<string | null>(null);
   const l = joueursAssis(p), v = assurerVestiaire(p), inst = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 };
-  const c = p.pyramid.clubs[p.clubId]!.colors, choisi = l[sel], pas = (m: number) => (m < 45 ? 0 : m > 75 ? 2 : 1);
+  const c = p.pyramid.clubs[p.clubId]!.colors, choisi = l[sel];
   const dispute = v.situation && v.situation.joueurs.length > 1 ? v.situation.joueurs.map((id) => l.findIndex((x) => x.id === id)) : [];
-  const cle = JSON.stringify([p.seed, p.clubId, c, inst.niveau, Math.round(inst.etat / 20), l.map((x) => [x.id, pas(x.moral), x.blesse])]);
+  const cle = CLE_VESTIAIRE(p, l);
   return (
     <>
       <Scene<MondeVestiaire>

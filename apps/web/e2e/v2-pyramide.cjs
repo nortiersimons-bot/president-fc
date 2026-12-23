@@ -48,6 +48,9 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       if (directs === 1) {
         check(await p.locator('.v2-main > *').count() === 0 && await p.locator('.v2-nav').count() === 0, 'rien n’est affiché derrière le direct (pas de score dévoilé)');
         await p.waitForTimeout(2500); await shot('direct');
+        await p.getByRole('radio', { name: /À la barrière|Dans la tribune debout|Avec nos supporters/ }).click();
+        check(await p.locator('.live-propos').waitFor({ timeout: 8000 }).then(() => true, () => false), 'match vu de sa place : le voisin parle');
+        check(await noOverflow(), 'direct sans défilement horizontal'); await p.waitForTimeout(1500); await shot('direct-place');
       }
       if (await p.getByRole('button', { name: 'Aller à la mi-temps' }).count()) {
         if (mitemps === 0) {
@@ -339,6 +342,11 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       }
       if (await p.getByRole('dialog', { name: 'Causerie d’avant-match' }).count()) {
         vestiaire = true;
+        if (await p.locator('.mots .relief-plein.pret').waitFor({ timeout: 8000 }).then(() => true, () => false)) {
+          await p.locator('.mots .relief-pin').nth(1).evaluate((e) => e.click());
+          const ton = p.getByRole('button', { name: 'Compter sur lui' });
+          if (await ton.count()) { await ton.click(); check(await p.locator('.mots .dit b').count() === 1, 'un mot avant le match : le joueur réagit'); await p.locator('.mots .go').click(); }
+        }
         await shot('vestiaire');
         await p.getByRole('button', { name: /Motiver/ }).click();
       }

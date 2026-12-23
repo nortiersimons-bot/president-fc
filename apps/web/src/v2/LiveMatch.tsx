@@ -3,13 +3,14 @@
  * Le match est déjà calculé par le moteur ; le direct le raconte minute par minute (on peut accélérer ou sauter).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FORMATIONS, MI_TEMPS, ordresPossibles, type CauserieMiTemps, type MatchJoue, type OrdreJeu, type OrdreMatch, type Partie } from '@president-fc/engine';
+import { FORMATIONS, MI_TEMPS, ordresPossibles, placesDuMatch, proposDuMatch, type PlaceMatch, type CauserieMiTemps, type MatchJoue, type OrdreJeu, type OrdreMatch, type Partie } from '@president-fc/engine';
 import { Banc } from './Banc.tsx';
 import { contrast } from './ui.tsx';
 import { animationsReduites } from './reglages.ts';
 import { commentaires, tempsForts } from './commentaire.ts';
 import { Elan, MatchEnRelief, type Camera } from './relief/Match.tsx';
 import type { MatchRelief } from './relief/match.ts';
+import { Visage } from './Visage.tsx';
 import { Icone, reliefPossible } from './relief/Relief.tsx';
 import { clameur, occasion, reglerSon, sifflet, sonActif } from './son.ts';
 
@@ -39,6 +40,8 @@ export function tenues(h: [string, string], a: [string, string]): { home: [strin
 
 const L = 105, W = 68; // dimensions du terrain (m)
 const VITESSES = [1, 2, 4] as const;
+const ICONE_PLACE: Record<PlaceMatch, string> = { barriere: 'public', banc: 'maillot', buvette: 'biere', loge: 'coupe', kop: 'chant', hote: 'coupe' };
+export type TempsAuxPlaces = Partial<Record<PlaceMatch, number>>;
 const ICONE_ORDRE: Record<OrdreMatch, string> = { comptoir: 'biere', chants: 'chant', tombola: 'billet' };
 
 /** Gestion totale : le match se rejoue à chaque ordre, et n'est joué pour de bon qu'au coup de sifflet final. */
@@ -47,7 +50,7 @@ export interface Pilote {
   jouer: (jeu: OrdreJeu[], miTemps: CauserieMiTemps | null) => MatchJoue | null;
 }
 
-export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue; onFin: (m: MatchJoue, ordres: OrdreMatch[]) => void; pilote?: Pilote }) {
+export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue; onFin: (m: MatchJoue, ordres: OrdreMatch[], places: TempsAuxPlaces) => void; pilote?: Pilote }) {
   const [m, setM] = useState(m0);
   const [consigne, setConsigne] = useState<CauserieMiTemps | null>(null);
   const [jeu, setJeu] = useState<OrdreJeu[]>([]);
@@ -78,6 +81,10 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
   const [relief, setRelief] = useState(reliefPossible);
   const scene = useRef<MatchRelief | null>(null), chrono = useRef(0), bas = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<Camera>('ballon');
+  // Où l'on regarde le match, et combien de temps on y est resté.
+  const places = useMemo(() => placesDuMatch(p, m0), [m0]), temps = useRef<TempsAuxPlaces>({}), ou = useRef(camera); ou.current = camera;
+  const place = camera === 'ballon' || camera === 'stade' ? null : places.find((x) => x.id === camera) ?? null;
+  const rester = (minutes: number) => { const c = ou.current; if (revoir === null && minutes > 0 && minutes < 2 && c !== 'ballon' && c !== 'stade') temps.current[c] = (temps.current[c] ?? 0) + minutes; };
   const [ordres, setOrdres] = useState<OrdreMatch[]>([]);
   const possibles = useMemo(() => ordresPossibles(p, m0), [m0]);
   const [flash, setFlash] = useState<{ cle: number; nom: string; couleur: string } | null>(null);
@@ -128,11 +135,11 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
       if (t0.current === null) t0.current = t;
       const dt = (t - (last.current || t)) / 1000;
       last.current = t;
-      if (!relief) setMinute((x) => Math.min(butee, x + dt * 2 * vitesse)); // 90 minutes en 45 secondes à vitesse 1
+      if (!relief) { rester(Math.min(.25, dt) * 2 * vitesse); setMinute((x) => Math.min(butee, x + dt * 2 * vitesse)); } // 90 minutes en 45 secondes à vitesse 1
       else if (scene.current) {
         // En relief, une minute par seconde ; l'écran n'est redessiné que quand quelque chose change.
         const x = chrono.current, y = Math.min(butee, scene.current.avancer(x, Math.min(.25, dt) * vitesse, vitesse));
-        chrono.current = y;
+        chrono.current = y; rester(y - x);
         const but = r.events.find((e) => e.type === 'goal' && e.minute > x && e.minute <= y);
         if (but && but.type === 'goal') setFlash({ cle: but.minute, nom: nomCourt(but.playerId), couleur: kit[but.side][0] });
         if (but || y >= butee || Math.floor(y) !== Math.floor(x) || r.events.some((e) => e.minute > x && e.minute <= y)) setMinute(y);
@@ -182,7 +189,8 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
   }, [r]);
   void FORMATIONS;
 
-  const fil = revoir !== null && cible ? lignes.filter((l) => l.minute === cible.minute && l.type === cible.type) : lignes.filter((l) => l.minute <= minute).reverse().slice(0, relief ? 2 : 6);
+  const fil = revoir !== null && cible ? lignes.filter((l) => l.minute === cible.minute && l.type === cible.type) : lignes.filter((l) => l.minute <= minute).reverse().slice(0, relief ? (place ? 1 : 2) : 6);
+  const propos = place && revoir === null && minute < fin && !(attente && minute >= 45) ? proposDuMatch(p, m, place.id, Math.floor(minute)) : null;
   const tirs = (side: 'home' | 'away') => passes.filter((e) => (e.type === 'goal' || e.type === 'shot') && e.side === side);
   const cadres = (side: 'home' | 'away') => tirs(side).filter((e) => e.type === 'goal' || (e.type === 'shot' && e.onTarget)).length;
   const tranches = r.pressure?.slice(0, Math.max(1, Math.floor(minute / 5) + 1)) ?? [];
@@ -213,6 +221,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
           <div><dd>{posDom} %</dd><dt>Domination</dt><dd>{100 - posDom} %</dd></div>
         </dl>}
         {revoir !== null && <p className="v2-live-tf" aria-live="polite">Temps fort {revoir + 1} sur {forts.length}</p>}
+        {propos && place && <div className="live-propos" key={propos.cle}><Visage p={p} id={place.voisin.visage} nom={place.voisin.nom} genre={place.voisin.genre} taille={46} /><p><small>{place.voisin.nom}</small>{propos.texte}</p></div>}
         <ul className="v2-live-fil" aria-live="polite">
           {fil.map((l, i) => (
             <li key={`${l.minute}-${i}`} className={`${l.side}${l.fort ? ' fort' : ''}${l.type === 'ambiance' ? ' amb' : ''}`}>
@@ -237,12 +246,12 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
             {possibles.map((o) => { const fait = ordres.includes(o.id); return <button key={o.id} className={fait ? 'fait' : ''} disabled={fait || !o.possible} onClick={() => { setOrdres([...ordres, o.id]); if (o.id === 'chants') { scene.current?.chanter(); clameur(true); } }}><Icone n={ICONE_ORDRE[o.id]} />{o.nom}<small>{fait ? 'C’est lancé' : o.detail}</small></button>; })}
           </div>
         )}
+        {!bancOuvert && !termine && !auVestiaire && revoir === null && (
+          <div className="live-places" role="radiogroup" aria-label="D’où regardez-vous le match ?">
+            {([['ballon', 'ballon', 'Télé', 'Comme à la télé'], ['stade', 'chantier', 'Stade', 'Tout le stade'], ...places.map((x) => [x.id, ICONE_PLACE[x.id], x.court, x.nom])] as [Camera, string, string, string][]).filter(([c]) => relief || c !== 'stade').map(([c, i, t, nom]) => <button key={c} role="radio" aria-checked={camera === c} aria-label={nom} className={camera === c ? 'on' : ''} onClick={() => setCamera(c)}><Icone n={i} />{t}</button>)}
+          </div>
+        )}
         {!bancOuvert && <div className="v2-actions">
-          {relief && !termine && !auVestiaire && (
-            <div className="v2-seg" role="radiogroup" aria-label="Caméra">
-              {([['ballon', 'Ballon'], ['tribune', 'Large'], ['stade', 'Stade']] as const).map(([c, t]) => <button key={c} role="radio" aria-checked={camera === c} className={camera === c ? 'on' : ''} onClick={() => setCamera(c)}>{t}</button>)}
-            </div>
-          )}
           {!termine && !auVestiaire && (
             <>
               <button className="v2-ghost" aria-label={pause ? 'Reprendre' : 'Pause'} onClick={() => setPause((x) => !x)}>{relief ? (pause ? '▶' : '❚❚') : pause ? 'Reprendre' : 'Pause'}</button>
@@ -256,7 +265,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote }: { p: Partie; m: MatchJoue
           {(termine || auVestiaire) && boutonSon}
           {termine && forts.length > 0 && <button className="v2-ghost" onClick={lancerRevoir}>Revoir les temps forts</button>}
           {revoir !== null && <button className="v2-ghost" onClick={() => { setRevoir(null); setMinute(fin); }}>Passer</button>}
-          {!auVestiaire && revoir === null && <button className="v2-primary" onClick={() => (termine ? onFin(m, ordres) : setMinute(butee))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
+          {!auVestiaire && revoir === null && <button className="v2-primary" onClick={() => (termine ? onFin(m, ordres, temps.current) : setMinute(butee))}>{termine ? 'Voir la feuille de match' : attente ? 'Aller à la mi-temps' : 'Aller au résultat'}</button>}
         </div>}
     </>
   );

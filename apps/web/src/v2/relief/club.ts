@@ -2,6 +2,7 @@
 import { Builder, C, choix, clair, clamp, crowd, crowdU, glow, goTo, hasard, lamp, lerp, liberer, melange, People, smooth, T, textPlane, type Foule, type Perso, type V3, type Vue } from './kit.ts';
 import { creerBalade, type Balade, type Obstacle } from './balade.ts';
 import { fete as feteVillage, fresque, plaineDeJeux, sieges, terrasse } from './decor.ts';
+import type { PlaceMatch } from '@president-fc/engine';
 import type { EtatClub } from './etat.ts';
 import { creerSeance, type SeanceRelief } from './seance.ts';
 import { creerMatch, type MatchRelief } from './match.ts';
@@ -194,6 +195,10 @@ export interface MondeClub {
   jourDeMatch: (v: boolean) => void;
   /** Efface (ou remet) la tribune qui cacherait le terrain à la caméra du match. */
   ouvrir: (v: boolean) => void;
+  /** D'où l'on peut regarder le match : l'œil du président. */
+  places: Record<PlaceMatch, V3>;
+  /** Ce qu'on a sous le nez à cette place (comptoir, rebord de la loge). */
+  asseoir: (id: PlaceMatch | null) => void;
   tondre: () => void;
   update: (dt: number, t: number) => void;
   liberer: () => void;
@@ -482,7 +487,29 @@ export function creerClub(e0: EtatClub): MondeClub {
   const seance3 = creerSeance(scene, TX, 4, hasard(e.graine + 23));
   const match = creerMatch(scene, hasard(e.graine + 5));
   const nez = grand ? 1.32 : 1;
+  /* Les places du président les jours de match */
+  const coin = grand ? 55.2 : 62, places: Record<PlaceMatch, V3> = {
+    barriere: [-14, 5.4, 43], banc: [-3, 3.9, 36.6], buvette: grand ? [coin, 5.6, -20] : [BX - 11, 5.2, -12], loge: [4, prendre.has('N') ? Math.max(9, hautN * .8) : 6.4, prendre.has('N') ? -39.4 : -42.5],
+    kop: [coin, grand ? 5.6 : 6, 13], hote: [-7, prendre.has('N') ? Math.max(9, hautN * .8) : 6.4, prendre.has('N') ? -39.4 : -42.5],
+  };
+  const devants = Object.fromEntries((['buvette', 'loge', 'hote', 'banc'] as const).map((id) => {
+    const [x, y, z] = places[id], d = new Builder(), [vx, vz] = id === 'buvette' ? [-1, grand ? .4 : .25] : [0, id === 'banc' ? -1 : 1];
+    d.at(x + vx * 2.6, y - 1.75, z + vz * 2.6, Math.atan2(vx, vz));
+    if (id === 'banc') { // l'entraîneur, debout devant vous, et la glacière
+      d.block('#1d2430', -1.35, -y + 1.75, 1.5, .55, 1.5, .5).block(c1, -1.35, -y + 3.25, 1.5, .95, 1.3, .55).add('sph', C.skin[1]!, -1.35, -y + 4.95, 1.5, .62, .66, .62).add('sph', '#3a2b20', -1.35, -y + 5.1, 1.4, .66, .52, .66).block('#e8ecee', 1.5, -y + 1.75, 1, 1.3, .9, .8).block('#2f6fb0', 1.5, -y + 2.65, 1, 1.34, .2, .84);
+    } else if (id === 'buvette') {
+      d.block(C.wood, 0, 0, 0, 5.4, .14, 1).block('#6b4630', 0, -1.3, .1, 5.4, 1.3, .1);
+      for (const [gx, gz, n] of [[-1.05, .05, .5], [-.62, -.18, .34], [1.02, 0, .42]] as const) d.add('cyl', '#e2a63a', gx, .14 + n / 2, gz, .27, n, .27).add('cyl', '#fbf6e6', gx, .14 + n + .05, gz, .29, .1, .29);
+    } else {
+      d.block('#e9e4d6', 0, 0, 0, 6.4, .12, .7);
+      for (const gx of [-.95, .9]) d.add('cyl', '#ffffff', gx, .24, -.05, .24, .22, .24).add('cyl', '#5a3a22', gx, .35, -.05, .19, .02, .19).add('cyl', '#ffffff', gx, .135, -.05, .42, .03, .42);
+    }
+    const g = d.mesh(); g.visible = false; g.castShadow = false; scene.add(g);
+    return [id, g];
+  })) as Partial<Record<PlaceMatch, T.Object3D>>;
+
   const api: MondeClub = {
+    places, asseoir(id) { for (const [k, g] of Object.entries(devants)) g.visible = k === id; },
     scene, match, balade, seance: seance3, heure: e.heure,
     at: {
       pelouse: [0, 3, 6], buvette: [BX, hb + 5, -26], vestiaire: [BX + 1, hv + 4, 8], bureau: [BX - 1, grand ? 17 : 8, 27], tribune: prendre.has('N') ? [-6, hautN + 3, -42] : [0, 5, -39],

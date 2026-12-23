@@ -112,6 +112,7 @@ export function contacts(p: Partie): ContactCarnet[] {
 }
 
 /** Le lien monte ou descend, que la personne soit du village ou d'ailleurs. */
+export const lierContact = (p: Partie, id: string, texte: string, delta: number): void => lier(p, id, texte, delta);
 function lier(p: Partie, id: string, texte: string, delta: number): void {
   if (id.startsWith('village-')) { souvenir(p, id.slice(8) as RoleVillage, texte, delta); return; }
   const e = assurerEntourage(p);

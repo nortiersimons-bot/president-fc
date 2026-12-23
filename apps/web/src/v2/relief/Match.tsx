@@ -1,14 +1,15 @@
 /** Le décor du match en direct : le stade de l'hôte, les vraies actions du résultat et la caméra. */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { niveau, portraitOf, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
+import { niveau, portraitOf, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
 import type { MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
 import type { ActionMatch, JoueurMatch, MatchRelief, PlanMatch } from './match.ts';
-import type { Rig, Vue } from './kit.ts';
+import type { Rig, V3, Vue } from './kit.ts';
 import { Scene } from './Relief.tsx';
 
-export type Camera = 'ballon' | 'tribune' | 'stade';
+export type Camera = 'ballon' | 'stade' | PlaceMatch;
+const DEHORS: Camera[] = ['stade', 'loge', 'hote'];
 
 /** Le stade de l'hôte : le nôtre tel qu'il est, celui d'un adversaire à l'allure de son niveau. */
 function stadeHote(p: Partie, m: MatchJoue): EtatClub {
@@ -50,7 +51,14 @@ function planDuMatch(p: Partie, m: MatchJoue, base: Record<string, [number, numb
 function Perdu({ fait, children }: { fait: () => void; children: ReactNode }) { useEffect(() => { fait(); }, []); return <>{children}</>; }
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const TRIBUNE: Vue = { t: [0, 0, 0], az: 0, el: .5, p: 104, l: 128 };
+const F_OEIL = 58;
+/** La caméra tient à une place et regarde un point : on en déduit l'angle et la largeur de vue. */
+function depuis([x, y, z]: V3, [tx, ty, tz]: V3, aspect: number): Vue {
+  const dx = x - tx, dy = y - ty, dz = z - tz, d = Math.hypot(dx, dy, dz), w = 2 * d * Math.tan((F_OEIL * Math.PI) / 360) * aspect;
+  return { t: [tx, ty, tz], az: Math.atan2(dx, dz), el: Math.asin(dy / d), p: w, l: w, f: F_OEIL };
+}
+const auTerrain = ([x, , z]: V3): V3 => [Math.max(-22, Math.min(30, x * .5)), 1.2, z * .1];
+const placeDe = (c: Camera): PlaceMatch | null => (c === 'ballon' || c === 'stade' ? null : c);
 
 export function MatchEnRelief({ p, m, base, kit, minute, camera, prise, perdu, marge }: {
   p: Partie; m: MatchJoue; base: Record<string, [number, number][]>; kit: { home: [string, string]; away: [string, string] };
@@ -61,11 +69,18 @@ export function MatchEnRelief({ p, m, base, kit, minute, camera, prise, perdu, m
   cam.current = camera;
   useEffect(() => () => {
     const w = monde.current; prise.current = null;
-    if (w) { w.match.arreter(); w.jourDeMatch(false); w.ouvrir(false); w.remplir(0); }
+    if (w) { w.match.arreter(); w.jourDeMatch(false); w.ouvrir(false); w.asseoir(null); w.remplir(0); }
   }, []);
   const suivre = (w: MondeClub) => (rig: Rig, dt: number) => {
-    if (rig.vole || cam.current !== 'ballon' || animationsReduites()) return;
-    const f = w.match.fete, b = w.match.ballon, k = Math.min(1, dt * 1.8), v = w.vues.match!, but = w.vues.but!;
+    const place = placeDe(cam.current);
+    if (rig.vole || cam.current === 'stade' || animationsReduites()) return;
+    const f = w.match.fete, b = w.match.ballon;
+    if (place) {
+      // Le regard suit le ballon, avec un temps de retard, sans jamais quitter sa place.
+      const q = Math.min(1, dt * 2.4), o = w.places[place], v = depuis(o, [lerp(rig.t.x, f ? f.cote * 42 : b.x, q), lerp(rig.t.y, 1.2, q), lerp(rig.t.z, f ? 14 : b.z, q)], rig.cam.aspect);
+      rig.t.set(...v.t); rig.az = v.az; rig.el = v.el; rig.w = v.p; return;
+    }
+    const k = Math.min(1, dt * 1.8), v = w.vues.match!, but = w.vues.but!;
     rig.t.x = lerp(rig.t.x, f ? f.cote * 38 : Math.max(-34, Math.min(34, b.x)), k); rig.t.z = lerp(rig.t.z, f ? 16 : b.z * .4 - 1, k); rig.t.y = lerp(rig.t.y, f ? 2 : 0, k);
     rig.w = lerp(rig.w, rig.width(f ? but : v), k * .7); rig.az = lerp(rig.az, f ? -.35 * f.cote : 0, k * .5); rig.el = lerp(rig.el, f ? .32 : v.el, k * .5);
   };
@@ -73,10 +88,10 @@ export function MatchEnRelief({ p, m, base, kit, minute, camera, prise, perdu, m
     <Scene<MondeClub>
       famille={m.homeId === p.clubId ? 'club' : 'exterieur'} cle={empreinte(etat)} creer={(u) => u.creerClub(etat)} vif className="relief-match" label="Le match vu de la tribune"
       regler={(w) => {
-        monde.current = w; prise.current = w.match; w.ouvrir(cam.current !== 'stade');
+        monde.current = w; prise.current = w.match; w.ouvrir(!DEHORS.includes(cam.current)); w.asseoir(placeDe(cam.current));
         if (lance.current !== m) { lance.current = m; w.regler(etat); w.match.lancer(planDuMatch(p, m, base, kit), minute()); w.remplir(Math.max(.12, etat.remplissage)); }
       }}
-      vue={(w) => (cam.current === 'stade' ? w.vues.club! : cam.current === 'tribune' ? TRIBUNE : w.vues.match!)} cleVue={camera} suivre={suivre} marge={marge}
+      vue={(w) => (cam.current === 'stade' ? w.vues.club! : placeDe(cam.current) ? depuis(w.places[placeDe(cam.current)!], auTerrain(w.places[placeDe(cam.current)!]), innerWidth / innerHeight) : w.vues.match!)} cleVue={camera} suivre={suivre} marge={marge}
       reperes={[{ id: 'porteur', ton: 'nom', contenu: <span ref={nom} />, at: (w) => { const q = cam.current === 'stade' ? null : w.match.porteur(); if (!q || !nom.current) return null; if (nom.current.textContent !== q.nom) nom.current.textContent = q.nom; nom.current.parentElement!.style.setProperty('--c', kit[q.camp ? 'away' : 'home'][0]); return q.at; } }]}
       repli={<Perdu fait={perdu}>{null}</Perdu>}
     />

@@ -31,6 +31,7 @@ const margeBas = (h: number) => (): [number, number] => (innerWidth < 900 ? [0, 
 export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'maison') return <MaisonEcran {...x} />;
   if (lieu.quoi === 'visite') return <VisiteEcran {...x} />;
+  if (lieu.quoi === 'mots') return null;
   return <RencontreEcran key={lieu.cle} {...x} cle={lieu.cle} />;
 }
 

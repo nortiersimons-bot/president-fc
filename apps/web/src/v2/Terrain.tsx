@@ -1,5 +1,6 @@
 /** Gestion totale : composition sur le terrain, entraînement de la semaine, causeries. */
 import { useState } from 'react';
+import { CauserieEcran } from './relief/Causerie.tsx';
 import {
   assurerTerrain, CAUSERIES, causerieApres, changerFormation, choisirCauserie, choisirSeance, choisirTitulaire, compositionAuto,
   isAvailable, matchReadiness, monEffectif, moralMoyen, postesDe, SEANCES, SOIRS, verifierComposition, effetsCauserie,
@@ -100,7 +101,7 @@ export function Entrainement({ p, onChange }: { p: Partie; onChange: () => void 
 }
 
 /** Avant le match : choisir la causerie, puis jouer. */
-export function CauserieAvant({ p, onJouer, onClose, onCorriger }: { p: Partie; onJouer: () => void; onClose: () => void; onCorriger: () => void }) {
+export function CauserieAvant({ p, onChange, onJouer, onClose, onCorriger }: { p: Partie; onChange: () => void; onJouer: () => void; onClose: () => void; onCorriger: () => void }) {
   const [verif] = useState(() => verifierComposition(p));
   const [accepte, setAccepte] = useState(verif.problemes.length === 0);
   if (!accepte)
@@ -118,27 +119,7 @@ export function CauserieAvant({ p, onJouer, onClose, onCorriger }: { p: Partie; 
         </div>
       </div>
     );
-  const effets = effetsCauserie(p);
-  return (
-    <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Causerie d’avant-match" onClick={onClose}>
-      <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>Dans le vestiaire</h2>
-        <p className="v2-muted">Moral du groupe : {Math.round(moralMoyen(p))} / 100. Que dites-vous aux joueurs ?</p>
-        <div className="v2-choice v2-choice-col">
-          {(Object.keys(CAUSERIES) as Causerie[]).map((c) => {
-            const e = effets[c];
-            const chiffre = e.min === e.max ? `Moral ${e.max >= 0 ? '+' : ''}${e.max}` : `Moral +${e.max} ou ${e.min}`;
-            return (
-              <button key={c} onClick={() => { choisirCauserie(p, c); onJouer(); }}>
-                <strong>{CAUSERIES[c].nom} · {chiffre}</strong><small>{e.texte}</small>
-              </button>
-            );
-          })}
-        </div>
-        <button className="v2-ghost" onClick={() => { choisirCauserie(p, null); onJouer(); }}>Laisser parler l’entraîneur</button>
-      </div>
-    </div>
-  );
+  return <CauserieEcran p={p} onChange={onChange} onJouer={onJouer} onClose={onClose} />;
 }
 
 export function CauserieApresMatch({ p, m, onDone }: { p: Partie; m: MatchJoue; onDone: (texte: string) => void }) {
