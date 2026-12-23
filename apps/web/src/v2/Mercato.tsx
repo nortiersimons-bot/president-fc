@@ -2,16 +2,19 @@
 import { NegoCarte } from './Nego.tsx';
 import { useState } from 'react';
 import {
-  faiblesseVue, prixVisite, ZONES, encherePossible, inviterAmical, leverOption, optionsOuvertes, prochainAmical, prixOption, soirPossible, arreterSuivi, coutDetection, detectionPossible, faireSuivre, nomRecruteur, precision, rapport, suiviDe, suivisEnCours, suivisMax, videoPrete, liensDe, negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
+  faiblesseVue, sponsorsQuiEmbauchent, prixVisite, ZONES, encherePossible, inviterAmical, leverOption, optionsOuvertes, prochainAmical, prixOption, soirPossible, arreterSuivi, coutDetection, detectionPossible, faireSuivre, nomRecruteur, precision, rapport, suiviDe, suivisEnCours, suivisMax, videoPrete, liensDe, negociation, ouvrirNegoJoueur, ecarterJoueur, finPiste, ageDe, assurerMercato, assurerVie, estPro, interet, salaireDemande, sousCouleurs, convaincre, fenetreOuverte, indemnite, inviterEssai, liberer, monEffectif,
   LEVEL_LABELS, niveauEstime, playerAbility, prospecter, proposer, ROLES_JOUEUR, tempsDeJeu,
   assurerMarche, chancesPartenariat, chancesPret, contributionPartenaire, deadlineDuJour, emprunter, estEmprunte, finirDeadline, heureSuivante,
   observer, partenairesPossibles, preter, repondreOffreAmateur, romprePartenariat, signerPartenariat,
   type Partie, type Position, type Resultat, type RoleJoueur, selonClub,
 } from '@president-fc/engine';
 import { Card, dateCourte, Ecarter, FinDeListe, Pli, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
-import { allerA } from './nav.ts';
+import { allerA as allerAuLieu, demanderOnglet, type Lieu } from './nav.ts';
 import { euros } from './ClubVie.tsx';
 import { Arguments, VentesCarte } from './Ventes.tsx';
+
+/** On revient toujours au recrutement, pas à la liste des joueurs. */
+const allerA = (l: Lieu) => { demanderOnglet('recrutement'); allerAuLieu(l); };
 
 const RECHERCHE: (Position | '')[] = ['', 'GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
 
@@ -136,6 +139,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                     {suiviDe(p, c.playerId) ? <button className="v2-ghost" onClick={() => { const s = suiviDe(p, c.playerId)!; arreterSuivi(p, c.playerId); onChange(s.fini ? 'Rapport rangé.' : 'On ne le suit plus.'); }}>{suiviDe(p, c.playerId)!.fini ? 'Ranger le rapport' : 'Ne plus le suivre'}</button> : <button className="v2-ghost" disabled={suivisEnCours(p) >= suivisMax(p)} onClick={() => act(faireSuivre(p, c.playerId))}>Le faire suivre</button>}
                     {videoPrete(p, c.playerId) && <button className="v2-ghost" onClick={() => allerA({ quoi: 'extrait', id: c.playerId })}>Voir trois actions</button>}
                     {!attente && <button className="v2-ghost" onClick={() => allerA({ quoi: 'medical', id: c.playerId })}>{p.clinique?.visites[c.playerId] ? 'Retour au cabinet' : `Visite médicale, ${euros(prixVisite(p))}`}</button>}
+                    {!attente && (c.emploi ? <span className="v2-muted">Embauché chez {c.emploi.nom}</span> : sponsorsQuiEmbauchent(p).length > 0 && <button className="v2-ghost" onClick={() => allerA({ quoi: 'emploi', id: c.playerId })}>Lui trouver un travail</button>)}
                     {!c.observe && <button className="v2-ghost" onClick={() => act(observer(p, c.playerId))}>Aller le voir jouer</button>}
                     {c.essai == null && <button className="v2-ghost" onClick={() => act(inviterEssai(p, c.playerId))}>Inviter à l’essai</button>}
                     {amical && !c.amical && !c.vuAmical && <button className="v2-ghost" onClick={() => act(inviterAmical(p, c.playerId))}>À l’essai dans l’amical</button>}

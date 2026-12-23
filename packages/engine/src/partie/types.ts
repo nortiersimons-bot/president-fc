@@ -214,6 +214,8 @@ export interface Partie {
   cabine?: import('./cabine.ts').Cabine;
   /** Visites médicales, blessés, gardiens, changements de poste, adieux. */
   clinique?: import('./clinique.ts').Clinique;
+  /** Le travail des joueurs en semaine, les voitures, la préparation d'été. */
+  metiers?: import('./metiers.ts').Metiers;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

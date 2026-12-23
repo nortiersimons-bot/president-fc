@@ -28,6 +28,8 @@ export interface Membre {
   depuis: string;
   /** Fin de l'engagement (un 30 juin). */
   fin?: string;
+  /** Entraîneur-joueur : il fait l'équipe et la joue. */
+  joueur?: string;
   /** Dernière discussion de prolongation refusée. */
   refus?: string;
 }

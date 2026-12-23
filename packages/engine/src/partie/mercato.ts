@@ -10,6 +10,7 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { emploiTenu } from './metiers.ts';
 import { accorderBonus, assurerAffaires } from './affaires.ts';
 import { noterRecrue } from './encheres.ts';
 import { INTERDIT, interditDeRecruter } from './dettes.ts';
@@ -52,6 +53,8 @@ export interface Candidat {
   arrange?: number;
   /** Prix revu après la visite médicale. */
   rabais?: number;
+  /** Un emploi promis chez un partenaire du club. */
+  emploi?: { sponsor: string; nom: string; plait?: boolean };
   /** Bonus promis s'il signe. */
   bonus?: import('./affaires.ts').CleBonus[];
   /** Centre professionnel qui ne l'a pas gardé. */
@@ -236,6 +239,7 @@ export function chancesAccord(p: Partie, playerId: string, role: RoleJoueur): nu
   s -= Math.max(0, c.distanceKm - 10) * 0.5;
   s += c.origine ? -8 : 12;
   if (c.mecontent) s += 20;
+  s += c.emploi ? (c.emploi.plait ? 14 : 6) : 0;
   s += (c.bonus?.length ?? 0) * 5 + (c.vuAmical ? 4 : 0) + ((p.affaires?.flair ?? 50) - 50) * 0.12;
   s += (v.comite.confiance - 50) * 0.1;
   if (ageDe(j, p.date) >= 32) s += 6;
@@ -302,6 +306,7 @@ export function proposer(p: Partie, playerId: string, role: RoleJoueur, force = 
   promettre(p, playerId, role);
   noterRecrue(p, playerId, Math.round(ind - 12.5) + (termes?.prime ?? 0));
   for (const b of c.bonus ?? []) accorderBonus(p, playerId, b);
+  emploiTenu(p, playerId, c.emploi);
   if (c.recale) assurerAffaires(p).confiance[playerId] = { v: 25, centre: c.recale };
   if (p.terrain) p.terrain.cohesion = Math.max(20, p.terrain.cohesion - 2); // un nouveau à intégrer
   const mois = Number(p.date.slice(5, 7));

@@ -11,6 +11,7 @@
  * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
+import { libreDuTravail } from './metiers.ts';
 import { aHuisClos, apresHuisClos, matchHuisClos } from './huisclos.ts';
 import { effetHoraire } from './horaire.ts';
 import { famillesDuJour, reglerEntree } from './entree.ts';
@@ -518,7 +519,7 @@ export function absentsTravail(p: Partie, date: string): string[] {
   const base = l >= 6 ? 0.07 : 0.04;
   const taux = base * (1.3 - 0.8 * Math.min(1, v.defraiement / Math.max(1, e.defraiementMax)));
   const examens = new Set(absentsExamens(p, date));
-  return (p.squads[p.clubId] ?? []).filter((id) => examens.has(id) || rng.chance(taux));
+  return (p.squads[p.clubId] ?? []).filter((id) => { const manque = examens.has(id) || rng.chance(taux); return manque && (examens.has(id) || !libreDuTravail(p, id, date)); });
 }
 
 /* ---------- Décisions du président ---------- */

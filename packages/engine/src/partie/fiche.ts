@@ -2,6 +2,7 @@
  * Fiche d'un joueur : quelques caractéristiques lisibles (pas quarante attributs), la saison en chiffres, le rôle,
  * le contrat ou la prime, la progression depuis le début de saison et ce que le joueur veut.
  */
+import { joursAuClub, metierDe } from './metiers.ts';
 import type { Player } from '../world/types.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Partie } from './types.ts';
@@ -29,7 +30,6 @@ export interface FicheJoueur {
   objectif: { texte: string; fait: number; cible: number };
 }
 
-const METIERS = ['ouvrier en usine', 'enseignant', 'employé de banque', 'infirmier', 'électricien', 'policier', 'chauffeur-livreur', 'commercial', 'agriculteur', 'kinésithérapeute', 'menuisier', 'employé communal', 'mécanicien', 'comptable'];
 function hash(s: string): number {
   let h = 0;
   for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0;
@@ -78,10 +78,12 @@ export function ficheJoueur(p: Partie, id: string): FicheJoueur | null {
   const anc = p.memoire?.joueurs[id];
   const auClub = anc ? { matchs: anc.matchs, buts: anc.buts, saisons: anc.saisons.length } : null;
   const h2 = hash(`${p.seed}:${id}`);
+  const emploi = p.metiers?.emplois[id], jours = joursAuClub(p, id);
   const vie = niveau(p) <= 2 ? 'Joueur professionnel : le football est son métier.'
-    : niveau(p) <= 4 ? (age <= 22 ? 'Joue sous contrat et suit des cours du soir.' : 'Joueur sous contrat ; prépare sa reconversion.')
+    : emploi ? `Travaille chez ${emploi.nom}, un partenaire du club.`
     : age <= 22 ? `Étudiant${h2 % 2 ? ' en haute école' : ' à l’université'} : les examens passent parfois avant les matchs.`
-    : `Travaille comme ${METIERS[h2 % METIERS.length]} : il s’entraîne le soir après sa journée.`;
+    : jours ? `${jours === 1 ? 'Un jour' : `${jours} jours`} par semaine au club, le reste comme ${metierDe(p, id)}.`
+    : `Travaille comme ${metierDe(p, id)} : il s’entraîne le soir après sa journée.`;
   const offensif = ['ST', 'W', 'AM'].includes(j.position);
   const objectif = age <= 21 && role !== 'titulaire'
     ? { texte: 'Gagner sa place de titulaire', fait: s.titulaire, cible: Math.max(5, Math.ceil(joues * 0.5)) }

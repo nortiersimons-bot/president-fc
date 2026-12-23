@@ -116,6 +116,7 @@ export function Scene<M extends Monde>(x: SceneProps<M>) {
 }
 
 const TRACES: Record<string, string> = {
+  volant: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3.5 10h6.6M13.9 10h6.6M12 14v7', usine: 'M3 21V10l6 4v-4l6 4V4h4v17zM7 18h2M12 18h2',
   fauteuil: 'M10 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM10 8v6h6l2 5M10 10h5M8 11a5.2 5.2 0 1 0 6 7', velo: 'M6 18a3.5 3.5 0 1 0 0-.1M18 18a3.5 3.5 0 1 0 0-.1M6 18l4-8h6l2 8M10 10l3 8h-7M16 10l-3 8M9 7h3M15 6h2l1 4',
   frites: 'M6 11h12l-2 10H8zM8 11V4M11 11V3M14 11V5M17 11V6', cafe: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 6V3M12 6V3',
   burger: 'M4 11c0-4 4-6 8-6s8 2 8 6zM4 14h16M5 17h14v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z', gaufre: 'M5 5h14v14H5zM10 5v14M14 5v14M5 10h14M5 14h14', goutte: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 15a3 3 0 0 0 3 3',

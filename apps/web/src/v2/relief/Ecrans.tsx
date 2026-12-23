@@ -4,6 +4,7 @@ import {
   bilanAVoirRecrues, offresListe, optionsOuvertes, soirPossible, detectionPossible, tuyauEnCours, assurerInformateurs, empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
+  parkingDuJour, patronAVoir, seanceDEte,
   adieuDuJour, alHopital, brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, quiRevient, repasPossible,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
@@ -57,6 +58,9 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (adieuDuJour(p)) { const n = p.players[adieuDuJour(p)!]!.lastName; poser('terrasse', { id: 'adieu', ton: 'or', contenu: bulle('coeur', n), label: `Le dernier match de ${n} : l’accompagner`, onClick: () => allerA({ quoi: 'adieu' }) }); }
   if (alHopital(p) && !e.match) { const n = p.players[alHopital(p)!]!.lastName; poser('village', { id: 'hopital', ton: 'or', contenu: bulle('coeur', n), label: `${n} est à l’hôpital : aller le voir`, onClick: () => allerA({ quoi: 'hopital' }) }); }
   if (quiRevient(p) && !e.match) { const n = p.players[quiRevient(p)!]!.lastName; poser('jeunes', { id: 'retour', contenu: bulle('pied', n), label: `${n} revient de blessure : le voir à l’essai`, onClick: () => allerA({ quoi: 'retour' }) }); }
+  if (parkingDuJour(p)) poser('parking', { id: 'parking', ton: 'or', contenu: bulle('volant', 'Les voitures'), label: 'Départ en déplacement : répartir les joueurs dans les voitures', onClick: () => allerA({ quoi: 'parking' }) });
+  if (patronAVoir(p) && !e.match) { const k = patronAVoir(p)!, n = p.players[k.id]!.lastName; poser('village', { id: 'patron', ton: 'alerte', contenu: bulle('usine', n), label: `${n} travaille le jour du match : aller voir son patron`, onClick: () => allerA({ quoi: 'patron' }) }); }
+  if (seanceDEte(p) && !e.match) poser('jeunes', { id: 'cote', ton: 'or', contenu: bulle('pied', 'La côte'), label: 'Préparation d’été : regarder la séance dans les bois', onClick: () => allerA({ quoi: 'cote' }) });
   if (visiteAFaire(p)) poser('pelouse', { id: 'visite', ton: 'or', contenu: bulle('pied', 'La visite'), label: 'On vous attend pour faire le tour du club', onClick: () => allerA({ quoi: 'visite' }) });
   if (grandMatchDuJour(p)) poser('parking', { id: 'accueil', ton: 'or', contenu: bulle('public', 'L’accueil'), label: 'Grand match : préparer l’accueil du public', onClick: () => allerA({ quoi: 'accueil' }) });
   if (entreeDuJour(p)) poser('jeunes', { id: 'entree', ton: 'or', contenu: bulle('public', 'L’entrée'), label: 'Préparer l’entrée des joueurs', onClick: () => allerA({ quoi: 'entree' }) });

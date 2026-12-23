@@ -31,3 +31,6 @@ export { creerTablee, type EtatTablee, type MondeTablee, type ReglageTablee } fr
 export { creerCabinet, type EtatCabinet, type MondeCabinet } from './cabinet.ts';
 export { creerChambre, type EtatChambre, type MondeChambre } from './chambre.ts';
 export { creerAdieu, type EtatAdieu, type MondeAdieu } from './adieu.ts';
+export { creerAtelier, type EtatAtelier, type MondeAtelier, type PhaseAtelier } from './atelier.ts';
+export { creerParking, type EtatParking, type MondeParking } from './parking.ts';
+export { creerCote, type EtatCote, type MondeCote } from './cote.ts';

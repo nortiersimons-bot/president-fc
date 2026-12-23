@@ -4,6 +4,7 @@ import { empechementBureau, EXERCICES, ficheJoueur, liensDe, travailDe, type Par
 import { allerA } from './nav.ts';
 import { POSTES } from './ui.tsx';
 import { TerrainPostes } from './Poste.tsx';
+import { SemaineJoueur } from './Semaine.tsx';
 import { AffairesJoueur } from './Ventes.tsx';
 
 export function FicheJoueurSheet({ p, id, onClose, onChange }: { p: Partie; id: string; onClose: () => void; onChange: (t?: string) => void }) {
@@ -38,6 +39,7 @@ export function FicheJoueurSheet({ p, id, onClose, onChange }: { p: Partie; id: 
           <p className="v2-muted">Dernières notes : {f.dernieresNotes.map((n, i) => <b key={i} className="v2-note-mini">{n.toFixed(1).replace('.', ',')}</b>)}</p>
         )}
         {ici && <AffairesJoueur p={p} id={id} onChange={() => onChange()} />}
+        {ici && <SemaineJoueur p={p} id={id} onChange={() => onChange()} />}
         {ici && <TerrainPostes p={p} id={id} onChange={() => onChange()} />}
         <h3>Objectif de la saison</h3>
         <p>{f.objectif.texte}</p>
