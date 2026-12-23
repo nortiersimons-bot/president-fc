@@ -81,6 +81,15 @@ describe('un geste répété s’use', () => {
     p.pyramid.year++;
     expect(effetGeste(p, 'x', 10)).toBe(10);
   });
+  it('un geste espacé garde sa valeur, le même geste rapproché s’use', () => {
+    const p = partie('geste', 9);
+    p.date = `${p.pyramid.year}-08-01`;
+    expect(effetGeste(p, 'x', 10)).toBe(10);
+    p.date = addDays(p.date, 60);
+    expect(effetGeste(p, 'x', 10)).toBe(10);
+    p.date = addDays(p.date, 10);
+    expect(effetGeste(p, 'x', 10)).toBe(6);
+  });
   it('inviter l’échevin chaque mois rapporte de moins en moins', () => {
     const p = partie('geste', 9);
     const v = assurerVie(p); const gains: number[] = [];

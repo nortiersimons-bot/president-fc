@@ -347,6 +347,7 @@ export function publier(p: Partie, type: Publication): Resultat {
   // Plusieurs publications possibles ; le même sujet deux fois en deux jours lasse.
   const parType = (r.parType ??= {});
   if (parType[type] && addDays(parType[type]!, 2) > p.date) return { ok: false, texte: 'Ce sujet vient d’être publié : variez.' };
+  const recent = !!parType[type] && addDays(parType[type]!, 14) > p.date;
   parType[type] = p.date;
   const lasse = !!r.derniere && addDays(r.derniere, 1) > p.date; // trop de messages le même jour : moins d'effet
   r.derniere = p.date;
@@ -357,7 +358,7 @@ export function publier(p: Partie, type: Publication): Resultat {
   if (lasse) gain = Math.round(gain / 2);
   let texte = '';
   if (type === 'resultat') { if (victoire) gain *= 3; texte = victoire ? 'Victoire partagée, likes en pagaille.' : 'Le résultat est publié, sans enthousiasme.'; }
-  if (type === 'coulisses') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + effetGeste(p, 'publication:coulisses', 2)); texte = `Photos du vestiaire et du bar : les supporters adorent.${motUsure(p, 'publication:coulisses')}`; }
+  if (type === 'coulisses') { const s = assurerSupporters(p); s.humeur = clamp(s.humeur + (recent ? 0.3 : 2)); texte = recent ? 'Encore des photos du vestiaire, si peu de temps après les dernières : les supporters les regardent à peine.' : 'Photos du vestiaire et du bar : les supporters adorent.'; }
   if (type === 'sponsors') { for (const s of p.vie?.sponsors ?? []) s.visibilite = (s.visibilite ?? 0) + 1; texte = 'Les sponsors ont partagé la publication.'; }
   if (type === 'benevoles') { const v = assurerVie(p); v.bonusAppel = p.date; texte = 'Publication partagée par les parents : lancez votre appel cette semaine.'; }
   if (type === 'billetterie') { r.billetterie = p.date; texte = 'L’événement est créé : on attend du monde dimanche.'; }
