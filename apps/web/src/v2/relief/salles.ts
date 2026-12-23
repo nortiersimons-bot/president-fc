@@ -1,7 +1,7 @@
 /** Les pièces du club en relief : la buvette, la salle du comité, la boutique, le local des partenaires et la salle de presse. */
 import { Builder, C, choix, clair, clamp, crowd, hasard, liberer, melange, People, T, textPlane, type V3, type Vue } from './kit.ts';
 import { lumieres, maillot } from './lieux.ts';
-import type { ClientBar, FileBar, PhotoEquipe, PosteBar } from '@president-fc/engine';
+import type { EndroitSalle, MeubleSalle, ClientBar, FileBar, PhotoEquipe, PosteBar } from '@president-fc/engine';
 import { cadrePhoto } from './bureau.ts';
 import { personnage, type Habit, type Traits } from './personnage.ts';
 
@@ -62,9 +62,30 @@ export interface EtatBuvette {
   clients: number; enseigne: string; brasseur: string | null;
   /** Ce que le président a promis, écrit à la craie. */ promesses?: [string, string][];
   /** La dernière photo d'équipe, au mur. */ photo?: PhotoEquipe | null;
+  /** Ce que le président a fait installer, et les coupes à mettre en vitrine. */ salle?: Partial<Record<EndroitSalle, MeubleSalle>>; coupes?: number;
   /** La mi-temps : trois postes, une file devant chacun, pas de tables. */ postes?: PosteBar[];
 }
 const X_POSTE: Record<PosteBar, number> = { pompe: -3.6, caisse: .1, cafe: 3.9, frites: 3.9 }, COIN = 5;
+/** Les meubles choisis : au mur, au-dessus du frigo, dans le coin et au milieu de la salle. */
+function meubler(scene: T.Scene, b: Builder, e: EtatBuvette) {
+  const [c1, c2] = e.couleurs, bois = '#7a5133', q = hasard(e.graine + 77);
+  const mural = (m: MeubleSalle, x: number, y: number, z: number, ry: number, k: number) => {
+    b.at(x, y, z, ry);
+    if (m === 'ecran') { b.block('#15191c', 0, -.62 * k, 0, 2.2 * k, 1.24 * k, .1).at(); const g = new T.Mesh(new T.PlaneGeometry(2.06 * k, 1.1 * k), new T.MeshBasicMaterial({ color: '#4f9a4a' })); g.position.set(0, 0, .06); const G = new T.Group(); G.add(g); for (const s of [-1, 0, 1]) { const l = new T.Mesh(new T.PlaneGeometry(.02, 1.1 * k), new T.MeshBasicMaterial({ color: '#dff0d8' })); l.position.set(s * .9 * k, 0, .065); G.add(l); } for (let i = 0; i < 9; i++) { const p0 = new T.Mesh(new T.PlaneGeometry(.06, .1), new T.MeshBasicMaterial({ color: i % 2 ? c1 : '#f4f1e6' })); p0.position.set((q() - .5) * 1.7 * k, (q() - .5) * .8 * k, .07); G.add(p0); } poser(scene, G, x, y, z, ry); }
+    else if (m === 'maillot') { b.block(bois, 0, -.68 * k, 0, 1.36 * k, 1.42 * k, .07).block('#efe9da', 0, -.6 * k, .03, 1.2 * k, 1.26 * k, .04).at(); const j = maillot(10, 'MARCEL', e.couleurs); j.scale.setScalar(1.02 * k / 1); const G = new T.Group(); j.position.set(0, 0, .09); G.add(j); poser(scene, G, x, y, z, ry); }
+    else { for (let i = 0; i < 4; i++) { const px = (i % 2 - .5) * 1.12 * k, py = (Math.floor(i / 2) - .5) * .8 * k; b.block(i % 3 ? bois : '#1f2a25', px, py - .34 * k, 0, 1.02 * k, .68 * k, .06).block(i % 2 ? '#d9cfae' : '#cfc3a2', px, py - .28 * k, .03, .9 * k, .56 * k, .04).block('#7f9a5a', px, py - .28 * k, .055, .9 * k, .2 * k, .03); for (let j = 0; j < 7; j++) b.block(j % 3 ? c1 : '#5b4a3a', px + (j - 3) * .115 * k, py - .16 * k, .07, .085 * k, .17 * k, .03).add('sph', C.skin[j % C.skin.length]!, px + (j - 3) * .115 * k, py + .06 * k, .08, .075 * k, .08 * k, .04); } b.at(); }
+  };
+  const sol = (m: MeubleSalle, x: number, z: number, ry: number) => {
+    b.at(x, 0, z, ry);
+    if (m === 'kicker') { for (const s of [-1, 1]) for (const t of [-1, 1]) b.block('#2b2f33', s * .85, 0, t * .42, .12, .8, .12); b.block(bois, 0, .8, 0, 2.1, .42, 1.15).block('#3f8f4a', 0, 1.2, 0, 1.86, .03, .92); for (let i = 0; i < 6; i++) { const px = -.78 + i * .31; b.add('cyl', '#d5dade', px, 1.36, 0, .04, 1.9, .04, 0, Math.PI / 2); for (let j = 0; j < 3; j++) b.block(i % 2 ? '#f4f1e6' : c1, px, 1.2, (j - 1) * .28, .08, .24, .09); b.add('cyl', '#1c2024', px, 1.36, i % 2 ? .95 : -.95, .1, .24, .1, 0, Math.PI / 2); } }
+    else if (m === 'billard') { for (const s of [-1, 1]) for (const t of [-1, 1]) b.block('#4a2f1c', s * 1.05, 0, t * .5, .2, .85, .2); b.block('#5b3a22', 0, .85, 0, 2.7, .26, 1.5).block('#1f7a4a', 0, 1.1, 0, 2.4, .03, 1.2); const co = ['#f4f1e6', '#d8482f', '#ffc72c', '#2f5fa8', '#1c2024', '#e98a1f', '#6d3f8f']; co.forEach((c, i) => b.add('sph', c, (i ? .35 + (i % 3) * .14 : -.75), 1.18, i ? (Math.floor(i / 3) - 1) * .15 : .1, .13, .13, .13)); b.add('cyl', '#d9b26a', -.3, 1.2, .35, .05, 1.7, .05, 0, 0, Math.PI / 2 - .05); }
+    else if (m === 'canape') { b.block('#7c4a3a', 0, .15, 0, 2.5, .5, 1.05).block('#8b5545', 0, .5, -.42, 2.5, .85, .3); for (const s of [-1, 1]) b.block('#6b3f31', s * 1.2, .15, 0, .26, .8, 1.1).block('#935d4b', s * .56, .62, .06, 1.05, .16, .78); b.block(c1, -.7, .75, -.12, .5, .44, .16).block('#cbb58a', .45, .79, .12, .42, .02, .36); }
+    else if (m === 'jukebox') { b.block('#8a2f2a', 0, 0, 0, 1.15, 1.35, .75).add('cyl', '#c9483a', 0, 1.35, 0, 1.15, .75, 1.15, 0, Math.PI / 2).block('#ffd98a', 0, .95, .36, .84, .5, .06).block('#2b1c18', 0, .2, .36, .84, .6, .06); for (let i = 0; i < 5; i++) b.block(['#ffc72c', '#5fd0c0', '#ff7a5c', '#8fd16a', '#ffc72c'][i]!, -.34 + i * .17, .25, .4, .07, .5, .03); for (const s of [-1, 1]) b.block('#ffe08a', s * .52, .1, .38, .06, 1.3, .04); const l = new T.PointLight('#ff9a5c', 7, 5, 1.8); l.position.set(x, 1.4, z + .8); scene.add(l); }
+    else { b.block('#4a2f1c', 0, 0, 0, 2.1, .3, .7).block('#4a2f1c', 0, 2.3, 0, 2.1, .12, .7).block('#e9dfc8', 0, .3, -.3, 2, 2, .06); for (const s of [-1, 1]) b.block('#4a2f1c', s * 1.01, .3, 0, .08, 2, .7); for (const y of [.95, 1.62]) b.block('#b9cdd3', 0, y, 0, 1.95, .05, .6); const n = Math.min(9, e.coupes ?? 0); for (let i = 0; i < n; i++) { const px = -.65 + (i % 3) * .65, py = 1.67 - Math.floor(i / 3) * .67; b.add('cyl', '#8a5f2a', px, py + .05, .02, .26, .1, .26).add('cyl', '#e6c25a', px, py + .16, .02, .08, .16, .08).add('cone', '#f0cf62', px, py + .34, .02, .3, .3, .3, 0, Math.PI); } if (!n) b.block('#f4f1e6', 0, 1.67, .1, .5, .26, .03); }
+    b.at();
+  };
+  const s = e.salle!; if (s.mur) mural(s.mur, -7.82, 2.5, 4.35, Math.PI / 2, 1); if (s.fond) mural(s.fond, 3.3, 3.75, -5.2, 0, .72); if (s.coin) sol(s.coin, -5.4, 1.6, .5); if (s.milieu) sol(s.milieu, 3, 1.9, -.2);
+}
 export function creerBuvette(e: EtatBuvette): MondeSalle {
   const { scene, b } = depart(e.couleurs, '#241c16'), [c1, c2] = e.couleurs, r = hasard(e.graine), sale = 1 - e.propre;
   const bois = e.niveau === 0 ? '#8f6a45' : e.niveau === 1 ? '#a5794e' : '#6b4630', mur = melange(e.niveau === 0 ? '#d8c7a0' : e.niveau === 1 ? '#e8dcc2' : '#efe9dc', '#7e7150', sale * .45);
@@ -93,7 +114,7 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
     for (let i = 0; i < n('snack', 8); i++) { const x = 4.4 + (i % 4) * .38, y = 1.56, z = -2.1 + Math.floor(i / 4) * .4; b.add('cone', '#e8e2cf', x, y + .2, z, .32, .4, .32, 0, Math.PI).block('#eec04a', x, y + .38, z, .2, .22, .16); }
   } else b.block('#8a8172', 6.4, 0, -4.8, 1.5, .8, .9).block('#a39a88', 6.2, .8, -4.8, .9, .55, .7);
   // Tables, tabourets, verres
-  const tables: [number, number][] = e.postes ? [] : [[-5.2, 1.6], [-1.2, 2.6], [3, 1.9], [6.4, 3.4]];
+  const tables: [number, number][] = e.postes ? [] : ([[-5.2, 1.6], [-1.2, 2.6], [3, 1.9], [6.4, 3.4]] as [number, number][]).filter((_, i) => !(i === 0 && e.salle?.coin) && !(i === 2 && e.salle?.milieu));
   if (e.postes) {
     b.block('#30363b', .1, 1.56, -1.9, .95, .1, .7).block('#4b5359', .1, 1.66, -2.05, .8, .45, .1).block('#9fe0a8', .1, 1.75, -1.99, .6, .26, .02).block('#c62f2f', .1, 1.66, -1.7, .7, .06, .3);
     for (const [x, t] of e.postes.map((k): [number, string] => [X_POSTE[k], { caisse: 'CAISSE', pompe: 'BOISSONS', frites: 'FRITES', cafe: 'CAFÉ' }[k]])) poser(scene, textPlane(t, 2.1, .46, { bg: '#ffc72c', fg: '#16201a' }), x, .7, -1.33);
@@ -106,6 +127,7 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
   const ey = e.photo ? 1.35 : 2.2; b.block(c1, -7.85, ey, 2.4, .05, .55, 2.6).block(c2, -7.82, ey + .2, 2.4, .05, .16, 2.6);
   if (e.photo) poser(scene, cadrePhoto(e.photo, 2.3), -7.84, 3, 2.4, Math.PI / 2);
   for (let i = 0; i < 9; i++) b.add('ball', '#ffdf9a', -7 + i * 1.75, 4.15 + Math.sin(i * 1.7) * .1, -4.4, .2, .2, .2);
+  if (!e.postes && e.salle) meubler(scene, b, e);
   scene.add(b.mesh());
   poser(scene, ardoise('LA CARTE', e.carte, 2.9, 2.7), -7.8, 2.15, -1.7, Math.PI / 2);
   poser(scene, textPlane(e.enseigne.toUpperCase(), 5.2, .62, { bg: c1, fg: clair(c1) ? '#16201a' : '#fff' }), -.9, 4.25, -5.2);
@@ -120,8 +142,8 @@ export function creerBuvette(e: EtatBuvette): MondeSalle {
   scene.add(gens.g);
   return {
     scene,
-    at: { pils: [-3.6, 3.3, -1.9], speciale: [-.8, 2.95, -4.8], cuvee: [.9, 4, -4.9], soft: [3.3, 3.5, -4.6], cafe: [2.3, 2.85, -1.8], snack: [5.2, 2.6, -1.9], brasseur: [-6.2, 3.7, -4.6], hygiene: [6.5, 4.1, -4.6] },
-    vues: { salle: { t: [-.4, 1.4, -1.5], az: .42, el: .5, p: 16.4, l: 24 }, pils: { t: [-3.6, 1.8, -2.6], az: .3, el: .3, p: 7, l: 13 }, speciale: { t: [-.9, 2.6, -4.4], az: .2, el: .22, p: 7, l: 13 }, cuvee: { t: [-.9, 3, -4.4], az: .2, el: .22, p: 7, l: 13 }, soft: { t: [3.3, 1.9, -4.2], az: .25, el: .3, p: 7, l: 13 }, cafe: { t: [2.4, 1.9, -2], az: .3, el: .3, p: 6, l: 12 }, snack: { t: [5.2, 1.9, -2.6], az: .3, el: .3, p: 7, l: 13 } },
+    at: { pils: [-3.6, 3.3, -1.9], speciale: [-.8, 2.95, -4.8], cuvee: [.9, 4, -4.9], soft: [3.3, 3.5, -4.6], cafe: [2.3, 2.85, -1.8], snack: [5.2, 2.6, -1.9], 's-mur': [-7.6, 3.6, 4.5], 's-fond': [3.3, 4.6, -5], 's-coin': [-5.2, 2.2, 1.6], 's-milieu': [3, 2.2, 1.9], brasseur: [-6.2, 3.7, -4.6], hygiene: [6.5, 4.1, -4.6] },
+    vues: { 's-mur': { t: [-7.4, 2.3, 4], az: 1, el: .2, p: 6.4, l: 13 }, 's-fond': { t: [3.2, 3.2, -4.6], az: .15, el: .16, p: 6, l: 12 }, 's-coin': { t: [-5, 1, 1.6], az: .4, el: .42, p: 6.6, l: 13 }, 's-milieu': { t: [3, 1, 1.9], az: .3, el: .42, p: 6.6, l: 13 }, salle: { t: [-.4, 1.4, -1.5], az: .42, el: .5, p: 16.4, l: 24 }, pils: { t: [-3.6, 1.8, -2.6], az: .3, el: .3, p: 7, l: 13 }, speciale: { t: [-.9, 2.6, -4.4], az: .2, el: .22, p: 7, l: 13 }, cuvee: { t: [-.9, 3, -4.4], az: .2, el: .22, p: 7, l: 13 }, soft: { t: [3.3, 1.9, -4.2], az: .25, el: .3, p: 7, l: 13 }, cafe: { t: [2.4, 1.9, -2], az: .3, el: .3, p: 6, l: 12 }, snack: { t: [5.2, 1.9, -2.6], az: .3, el: .3, p: 7, l: 13 } },
     update(dt, t) {
       gens.a.slice(0, 2).forEach((q, i) => { if (!q.on) return; if (q.wait > 0) { q.wait -= dt; q.v = 0; q.h = Math.sin(t * .5 + i) * .4; return; } const but = i ? 1 + Math.sin(t) * 2 : -2.6 + Math.sin(t * .7) * 1.6; if (Math.abs(but - q.x) < .1) { q.wait = 2; return; } const s = Math.sign(but - q.x); q.x += s * dt; q.h = s * 1.57; q.v = 1.4; });
       flaner(gens, coins, r, dt, 2); gens.update(t);

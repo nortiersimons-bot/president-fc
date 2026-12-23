@@ -4,7 +4,7 @@ import {
   bilanAVoirRecrues, offresListe, optionsOuvertes, soirPossible, detectionPossible, tuyauEnCours, assurerInformateurs, empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
-  departTournoi, incidentParent, invitationPaques, jeudiDevoirs, lavagePossible, albumPossible, mercrediFilles, mercrediGants, seanceEveilPossible, catGamin, gaminEnSouci, nicolasPossible, samediPossible, trajetEnCours, candidatsCoach, lireDesaccord, lundiPossible, malaiseEnCours, stagiaireAccueil, stagiaireFin, aAccueillir, mercrediAVoir, rueAVisiter, seanceMentalePossible, parkingDuJour, patronAVoir, seanceDEte,
+  chantierDuSamedi, chantierPossible, PART_BENEVOLES, tonteAFaire, departTournoi, incidentParent, invitationPaques, jeudiDevoirs, lavagePossible, albumPossible, mercrediFilles, mercrediGants, seanceEveilPossible, catGamin, gaminEnSouci, nicolasPossible, samediPossible, trajetEnCours, candidatsCoach, lireDesaccord, lundiPossible, malaiseEnCours, stagiaireAccueil, stagiaireFin, aAccueillir, mercrediAVoir, rueAVisiter, seanceMentalePossible, parkingDuJour, patronAVoir, seanceDEte,
   adieuDuJour, alHopital, brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, quiRevient, repasPossible,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
@@ -106,9 +106,11 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
     const l = a.onglet ? LIEU_ALERTE[a.onglet] : undefined; if (!l || a.onglet === 'partenaires') continue;
     poser(l[0], { id: `a-${a.onglet}`, ...(a.grave ? { ton: 'alerte' as const } : {}), label: `${l[2]} : ${a.texte}`, contenu: bulle(l[1], a.onglet === 'buvette' ? selonClub(p, 'Buvette', 'Bars') : l[2]), onClick: () => { demanderOnglet(a.onglet); go(a.menu); } });
   }
+  if (chantierDuSamedi(p) && !e.match) poser(chantierDuSamedi(p)!.installation === 'tribune' ? 'tribune' : chantierDuSamedi(p)!.installation === 'buvette' ? 'buvette' : 'vestiaire', { id: 'chantier', ton: 'or', contenu: bulle('chantier', 'Le mur'), label: 'Samedi de chantier : donner un coup de main aux bénévoles', onClick: () => allerA({ quoi: 'chantier' }) });
   for (const pr of projetsEnCours(p)) poser(LIEU_INST[pr.installation], { id: `c-${pr.installation}`, label: `${motsInstallation(p, pr.installation).nom} : voir le chantier`, contenu: bulle('chantier', pr.etape === 'dossier' ? 'Dossier' : `Fini dans ${joursEntre(p.date, pr.fin)} j`), onClick: () => { demanderOnglet('stade'); go('club'); } });
   if (photoAFaire(p)) poser('pelouse', { id: 'photo', ton: 'or', contenu: bulle('photo', 'Photo d’équipe'), label: 'Le photographe est là : placer tout le monde', onClick: onPhoto });
   if (detectionPossible(p) && !e.match) poser('pelouse', { id: 'detection', contenu: bulle('sifflet', 'Détection'), label: 'Organiser une journée de détection : trente inconnus sur le terrain', onClick: () => allerA({ quoi: 'detection' }) });
+  if (tonteAFaire(p) && reperes.length < 6) poser('pelouse', { id: 'tonte', contenu: bulle('volant', 'La tonte'), label: 'Match à domicile bientôt : tondre et tracer les lignes', onClick: () => allerA({ quoi: 'tonte' }) });
   const libre = !e.match && reperes.length < 5;
   if (departTournoi(p) && !e.match) poser('parking', { id: 'tournoi', ton: 'or', contenu: bulle('coupe', 'Pâques'), label: 'Le car est là : partir en tournoi avec les petits', onClick: () => allerA({ quoi: 'tournoi' }) });
   if (libre && invitationPaques(p)) poser('parking', { id: 'voyage', contenu: bulle('lettre', 'Pâques'), label: 'Une invitation pour un tournoi de jeunes à Pâques', onClick: () => allerA({ quoi: 'voyage' }) });
@@ -182,8 +184,11 @@ export function BatirRelief({ p, onChange, repli }: { p: Partie; onChange: Chang
           <div className="boutons">
             {(d || projet) && <button aria-pressed={fini} onClick={() => setFini(!fini)}>{fini ? 'Revenir à aujourd’hui' : 'Voir une fois fini'}</button>}
             {projet?.etape === 'dossier' && <button onClick={() => { setFini(false); agir(abandonnerProjet(p, sel)); }}>Retirer le dossier</button>}
+            {sel === 'terrain' && tonteAFaire(p) && <button className="go" onClick={() => allerA({ quoi: 'tonte' })}>Tondre et tracer</button>}
+            {projet && chantierDuSamedi(p) === projet && <button className="go" onClick={() => allerA({ quoi: 'chantier' })}>Poser des briques</button>}
             {!projet && !fini && <button onClick={() => agir(remettreEnEtat(p, sel))}>Remettre en état</button>}
             {d && !projet && <button className="go" onClick={() => { setFini(false); agir(lancerProjet(p, sel)); }}>Lancer le dossier</button>}
+            {d && !projet && !fini && chantierPossible(p, sel) && <button onClick={() => agir(lancerProjet(p, sel, true))}>Avec les bénévoles · {euros(Math.round(d.partClub * PART_BENEVOLES))}, deux fois plus long</button>}
           </div>
         </div>
       )}
