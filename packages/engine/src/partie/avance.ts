@@ -3,6 +3,7 @@
  * résultat direct, ce qui est délégué se fait seul ; on s'arrête dès que le président doit vraiment décider.
  */
 import { rendezVousDuJour } from './agapes.ts';
+import { rendezVousVeillee } from './veillees.ts';
 import { demandesCommune } from './commune.ts';
 import { addDays } from '../world/dates.ts';
 import type { MatchJoue, Partie } from './types.ts';
@@ -58,7 +59,7 @@ export function avancerVite(p: Partie, jusqua: Jusqua): Resume {
     const a = continuer(p);
     if (a.match) matchs.push(a.match);
     if (a.arret === 'fin' || a.arret === 'reunion' || a.arret === 'nouvelle-saison') { raison = a.arret === 'reunion' ? 'Réunion du comité.' : a.arret === 'fin' ? 'Le comité a tranché.' : 'Nouvelle saison.'; break; }
-    const rdv = rendezVousDuJour(p); if (rdv) { raison = rdv; break; }
+    const rdv = rendezVousDuJour(p) ?? rendezVousVeillee(p); if (rdv) { raison = rdv; break; }
     const nouveau = enAttente(p).find((x) => !deja.has(x.cle));
     if (nouveau) { raison = nouveau.texte; break; }
   }

@@ -105,6 +105,12 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const motiver = () => { const l = E.assurerVie(ag).benevoles; while (l.length < 8) l.push({ id: `aide${l.length}`, nom: 'Jo Lambert', role: 'terrain', motivation: 80 }); for (const b of l) b.motivation = 80; }; motiver();
   patienter(() => E.obstacleVente(ag) === null); const so = structuredClone(ag); E.organiserEvenement(so, 'souper'); garder('banquet', so); E.lancerVente(ag, 'gaufres', 30); patienter(() => E.vendeursLas(ag).length); garder('cartons', ag);
   patienter(() => ag.date.slice(5) >= '04-20' && ag.date.slice(5) < '05-05'); motiver(); garder('brocante', ag); E.preparerMarche(ag, 28); patienter(() => E.marcheDuJour(ag)); garder('gourmande', ag);
+  // L'hiver au clubhouse, la salle prêtée et le jogging.
+  const hv = partie('l195', 8); for (let i = 0; i < 4; i++) continuer(hv, 1); delete hv.visite; const jusquA = (q: typeof hv, f: () => unknown) => { for (let i = 0; i < 400 && !f(); i++) continuer(q, 1); };
+  jusquA(hv, () => E.obstacleVeillee(hv, 'cartes') === null && !jourDeMatch(hv)); garder('hiverplan', hv);
+  for (const [nom, jeu] of [['tapis', 'cartes'], ['quizclub', 'quiz'], ['boulier', 'bingo']] as const) { const q = structuredClone(hv); E.prevoirVeillee(q, jeu, jeu === 'bingo' ? ['jambon', 'tarte', 'fleurs'] : []); jusquA(q, () => E.veilleeDuJour(q)); garder(nom, q); }
+  jusquA(hv, () => E.demandeEnCours(hv)); garder('demandesalle', hv); E.repondreLocation(hv, 150); jusquA(hv, () => E.etatDesLieux(hv)); if (hv.veillees?.location) hv.veillees.location.degats = ['verre', 'porte']; garder('lendemain', hv);
+  assurerVie(hv).commune.relation = 70; jusquA(hv, () => E.obstacleJogging(hv) === null); E.preparerJogging(hv, 5, null); jusquA(hv, () => E.joggingDuJour(hv)); garder('foulees', hv);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

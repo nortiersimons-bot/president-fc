@@ -230,6 +230,7 @@ export interface Partie {
   acquisRattrapes?: string;
   site?: import('./amenagement.ts').EtatSite;
   agapes?: import('./agapes.ts').EtatAgapes;
+  veillees?: import('./veillees.ts').EtatVeillees;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

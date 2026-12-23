@@ -247,6 +247,39 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
         for (let i = 0; i < 40 && await p.locator('.marche-tentes').count(); i++) { const n = (await p.locator('.marche-tentes small').allInnerTexts()).map(Number); if (n.length) await p.locator('.marche-tentes button').nth(n.indexOf(Math.max(...n))).click({ timeout: 1000 }).catch(() => {}); await p.waitForTimeout(900); }
         check(/€ pour le club/.test((await p.locator('.mots-bas h3').innerText()).replace(/\s/g, ' ')), 'marche gourmande : la journée se vit et rapporte'); await p.getByRole('button', { name: 'Enlever ses bottes' }).click();
       }),
+      jouer('hiverplan', async (p, { shot, large }) => {
+        const rdv = async (n) => { await p.locator('nav button').filter({ hasText: 'Club' }).first().click(); await p.getByText('Sponsors', { exact: true }).first().click(); await p.locator('.v2-ecoles li', { hasText: n }).getByRole('button').click(); await p.waitForTimeout(1500); };
+        await p.waitForTimeout(1200); await rdv('Les soirées d’hiver'); await large('veillée'); await p.getByRole('button', { name: /^Bingo/ }).click(); await p.getByRole('button', { name: 'Choisir les lots' }).click(); check(await p.getByRole('button', { name: 'Poser les lots sur la table' }).isDisabled(), 'bingo : il faut trois lots');
+        for (const n of ['Un jambon', 'Six tartes', 'Un bouquet']) await p.getByRole('button', { name: new RegExp(`^${n}`) }).click(); await large('lots'); await shot('lots'); await p.getByRole('button', { name: 'Poser les lots sur la table' }).click(); await p.getByRole('button', { name: 'Aller coller l’affiche' }).click(); await p.waitForTimeout(500);
+        check(/Le bingo, le/.test(await p.locator('.v2-ecoles li', { hasText: 'Les soirées d’hiver' }).innerText()), 'veillée : la soirée est annoncée au club');
+      }),
+      jouer('tapis', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="concours de cartes"]').evaluate((e) => e.click());
+        for (let m = 0; m < 2; m++) { for (let i = 0; i < 5; i++) { await p.waitForSelector('.cartes-main button:not([disabled])'); if (!m && i === 1) { await large('cartes'); await shot('cartes'); } await p.locator('.cartes-main button:not([disabled])').first().click(); await p.waitForTimeout(150); } await p.getByRole('button', { name: m ? 'Compter les manches' : 'Redistribuer' }).click(); }
+        check(/€ pour le club/.test((await p.locator('.mots-bas h3').innerText()).replace(/\s/g, ' ')), 'cartes : deux manches jouées, et la caisse compte'); await p.getByRole('button', { name: 'Rendre le paquet' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="concours de cartes"]').count() === 0, 'cartes : une seule fois par soirée');
+      }),
+      jouer('quizclub', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="quiz"]').evaluate((e) => e.click());
+        for (let i = 0; i < 5; i++) { await p.locator('.quiz button').nth(i % 3).click(); if (!i) { await large('quiz'); await shot('quiz'); } await p.locator('.mots-bas .v2-primary').click(); }
+        check(/sur 5/.test((await p.locator('.mots-bas h3').innerText()).replace(/\s/g, ' ')), 'quiz : cinq questions et un classement'); await p.getByRole('button', { name: 'Éteindre le micro' }).click();
+      }),
+      jouer('boulier', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="bingo"]').evaluate((e) => e.click()); await p.getByRole('button', { name: 'S’asseoir avec un carton' }).click(); await p.waitForTimeout(1500); await large('bingo'); await shot('bingo');
+        for (let i = 0; i < 120; i++) { if (await p.getByRole('button', { name: 'Ranger les cartons' }).count()) break; if (await p.getByRole('button', { name: /^Crier/ }).count()) { await p.getByRole('button', { name: /^Crier/ }).click(); await p.getByRole('button', { name: /^Le remettre en jeu/ }).click(); break; } const x = /^Le (\d+)/.exec((await p.locator('.mots-bas h3').innerText()).replace(/\s/g, ' ')); if (x) await p.locator('.bingo-carton button').filter({ hasText: new RegExp(`^${x[1]}$`) }).click({ timeout: 250 }).catch(() => {}); await p.waitForTimeout(450); }
+        check(/€ pour le club/.test((await p.locator('.mots-bas h3').innerText()).replace(/\s/g, ' ')), 'bingo : la soirée va au bout'); await p.getByRole('button', { name: 'Ranger les cartons' }).click();
+      }),
+      jouer('demandesalle', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="louer la salle"]').evaluate((e) => e.click()); await p.waitForTimeout(1200); await large('location'); await shot('location'); await p.getByRole('button', { name: /^150/ }).click(); await p.getByRole('button', { name: 'Donner la clé' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="louer la salle"]').count() === 0, 'location : la demande a sa réponse');
+      }),
+      jouer('lendemain', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="état des lieux"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await p.waitForTimeout(2500); await shot('lieux');
+        for (let y = 180; y < 420 && !/Relevé : [1-9]/.test((await p.locator('.mots-bas').innerText()).replace(/\s/g, ' ')) && await p.getByRole('button', { name: /^Rien à signaler/ }).count(); y += 22) for (let x = 285; x < 372; x += 22) { await p.mouse.click(x, y); if (/[1-9]\d* € ·/.test((await p.locator('.mots-bas').innerText()).replace(/\s/g, ' '))) break; }
+        check(/Relevé : [1-9]/.test((await p.locator('.mots-bas').innerText()).replace(/\s/g, ' ')), 'état des lieux : un dégât se touche dans la salle'); await large('état des lieux'); await p.getByRole('button', { name: 'C’est tout' }).click(); await p.getByRole('button', { name: 'Refermer la salle' }).click();
+      }),
+      jouer('foulees', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="jogging"]').evaluate((e) => e.click()); await p.getByRole('button', { name: 'Se placer sur la ligne' }).click(); await p.waitForTimeout(6000); await large('jogging'); await shot('jogging'); await p.getByRole('button', { name: 'Trottiner' }).click();
+        await p.waitForSelector('.course-souffle', { state: 'detached', timeout: 90000 }); check(/€ pour le club/.test((await p.locator('.mots-bas h3').innerText()).replace(/\s/g, ' ')), 'jogging : couru, classé et payé');
+      }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');
         check(/Moral/.test(await p.locator('.convocation .zone-bilan').innerText()), 'entretien : le moral du joueur réagit'); await p.getByRole('button', { name: 'Le raccompagner' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="perdu son ami"]').count() === 0, 'entretien : reçu une seule fois');

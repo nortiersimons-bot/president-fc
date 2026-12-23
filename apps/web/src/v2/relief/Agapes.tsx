@@ -16,6 +16,7 @@ import { graineDe } from './etat.ts';
 import type { EtatEtals, MondeEtals } from './etals.ts';
 import type { EtatRavito, MondeRavito } from './ravito.ts';
 import { Icone, Scene } from './Relief.tsx';
+import { LignesVeillees } from './Veillees.tsx';
 
 /* ---------- De table en table ---------- */
 const GENRES: Record<TableSoiree, 'partner' | 'player' | 'supporter' | 'staff'> = { commercant: 'partner', echevin: 'partner', joueurs: 'player', anciens: 'supporter', habitue: 'supporter', cuisine: 'staff', parents: 'supporter', voisin: 'supporter' };
@@ -144,6 +145,7 @@ export function AgapesCarte({ p }: { p: Partie }) {
           <li><div><strong>La vente des joueurs</strong><small>{insecable(v ? (las ? `${las} joueur${las > 1 ? 's en ont' : ' en a'} assez` : `${v.vendeurs.reduce((a, x) => a + x.vendu, 0)} vendus, fin le ${dateCourte(v.fin)}`) : nonV ?? (dv ? `La dernière fois : ${euros(dv.gain)}` : 'Des gaufres, des lasagnes ou du vin'))}</small></div><button className="v2-ghost" disabled={v ? !las : !!nonV} onClick={() => allerA({ quoi: 'cartons' })}>{v ? (las ? 'Les écouter' : 'En cours') : 'Lancer'}</button></li>
           <li><div><strong>La brocante</strong><small>{insecable(b ? `${b.n} stands, le ${dateCourte(b.date)}` : db && db.annee === Number(p.date.slice(0, 4)) ? `${euros(db.gain)} cette année` : brocantePossible(p) ? 'Un dimanche de juin, sur le parking' : 'Se prépare à partir d’avril')}</small></div><button className="v2-ghost" disabled={!brocantePossible(p) && !brocanteDuJour(p)} onClick={() => allerA({ quoi: 'brocante' })}>{brocanteDuJour(p) ? 'Y aller' : b ? 'Prête' : 'Préparer'}</button></li>
           <li><div><strong>La marche gourmande</strong><small>{insecable(m ? `${m.inscrits} inscrits, le ${dateCourte(m.date)}` : nonM ?? (dm ? `La dernière fois : ${dm.marcheurs} marcheurs, ${euros(dm.gain)}` : 'Gros travail, gros bénéfice'))}</small></div><button className="v2-ghost" disabled={!!nonM && !marcheDuJour(p)} onClick={() => allerA({ quoi: 'gourmande' })}>{marcheDuJour(p) ? 'Y aller' : m ? 'Prête' : 'Préparer'}</button></li>
+          <LignesVeillees p={p} />
         </>}
       </ul>
     </Card>

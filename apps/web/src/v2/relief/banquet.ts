@@ -5,7 +5,7 @@ import { MANTEAUX } from './pre.ts';
 import { depart, piece, poser, type MondeSalle } from './salles.ts';
 import type { Quelquun } from './soirees.ts';
 
-export interface EtatBanquet { graine: number; couleurs: [string, string]; quoi: 'souper' | 'tournoi' | 'diables'; titre: string; chic: boolean; hotes: (Pick<Quelquun, 'traits' | 'habit'> & { taille?: number })[]; moi: Pick<Quelquun, 'traits' | 'habit'> }
+export interface EtatBanquet { graine: number; couleurs: [string, string]; quoi: 'souper' | 'tournoi' | 'diables' | 'quiz'; titre: string; chic: boolean; hotes: (Pick<Quelquun, 'traits' | 'habit'> & { taille?: number })[]; moi: Pick<Quelquun, 'traits' | 'habit'> }
 export interface MondeBanquet extends MondeSalle { vues: Record<string, Vue>; regler: (r: { ou: number | null; bon: boolean | null }) => void }
 const TABLES: [number, number][] = [[-3.5, 2.1], [.2, 2.7], [3.8, 2.1], [-3.5, -1.7], [.2, -1.2], [3.8, -1.7]], PLACES = 4, SIEGES = [1, 2, 4, 5], PORTE: [number, number] = [-6.2, 4.4];
 export function creerBanquet(e: EtatBanquet): MondeBanquet {
