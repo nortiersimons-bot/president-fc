@@ -2,6 +2,7 @@
  * Stade et bureau illustrés (dessinés en code) : ils changent avec les installations, leur état, le niveau du club
  * et son palmarès. Onglet « Stade » du menu Club : chantiers, devis, remise en état.
  */
+import { allerA } from './nav.ts';
 import {
   abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, dossierRefuse, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, enPro, motsInstallation, INSTALLATIONS, LEVEL_LABELS,
   lancerProjet, meteoDu, projetsEnCours, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
@@ -264,6 +265,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
             {pr.etape === 'dossier' && <div className="v2-actions"><button className="v2-ghost" onClick={() => act(abandonnerProjet(p, pr.installation))}>Retirer le dossier</button></div>}
           </div>
         ))}
+        <div className="v2-actions"><button className="v2-ghost" onClick={() => allerA({ quoi: 'devant' })}>Accès, vélos et familles</button></div>
       </Card>
       {!relief && <Card title="Le décor"><DecorListe p={p} onChange={onChange} /></Card>}
       <CapaciteCarte p={p} onChange={onChange} />

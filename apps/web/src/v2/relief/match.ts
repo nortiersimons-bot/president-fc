@@ -4,7 +4,7 @@
  */
 import { clamp, goTo, lerp, People, T, type V3 } from './kit.ts';
 
-export interface ActionMatch { m: number; camp: 0 | 1; issue: 'but' | 'arret' | 'poteau' | 'dehors'; tireur: number; passeur?: number }
+export interface ActionMatch { m: number; camp: 0 | 1; issue: 'but' | 'arret' | 'poteau' | 'dehors' | 'annule'; tireur: number; passeur?: number }
 export interface JoueurMatch { nom: string; peau: string; cheveux: string }
 export interface PlanMatch {
   actions: ActionMatch[];
@@ -42,7 +42,7 @@ export function creerMatch(scene: T.Scene, r: () => number): MatchRelief {
   balle.castShadow = true; balle.visible = false; scene.add(balle);
 
   let plan: (ActionMatch & { fait: boolean })[] = [], src: PlanMatch | null = null;
-  let min = 0, vit = 1, fige = false, camp: 0 | 1 = 0, tenant = 9, etat: 'jeu' | 'but' | 'reprise' = 'jeu', reste = 0, souffle = 0, retard = 0, chant = 0, frisson = 0;
+  let min = 0, vit = 1, fige = false, camp: 0 | 1 = 0, tenant = 9, etat: 'jeu' | 'but' | 'reprise' = 'jeu', reste = 0, souffle = 0, retard = 0, chant = 0, frisson = 0, annule = false;
   let vol: { a: { x: number; y: number; z: number }; b: { x: number; y: number; z: number }; k: number; d: number; arc: number; puis: () => void } | null = null;
   /** Minute atteinte par une action qui vient de se terminer. */
   let minuteFaite = 0;
@@ -54,13 +54,13 @@ export function creerMatch(scene: T.Scene, r: () => number): MatchRelief {
   const ranger = () => { for (let i = 0; i < 22; i++) { const c = i < 11 ? 0 : 1, f = place(i), s = cote(c), p = P[i]!; p.x = f[0] * s * (i % 11 ? .8 : 1); p.z = f[1] * s; p.up = 0; p.dive = 0; } };
 
   const tirer = (e: (typeof plan)[number]) => {
-    const s = cote(e.camp), z = { but: 2.9, arret: 1.6, poteau: 4.6, dehors: 8 }[e.issue] * (Math.round(e.m * 7) % 2 ? 1 : -1), h = P[tenant]!;
+    const s = cote(e.camp), z = { but: 2.9, arret: 1.6, poteau: 4.6, dehors: 8, annule: -2.7 }[e.issue] * (Math.round(e.m * 7) % 2 ? 1 : -1), h = P[tenant]!;
     h.h = Math.atan2(s * L - h.x, z - h.z);
     e.fait = true;
-    const gk = P[e.camp ? 0 : 11]!; gk.dive = z * (e.issue === 'but' ? -.6 : .95);
-    envoyer({ x: s * (e.issue === 'but' ? L + 2 : e.issue === 'arret' ? L - 2 : e.issue === 'poteau' ? L : L + 7), y: e.issue === 'arret' ? 1.2 : 2, z }, .7, 1.6, () => {
+    const gk = P[e.camp ? 0 : 11]!; const dedans = e.issue === 'but' || e.issue === 'annule'; gk.dive = z * (dedans ? -.6 : .95);
+    envoyer({ x: s * (dedans ? L + 2 : e.issue === 'arret' ? L - 2 : e.issue === 'poteau' ? L : L + 7), y: e.issue === 'arret' ? 1.2 : 2, z }, .7, 1.6, () => {
       gk.dive = 0; minuteFaite = Math.max(minuteFaite, e.m); retard = 0;
-      if (e.issue === 'but') { etat = 'but'; reste = 4.6; api.fete = { camp: e.camp, cote: s }; }
+      if (dedans) { annule = e.issue === 'annule'; etat = 'but'; reste = 4.6; api.fete = { camp: e.camp, cote: s }; }
       else if (e.issue === 'poteau') { frisson = 1.3; envoyer({ x: s * (L - 20), y: .6, z: -z * 3 }, .8, 3, () => { camp = (1 - e.camp) as 0 | 1; tenant = pres(camp, false); souffle = .5; }); }
       else { frisson = 1; camp = (1 - e.camp) as 0 | 1; tenant = e.camp ? 0 : 11; b.x = s * (L - 3); b.y = .6; b.z = 0; souffle = 1; }
     });
@@ -71,6 +71,8 @@ export function creerMatch(scene: T.Scene, r: () => number): MatchRelief {
       reste -= dt;
       const f = api.fete!;
       P.forEach((p, i) => { if (i > 21) return; const mien = (i < 11 ? 0 : 1) === f.camp; p.up = 0; if (mien && i % 11) { if (goTo(p, f.cote * (40 + (i % 3) * 2), 26 + (i % 4) * 1.9 - 3, 9, dt)) { p.up = 1; p.h = 0; } } else p.v = 0; });
+      // But annulé : le gardien relance, comme si de rien n'était.
+      if (reste <= 0 && annule) { annule = false; etat = 'jeu'; for (const p of P) p.up = 0; camp = (1 - f.camp) as 0 | 1; tenant = camp * 11; b.x = f.cote * (L - 5); b.y = .6; b.z = 0; souffle = 1.4; api.fete = null; return; }
       if (reste <= 0) { etat = 'reprise'; reste = 2; b.x = 0; b.y = .6; b.z = 0; for (const p of P) p.up = 0; }
       return;
     }

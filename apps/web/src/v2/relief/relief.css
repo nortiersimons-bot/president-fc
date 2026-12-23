@@ -303,3 +303,8 @@ button.relief-pin:focus-visible, .relief-lieux button:focus-visible, .relief-hud
 .zone-bilan { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-size: .96rem; } .zone-bilan b { font: 700 1.35rem/1.1 'Barlow Condensed', var(--font); color: #ffc72c; font-variant-numeric: tabular-nums; } .zone-bilan .moins { flex-basis: 100%; color: #dfe5df; font-size: .88rem; }
 .relief-pin > .r > b { font: 700 1.5rem/1 'Barlow Condensed', var(--font); } .zone-repli { position: absolute; inset: 5rem .8rem auto; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; } .zone-repli button { min-height: 50px; }
 .verres-titre { margin: 0; text-align: center; color: #fff; text-transform: none; font: 700 1.4rem/1.1 'Barlow Condensed', var(--font); }
+
+/* Devant le stade, et l'arbitrage vidéo */
+.devant > p { margin: 0; text-align: center; } .devant-payer { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; } .devant-payer > p { margin: 0; align-self: center; } .devant-payer button { display: grid; align-content: center; justify-items: center; text-align: center; line-height: 1.1; padding: .45rem .5rem; min-height: 62px; } .devant-payer .clair { border: 0; border-radius: 12px; background: #f7f3e8; color: #16231c; } .devant-payer small { display: block; font-weight: 500; font-size: .84rem; }
+.ralenti-barre { display: flex; align-items: center; gap: .6rem; min-height: 48px; } .ralenti-barre .relief-i { width: 24px; height: 24px; flex: none; } .ralenti-barre input { flex: 1; min-width: 0; height: 44px; accent-color: #ffc72c; }
+.ralenti .entree-choix.horaire button { text-align: center; align-content: center; } .ralenti > p { margin: 0; text-align: center; }

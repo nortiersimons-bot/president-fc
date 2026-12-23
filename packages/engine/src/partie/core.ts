@@ -49,6 +49,7 @@ import { clausesEte, marcheFinSaison, marcheJour } from './marche.ts';
 import { sectionsFinSaison, sectionsJour } from './sections.ts';
 import { communeJour, realiserFusion } from './commune.ts';
 import { assurerPresidence, presidenceFinSaison, presidenceJour } from './presidence.ts';
+import { abordsJour } from './abords.ts';
 import { quotidienApresMatch, quotidienJour } from './quotidien.ts';
 import { reserveJour } from './reserve.ts';
 import { coupesNouvelleSaison, jouerAmicaux, jouerCoupesDuJour, nomTour, prochainMatchCoupe, type Coupe, type Paire } from './coupes.ts';
@@ -601,6 +602,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     communeJour(p);
     presidenceJour(p);
     quotidienJour(p);
+    abordsJour(p);
     feuilleJour(p);
     jeunesJour(p);
     reserveJour(p);
@@ -790,7 +792,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   // Tout ce qui appartient au club quitté reste au club quitté.
   entourageDepart(p);
   delete p.horaire; delete p.reports; delete p.huisClos; delete p.radio; delete p.radioProposee;
-  delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard;
+  delete p.fanzone; delete p.fanzoneRefusee; delete p.camions; delete p.grandStade; delete p.gobelets; delete p.gobeletsPlusTard; delete p.abords;
   delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;

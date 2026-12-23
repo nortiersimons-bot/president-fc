@@ -51,4 +51,8 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const o = partie('g183', 8); for (let i = 0; i < 300 && (!E.gobeletsAProposer(o) || jourDeMatch(o) || E.equipeAuBar(o)); i++) continuer(o, 1); garder('gobelets', o);
   const c = partie('c183', 5); for (let i = 0; i < 300 && !E.prochainMatchCoupe(c); i++) continuer(c, 1);
   const tire = E.prochainMatchCoupe(c)!; tire.paire.home = c.clubId; tire.paire.away = Object.values(c.pyramid.series).find((x) => x.level === 1)!.clubIds[3]!; garder('grandecoupe', c);
+  // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
+  const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
+  E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);
+  chercher: for (const g of ['a', 'b', 'c']) { const q = partie(`v184${g}`, 1); for (let i = 0; i < 200; i++) { const avant = jourDeMatch(q) ? JSON.stringify(q) : null; continuer(q, 1); const m = q.matchs.at(-1), x = avant && m ? E.revuesVideo(q, m)[0] : null; if (x && x.minute < 16) { writeFileSync(`${dossier}/video.json`, avant!); break chercher; } } }
 }

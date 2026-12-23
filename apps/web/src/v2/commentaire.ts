@@ -2,7 +2,7 @@
  * Commentaires du match en direct : une phrase par fait du match, et des phrases d'ambiance entre les faits,
  * tirées de la domination réelle de la tranche (le moteur a déjà tout calculé, on ne fait que raconter).
  */
-import type { ArretMatch, MatchEvent } from '@president-fc/engine';
+import { motVideo, type ArretMatch, type MatchEvent, type Revue } from '@president-fc/engine';
 
 export interface Ligne { minute: number; side: 'home' | 'away' | 'neutre'; texte: string; fort: boolean; type: string }
 
@@ -72,6 +72,7 @@ export function commentaires(
   nom: (id: string) => string,
   equipes: { home: string; away: string },
   fin: number,
+  revues: Revue[] = [],
 ): Ligne[] {
   const out: Ligne[] = [{ minute: 0, side: 'neutre', texte: `Coup d’envoi entre ${equipes.home} et ${equipes.away}.`, fort: false, type: 'debut' }];
   let h = 0, a = 0;
@@ -82,6 +83,8 @@ export function commentaires(
       let t = fmt(e.arret ? ARRET_JEU[e.arret].but : pick(BUT, g), { j: nom(e.playerId) });
       if (e.assistId) t += fmt(pick(PASSE, g + 3), { a: nom(e.assistId) });
       out.push({ minute: e.minute, side: e.side, texte: `${t} ${h}-${a}.`, fort: true, type: 'goal' });
+    } else if (e.type === 'shot' && revues.some((x) => x.annule && x.minute === e.minute && x.joueur === e.playerId)) {
+      out.push({ minute: e.minute, side: e.side, texte: `${nom(e.playerId)} marque ! Mais l’arbitre porte la main à l’oreille.`, fort: true, type: 'shot' });
     } else if (e.type === 'shot') {
       if (e.xg < 0.12 && e.arret !== 'coupFranc') continue;
       out.push({ minute: e.minute, side: e.side, texte: fmt(e.arret ? ARRET_JEU[e.arret][e.onTarget ? 'arret' : 'rate'] : pick(e.onTarget ? ARRET : RATE, g), { j: nom(e.playerId) }), fort: e.xg >= 0.3, type: 'shot' });
@@ -95,6 +98,7 @@ export function commentaires(
       out.push({ minute: e.minute, side: e.side, texte: fmt(pick(CHANGE, g), { on: nom(e.onId), off: nom(e.offId) }), fort: false, type: 'sub' });
     }
   }
+  for (const x of revues) out.push({ minute: x.penalty ? Math.max(1, x.minute - 1) : x.minute + 1, side: x.side, texte: `Vidéo : ${motVideo(x)}`, fort: true, type: 'video' });
   // Ambiance : une phrase par tranche de 5 minutes où il ne s'est rien passé.
   const occupees = new Set(out.map((l) => Math.floor(l.minute / 5)));
   for (let s = 0; s * 5 < fin; s++) {

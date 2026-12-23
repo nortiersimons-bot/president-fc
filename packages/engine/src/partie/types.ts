@@ -201,6 +201,8 @@ export interface Partie {
   grandStade?: import('./grandstade.ts').GrandStade;
   gobelets?: import('./gobelets.ts').Gobelets;
   gobeletsPlusTard?: number;
+  /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
+  abords?: import('./abords.ts').Abords;
   affaireFeuille?: import('./feuille.ts').AffaireFeuille;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */

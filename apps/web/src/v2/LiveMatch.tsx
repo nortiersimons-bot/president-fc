@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORMATIONS, MI_TEMPS, STYLES_ARBITRE, arbitreDuMatch, tirMilieuPossible, type ResultatMilieu, buvettePossible, ordresPossibles, placesDuMatch, proposDuMatch, type PlaceMatch, type CauserieMiTemps, type MatchJoue, type OrdreJeu, type OrdreMatch, type Partie } from '@president-fc/engine';
 import { auditeursDuMatch, matchHuisClos, phraseRadio, salutPossible, voixRadio, type IssuePanne } from '@president-fc/engine';
+import { revuesVideo, type Revue } from '@president-fc/engine';
+import { RalentiEcran } from './relief/Ralenti.tsx';
 import { Banc } from './Banc.tsx';
 import { Ailleurs } from './relief/Ailleurs.tsx';
 import { PanneEcran } from './relief/Panne.tsx';
@@ -89,7 +91,9 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
   const reduit = animationsReduites();
   const [son, setSon] = useState(sonActif());
   const nomCourt = (id: string) => { const j = p.players[id]; return j ? `${j.firstName[0]}. ${j.lastName}` : ''; };
-  const lignes = useMemo(() => commentaires(r.events, r.pressure, nomCourt, { home: home.short, away: away.short }, fin), [r]);
+  // L'arbitrage vidéo : le match s'arrête, on revoit l'action.
+  const revues = useMemo(() => revuesVideo(p, m), [m]), [appel, setAppel] = useState<Revue | null>(null), [video, setVideo] = useState<Revue | null>(null);
+  const lignes = useMemo(() => commentaires(r.events, r.pressure, nomCourt, { home: home.short, away: away.short }, fin, revues), [r]);
   const nous: 'home' | 'away' = m.homeId === p.clubId ? 'home' : 'away';
 
   // Le match en relief : il retient le chrono le temps que le ballon entre, puis pendant la fête.
@@ -110,7 +114,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
   const [flash, setFlash] = useState<{ cle: number; nom: string; couleur: string } | null>(null);
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 3300); return () => clearTimeout(t); }, [flash]);
   useEffect(() => { chrono.current = minute; }, [minute]);
-  const arrete = pause || banc || minute >= butee;
+  const arrete = pause || banc || !!video || minute >= butee;
   useEffect(() => { scene.current?.figer(arrete); });
 
   // Sons : sifflets et réactions du public quand le chrono passe sur un fait (pas pendant les temps forts rejoués).
@@ -128,8 +132,9 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
       if (avant < 45 && minute >= 45) sifflet(2);
       if (avant < fin && minute >= fin && !finSifflee.current) { finSifflee.current = true; sifflet(3); annoncer(phraseRadio(voix?.style ?? 'pose', 'fin', 0, { s: `${r.homeGoals}-${r.awayGoals}` }), 'fin', true); }
       // Entre deux buts, la voix du club raconte ce qui se passe.
-      const l = lignes.find((x) => x.minute > avant && x.minute <= minute && ['ambiance', 'shot', 'yellow', 'debut'].includes(x.type)); if (l) annoncer(l.texte, `l${l.minute}`);
+      const l = lignes.find((x) => x.minute > avant && x.minute <= minute && ['ambiance', 'shot', 'video', 'yellow', 'debut'].includes(x.type)); if (l) annoncer(l.texte, `l${l.minute}`);
     }
+    const rv = revoir === null ? revues.find((x) => x.quand > avant && x.quand <= minute) : undefined; if (rv) { setAppel(rv); if (rv.annule && !matchHuisClos(p, m0)) clameur(rv.side === nous); }
     for (const e of r.events) {
       if (e.minute <= avant || e.minute > minute) continue;
       if (e.type === 'goal' || e.type === 'red') annoncer(phraseRadio(voix?.style ?? 'pose', e.type === 'red' ? 'rouge' : e.side === nous ? 'pour' : 'contre', e.minute, { j: nomCourt(e.playerId) }), `${e.type}${e.minute}`, true);
@@ -139,6 +144,9 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
       else if (e.type === 'red') sifflet(1);
     }
   }, [minute]);
+
+  // On laisse le temps de fêter avant que l'arbitre ne porte la main à l'oreille.
+  useEffect(() => { if (!appel) return; const t = setTimeout(() => { setAppel(null); if (chrono.current - appel.quand < 4) { sifflet(1); setVideo(appel); } }, appel.penalty || (!appel.accorde && !appel.annule) ? 250 : 3000 / (.7 + vitesse * .45)); return () => clearTimeout(t); }, [appel]);
 
   // Temps forts : on rejoue chaque moment, puis on passe au suivant.
   useEffect(() => {
@@ -153,7 +161,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
   const lancerRevoir = () => { if (!forts.length) return; setPause(false); setVitesse(1); setRevoir(0); setMinute(Math.max(0, forts[0]!.minute - 2.5)); };
 
   useEffect(() => {
-    if (pause || banc || minute >= butee) return;
+    if (pause || banc || video || appel || minute >= butee) return;
     let raf = 0;
     const step = (t: number) => {
       if (t0.current === null) t0.current = t;
@@ -166,13 +174,14 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
         chrono.current = y; rester(y - x);
         const but = r.events.find((e) => e.type === 'goal' && e.minute > x && e.minute <= y);
         if (but && but.type === 'goal') setFlash({ cle: but.minute, nom: nomCourt(but.playerId), couleur: kit[but.side][0] });
-        if (but || y >= butee || Math.floor(y) !== Math.floor(x) || r.events.some((e) => e.minute > x && e.minute <= y)) setMinute(y);
+        const nul = revues.find((q) => q.annule && q.minute > x && q.minute <= y); if (nul) setFlash({ cle: nul.minute + .5, nom: nomCourt(nul.joueur), couleur: kit[nul.side][0] });
+        if (but || nul || y >= butee || Math.floor(y) !== Math.floor(x) || r.events.some((e) => e.minute > x && e.minute <= y)) setMinute(y);
       }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(raf); last.current = 0; };
-  }, [pause, banc, vitesse, butee, minute >= butee, relief]);
+  }, [pause, banc, video, appel, vitesse, butee, minute >= butee, relief]);
 
   const passes = r.events.filter((e) => e.minute <= minute);
   const score = { h: passes.filter((e) => e.type === 'goal' && e.side === 'home').length, a: passes.filter((e) => e.type === 'goal' && e.side === 'away').length };
@@ -360,6 +369,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis }: { p: Part
         {relief && flash && <div className="relief-flash" aria-hidden="true" key={flash.cle}><div style={{ '--c': flash.couleur } as React.CSSProperties}>BUT !<small>{flash.nom}</small></div></div>}
         {relief ? <div className="relief-bas" ref={bas}>{contenu}</div> : contenu}
       </div>
+      {video && <RalentiEcran p={p} m={m} revue={video} kit={kit} nous={video.side === nous} onFin={() => setVideo(null)} />}
       {dansLeNoir && <PanneEcran p={p} m={m} minute={Math.floor(noir!)} onFin={(x) => { if (x === 'remis') onRemis?.(); else setIssuePanne(x); }} />}
       {auSalut && <SalutEcran sombre={panne !== undefined} p={p} m={m} onFin={() => { setAuSalut(false); setSalue(p.salut === m.date); }} />}
       {auBar && <MiTempsEcran p={p} m={m} renfort={ordres.includes('comptoir')} onFin={(x) => { setAuBar(false); if (x) setService(x); }} />}

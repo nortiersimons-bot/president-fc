@@ -14,6 +14,7 @@
 import { aHuisClos, apresHuisClos, matchHuisClos } from './huisclos.ts';
 import { effetHoraire } from './horaire.ts';
 import { famillesDuJour, reglerEntree } from './entree.ts';
+import { abordsApresMatch, publicAbords } from './abords.ts';
 import { publicZone, reglerZone } from './fanzone.ts';
 import { gobeletsApresMatch } from './gobelets.ts';
 import { capacitePour, facteurGrandVisiteur, stadeLoue } from './grandstade.ts';
@@ -418,6 +419,7 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
     { nom: 'Coupe', f: !table.some((r) => r.clubId === awayId) ? 1.25 : 1 },
     ...(facteurGrandVisiteur(p, awayId) > 1 ? [{ nom: 'Un club professionnel en visite', f: facteurGrandVisiteur(p, awayId) }] : []),
     ...(publicZone(p, date) > 1 ? [{ nom: 'Fan-zone avant le match', f: publicZone(p, date) }] : []),
+    ...(stadeLoue(p, awayId, date) ? [] : publicAbords(p, estDerby(p, awayId))),
     ...(stadeLoue(p, awayId, date) ? [{ nom: 'Un plus grand stade', f: 1.12 }] : []),
     { nom: 'Prix d’entrée', f: Math.min(1.6, Math.pow(e.entree / Math.max(0.5, v.prixEntree || 0.5), 0.6)) },
     { nom: 'Installations', f: facteurAffluence(p) },
@@ -479,6 +481,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     if (heure?.lumiere) { mouvement(p, 'frais fixes', -heure.lumiere); notes.push(`Match en nocturne : ${heure.lumiere} € d’électricité pour les projecteurs.`); }
     if (loue) { mouvement(p, 'buvette', -recetteBuvette / 2); notes.push(`Stade loué : ${aff.toLocaleString('fr-BE')} spectateurs, et la moitié des ventes du bar pour ceux qui nous reçoivent.`); }
     else { const z = reglerZone(p, m, aff); if (z) notes.push(z); }
+    if (!loue) notes.push(...abordsApresMatch(p, aff, estDerby(p, m.awayId)));
     const gob = gobeletsApresMatch(p, loue ? 0 : aff); if (gob) notes.push(gob);
     courbeMatch(p, aff, recetteBuvette, m.awayId);
     const foule = reglerAccueil(p, m, aff);

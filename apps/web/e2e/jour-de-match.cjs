@@ -119,6 +119,18 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       await x.pin('Grand match'); await p.locator('.feuille-cotes button').nth(1).click(); await p.waitForTimeout(2500); await x.large('stade à louer'); await x.shot('stade'); await p.getByRole('button', { name: /Louer pour/ }).click(); await p.getByRole('button', { name: 'Retour au club' }).click(); await p.waitForTimeout(600);
       check(await p.locator('.relief-pin', { hasText: 'Grand match' }).count() === 0, 'grande coupe : stade choisi une seule fois');
     })]);
+    await Promise.all([jouer('devant', async (p, x) => {
+      const pin = p.locator('.relief-pin[aria-label*="devant les marches"]'); await pin.evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await x.large('accès'); await x.shot('acces');
+      await p.getByRole('button', { name: /aide publique/ }).click(); await p.getByText('Aide publique :').waitFor(); await p.getByRole('tab', { name: 'Venir' }).click(); await p.getByRole('radio', { name: /Chaque match/ }).click(); await p.getByRole('button', { name: 'Lancer la navette' }).click();
+      await p.getByRole('tab', { name: 'Familles' }).click(); await p.getByRole('radio', { name: /Un coin/ }).click(); await p.getByRole('button', { name: 'Ouvrir la tribune des familles' }).click(); check(await p.getByRole('button', { name: 'Ouvrir la tribune des familles' }).count() === 0, 'devant : tribune des familles ouverte'); await x.large('familles'); await x.shot('familles');
+      await p.getByRole('button', { name: 'Fermer', exact: true }).click(); await p.waitForTimeout(600); check(await pin.count() === 0, 'devant : proposé une seule fois');
+    }), jouer('retour', async (p, x) => {
+      const pin = p.locator('.relief-pin[aria-label*="revient au stade"]'); await pin.evaluate((e) => e.click()); await p.getByRole('button', { name: 'Passer' }).click(); await x.shot('retour'); await p.getByRole('button', { name: 'Lui serrer la main' }).click(); await p.getByRole('button', { name: 'Retour au club' }).click(); await p.waitForTimeout(600); check(await pin.count() === 0, 'devant : le vieux fidèle est salué une seule fois');
+    }), jouer('video', async (p, x) => {
+      await p.locator('.v2-go').click(); await p.waitForTimeout(900); for (const n of ['Jouer quand même', /^Rien/]) { const l = p.getByRole('button', { name: n }); if (await l.count()) { await l.first().click(); await p.waitForTimeout(400); } }
+      await p.waitForSelector('.ralenti', { timeout: 90000 }); await p.waitForSelector('.relief-balade .relief-plein.pret'); await p.locator('.ralenti-barre input').fill('500'); await x.large('vidéo'); await x.shot('video'); await p.locator('.ralenti .entree-choix button').first().click();
+      check(/vu juste|parié/.test(await p.locator('.ralenti').innerText()), 'vidéo : la décision répond à l’avis'); await p.getByRole('button', { name: 'Reprendre le match' }).click(); await p.waitForTimeout(1500); check(await p.locator('.ralenti').count() === 0 && await p.locator('.v2-live').count() === 1, 'vidéo : le match reprend');
+    })]);
     await jouer('pro', async (p, x) => { await accueil(p, x); await entree(p, x); await president(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
   } finally { await browser.close(); try { process.kill(-server.pid); } catch {} }
   console.log(failed ? `${failed} échec(s)` : 'OK'); process.exit(failed ? 1 : 0);

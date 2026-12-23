@@ -192,6 +192,8 @@ export * from './partie/panne.ts';
 export * from './partie/saluer.ts';
 export * from './partie/radio.ts';
 export * from './partie/fanzone.ts';
+export * from './partie/abords.ts';
+export * from './partie/video.ts';
 export * from './partie/grandstade.ts';
 export * from './partie/gobelets.ts';
 export * from './partie/gestes.ts';

@@ -18,3 +18,5 @@ export { creerSalut, type EtatSalut, type MondeSalut } from './salut.ts';
 export { creerAntenne, type EtatAntenne } from './antenne.ts';
 export { creerPlace, type EtatPlace, type MondePlace } from './place.ts';
 export { creerVerres, type EtatVerres, type MondeVerres, type ReglageVerres } from './verres.ts';
+export { creerRalenti, type EtatRalenti, type MondeRalenti } from './ralenti.ts';
+export { creerDevant, type EtatDevant, type MondeDevant, type ReglageDevant } from './devant.ts';

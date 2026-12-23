@@ -1,6 +1,6 @@
 /** Le décor du match en direct : le stade de l'hôte, les vraies actions du résultat et la caméra. */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { matchDuSoir, matchHuisClos, niveau, portraitOf, stadeLoue, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
+import { matchDuSoir, matchHuisClos, niveau, portraitOf, revuesVideo, stadeLoue, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
 import type { MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
@@ -41,14 +41,15 @@ function planDuMatch(p: Partie, m: MatchJoue, base: Record<string, [number, numb
   for (const e of r.events) if (e.type === 'sub' && rang.has(e.offId)) rang.set(e.onId, rang.get(e.offId)!);
   const joueurs = cotes.map((c) => r.lineups[c].starters.map((s): JoueurMatch => { const t = portraitOf(`${p.seed}:${s.playerId}`, { kind: 'player' }); return { nom: p.players[s.playerId]?.lastName ?? '', peau: t.skin, cheveux: t.hairColor }; })) as PlanMatch['joueurs'];
   const actions: ActionMatch[] = [];
+  const revues = revuesVideo(p, m), annule = (e: { minute: number; type: string }) => e.type === 'shot' && revues.some((x) => x.annule && x.minute === e.minute);
   const faire = (e: (typeof r.events)[number]): ActionMatch | null => {
     if (e.type !== 'goal' && e.type !== 'shot') return null;
     const camp = e.side === 'home' ? 0 : 1, passeur = e.type === 'goal' && e.assistId ? rang.get(e.assistId) : undefined;
-    return { m: e.minute, camp, issue: e.type === 'goal' ? 'but' : e.onTarget ? 'arret' : e.xg >= .3 && e.minute % 3 === 0 ? 'poteau' : 'dehors', tireur: rang.get(e.playerId) ?? camp * 11 + 9, ...(passeur !== undefined ? { passeur } : {}) };
+    return { m: e.minute, camp, issue: e.type === 'goal' ? 'but' : annule(e) ? 'annule' : e.onTarget ? 'arret' : e.xg >= .3 && e.minute % 3 === 0 ? 'poteau' : 'dehors', tireur: rang.get(e.playerId) ?? camp * 11 + 9, ...(passeur !== undefined ? { passeur } : {}) };
   };
   for (const e of r.events) if (e.type === 'goal') actions.push(faire(e)!);
   // Les autres tirs quand ils ont la place de se jouer, les plus dangereux d'abord.
-  for (const e of [...r.events].flatMap((x) => (x.type === 'shot' ? [x] : [])).sort((a, b) => b.xg - a.xg)) if (actions.every((a) => Math.abs(a.m - e.minute) >= 3)) actions.push(faire(e)!);
+  for (const e of [...r.events].flatMap((x) => (x.type === 'shot' ? [x] : [])).sort((a, b) => Number(annule(b)) - Number(annule(a)) || b.xg - a.xg)) if (actions.every((a) => Math.abs(a.m - e.minute) >= 3)) actions.push(faire(e)!);
   actions.sort((a, b) => a.m - b.m);
   const sorties = r.events.flatMap((e) => (e.type === 'red' && rang.has(e.playerId) ? [{ m: e.minute, i: rang.get(e.playerId)! }] : []));
   return { actions, places, tenues: [kit.home, kit.away], joueurs, pression: r.pressure?.length ? r.pressure : [.5], sorties };
