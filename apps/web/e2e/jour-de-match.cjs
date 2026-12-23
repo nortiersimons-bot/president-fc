@@ -312,6 +312,21 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
         await p.waitForSelector('[data-veille="voleur"]', { state: 'attached', timeout: 60000 }); await p.waitForTimeout(700); const k = Number(await p.locator('[data-veille]').getAttribute('data-ecran')); await p.mouse.click([105, 285][k % 2], [210, 420][k >> 1]); await p.waitForTimeout(300); await shot('veille'); await p.getByRole('button', { name: 'Retourner au lit' }).waitFor();
         check(/lâche le fût/.test(await p.locator('.mots-bas h3').innerText()), 'veille : le voleur est surpris'); await p.getByRole('button', { name: 'Retourner au lit' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="alarme sonne"]').count() === 0, 'veille : une seule alerte');
       }),
+      jouer('commerces', async (p, { shot, large }) => {
+        const bouton = (n) => p.getByRole('button', { name: n, exact: true }), plein = () => p.waitForSelector('.relief-balade .relief-plein.pret');
+        await p.waitForTimeout(1000); await p.getByText('Club', { exact: true }).last().click(); await p.getByText('Finances', { exact: true }).click(); await p.getByText('Sponsors', { exact: true }).first().click(); await p.getByText('La tournée').first().locator('xpath=ancestor::*[.//button][1]//button').first().click(); await plein(); await large('commerces');
+        for (let v = 0; v < 3; v++) { await bouton('Pousser la porte').click(); await p.locator('.entree-choix button').first().click(); await p.waitForTimeout(500); if (await bouton('Un lot pour la tombola').count()) await bouton('Un lot pour la tombola').click(); await shot(`commerces-${v}`); await p.locator('.mots-bas .v2-primary').click(); if (v < 2) { await plein(); await bouton('Commerce suivant').click(); } }
+        await bouton('Rentrer au club').click(); await p.locator('.relief-balade').waitFor({ state: 'detached' });
+      }),
+      jouer('cercle', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="attend sa table"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('cercle');
+        await p.locator('.mots-bas .v2-primary').click(); await p.waitForTimeout(900); await shot('cercle'); await p.locator('.mots-bas .v2-primary').click(); await p.locator('.relief-balade').waitFor({ state: 'detached' });
+      }),
+      jouer('journeesponsors', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="garder le but"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('journeesponsors'); await p.locator('.mots-bas .v2-primary').click();
+        for (let i = 0; i < 9 && await p.getByRole('button', { name: 'Taper dans vos gants' }).isVisible(); i++) { await p.getByRole('button', { name: 'Taper dans vos gants' }).click(); await p.locator('.gants-coups button:enabled').first().click(); await p.waitForTimeout(500); if (!i) await shot('journeesponsors'); await p.locator('.mots-bas .v2-primary').waitFor({ timeout: 30000 }); }
+        await p.getByRole('button', { name: 'Rejoindre le barbecue' }).click(); await p.locator('.relief-balade').waitFor({ state: 'detached' });
+      }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');
         check(/Moral/.test(await p.locator('.convocation .zone-bilan').innerText()), 'entretien : le moral du joueur réagit'); await p.getByRole('button', { name: 'Le raccompagner' }).click(); await p.waitForTimeout(500); check(await p.locator('.relief-pin[aria-label*="perdu son ami"]').count() === 0, 'entretien : reçu une seule fois');

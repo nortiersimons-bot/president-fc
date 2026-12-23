@@ -233,6 +233,7 @@ export interface Partie {
   veillees?: import('./veillees.ts').EtatVeillees;
   installes?: import('./installes.ts').EtatInstalles;
   protege?: import('./protege.ts').EtatProtege;
+  commerces?: import('./commerces.ts').EtatCommerces;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

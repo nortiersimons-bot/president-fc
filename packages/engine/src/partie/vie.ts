@@ -42,6 +42,7 @@ import { coutRenforts, facteurCaisse, postesDuMatch, presenceBar } from './benev
 import { bonusReseau } from './courrier.ts';
 import { enPro, evenementPro, nomEmplacementPro, type FicheEvenement } from './grandclub.ts';
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
+import { lotsTombola } from './commerces.ts';
 import { facteurEnergie, facteurSubsideCommunal } from './commune.ts';
 import { absentsExamens } from './quotidien.ts';
 import { reglerAccueil } from './foule.ts';
@@ -820,7 +821,7 @@ export function organiserEvenement(p: Partie, ev: Evenement): Resultat {
   const rng = rngOf(p, `evenement:${ev}`);
   const e = ECHELLE[Math.max(6, niveau(p))]!;
   const echelle = e.spect / 45;
-  const recette = enPro(p) ? Math.round(d.cout * (d.rendement ?? 1) * (0.8 + rng.next() * 0.4)) : Math.round(d.cout * (d.rendement ?? 1) * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60));
+  const recette = Math.round((enPro(p) ? Math.round(d.cout * (d.rendement ?? 1) * (0.8 + rng.next() * 0.4)) : Math.round(d.cout * (d.rendement ?? 1) * (1.2 + rng.next() * 0.8) * Math.min(1.8, Math.sqrt(echelle)) * (0.85 + Math.min(dispo, 20) / 60))) * (ev === 'tombola' ? lotsTombola(p) : 1));
   mouvement(p, ev === 'entreprises' ? 'locations' : 'événements', recette - d.cout);
   const usure = effetGeste(p, `evenement:${ev}`, 1);
   if (ev === 'car') { const sp = p.supporters; if (sp) sp.humeur = clamp(sp.humeur + 4 * usure); for (const id of p.squads[p.clubId] ?? []) { const pl = p.players[id]; if (pl) pl.morale = clamp(pl.morale + 3); } }

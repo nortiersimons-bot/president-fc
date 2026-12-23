@@ -16,6 +16,7 @@ import { graineDe } from './etat.ts';
 import type { EtatEtals, MondeEtals } from './etals.ts';
 import type { EtatRavito, MondeRavito } from './ravito.ts';
 import { Icone, Scene } from './Relief.tsx';
+import { LignesCommerces } from './Commerces.tsx';
 import { LignesVeillees } from './Veillees.tsx';
 
 /* ---------- De table en table ---------- */
@@ -146,6 +147,7 @@ export function AgapesCarte({ p }: { p: Partie }) {
           <li><div><strong>La brocante</strong><small>{insecable(b ? `${b.n} stands, le ${dateCourte(b.date)}` : db && db.annee === Number(p.date.slice(0, 4)) ? `${euros(db.gain)} cette année` : brocantePossible(p) ? 'Un dimanche de juin, sur le parking' : 'Se prépare à partir d’avril')}</small></div><button className="v2-ghost" disabled={!brocantePossible(p) && !brocanteDuJour(p)} onClick={() => allerA({ quoi: 'brocante' })}>{brocanteDuJour(p) ? 'Y aller' : b ? 'Prête' : 'Préparer'}</button></li>
           <li><div><strong>La marche gourmande</strong><small>{insecable(m ? `${m.inscrits} inscrits, le ${dateCourte(m.date)}` : nonM ?? (dm ? `La dernière fois : ${dm.marcheurs} marcheurs, ${euros(dm.gain)}` : 'Gros travail, gros bénéfice'))}</small></div><button className="v2-ghost" disabled={!!nonM && !marcheDuJour(p)} onClick={() => allerA({ quoi: 'gourmande' })}>{marcheDuJour(p) ? 'Y aller' : m ? 'Prête' : 'Préparer'}</button></li>
           <LignesVeillees p={p} />
+          <LignesCommerces p={p} />
         </>}
       </ul>
     </Card>
