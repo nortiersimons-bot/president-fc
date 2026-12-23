@@ -236,6 +236,8 @@ export interface Partie {
   commerces?: import('./commerces.ts').EtatCommerces;
   /** Maillot extérieur, maillot d'époque et sa vente, boutique en ligne. */
   garderobe?: import('./garderobe.ts').EtatGarderobe;
+  /** Les meneurs du kop, leur local, leur drap, et le nom de la tribune. */
+  kop?: import('./kop.ts').EtatKop;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

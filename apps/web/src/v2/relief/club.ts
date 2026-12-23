@@ -383,6 +383,8 @@ export function creerClub(e0: EtatClub): MondeClub {
     n.position.set(0, hautN - .9, -37.5); scene.add(n);
   }
 
+  if (e.drap) { const g = grand ? 1.7 : 1, d = textPlane(e.drap.texte, 27 * g, 3.4 * g, { bg: '#f6f2e6', fg: e.drap.contre ? '#a8261f' : clair(c1) ? '#1d2a33' : c1 }); d.position.set(grand ? 0 : -31, 2.1 + 1.7 * g, -37.6); d.rotation.x = -.06; scene.add(d); const q = new Builder(); for (const s of [-1, 1]) q.block('#6d4c33', d.position.x + s * 13.6 * g, 0, -37.7, .35, 2.4 + 3.5 * g, .35); scene.add(q.mesh()); }
+
   /* Buvette, vestiaires, secrétariat, éclairage */
   const b = new Builder(), w = new Builder(), l = new Builder(), sale = (c: string, i: keyof EtatClub['inst']) => melange(c, '#857d6c', (1 - e.inst[i].etat / 100) * .6);
   const nb = e.inst.buvette.niveau, nv = e.inst.vestiaires.niveau;
@@ -395,6 +397,7 @@ export function creerClub(e0: EtatClub): MondeClub {
   const ens = textPlane((e.nomBuvette ?? (nb === 2 ? 'Club-house' : 'Buvette')).toUpperCase(), nb ? 11 : 7, 1.7, { bg: c1, fg: clair(c1) ? '#1d2a22' : '#fff' });
   ens.position.set(BX, nb === 2 ? 8 : 4.7, (nb === 2 ? -23.2 : -20.4) + OB); scene.add(ens);
   if (e.poses.solaire) { const n = nb ? 5 : 4, lp = nb ? 3.3 : 2.5; for (let i = 0; i < n; i++) for (let j = 0; j < (nb ? 2 : 1); j++) { const x = BX + (i - (n - 1) / 2) * (lp + .3), y = nb ? hb + 1.4 : 4.55, z = (nb ? -28 - j * 4.4 : -24.5) + OB; b.add('box', '#dfe6e8', x, y, z, lp + .14, .12, 3.3, 0, nb ? .5 : .46).add('box', '#1c3c70', x, y + .1, z + .04, lp, .12, 3.1, 0, nb ? .5 : .46).add('box', '#6f92c4', x, y + .17, z + .07, .07, .1, 3.1, 0, nb ? .5 : .46); } }
+  if (e.poses.local) { const X = -66, Z = 24; for (let i = 0; i < 6; i++) b.block(i % 2 ? c2 : c1, X, 0, Z - 5 + i * 2, 5, 4.6, 2); b.block('#2c3440', X, 4.6, Z, 5.2, .25, 12.2).block('#22282f', X + 2.55, 0, Z - 2, .1, 3.4, 1.8).block('#dfe9ee', X + 2.55, 1.8, Z + 2.5, .1, 1.4, 3).block('#6d4c33', X + 5, 0, Z + 3, 1, .9, 4); }
   if (e.poses.cameras) for (const s of [-1, 1]) { const x = BX + s * (nb ? 13.4 : 7.4), z = -20.6 + OB; b.block(C.steel, x, 0, z, .3, 7.4, .3).block('#f4f6f2', x - s * .6, 7, z + .4, 1.6, .7, .8).block('#1a1e22', x - s * 1.5, 7.15, z + .4, .3, .45, .5).block('#e8c42e', x, 2.4, z + .2, 1.2, 1, .1); }
   const tr3 = e.decor.terrasse, mursDecor: Obstacle[] = tr3 ? terrasse(b, BX + 6, -15.5 + OB, tr3, e.couleurs) : [];
   if (nb >= 1 && !tr3) for (let i = 0; i < nb * 2; i++) { const x = BX + 9.5, z = -15 + OB + i * 5.6; b.block(C.wood, x, 0, z, 2.6, 1, 1.4).block('#444', x, 0, z, .16, 3.8, .16).add('cone', i % 2 ? c2 : c1, x, 4.2, z, 5, 1.3, 5, .78); }

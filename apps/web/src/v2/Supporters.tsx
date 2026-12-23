@@ -8,6 +8,7 @@ import {
   reglerPrixArticle, rencontrerSupporters, tauxAbonnement, type Article, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, dateCourte, Pli } from './ui.tsx';
+import { KopCarte } from './relief/Kop.tsx';
 import { GarderobeCarte } from './relief/Garderobe.tsx';
 import { BoutiqueRelief } from './relief/Salles.tsx';
 import { reliefPossible } from './relief/Relief.tsx';
@@ -23,6 +24,7 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
   return (
     <>
       {relief && <BoutiqueRelief p={p} onChange={onChange} />}
+      <KopCarte p={p} />
       <GarderobeCarte p={p} />
       <SecuriteVue p={p} onChange={onChange} />
       <Card title={`Fidèles · ${s.noyau.toLocaleString('fr-BE')}`}>

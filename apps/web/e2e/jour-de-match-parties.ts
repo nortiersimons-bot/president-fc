@@ -124,6 +124,8 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   // La garde-robe : rien de cousu, des colis à préparer, un match en tenue d'époque, puis la vente du lendemain.
   const gr = partie('l201', 8); for (let i = 0; i < 4; i++) continuer(gr, 1); delete gr.visite; assurerVie(gr).caisse += 9000; garder('exterieur', gr); { const s = E.assurerSupporters(gr).boutique.stock; s.bonnet = 30; s.mug = 40; s.maillot = 30; } E.ouvrirWeb(gr, true); jusquA(gr, () => E.colisAPreparer(gr).length > 0); garder('colis', gr);
   E.commanderRetro(gr, 1988); jusquA(gr, () => E.venteRetroOuverte(gr) !== null); garder('venteretro', gr);
+  // Le kop : la doyenne ou un meneur demande quelque chose ; la tribune n'a pas encore de nom.
+  const kp = partie('l201', 8); for (let i = 0; i < 4; i++) continuer(kp, 1); delete kp.visite; assurerVie(kp).caisse += 9000; { const s = E.assurerSupporters(kp); s.noyau = 60; s.humeur = 60; } E.fonderClubSupporters(kp, 'Les Fidèles'); jusquA(kp, () => E.demandeKop(kp) !== null && !jourDeMatch(kp)); garder('kop', kp);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

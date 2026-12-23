@@ -293,7 +293,7 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       }),
       jouer('arrosoir', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('nav button').filter({ hasText: 'Club' }).first().click(); await p.getByText('Stade', { exact: true }).first().click(); await p.locator('.v2-ecoles li', { hasText: 'L’eau du terrain' }).getByRole('button').click(); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('arrosage'); await p.getByRole('button', { name: /^Ouvrir le robinet/ }).click(); await p.waitForTimeout(400);
-        await p.mouse.move(70, 150); await p.mouse.down(); for (let y = 150; y < 540; y += 34) { await p.mouse.move(70, y, { steps: 3 }); await p.mouse.move(325, y, { steps: 9 }); } await p.mouse.up(); await shot('arrosage'); await p.getByRole('button', { name: 'Enrouler le tuyau' }).waitFor({ timeout: 60000 });
+        await p.mouse.move(70, 150); await p.mouse.down(); /* comme un joueur : on continue de balayer tant qu'il reste de l'eau */ for (let k = 0; k < 6 && !(await p.getByRole('button', { name: 'Enrouler le tuyau' }).count()); k++) for (let y = 150 + (k % 2) * 17; y < 540; y += 34) { await p.mouse.move(70, y, { steps: 3 }); await p.mouse.move(325, y, { steps: 9 }); await p.waitForTimeout(30); } await p.mouse.up(); await shot('arrosage'); await p.getByRole('button', { name: 'Enrouler le tuyau' }).waitFor({ timeout: 60000 });
         check(!/surtout arrosé la ligne/.test(await p.locator('.mots-bas h3').innerText()), 'arrosage : le doigt reverdit le terrain'); await p.getByRole('button', { name: 'Enrouler le tuyau' }).click();
       }),
       jouer('padel', async (p, { shot, large }) => {
@@ -341,6 +341,16 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="maillots d’époque"]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('venteretro');
         for (let i = 0; i < 4; i++) { await p.locator('.encheres button:enabled').first().click({ timeout: 40000 }); await p.waitForTimeout(400); if (!i) await shot('venteretro'); await p.getByRole('button', { name: 'Adjugé !' }).click(); }
         await p.getByRole('button', { name: 'Ranger le marteau' }).click(); await p.locator('.relief-balade').waitFor({ state: 'detached' });
+      }),
+      jouer('kop', async (p, { shot, large }) => {
+        await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="kop" i]').evaluate((e) => e.click()); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('kop'); await p.waitForTimeout(1500);
+        const qui = (await p.locator('.mots-bas h3').innerText()).split(' ')[0], xs = W > 900 ? [705, 868, 1032] : [88, 195, 302], y = W > 900 ? 330 : 255;
+        for (const x of xs) { await p.mouse.click(x, y); await p.waitForTimeout(500); if (await p.locator('.entree-choix button').count()) break; }
+        check((await p.locator('.relief-balade').innerText()).includes(qui), 'kop : c’est bien la personne qui demande'); await p.locator('.entree-choix button').first().click(); await p.waitForTimeout(500); check(await p.locator('.entree-choix button').count() === 0, 'kop : la demande est réglée');
+        await p.getByRole('button', { name: 'Regarder ailleurs' }).click(); await p.getByRole('button', { name: /Leur donner un local/ }).click(); await p.waitForTimeout(1200); await shot('kop'); check(await p.getByRole('button', { name: /Leur donner un local/ }).count() === 0, 'kop : le local est ouvert'); await p.getByRole('button', { name: 'Sortir' }).click();
+        await p.locator('.v2-nav button, nav button').filter({ hasText: 'Club' }).first().click(); await p.getByText('Public', { exact: true }).click(); await p.locator('.v2-ecoles li', { hasText: 'Le nom de la tribune' }).getByRole('button').click(); await p.waitForSelector('.relief-balade .relief-plein.pret'); await large('nom de la tribune');
+        await p.getByRole('button', { name: 'Peindre la plaque' }).click(); for (let i = 0; i < 3; i++) { await p.getByRole('button', { name: 'Tirer la corde' }).click(); await p.waitForTimeout(400); }
+        await p.getByRole('button', { name: 'Applaudir' }).click({ timeout: 20000 }); await p.locator('.relief-balade').waitFor({ state: 'detached' }); check(await p.locator('.v2-ecoles li', { hasText: 'Le nom de la tribune' }).getByRole('button', { name: 'Voir' }).count() === 1, 'kop : la tribune porte un nom');
       }),
       jouer('equipe', async (p, { shot, large }) => {
         await p.waitForTimeout(1200); await p.locator('.relief-pin[aria-label*="perdu son ami"]').evaluate((e) => e.click()); await p.getByRole('tab', { name: 'L’avenir' }).click(); await large('entretien'); await p.getByRole('button', { name: /Je vous vois ici/ }).click(); await p.waitForTimeout(1500); await shot('entretien');

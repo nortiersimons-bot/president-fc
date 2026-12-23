@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { matchDuSoir, matchHuisClos, niveau, portraitOf, revuesVideo, stadeLoue, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
 import type { MondeClub } from './club.ts';
-import { empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
+import { drapDuJour, empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
 import type { ActionMatch, JoueurMatch, MatchRelief, PlanMatch } from './match.ts';
 import type { Rig, V3, Vue } from './kit.ts';
 import { Scene } from './Relief.tsx';
@@ -17,7 +17,7 @@ function stadeHote(p: Partie, m: MatchJoue, sombre = false): EtatClub {
   // Un grand match de coupe se joue parfois dans un stade loué.
   const loue = m.homeId === p.clubId ? stadeLoue(p, m.awayId, m.date) : null;
   if (loue) return { ...stadeDe(p, loue.club!, heure, loue.capacite), couleurs: e.couleurs };
-  return m.homeId === p.clubId ? { ...e, match: true, entrainement: false, heure } : stadeDe(p, m.homeId, heure);
+  return m.homeId === p.clubId ? { ...e, match: true, entrainement: false, heure, drap: drapDuJour(p, m.date) } : stadeDe(p, m.homeId, heure);
 }
 /** Le stade d'un autre club, à l'allure de son niveau, ou à sa vraie taille quand on la connaît. */
 export function stadeDe(p: Partie, id: string, heure: number, capacite?: number): EtatClub {
@@ -27,7 +27,7 @@ export function stadeDe(p: Partie, id: string, heure: number, capacite?: number)
   return {
     ...e, graine: graineDe(id), couleurs: [...c.colors] as [string, string], village: l > 2, assises: placesDessinees(assises!), debout: placesDessinees(debout!),
     inst: { terrain: { niveau: l <= 2 ? 1 : n, etat }, eclairage: { niveau: n, etat }, vestiaires: { niveau: n, etat }, tribune: { niveau: assises! >= 500 ? 2 : assises ? 1 : 0, etat }, buvette: { niveau: n, etat } },
-    chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
+    drap: null, chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
   };
 }
 

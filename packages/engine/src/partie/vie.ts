@@ -44,6 +44,7 @@ import { enPro, evenementPro, nomEmplacementPro, type FicheEvenement } from './g
 import { abonnesPresents, facteurSupporters, supportersMatch } from './supporters.ts';
 import { lotsTombola } from './commerces.ts';
 import { garderobeMatch } from './garderobe.ts';
+import { kopMatch } from './kop.ts';
 import { facteurEnergie, facteurSubsideCommunal } from './commune.ts';
 import { absentsExamens } from './quotidien.ts';
 import { reglerAccueil } from './foule.ts';
@@ -511,7 +512,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   const poids = v.comite.objectif === 'montée' ? 1.3 : v.comite.objectif === 'maintien' ? 0.7 : 1;
   v.comite.confiance = clamp(v.comite.confiance + (gf > ga ? 2 : gf < ga ? -2.5 * poids : -0.5 * poids));
   if (dom) { const f = controleFilets(p); if (f) notes.push(f); }
-  supportersMatch(p, m, dom && !ferme ? public_ : null); garderobeMatch(p, m);
+  supportersMatch(p, m, dom && !ferme ? public_ : null); garderobeMatch(p, m); kopMatch(p, m);
   return notes;
 }
 
@@ -576,7 +577,7 @@ export function emplacementsLibres(p: Partie): Emplacement[] {
   const v = assurerVie(p);
   const l = niveau(p);
   const pris = (e: Emplacement) => v.sponsors.filter((s) => (s.emplacement ?? 'panneau') === e && !s.part).length;
-  return (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (e !== 'tableau' || !!p.stade?.equipements?.tableau) && (e === 'panneau' ? pris(e) < panneauxMax(p) : pris(e) === 0));
+  return (Object.keys(EMPLACEMENTS) as Emplacement[]).filter((e) => l <= EMPLACEMENTS[e].niveauMax && (e !== 'tableau' || !!p.stade?.equipements?.tableau) && (e !== 'tribune' || !p.kop?.tribune) && (e === 'panneau' ? pris(e) < panneauxMax(p) : pris(e) === 0));
 }
 
 /** Ce que valent les résultats aux yeux des sponsors : de 0,7 (dernier) à 1,3 (premier). */

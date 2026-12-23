@@ -61,6 +61,8 @@ export { creerEtals, type EtatEtals, type MondeEtals } from './etals.ts';
 export { creerRavito, type EtatRavito, type MondeRavito } from './ravito.ts';
 export { creerCellule, type EtatCellule, type MondeCellule } from './cellule.ts';
 export { creerVitrine, type EtatVitrine, type MondeVitrine } from './vitrine.ts';
+export { creerRepaire, type EtatRepaire, type MondeRepaire } from './repaire.ts';
+export { creerDevoile, type EtatDevoile, type MondeDevoile } from './devoile.ts';
 export { creerCouture, type EtatCouture, type MondeCouture } from './couture.ts';
 export { creerEncan, type EtatEncan, type MondeEncan } from './encan.ts';
 export { creerEmballage, type EtatEmballage, type MondeEmballage } from './emballage.ts';
