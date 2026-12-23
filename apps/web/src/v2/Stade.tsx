@@ -6,6 +6,7 @@ import {
   abandonnerProjet, acheterEquipement, agrandir, assurerPlaces, assurerStade, blocsProposes, dossierRefuse, assurerVie, bureauDe, devis, EQUIPEMENTS, exigences, enPro, motsInstallation, INSTALLATIONS, LEVEL_LABELS,
   lancerProjet, meteoDu, projetsEnCours, METEO, niveau, prochainRendezVous, remettreEnEtat, type Equipement, type Installation, type Partie, type Resultat,
 } from '@president-fc/engine';
+import { DecorListe } from './relief/Amenager.tsx';
 import { BatirRelief } from './relief/Ecrans.tsx';
 import { reliefPossible } from './relief/Relief.tsx';
 import { Card, contrast, dateCourte, Pli } from './ui.tsx';
@@ -264,6 +265,7 @@ export function StadeVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
           </div>
         ))}
       </Card>
+      {!relief && <Card title="Le décor"><DecorListe p={p} onChange={onChange} /></Card>}
       <CapaciteCarte p={p} onChange={onChange} />
       {INSTALLATIONS.map((i) => {
         const f = motsInstallation(p, i);

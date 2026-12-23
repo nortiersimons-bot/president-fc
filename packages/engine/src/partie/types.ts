@@ -181,6 +181,10 @@ export interface Partie {
   guide?: import('./guide.ts').Guide;
   /** Gens rencontrés en se promenant dans le club : date et sujet de la dernière conversation. */
   promenade?: import('./promenade.ts').Promenade;
+  /** Aménagements choisis par le président. */
+  decor?: import('./decor.ts').Decor;
+  /** Joueurs à qui le président a parlé à l'entraînement de ce soir. */
+  visiteSeance?: import('./seance.ts').VisiteSeance;
   /** Le dernier bilan n'a pas encore été montré. */
   bilanAVoir?: boolean;
 }

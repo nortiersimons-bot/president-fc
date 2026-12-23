@@ -23,16 +23,19 @@ const croiser = (p: Partie, l: Passant[]): Croise[] => l.map((x, i) => {
 });
 const horloge = (h: number) => `${Math.floor(h)} h ${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`;
 /** Ce qui oblige vraiment à redessiner le stade pendant la promenade : un chantier fini, pas trois points d'usure. */
-const structure = (e: EtatClub) => JSON.stringify([e.assises, e.debout, Object.values(e.inst).map((x) => x.niveau), e.chantiers.map((x) => [x.ou, x.etape]), e.friteuse, e.equipements]);
+const structure = (e: EtatClub) => JSON.stringify([e.assises, e.debout, Object.values(e.inst).map((x) => x.niveau), e.chantiers.map((x) => [x.ou, x.etape]), e.friteuse, e.equipements, e.decor, e.fete]);
 
-export function BaladeEcran({ p, onChange, onFin, go }: { p: Partie; onChange: (t?: string) => void; onFin: () => void; go: (m: Menu) => void }) {
+/** L'heure et l'endroit où l'on reprend après avoir regardé l'entraînement. */
+let reprise: { jour: string; heure: number; ou: [number, number] | undefined } | null = null;
+
+export function BaladeEcran({ p, onChange, onFin, onSeance, go }: { onSeance: () => void; p: Partie; onChange: (t?: string) => void; onFin: () => void; go: (m: Menu) => void }) {
   const u = useUsine(), e = etatClub(p), l = passants(p), c = p.pyramid.clubs[p.clubId]!, matchCeJour = prochainRendezVous(p)?.date === p.date;
   const cadre = useRef({ s: structure(e), cle: empreinte(e) }); if (cadre.current.s !== structure(e)) cadre.current = { s: structure(e), cle: empreinte(e) };
-  const heure = useRef(9), ou = useRef<[number, number] | undefined>(undefined), mondeRef = useRef<MondeClub | null>(null), jour = useRef(''), allureRef = useRef(1), parleRef = useRef<string | null>(null), nuit = useRef(false);
-  const [allure, setAllure0] = useState(1), [affichee, setAffichee] = useState(9), [avec, setAvec] = useState<string | null>(null), [reponse, setReponse] = useState<string | null>(null), [mot, setMot] = useState<string | null>(null), [but, setBut] = useState<string | null>(null);
+  const ici = useRef(reprise?.jour === `${p.seed}:${p.date}` ? reprise : null), heure = useRef(ici.current?.heure ?? 9), ou = useRef<[number, number] | undefined>(ici.current?.ou), mondeRef = useRef<MondeClub | null>(null), jour = useRef(''), allureRef = useRef(1), parleRef = useRef<string | null>(null), nuit = useRef(false);
+  const [allure, setAllure0] = useState(1), [affichee, setAffichee] = useState(heure.current), [avec, setAvec] = useState<string | null>(null), [reponse, setReponse] = useState<string | null>(null), [mot, setMot] = useState<string | null>(null), [but, setBut] = useState<string | null>(null);
   const boite = useRef<HTMLDivElement>(null);
   const setAllure = (n: number) => { allureRef.current = n; setAllure0(n); };
-  useEffect(() => { boite.current?.focus({ preventScroll: true }); return () => { mondeRef.current?.balade.sortir(); }; }, []);
+  useEffect(() => { reprise = null; boite.current?.focus({ preventScroll: true }); return () => { mondeRef.current?.balade.sortir(); }; }, []);
   useEffect(() => { if (!mot) return; const t = setTimeout(() => setMot(null), 5200); return () => clearTimeout(t); }, [mot]);
 
   const rencontrer = (id: string) => { parleRef.current = id; mondeRef.current?.balade.parler(id); setBut(null); setReponse(null); setAvec(id); };
@@ -49,6 +52,8 @@ export function BaladeEcran({ p, onChange, onFin, go }: { p: Partie; onChange: (
   };
   const demainRef = useRef(demain); demainRef.current = demain;
   const vers = (id: string) => { const b = mondeRef.current?.balade; if (!b) return; if (avec) quitterPersonne(); b.vers(id); setBut(id); };
+  const assister = () => { reprise = { jour: `${p.seed}:${p.date}`, heure: heure.current, ou: ou.current }; onSeance(); };
+  const soir = e.entrainement && affichee >= 17.5 && affichee < 21;
   const sortirVers = (menu: Menu, onglet: string) => { demanderOnglet(onglet); onFin(); go(menu); };
 
   const regler = (m: MondeClub) => {
@@ -75,7 +80,7 @@ export function BaladeEcran({ p, onChange, onFin, go }: { p: Partie; onChange: (
   const parle = l.find((x) => x.id === avec), echange = parle && reponse === null ? aborder(p, parle.id) : null;
   const reperes: Repere<MondeClub>[] = avec ? [] : [
     ...presents.map((x) => ({ id: x.id, ton: x.attend ? 'or' as const : 'nom' as const, on: but === x.id, label: `${x.nom}, ${x.role} : aller lui parler`, at: (m: MondeClub) => m.balade.tete(x.id), contenu: x.attend ? <><span className="r">!</span>{x.nom.split(' ')[0]}</> : <span style={{ '--c': c.colors[0] } as React.CSSProperties}>{x.nom.split(' ')[0]}</span>, onClick: () => vers(x.id) })),
-    ...PORTES.map(([lieu, icone, nom, menu, onglet]) => ({ id: `porte-${lieu}`, label: `${nom} : entrer`, at: (m: MondeClub) => { const a = m.at[lieu]; return m.balade.distance(a[0], a[2]) < 27 ? a : null; }, contenu: <><span className="r"><Icone n={icone} /></span>{lieu === 'buvette' ? selonClub(p, 'Buvette', 'Bars') : nom}</>, onClick: () => sortirVers(menu, onglet) })),
+    ...PORTES.map(([lieu, icone, nom, menu, onglet]) => ({ id: `porte-${lieu}`, label: lieu === 'jeunes' && soir ? 'Entraînement : y assister' : `${nom} : entrer`, at: (m: MondeClub) => { const a = m.at[lieu]; return m.balade.distance(a[0], a[2]) < 27 ? a : null; }, contenu: <><span className="r"><Icone n={icone} /></span>{lieu === 'buvette' ? selonClub(p, 'Buvette', 'Bars') : lieu === 'jeunes' && soir ? 'Entraînement' : nom}</>, onClick: () => (lieu === 'jeunes' && soir ? assister() : sortirVers(menu, onglet)) })),
   ];
   return (
     <div className="relief-balade" ref={boite} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Promenade dans le club" onKeyDown={(k) => { if (k.key === 'Escape') { if (avec) quitterPersonne(); else onFin(); } }}>

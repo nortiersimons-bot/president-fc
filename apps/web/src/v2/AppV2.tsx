@@ -39,6 +39,7 @@ import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, j
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch, type Pilote } from './LiveMatch.tsx';
 import { BaladeEcran } from './relief/Balade.tsx';
+import { SeanceEcran } from './relief/Seance.tsx';
 import { EssaiRelief, TeteAccueil, VestiaireRelief } from './relief/Ecrans.tsx';
 import { MomentEcran, useMoments } from './relief/Moments.tsx';
 import { precharger, reliefPossible } from './relief/Relief.tsx';
@@ -65,6 +66,8 @@ export function AppV2() {
   const [vestiaire, setVestiaire] = useState(false);
   /** Le président se promène à pied dans son club. */
   const [balade, setBalade] = useState(false);
+  /** Il assiste à l'entraînement du soir. */
+  const [seance, setSeance] = useState(false);
   const [vite, setVite] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
   const [live, setLive] = useState<MatchJoue | null>(null);
@@ -248,9 +251,9 @@ export function AppV2() {
       </header>
       {msg && !live && <div className="v2-toast" role="status" onClick={() => setMsg(null)}>{msg}</div>}
       {/* Pendant le direct, rien d'autre n'est affiché : l'accueil, la gazette et le classement connaissent déjà le score. */}
-      {live || balade ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
+      {live || balade || seance ? <main className="v2-main" aria-hidden="true" /> : <main className="v2-main">
         {menu !== 'club' && <h1 className="v2-cache">{MENUS.find((m) => m.id === menu)!.label}</h1>}
-        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
+        {menu === 'accueil' && <Accueil p={p} onFeuille={setFeuille} go={setMenu} onBalade={() => setBalade(true)} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'effectif' && <Effectif p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'competition' && <Competition p={p} onFeuille={setFeuille} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
         {menu === 'club' && <ClubScreen p={p} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} />}
@@ -300,12 +303,13 @@ export function AppV2() {
           </div>
         </div>
       )}
-      {balade && !live && <BaladeEcran p={p} go={setMenu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
+      {seance && !live && <SeanceEcran p={p} onChange={() => { refresh(); void enregistrer(p); }} onFin={() => setSeance(false)} />}
+      {balade && !seance && !live && <BaladeEcran p={p} go={setMenu} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
       {vestiaire && <CauserieAvant p={p} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
       {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres) => { const suites = reglerOrdres(p, m, ordres); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
-      {momentVu && !balade && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
-      {!live && !feuille && !momentVu && !balade && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
-      {!live && !feuille && !momentVu && !balade && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
+      {momentVu && !balade && !seance && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
+      {!live && !feuille && !momentVu && !balade && !seance && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
+      {!live && !feuille && !momentVu && !balade && !seance && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
       {feuille && <FeuilleMatch p={p} m={feuille} onClose={() => setFeuille(null)} onApres={(t) => { setMsg(t); refresh(); void enregistrer(p); }} />}
     </div>
   );
@@ -356,7 +360,7 @@ function ImportButton({ onImport }: { onImport: (p: Partie) => void }) {
 
 /* ---------- Accueil ---------- */
 
-function Accueil({ p, onFeuille, go, onChange, onBalade }: { onBalade: () => void; p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
+function Accueil({ p, onFeuille, go, onChange, onBalade, onSeance }: { onBalade: () => void; onSeance: () => void; p: Partie; onFeuille: (m: MatchJoue) => void; go: (m: Menu) => void; onChange: (t?: string) => void }) {
   const next = prochainRendezVous(p);
   const meteo = next ? meteoDu(p, next.date) : null;
   const series = p.pyramid.series[p.seriesId]!;
@@ -459,7 +463,7 @@ function Accueil({ p, onFeuille, go, onChange, onBalade }: { onBalade: () => voi
   if (!relief) return corps;
   return (
     <div className="relief-page">
-      <TeteAccueil p={p} go={go} onBalade={onBalade} repli={<StadeDessin p={p} compact />} />
+      <TeteAccueil p={p} go={go} onBalade={onBalade} onSeance={onSeance} repli={<StadeDessin p={p} compact />} />
       <div className="relief-feuille">{corps}</div>
     </div>
   );

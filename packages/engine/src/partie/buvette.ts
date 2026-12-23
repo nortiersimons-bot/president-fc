@@ -15,6 +15,7 @@ import { assurerVie, ECHELLE, mouvement, niveau, peutPayer, presenceBuvette, typ
 import { assurerStade, facteurBuvette } from './stade.ts';
 import { modeJourMatch } from './benevoles.ts';
 import { savoirBuvette } from './benevoles.ts';
+import { facteurDecor } from './decor.ts';
 
 export type Produit = 'pils' | 'speciale' | 'soft' | 'cafe' | 'snack' | 'cuvee';
 export const PRODUITS: Record<Produit, { nom: string; unite: string; ref: number; cout: number; conso: number; lot: number }> = {
@@ -90,7 +91,7 @@ export function depenseParVisiteur(p: Partie): number {
   for (const x of Object.keys(PRODUITS) as Produit[]) {
     if ((x === 'snack' && !b.friteuse) || (x === 'cuvee' && !b.cuvee)) continue;
     const prix = prixDe(p, b, x);
-    t += PRODUITS[x].conso * Math.pow(prixRef(p, x) / Math.max(0.3, prix), 1.3) * prix;
+    t += facteurDecor(p, x) * PRODUITS[x].conso * Math.pow(prixRef(p, x) / Math.max(0.3, prix), 1.3) * prix;
   }
   return t * presenceBuvette(p) * facteurBuvette(p);
 }
@@ -119,7 +120,7 @@ export function demandeParVisiteur(p: Partie, x: Produit): number {
   if (!alaCarte(b, x)) return 0;
   let conso = PRODUITS[x].conso * (x === 'pils' && b.brasseur?.id === 'artisan' ? 1.05 : 1);
   if (x === 'speciale' && b.cuvee) conso *= 0.7; // la bière du club prend sa place
-  const facteur = presenceBuvette(p) * facteurBuvette(p) * (1 + savoirBuvette(p)) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
+  const facteur = presenceBuvette(p) * facteurBuvette(p) * (1 + savoirBuvette(p)) * facteurDecor(p, x) * (b.brasseur?.id === 'regional' ? 1.03 : 1);
   return conso * Math.pow(prixRef(p, x) / Math.max(0.3, prixDe(p, b, x)), 1.3) * facteur;
 }
 
