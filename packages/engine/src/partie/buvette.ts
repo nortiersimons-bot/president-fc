@@ -16,6 +16,7 @@ import { assurerStade, facteurBuvette } from './stade.ts';
 import { modeJourMatch } from './benevoles.ts';
 import { savoirBuvette } from './benevoles.ts';
 import { facteurDecor } from './decor.ts';
+import { commissionTerminal, exemptControle } from './installes.ts';
 
 export type Produit = 'pils' | 'speciale' | 'soft' | 'cafe' | 'snack' | 'cuvee';
 export const PRODUITS: Record<Produit, { nom: string; unite: string; ref: number; cout: number; conso: number; lot: number }> = {
@@ -150,7 +151,7 @@ export function vendre(p: Partie, visiteurs: number, quoi: string): number {
     if (x === 'pils' && b.brasseur) b.brasseur.volumeSaison += vendu;
     recette += vendu * prix;
   }
-  mouvement(p, 'buvette', recette);
+  mouvement(p, 'buvette', recette); commissionTerminal(p, recette);
   b.derniere = { date: p.date, quoi, visiteurs, recette: Math.round(recette), ruptures };
   return recette;
 }
@@ -202,7 +203,7 @@ export function buvetteJour(p: Partie): void {
     }
   }
   // Contrôle sanitaire (petite restauration) : quelques fois par saison au plus.
-  if (b.friteuse && rngOf(p, 'controle').chance(1 / 120)) {
+  if (b.friteuse && rngOf(p, 'controle').chance(1 / 120) && !exemptControle(p)) {
     if (b.hygiene >= 55) b.controle = { date: p.date, texte: 'Contrôle sanitaire : rien à signaler, le contrôleur est reparti avec une portion de frites.' };
     else {
       const amende = b.hygiene < 35 ? 1_000 : 500;

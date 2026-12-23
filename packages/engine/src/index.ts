@@ -214,6 +214,7 @@ export { nomAcquis } from './partie/cartes.ts';
 export * from './partie/amenagement.ts';
 export * from './partie/agapes.ts';
 export * from './partie/veillees.ts';
+export * from './partie/installes.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';
 export * from './partie/video.ts';

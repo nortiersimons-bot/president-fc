@@ -7,6 +7,7 @@ import { AcquisEcran, CelluleEcran } from './Acquis.tsx';
 import { AlbumEcran, EveilEcran, FillesEcran, GantsEcran } from './Ecoles.tsx';
 import { BrocanteEcran, CartonsEcran, MarcheEcran, TablesEcran } from './Agapes.tsx';
 import { JoggingEcran, LocationEcran, VeilleeEcran } from './Veillees.tsx';
+import { ArrosageEcran, ControleEcran, PadelEcran, TerminalEcran } from './Installes.tsx';
 import { ChantierEcran, SalleEcran, TonteEcran } from './Amenagement.tsx';
 import { VoyageEcran, LavageEcran, TournoiEcran, DevoirsEcran, ParentsEcran, EtudesEcran } from './Jeunesse.tsx';
 import { GaminEcran, NicolasEcran, RamassageEcran, SamediEcran } from './Gamins.tsx';
@@ -111,6 +112,10 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'veillee') return <VeilleeEcran {...x} />;
   if (lieu.quoi === 'location') return <LocationEcran {...x} />;
   if (lieu.quoi === 'jogging') return <JoggingEcran {...x} />;
+  if (lieu.quoi === 'padel') return <PadelEcran {...x} />;
+  if (lieu.quoi === 'terminal') return <TerminalEcran {...x} />;
+  if (lieu.quoi === 'controleur') return <ControleEcran {...x} />;
+  if (lieu.quoi === 'arrosage') return <ArrosageEcran {...x} />;
   if (lieu.quoi === 'gourmande') return <MarcheEcran {...x} />;
   if (lieu.quoi === 'cellule') return <CelluleEcran {...x} />;
   if (lieu.quoi === 'acquis') return <AcquisEcran {...x} {...(lieu.id ? { id: lieu.id } : {})} />;

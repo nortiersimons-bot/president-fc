@@ -412,6 +412,14 @@ export function creerClub(e0: EtatClub): MondeClub {
   if (e.equipements.includes('tableau')) { const z = 30, x = prendre.has('E') ? 59 : 62; b.block('#1d2a22', x, 4, z, 1, 6, 11).block(C.steel, x, 0, z - 4, .5, 4, .5).block(C.steel, x, 0, z + 4, .5, 4, .5); }
   scene.add(b.mesh(), w.mesh(glow, false), l.mesh(lamp, false));
 
+  /* Le padel et la citerne, posés par le président */
+  if (e.poses.padel || e.poses.citerne) {
+    const q = new Builder(), rue = e.poses.padel === 'maisons', X = rue ? -88 : -78, Z = rue ? -48 : 60;
+    if (e.poses.citerne) q.add('cyl', '#3f7a5a', -64, 2.4, -34, 5.4, 4.8, 5.4).add('cyl', '#2f5a43', -64, 4.9, -34, 2, .5, 2).block(C.steel, -61, 0, -34, .3, 3, .3);
+    if (e.poses.padel) { q.block('#b9b4a6', X, .02, Z, 27, .16, 15); if (e.poses.ouvert) { q.block('#2f6fa8', X, .18, Z, 24, .05, 12).block('#fff', X, .24, Z, 17, .03, .25).block('#f4f6f2', X, .2, Z, .2, 1.3, 12); for (const s of [-1, 1]) { q.block('#1f2a30', X + s * 12, 0, Z, .3, 4.6, 12).block('#1f2a30', X, 3.6, Z + s * 6, 24, .25, .25); for (let i = -2; i <= 2; i++) q.block('#1f2a30', X + i * 6, 0, Z + s * 6, .25, 3.8, .25); for (const k of [-7, 7]) q.block('#8d979b', X + k, 0, Z + s * 7, .3, 8, .3).block('#f3efda', X + k, 7.8, Z + s * 6.4, 1.6, .4, 1); } } else q.add('cyl', '#d98a2b', X - 6, 1.2, Z, 2.4, 2.4, 2.4).block('#d9cfb8', X + 5, 0, Z - 2, 6, 1.6, 3).block('#e2a93b', X + 1, 0, Z + 5, 5, 2.6, 2.4); if (e.poses.mur) q.block('#6f8f63', X, 0, Z - 9, 27, 5, .7); }
+    scene.add(q.mesh(sol));
+  }
+
   /* Aménagements et fêtes */
   const PJ: [number, number] = [PX ? (grand ? 88 : 80) : -37, PZ - (prendre.has('S') ? 0 : 3)], FX: [number, number] = grand ? [BX - 6, -66] : [BX, -55];
   const jeux = e.decor.jeux ? plaineDeJeux(scene, PJ[0], PJ[1], e.couleurs, hasard(e.graine + 21)) : null; if (jeux) mursDecor.push(...jeux.murs);

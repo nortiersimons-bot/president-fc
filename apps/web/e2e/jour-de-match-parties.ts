@@ -111,6 +111,10 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   for (const [nom, jeu] of [['tapis', 'cartes'], ['quizclub', 'quiz'], ['boulier', 'bingo']] as const) { const q = structuredClone(hv); E.prevoirVeillee(q, jeu, jeu === 'bingo' ? ['jambon', 'tarte', 'fleurs'] : []); jusquA(q, () => E.veilleeDuJour(q)); garder(nom, q); }
   jusquA(hv, () => E.demandeEnCours(hv)); garder('demandesalle', hv); E.repondreLocation(hv, 150); jusquA(hv, () => E.etatDesLieux(hv)); if (hv.veillees?.location) hv.veillees.location.degats = ['verre', 'porte']; garder('lendemain', hv);
   assurerVie(hv).commune.relation = 70; jusquA(hv, () => E.obstacleJogging(hv) === null); E.preparerJogging(hv, 5, null); jusquA(hv, () => E.joggingDuJour(hv)); garder('foulees', hv);
+  // Posé au club : le contrôleur du bar, l'été sec, puis l'ouverture du padel.
+  const ps = partie('l195', 8); for (let i = 0; i < 4; i++) continuer(ps, 1); delete ps.visite; assurerVie(ps).caisse += 60_000; garder('poser', ps);
+  { const q = structuredClone(ps); jusquA(q, () => E.controleAttendu(q)); garder('controleur', q); } { const q = structuredClone(ps); jusquA(q, () => E.terrainSec(q) && !jourDeMatch(q)); garder('arrosoir', q); }
+  E.construirePadel(ps, { place: 'maisons', mur: true, soir: true, prix: 26, credit: true }); jusquA(ps, () => E.inaugurationPadel(ps) && !jourDeMatch(ps)); garder('padel', ps);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

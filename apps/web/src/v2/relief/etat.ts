@@ -1,6 +1,6 @@
 /** Ce que le monde en relief doit savoir de la partie : des données simples, sans rien de la bibliothèque de dessin. */
 import {
-  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, lignesDuPresident, maisonDe, planDuSite, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
+  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, lignesDuPresident, maisonDe, padelOuvert, aDeja, planDuSite, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
   type Decor, type ElementSite, type IdFete, type PlanSite, type Installation, type Meteo, type Partie,
 } from '@president-fc/engine';
 import { joursEntre } from '../ui.tsx';
@@ -36,6 +36,7 @@ export interface EtatClub {
   /** Aménagements choisis par le président. */
   decor: { jeux: boolean; terrasse: Decor['terrasse'] | null; fresque: import('@president-fc/engine').ThemeFresque | null; tribunes: import('@president-fc/engine').Tribunes };
   /** Où le président a posé la buvette, le parking et le second terrain ; un déménagement en cours. */
+  /** Ce que le président a fait poser. */ poses: { padel: 'maisons' | 'champ' | null; mur: boolean; ouvert: boolean; citerne: boolean };
   plan: PlanSite; demenage: { quoi: ElementSite; vers: string } | null;
   /** Ses lignes à la chaux, tordues ou non. */
   lignes: number[] | null;
@@ -89,11 +90,12 @@ export function etatClub(p: Partie): EtatClub {
     nomClub: c.short || c.name, maison: maisonDe(p).rang,
     decor: { jeux: !!d?.jeux, terrasse: d?.terrasse ? { ...d.terrasse } : null, fresque: d?.fresque?.theme ?? null, tribunes: d?.tribunes ?? TRIBUNES_DEPART },
     plan: planDuSite(p), demenage: p.site?.travaux ? { quoi: p.site.travaux.quoi, vers: p.site.travaux.vers } : null, lignes: lignesDuPresident(p),
+    poses: { padel: p.installes?.padel?.place ?? null, mur: !!p.installes?.padel?.mur, ouvert: !!padelOuvert(p), citerne: aDeja(p, 'citerne') },
     fete: fete ? { id: fete.id, stand: !!standTenu(p, fete) } : null,
   };
 }
 
 /** Ce qui oblige à reconstruire le décor (le reste change sans rien reconstruire). */
 export function empreinte(e: EtatClub): string {
-  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette, e.decor, e.fete, e.maison, e.plan, e.demenage]);
+  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette, e.decor, e.fete, e.maison, e.plan, e.demenage, e.poses]);
 }
