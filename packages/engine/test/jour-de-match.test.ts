@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assurerEntourage, assurerSupporters, assurerVestiaire, assurerVie, caractereJoueur, contacts, continuer, createPyramid, direUnMot, joueurAuVestiaire, jourDeMatch, monEffectif, motsEnReserve, nouvellePartie, placesDuMatch, placeTenue, proposDuMatch, reglerPlace,
-  takeoverCandidates, simulateMatch, arbitreASaluer, arbitreDuMatch, arbitresDuNiveau, bonjourArbitre, motsStyle, noterArbitre, rapportArbitre, saluerArbitre, preparerTirMilieu, tirerMilieu, tirMilieuPossible, reglerTirMilieu, ACCUEIL_HABITUEL, appeler, arriveeFoule, avancerFile, bilanFoule, coutAccueil, grandMatchDuJour, preparerAccueil, reglerAccueil, prochainRendezVous, type GrandMatch, buvettePossible, depenseParVisiteur, fileDe, ouvrirFile, reglerMiTemps, type FileBar, type PosteBar, type MatchJoue, type Partie, type TonMot,
+  takeoverCandidates, championDejaSacre, choisirSpeaker, entreeDuJour, famillesDuJour, motsSpeaker, preparerEntree, speakersPossibles, simulateMatch, arbitreASaluer, arbitreDuMatch, arbitresDuNiveau, bonjourArbitre, motsStyle, noterArbitre, rapportArbitre, saluerArbitre, preparerTirMilieu, tirerMilieu, tirMilieuPossible, reglerTirMilieu, ACCUEIL_HABITUEL, appeler, arriveeFoule, avancerFile, bilanFoule, coutAccueil, grandMatchDuJour, preparerAccueil, reglerAccueil, prochainRendezVous, type GrandMatch, buvettePossible, depenseParVisiteur, fileDe, ouvrirFile, reglerMiTemps, type FileBar, type PosteBar, type MatchJoue, type Partie, type TonMot,
 } from '../src/index.ts';
 
 const partie = (niv: number, mode: 'president' | 'total' = 'president'): Partie => { const pyramid = createPyramid('jdm'), s = Object.values(pyramid.series).find((x) => x.level === niv)!; return nouvellePartie({ seed: 'jdm', presidentNom: 'Test', titre: 'Présidente', clubId: takeoverCandidates(pyramid, s.id)[0]!.id, mode, bacASable: false, pyramid, guide: false }); };
@@ -110,5 +110,27 @@ describe('arbitres, tirs au but et tir du milieu', () => {
     const p = partie(8), m = jouer(p, true); assurerVie(p).sponsors = []; expect(tirMilieuPossible(p, m)).toBe(false); assurerVie(p).sponsors = [{ id: 'x', nom: 'Boulangerie Piron', montant: 500, saison: p.pyramid.year }]; expect(tirMilieuPossible(p, m)).toBe(true);
     const x = preparerTirMilieu(p, m); expect(x.tireurs).toHaveLength(3); expect(x.sponsor).toBe('Boulangerie Piron'); const r = tirerMilieu(p, m, 'ancien', 1)!; expect(r.texte).not.toMatch(/\{/); expect(p.tirMilieu).toBeUndefined(); reglerTirMilieu(p, m, r); expect(p.tirMilieu!.nom).toBe(r.nom); expect(reglerTirMilieu(p, m, r)).toBeNull(); expect(tirerMilieu(p, m, 'ancien', 1)).toBeNull();
     let ok = 0; for (let i = 0; i < 200; i++) { delete p.tirMilieu; if (tirerMilieu(p, { ...m, date: `2030-01-${i}` } as MatchJoue, 'sportif', 1)?.reussi) ok++; } expect(ok).toBeGreaterThan(80); expect(ok).toBeLessThan(150);
+  });
+});
+
+describe('l’entrée des joueurs', () => {
+  const matin = (niv: number): Partie => { const p = partie(niv); for (let i = 0; i < 160 && !entreeDuJour(p); i++) continuer(p); return p; };
+  it('des enfants, des ramasseurs, un ballon offert, une seule fois', () => {
+    const p = matin(8), n = entreeDuJour(p)!, [a, b] = n.equipes, d = n.donateurs.at(-1)!, caisse = assurerVie(p).caisse; expect(n.donateurs.length).toBeGreaterThan(0); expect(n.champion).toBe(false);
+    const r = preparerEntree(p, { enfants: a!.cat, ramasseurs: b!.cat, ballon: d.nom, haie: true, hommage: 'nom' }); expect(r.ok).toBe(true); expect(r.texte).toContain(a!.cat); expect(p.entree!.choix.haie).toBe(false); expect(famillesDuJour(p)).toBeGreaterThan(10); expect(assurerVie(p).caisse).toBe(caisse + d.don);
+    expect(entreeDuJour(p)).toBeNull(); expect(preparerEntree(p, r as never).ok).toBe(false); continuer(p); expect(famillesDuJour(p) === 0 || p.entree!.date === p.date).toBe(true);
+  });
+  it('trois voix au micro, et rien de villageois en Pro League', () => {
+    const p = matin(1), n = entreeDuJour(p)!, l = speakersPossibles(p); expect(new Set(l.map((s) => s.nom)).size).toBe(3); choisirSpeaker(p, l[0]!.id); expect(p.speaker!.style).toBe('enflamme');
+    const c = { enfants: null, ramasseurs: null, ballon: n.donateurs[0]!.nom, haie: false, hommage: null }; for (const s of l) for (const t of motsSpeaker(p, s, n, c)) expect(t).not.toMatch(/undefined|buvette|village|bénévole/);
+  });
+  it('un champion intouchable se reconnaît au calcul, et la haie d’honneur compte', () => {
+    const p = matin(8), n = entreeDuJour(p)!; expect(championDejaSacre(p)).toBeNull();
+    for (const r of p.pyramid.rounds[p.seriesId]!) for (const m of r.matches) { if (r.date === p.date) continue; const h = m[0] === n.adversaire, a = m[1] === n.adversaire; m[2] = h ? 3 : a ? 0 : 1; m[3] = a ? 3 : h ? 0 : 1; }
+    expect(championDejaSacre(p)).toBe(n.adversaire); const rep = p.carriere!.reputation; expect(entreeDuJour(p)!.champion).toBe(true); preparerEntree(p, { enfants: null, ramasseurs: null, ballon: null, haie: true, hommage: null }); expect(p.carriere!.reputation).toBe(Math.min(100, rep + 1));
+  });
+  it('un hommage est rare', () => {
+    const p = partie(8); let n = 0; for (let i = 0; i < 260; i++) { const e = entreeDuJour(p); if (e?.hommage) { n++; preparerEntree(p, { enfants: null, ramasseurs: null, ballon: null, haie: false, hommage: 'silence' }); expect(entreeDuJour(p)).toBeNull(); } continuer(p); }
+    expect(n).toBeLessThan(5);
   });
 });

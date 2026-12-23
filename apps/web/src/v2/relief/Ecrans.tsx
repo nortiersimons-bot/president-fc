@@ -1,7 +1,7 @@
 /** Les écrans construits autour du monde en relief : tête de l'accueil, bâtir, vestiaire, région. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
+  entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
@@ -54,6 +54,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (e.match) poser('pelouse', { id: 'match', ton: 'or', contenu: bulle('ballon', 'Jour de match') });
   if (visiteAFaire(p)) poser('pelouse', { id: 'visite', ton: 'or', contenu: bulle('pied', 'La visite'), label: 'On vous attend pour faire le tour du club', onClick: () => allerA({ quoi: 'visite' }) });
   if (grandMatchDuJour(p)) poser('parking', { id: 'accueil', ton: 'or', contenu: bulle('public', 'L’accueil'), label: 'Grand match : préparer l’accueil du public', onClick: () => allerA({ quoi: 'accueil' }) });
+  if (entreeDuJour(p)) poser('jeunes', { id: 'entree', ton: 'or', contenu: bulle('public', 'L’entrée'), label: 'Préparer l’entrée des joueurs', onClick: () => allerA({ quoi: 'entree' }) });
   if (arbitreASaluer(p)) poser('tribune', { id: 'arbitre', contenu: bulle('sifflet', 'L’arbitre'), label: 'L’arbitre est arrivé : passer le saluer', onClick: () => allerA({ quoi: 'arbitre' }) });
   if (jourDeMatch(p) && motsEnReserve(p) > 0) poser('vestiaire', { id: 'mots', ton: 'or', contenu: bulle('maillot', 'Leur parler'), label: 'Parler aux joueurs avant le match', onClick: () => allerA({ quoi: 'mots' }) });
   const decisions = decisionsOuvertes(p), parLieu = new Map<Endroit, { n: number; icone: string; titre: string }>();

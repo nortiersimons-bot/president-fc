@@ -11,6 +11,7 @@
  * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
+import { famillesDuJour, reglerEntree } from './entree.ts';
 import { facteurPlan } from './dettes.ts';
 import { admettre, capacite } from './places.ts';
 import { courbeMatch } from './courbes.ts';
@@ -445,7 +446,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   if (dom) {
     const rng = rngOf(p, 'match');
     const jm = p.jourMatch?.date === p.date ? p.jourMatch : null;
-    const admis = admettre(p, Math.round(affluenceDetail(p, m.awayId).demande * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1)));
+    const admis = admettre(p, Math.round(affluenceDetail(p, m.awayId).demande * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1)) + famillesDuJour(p));
     const aff = admis.public;
     if (admis.note) notes.push(admis.note);
     v.derniereAffluence = aff;
@@ -458,6 +459,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     courbeMatch(p, aff, recetteBuvette, m.awayId);
     const foule = reglerAccueil(p, m, aff);
     if (foule) notes.push(foule);
+    notes.push(...reglerEntree(p, m));
     mouvement(p, 'arbitrage', -e.arbitre);
     const renforts = coutRenforts(p);
     if (renforts > 0) mouvement(p, 'personnel', -renforts);
@@ -576,7 +578,7 @@ export function visiterPartenaires(p: Partie): Resultat {
 }
 
 /** Démarcher les commerçants du coin pour un emplacement (une fois par semaine). `recommande` : quelqu'un vous présente, le rendez-vous est acquis. */
-export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau', recommande = false): Resultat {
+export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau', recommande = false, connu?: string): Resultat {
   const v = assurerVie(p);
   if (!emplacementsLibres(p).includes(emplacement)) return { ok: false, texte: 'Cet emplacement est déjà vendu.' };
   const attente = offresSponsors(p).filter((o) => (o.emplacement ?? 'panneau') === emplacement);
@@ -605,6 +607,7 @@ export function demarcherSponsor(p: Partie, emplacement: Emplacement = 'panneau'
   let nom = '';
   const pris = new Set([...v.sponsors, ...offresSponsors(p)].map((x) => x.nom));
   do nom = `${rng.pick(niveau(p) <= 2 ? ENTREPRISES : COMMERCES)} ${rng.pick(NOMS)}${rng.chance(0.3) ? ` (${village})` : ''}`; while (pris.has(nom));
+  if (connu && !pris.has(connu)) nom = connu;
   ajouterOffre(v, { nom, montant, expire: addDays(p.date, 7), emplacement, plafond, tours: 0 });
   v.nextId++;
   return { ok: true, texte: `${nom} propose ${montant.toLocaleString('fr-BE')} € par saison (${nomEmplacement(p, emplacement).toLowerCase()}).` };

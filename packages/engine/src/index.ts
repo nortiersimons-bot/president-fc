@@ -180,6 +180,7 @@ export * from './partie/mots.ts';
 export * from './partie/mitemps.ts';
 export * from './partie/foule.ts';
 export * from './partie/arbitres.ts';
+export * from './partie/entree.ts';
 export * from './partie/milieu.ts';
 export * from './partie/gestes.ts';
 export { estFusionne, retirerClub } from './pyramid/moves.ts';

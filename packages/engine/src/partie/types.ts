@@ -173,6 +173,9 @@ export interface Partie {
   accueil?: import('./foule.ts').Accueil;
   /** Ce que les arbitres gardent de nous. */
   arbitres?: Record<string, import('./arbitres.ts').SouvenirArbitre>;
+  entree?: import('./entree.ts').EntreeReglee;
+  speaker?: import('./entree.ts').Speaker;
+  hommages?: { date: string; nom: string; type: import('./entree.ts').TypeHommage | null }[];
   tirMilieu?: import('./milieu.ts').TirMilieu;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */
