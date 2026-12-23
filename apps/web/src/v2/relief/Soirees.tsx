@@ -2,6 +2,7 @@
 import { HuisClosEcran, RadioEcran } from './Antenne.tsx';
 import { EnchereEcran, RecruesEcran, SoirEcran } from './Affaires.tsx';
 import { CoteEcran, EmploiEcran, ParkingEcran, PatronEcran } from './Metiers.tsx';
+import { CandidatsEcran, DisputeEcran, LundiEcran, MurEcran, SecoursEcran, StageEcran } from './Encadrement.tsx';
 import { AccueilLoinEcran, MentalEcran, MercrediEcran, RueEcran } from './Racines.tsx';
 import { AdieuEcran, GardiensEcran, HopitalEcran, RetourEcran, VisiteMedicaleEcran } from './Clinique.tsx';
 import { CabineEcran, ConseilEcran, RepasEcran } from './Cabine.tsx';
@@ -77,6 +78,12 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'parking') return <ParkingEcran {...x} />;
   if (lieu.quoi === 'mercredi') return <MercrediEcran {...x} {...(lieu.id ? { id: lieu.id } : {})} />;
   if (lieu.quoi === 'accueilloin') return <AccueilLoinEcran {...x} />;
+  if (lieu.quoi === 'candidats') return <CandidatsEcran {...x} />;
+  if (lieu.quoi === 'mur') return <MurEcran {...x} />;
+  if (lieu.quoi === 'lundi') return <LundiEcran {...x} />;
+  if (lieu.quoi === 'dispute') return <DisputeEcran {...x} />;
+  if (lieu.quoi === 'stage') return <StageEcran {...x} />;
+  if (lieu.quoi === 'secours') return <SecoursEcran {...x} />;
   if (lieu.quoi === 'rue') return <RueEcran {...x} />;
   if (lieu.quoi === 'mental') return <MentalEcran {...x} />;
   if (lieu.quoi === 'cote') return <CoteEcran {...x} />;

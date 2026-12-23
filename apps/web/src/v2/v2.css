@@ -658,3 +658,4 @@
 .v2-journees { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; margin: .4rem 0; } .v2-sheet .v2-journees button { display: grid; justify-items: center; align-content: center; gap: .2rem; min-height: 84px; padding: .3rem 0; border-radius: 12px; border: 2px solid #c9cfc6; background: #e8ebe4; color: #3a463f; font: 600 .9rem/1.1 var(--font); }
 .v2-sheet .v2-journees button.club { background: #2f7d4a; border-color: #1f5c35; color: #fff; } .v2-journees button:disabled { opacity: .55; } .v2-journees .relief-i { width: 26px; height: 26px; } .v2-sheet .v2-journees small { font-size: .78rem; color: inherit; }
 .v2-cru { display: flex; align-items: center; gap: .5rem; padding: .5rem .7rem; border-radius: 10px; background: #f4ead0; color: #4a3a16; margin: .4rem 0; }
+.v2-mur { font: 800 1.7rem/1 'Barlow Condensed', var(--font); letter-spacing: .02em; margin: .2rem 0 .5rem; }

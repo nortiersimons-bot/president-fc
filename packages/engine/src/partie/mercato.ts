@@ -10,6 +10,7 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { goutDuClub } from './tablee.ts';
 import { arriveDeLoin, attachement } from './racines.ts';
 import { emploiTenu } from './metiers.ts';
 import { accorderBonus, assurerAffaires } from './affaires.ts';
@@ -189,9 +190,9 @@ export function prospecter(p: Partie, poste?: Position): Resultat {
     const origine = libre ? null : voisins[Math.min(voisins.length - 1, Math.floor(Math.pow(rng.next(), 1.6) * voisins.length))]!;
     const niv = origine ? niveauDe(p, origine) : niveau(p) + rng.int(0, 2);
     const base = origine ? p.pyramid.clubs[origine]!.strength : force - 0.6;
-    const pos = poste ?? rng.pick(POSTES_RECHERCHE);
+    const gout = goutDuClub(p, rng), pos = poste ?? gout?.poste ?? rng.pick(POSTES_RECHERCHE);
     const pid = `j-${p.nextPlayer++}`;
-    const j = generatePlayer(rng, pid, pos, base + rng.normal(0, 0.8), p.date, origine, libre ? [19, 34] : undefined);
+    const j = generatePlayer(rng, pid, pos, base + rng.normal(0, 0.8), p.date, origine, gout?.ages ?? (libre ? [19, 34] : undefined));
     p.players[pid] = j;
     m.candidats.push({
       playerId: pid, origine, niveauOrigine: Math.min(9, niv), distanceKm: origine ? distance(p, p.clubId, origine) : rng.int(3, 30),

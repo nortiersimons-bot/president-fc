@@ -218,6 +218,7 @@ export interface Partie {
   metiers?: import('./metiers.ts').Metiers;
   /** Ce qui attache les joueurs au club. */
   racines?: import('./racines.ts').Racines;
+  vieStaff?: import('./tablee.ts').VieStaff;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

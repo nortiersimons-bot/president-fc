@@ -79,6 +79,10 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const ra = partie('l191', 8); for (let i = 0; i < 4; i++) continuer(ra, 1); delete (ra as { visite?: unknown }).visite; for (let i = 0; i < 120 && ra.date.slice(5) < '09-07'; i++) continuer(ra, 1); { const j = E.monEffectif(ra)[5]!; j.nationality = 'Balkans'; E.arriveDeLoin(ra, j.id); } garder('racines', ra);
   E.confierEnfants(ra, E.monEffectif(ra)[7]!.id, 'U9'); for (let i = 0; i < 30 && !(E.mercrediAVoir(ra) && !jourDeMatch(ra)); i++) continuer(ra, 1); garder('mercredi', ra);
   const mp = partie('l191', 1); for (let i = 0; i < 4; i++) continuer(mp, 1); delete (mp as { visite?: unknown }).visite; garder('mental', mp);
+  // Le staff : candidats, mur, cours de secours, dispute et stagiaire ; puis un lundi et un malaise.
+  const st = partie('l192', 8); for (let i = 0; i < 4; i++) continuer(st, 1); delete (st as { visite?: unknown }).visite; E.assurerVie(st).caisse += 20_000; E.chercherStaff(st, 'entraineur'); for (let i = 0; i < 9 && jourDeMatch(st); i++) continuer(st, 1);
+  { const v = E.assurerVieStaff(st); v.candidatStage = { id: 'stage-x', nom: 'Léa Collard', gout: 'soins', depuis: st.date }; v.desaccord = { sujet: 'jeune', date: st.date, pole: (['jeunes', 'benevoles', 'secretariat'] as const).find((x) => E.responsableDe(st, x))!, joueur: E.monEffectif(st)[4]!.id }; garder('staff', st); delete v.candidatStage; delete v.desaccord; }
+  for (let i = 0; i < 40 && !E.lundiPossible(st); i++) continuer(st, 1); E.acheterAppareil(st); E.coeurClub(st)!.malaise = st.date; garder('lundi', st);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

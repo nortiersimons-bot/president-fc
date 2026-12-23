@@ -204,6 +204,7 @@ export * from './partie/cabine.ts';
 export * from './partie/clinique.ts';
 export * from './partie/metiers.ts';
 export * from './partie/racines.ts';
+export * from './partie/tablee.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';
 export * from './partie/video.ts';

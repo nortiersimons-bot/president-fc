@@ -38,3 +38,6 @@ export { creerMercredi, type EtatMercredi, type MondeMercredi } from './mercredi
 export { creerAppart, type EtatAppart, type MondeAppart } from './appart.ts';
 export { creerRue, type EtatRue, type MondeRue } from './rue.ts';
 export { creerDivan, type EtatDivan, type MondeDivan } from './divan.ts';
+export { creerReunion, type EtatReunion, type MondeReunion } from './reunion.ts';
+export { creerMur, type EtatMur, type MondeMur } from './mur.ts';
+export { creerSecours, type EtatSecours, type MondeSecours } from './secours.ts';
