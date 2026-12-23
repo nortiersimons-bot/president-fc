@@ -4,7 +4,7 @@ import { CauserieEcran } from './relief/Causerie.tsx';
 import {
   assurerTerrain, CAUSERIES, causerieApres, changerFormation, choisirCauserie, choisirSeance, choisirTitulaire, compositionAuto,
   isAvailable, matchReadiness, monEffectif, moralMoyen, postesDe, SEANCES, SOIRS, verifierComposition, effetsCauserie,
-  type Causerie, type CauserieApres, type Formation, type MatchJoue, type Partie, type Seance,
+  ARRETS_DE_JEU, choisirTireur, valeurTireur, type ArretDeJeu, type Causerie, type CauserieApres, type Formation, type MatchJoue, type Partie, type Seance,
 } from '@president-fc/engine';
 import { Card, POSTES, POSTES_COURTS, Stars } from './ui.tsx';
 
@@ -73,6 +73,38 @@ export function Composition({ p, onChange }: { p: Partie; onChange: () => void }
     </>
   );
 }
+
+const COINS: Record<ArretDeJeu, [number, number]> = { corner: [90, 13], coupFranc: [70, 60], penalty: [44, 36] };
+/** Qui frappe : on touche le ballon posé sur la pelouse, on choisit le joueur. */
+export function TireursVue({ p, onChange }: { p: Partie; onChange: () => void }) {
+  const [quoi, setQuoi] = useState<ArretDeJeu | null>(null), t = assurerTerrain(p).tireurs ?? {}, onze = new Set(assurerTerrain(p).titulaires);
+  const liste = (a: ArretDeJeu) => monEffectif(p).filter((j) => j.position !== 'GK').sort((x, y) => Number(onze.has(y.id)) - Number(onze.has(x.id)) || valeurTireur(y, a) - valeurTireur(x, a));
+  return (
+    <Card title="Les tireurs">
+      <div className="v2-pitch tireurs" role="group" aria-label="Les ballons arrêtés">
+        <i className="but" aria-hidden="true" /><i className="surface" aria-hidden="true" />
+        {(Object.keys(COINS) as ArretDeJeu[]).map((a) => { const j = t[a] ? p.players[t[a]!] : undefined; return (
+          <button key={a} className="v2-slot-j" style={{ left: `${COINS[a][0]}%`, top: `${COINS[a][1]}%` }} onClick={() => setQuoi(a)} aria-label={`${ARRETS_DE_JEU[a].nom} : ${j ? `${j.firstName} ${j.lastName}` : 'l’entraîneur choisit'}`}>
+            <span className="pos ballon" aria-hidden="true">⚽</span><span className="nm">{ARRETS_DE_JEU[a].nom}</span><span className="nm qui">{j ? j.lastName : 'Au choix'}</span>
+          </button>
+        ); })}
+      </div>
+      {quoi && (
+        <div className="v2-modal" role="dialog" aria-modal="true" aria-label={ARRETS_DE_JEU[quoi].nom} onClick={() => setQuoi(null)}>
+          <div className="v2-sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>{ARRETS_DE_JEU[quoi].nom}</h2><p className="v2-muted">{ARRETS_DE_JEU[quoi].qualite}</p>
+            <ul className="v2-pick">
+              <li><button onClick={() => { choisirTireur(p, quoi, null); setQuoi(null); onChange(); }}><span className="nm">Laisser l’équipe décider</span></button></li>
+              {liste(quoi).map((j) => <li key={j.id}><button aria-pressed={t[quoi] === j.id} onClick={() => { choisirTireur(p, quoi, j.id); setQuoi(null); onChange(); }}><span className="pos">{POSTES_COURTS[j.position]}</span><span className="nm">{j.firstName} {j.lastName}{onze.has(j.id) && <small> · titulaire</small>}{t[quoi] === j.id && <small> · désigné</small>}</span><Stars value={3 + (valeurTireur(j, quoi) - moyenne(liste(quoi).map((x) => valeurTireur(x, quoi)))) * .45} /></button></li>)}
+            </ul>
+            <button className="v2-ghost" onClick={() => setQuoi(null)}>Fermer</button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+const moyenne = (l: number[]) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
 
 export function Entrainement({ p, onChange }: { p: Partie; onChange: () => void }) {
   const t = assurerTerrain(p);

@@ -2,6 +2,7 @@
  * Pendant le match, le président ne touche ni à l'équipe ni au score : il s'occupe de la maison. Trois ordres possibles à
  * domicile (un second comptoir, les chants, une tombola), donnés pendant le direct et réglés au coup de sifflet final.
  */
+import { matchHuisClos } from './huisclos.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { addDays } from '../world/dates.ts';
 import { modeJourMatch, presenceBar, tarifJobiste } from './benevoles.ts';
@@ -23,7 +24,7 @@ const coutComptoir = (p: Partie, public_: number) => modeJourMatch(p) === 'bén�
 
 /** Ordres à proposer pendant ce match (aucun en déplacement). */
 export function ordresPossibles(p: Partie, m: MatchJoue): OrdreVu[] {
-  if (!aDomicile(p, m)) return [];
+  if (!aDomicile(p, m) || matchHuisClos(p, m)) return [];
   const v = assurerVie(p), s = assurerSupporters(p), traiteur = modeJourMatch(p) === 'prestataires', bar = presenceBar(p);
   const aides = v.benevoles.filter((b) => b.motivation >= 25).length;
   return [

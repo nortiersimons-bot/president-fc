@@ -2,6 +2,7 @@
  * Ceux d'en face : leur président qu'on reçoit avant le match, leur équipe qu'on invite (ou pas) au bar après. Ces liens
  * comptent plus tard, quand on demande un joueur, un prêt ou un changement d'heure.
  */
+import { matchHuisClos } from './huisclos.ts';
 import { Rng } from '../rng.ts';
 import { assurerVestiaire } from './vestiaire.ts';
 import { lierContact, presidentDe, rencontrer, visagePresident } from './entourage.ts';
@@ -62,7 +63,7 @@ export interface EquipeAuBar { club: string; nom: string; tournee: number; derby
 /** Le soir d'un match à domicile chez les amateurs, tant qu'on n'est pas passé au lendemain. */
 export function equipeAuBar(p: Partie): EquipeAuBar | null {
   const m = p.matchs.at(-1);
-  if (!m || m.date !== p.date || m.homeId !== p.clubId || niveau(p) <= 2 || p.comite?.fin || (p.visiteurs?.date === p.date && p.visiteurs.equipe)) return null;
+  if (!m || m.date !== p.date || m.homeId !== p.clubId || niveau(p) <= 2 || p.comite?.fin || matchHuisClos(p, m) || (p.visiteurs?.date === p.date && p.visiteurs.equipe)) return null;
   const club = m.awayId, d = m.result.homeGoals - m.result.awayGoals, derby = estDerby(p, club), nom = p.pyramid.clubs[club]?.short ?? 'Les visiteurs';
   return { club, nom, tournee: Math.max(20, Math.round((16 * assurerVie(p).prixBiere) / 5) * 5), derby, gagne: d > 0, nul: d === 0, mot: d > 0 ? 'Ils sortent de la douche, la tête basse. Leur car part dans une heure.' : d < 0 ? 'On les entend chanter jusque dans le couloir. Ils ont soif.' : 'Un point chacun. Ils attendent devant la porte, le sac sur l’épaule.' };
 }

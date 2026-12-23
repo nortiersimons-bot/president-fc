@@ -3,6 +3,7 @@
  * son cornet. Le président donne un coup de main et envoie chacun là où la file s'allonge. Ne pas y aller ne coûte rien :
  * les ventes du match tiennent déjà compte du monde derrière le bar. Bien tourner rattrape une partie de ce qui se perd.
  */
+import { matchHuisClos } from './huisclos.ts';
 import { Rng } from '../rng.ts';
 import { detail, modeJourMatch, presenceBar } from './benevoles.ts';
 import { assurerBuvette, depenseParVisiteur } from './buvette.ts';
@@ -26,7 +27,7 @@ const PAS = 0.1;
 /** À domicile, dans un club qui tient son bar lui-même, une fois par match. */
 export function buvettePossible(p: Partie, m: MatchJoue): boolean {
   const mode = modeJourMatch(p);
-  return m.homeId === p.clubId && (mode === 'bénévoles' || mode === 'mixte') && p.miTemps?.date !== m.date;
+  return m.homeId === p.clubId && !matchHuisClos(p, m) && (mode === 'bénévoles' || mode === 'mixte') && p.miTemps?.date !== m.date;
 }
 
 export function ouvrirFile(p: Partie, m: MatchJoue, renfort = false): FileBar {

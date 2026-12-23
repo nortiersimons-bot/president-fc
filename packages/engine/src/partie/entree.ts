@@ -2,6 +2,7 @@
  * L'entrée des joueurs : quels enfants leur donnent la main, qui ramasse les ballons, qui offre celui du match et donne le coup
  * d'envoi, qui tient le micro. Et parfois une haie d'honneur au champion, ou un hommage à une figure du club.
  */
+import { aHuisClos, matchHuisClos } from './huisclos.ts';
 import { Rng } from '../rng.ts';
 import { seriesTable } from '../pyramid/season.ts';
 import { daysBetween } from '../world/dates.ts';
@@ -58,7 +59,7 @@ function donateurs(p: Partie): Donateur[] {
 /** Ce qu'on peut préparer aujourd'hui, avant un match à domicile (une seule fois). */
 export function entreeDuJour(p: Partie): EntreeDuJour | null {
   const n = jourDeMatch(p) ? prochainRendezVous(p) : null;
-  if (!n || n.homeId !== p.clubId || p.entree?.date === p.date) return null;
+  if (!n || n.homeId !== p.clubId || p.entree?.date === p.date || aHuisClos(p, n.awayId)) return null;
   return { adversaire: n.awayId, equipes: assurerJeunes(p).equipes.map((e) => ({ cat: e.cat, enfants: e.enfants })), donateurs: donateurs(p), champion: championDejaSacre(p) === n.awayId, hommage: figure(p) };
 }
 export function speakersPossibles(p: Partie): Speaker[] {
@@ -105,7 +106,7 @@ export const famillesDuJour = (p: Partie): number => (p.entree?.date === p.date 
 
 /** Après le match : le donateur séduit, un enfant de plus au club, et ce que le speaker a fait de l'ambiance. */
 export function reglerEntree(p: Partie, m: MatchJoue): string[] {
-  if (m.homeId !== p.clubId) return [];
+  if (m.homeId !== p.clubId || matchHuisClos(p, m)) return [];
   const notes: string[] = [], s = assurerSupporters(p), ecart = m.result.homeGoals - m.result.awayGoals;
   if (p.speaker) s.humeur = clamp(s.humeur + { enflamme: ecart > 0 ? 0.6 : ecart < 0 ? -0.5 : 0.1, classique: 0.15, blagueur: ecart > 0 ? 0 : 0.35 }[p.speaker.style]);
   const e = p.entree; if (!e || e.date !== m.date) return notes;

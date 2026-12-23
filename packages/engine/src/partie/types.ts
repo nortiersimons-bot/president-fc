@@ -50,6 +50,8 @@ export interface MatchJoue {
   result: MatchResult;
   /** Score décidé par la fédération, quand il a remplacé celui du terrain. */
   tapis?: [number, number];
+  /** Dernière journée : les buts des autres terrains. */
+  ailleurs?: import('./ailleurs.ts').MatchAilleurs[];
 }
 
 export interface SaisonPassee {
@@ -183,6 +185,15 @@ export interface Partie {
   horaire?: import('./horaire.ts').Horaire;
   visiteurs?: import('./visiteurs.ts').Visiteurs;
   controleFeuille?: import('./feuille.ts').Controle;
+  /** Nos matchs remis après coup d'envoi : la date de la journée, et celle où l'on rejoue. */
+  reports?: { annee: number; k: number; base: string; date: string }[];
+  huisClos?: import('./huisclos.ts').HuisClos;
+  /** Date du match où la panne d'éclairage a été réglée. */
+  panneReglee?: string;
+  /** Date du dernier match où l'on a salué la tribune (ou refusé de le faire). */
+  salut?: string;
+  radio?: import('./radio.ts').Radio;
+  radioProposee?: string;
   affaireFeuille?: import('./feuille.ts').AffaireFeuille;
   ordres?: import('./ordres.ts').OrdresFaits;
   /** Gestes du président cette saison : répétés, ils s'usent. */

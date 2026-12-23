@@ -4,6 +4,7 @@
  * dit, et l'endroit où l'on a passé son match laisse une trace, une seule fois par match. Rester à la vue d'ensemble ne
  * coûte rien et ne rapporte rien.
  */
+import { matchHuisClos } from './huisclos.ts';
 import { estPrenomFeminin } from '../portrait.ts';
 import { Rng } from '../rng.ts';
 import { assurerVie } from './vie.ts';
@@ -42,12 +43,14 @@ export function placesDuMatch(p: Partie, m: MatchJoue): PlaceVue[] {
   }
   const doyen = habitant(p, 'doyen'), echevin = habitant(p, 'echevin'), partenaire = assurerVie(p).sponsors.find((s) => !s.nature);
   const barman = assurerVie(p).benevoles.find((b) => b.role === 'buvette'), pro = enPro(p), serveur = quidam(p, 'bar', ['Nadia', 'Bruno', 'Laura', 'Mehdi']);
-  return [
+  const invites: PlaceVue[] = [
     { id: 'barriere', nom: selonClub(p, 'À la barrière', 'Dans la tribune debout'), court: selonClub(p, 'Barrière', 'Kop'), voisin: { nom: doyen.nom, visage: 'village-doyen', genre: 'supporter' } },
     banc,
     { id: 'buvette', nom: selonClub(p, 'À la buvette', 'Au bar des supporters'), court: selonClub(p, 'Buvette', 'Bar'), voisin: !pro && barman ? { nom: barman.nom, visage: barman.id, genre: 'staff' } : { nom: serveur, visage: `bar-${serveur}`, genre: 'staff' } },
     { id: 'loge', nom: selonClub(p, 'Avec les invités', 'Dans votre loge'), court: selonClub(p, 'Invités', 'Loge'), voisin: partenaire ? { nom: partenaire.nom, visage: `sponsor-${partenaire.id}`, genre: 'partner' } : { nom: echevin.nom, visage: 'village-echevin', genre: 'staff' } },
   ];
+  // À huis clos, il ne reste que le banc et les officiels.
+  return matchHuisClos(p, m) ? invites.filter((x) => x.id === 'banc' || x.id === 'loge') : invites;
 }
 
 type Moment = 'pour' | 'contre' | 'devant' | 'egal' | 'derriere' | 'rouge';

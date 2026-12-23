@@ -15,14 +15,17 @@ export interface Lineup {
   bench: string[];
 }
 
+/** L'occasion est née d'un arrêt de jeu. */
+export type ArretMatch = 'penalty' | 'coupFranc' | 'corner';
+
 export type MatchEvent =
-  | { minute: number; type: 'goal'; side: Side; playerId: string; assistId: string | null; xg: number }
+  | { minute: number; type: 'goal'; side: Side; playerId: string; assistId: string | null; xg: number; arret?: ArretMatch }
   | { minute: number; type: 'yellow'; side: Side; playerId: string }
   | { minute: number; type: 'red'; side: Side; playerId: string; secondYellow: boolean }
   | { minute: number; type: 'injury'; side: Side; playerId: string; days: number }
   | { minute: number; type: 'sub'; side: Side; offId: string; onId: string; reason: 'tactical' | 'injury' }
   /** Tir non converti (phase 5, matchs du club du joueur seulement) : cadré (arrêt) ou non. */
-  | { minute: number; type: 'shot'; side: Side; playerId: string; xg: number; onTarget: boolean };
+  | { minute: number; type: 'shot'; side: Side; playerId: string; xg: number; onTarget: boolean; arret?: ArretMatch };
 
 export interface TeamStats {
   goals: number;

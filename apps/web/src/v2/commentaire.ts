@@ -2,7 +2,7 @@
  * Commentaires du match en direct : une phrase par fait du match, et des phrases d'ambiance entre les faits,
  * tirées de la domination réelle de la tranche (le moteur a déjà tout calculé, on ne fait que raconter).
  */
-import type { MatchEvent } from '@president-fc/engine';
+import type { ArretMatch, MatchEvent } from '@president-fc/engine';
 
 export interface Ligne { minute: number; side: 'home' | 'away' | 'neutre'; texte: string; fort: boolean; type: string }
 
@@ -33,6 +33,12 @@ const RATE = [
   'Le tir de {j} passe au-dessus.',
   '{j} avait tout pour marquer… à côté !',
 ];
+/** Occasions nées d'un arrêt de jeu. */
+const ARRET_JEU: Record<ArretMatch, { but: string; arret: string; rate: string }> = {
+  penalty: { but: 'Penalty ! {j} pose le ballon, prend son élan… et marque.', arret: 'Penalty ! {j} s’élance… arrêté !', rate: 'Penalty ! {j} s’élance… à côté !' },
+  coupFranc: { but: 'Coup franc de {j}, par-dessus le mur… dedans !', arret: 'Coup franc de {j}, le gardien l’avait vu partir.', rate: 'Coup franc de {j}, dans le mur.' },
+  corner: { but: 'Corner, {j} saute plus haut que tout le monde : but !', arret: 'Corner, tête de {j}, le gardien sauve sur sa ligne.', rate: 'Corner, {j} arrive trop tard au premier poteau.' },
+};
 const JAUNE = ['Carton jaune pour {j}, tacle en retard.', '{j} est averti.', 'L’arbitre sort le jaune pour {j}.'];
 const ROUGE = ['Carton rouge ! {j} doit sortir.', '{j} est exclu, coup dur pour son équipe.'];
 const DEUXJ = ['Deuxième jaune pour {j}, c’est l’expulsion !'];
@@ -73,12 +79,12 @@ export function commentaires(
     const g = e.minute * 7 + (e.side === 'home' ? 1 : 2);
     if (e.type === 'goal') {
       if (e.side === 'home') h++; else a++;
-      let t = fmt(pick(BUT, g), { j: nom(e.playerId) });
+      let t = fmt(e.arret ? ARRET_JEU[e.arret].but : pick(BUT, g), { j: nom(e.playerId) });
       if (e.assistId) t += fmt(pick(PASSE, g + 3), { a: nom(e.assistId) });
       out.push({ minute: e.minute, side: e.side, texte: `${t} ${h}-${a}.`, fort: true, type: 'goal' });
     } else if (e.type === 'shot') {
-      if (e.xg < 0.12) continue;
-      out.push({ minute: e.minute, side: e.side, texte: fmt(pick(e.onTarget ? ARRET : RATE, g), { j: nom(e.playerId) }), fort: e.xg >= 0.3, type: 'shot' });
+      if (e.xg < 0.12 && e.arret !== 'coupFranc') continue;
+      out.push({ minute: e.minute, side: e.side, texte: fmt(e.arret ? ARRET_JEU[e.arret][e.onTarget ? 'arret' : 'rate'] : pick(e.onTarget ? ARRET : RATE, g), { j: nom(e.playerId) }), fort: e.xg >= 0.3, type: 'shot' });
     } else if (e.type === 'yellow') {
       out.push({ minute: e.minute, side: e.side, texte: fmt(pick(JAUNE, g), { j: nom(e.playerId) }), fort: false, type: 'yellow' });
     } else if (e.type === 'red') {

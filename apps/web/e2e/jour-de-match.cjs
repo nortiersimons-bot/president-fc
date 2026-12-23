@@ -83,6 +83,30 @@ let failed = 0; const check = (ok, l) => { console.log(`${ok ? '✓' : '✗'} ${
       await p.getByRole('button', { name: 'Changer l’heure du match' }).click(); await p.getByRole('radio', { name: /Samedi/ }).click(); await p.waitForTimeout(1500); await x.large('horaire'); await x.shot('horaire');
       const appel = p.getByRole('button', { name: /^Appeler/ }); if (!(await appel.count())) await p.getByRole('radio', { name: /Dimanche/ }).click(); await appel.click(); await p.getByRole('button', { name: 'Raccrocher' }).click(); check(await p.getByRole('button', { name: 'Changer l’heure du match' }).count() === 0, 'horaire : une seule demande par match');
     });
+    const partir = async (p) => { await p.locator('.v2-go').click(); await p.waitForTimeout(900); for (const n of ['Jouer quand même', /^Rien/]) { const b = p.getByRole('button', { name: n }); if (await b.count()) { await b.first().click(); await p.waitForTimeout(500); } } };
+    await jouer('panne', async (p, x) => {
+      await partir(p); await p.getByRole('button', { name: 'Aller au résultat' }).click(); await p.getByRole('button', { name: /Aller au tableau/ }).click(); await p.waitForTimeout(1500);
+      await p.getByRole('button', { name: 'Relever le disjoncteur général' }).click(); await p.getByRole('button', { name: 'Changer le fusible' }).click(); await x.large('panne'); await x.shot('tableau');
+      await p.getByRole('switch', { name: /Eau chaude/ }).click(); await p.getByRole('switch', { name: /Percolateurs/ }).click(); await p.getByRole('button', { name: 'Relever le disjoncteur général' }).click();
+      await p.getByRole('button', { name: 'Reprendre le match' }).click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: 'Voir la feuille de match' }).waitFor().then(() => true), 'panne : les mâts rallumés, le match va au bout');
+    });
+    await jouer('panne', async (p, x) => {
+      await partir(p); await p.getByRole('button', { name: 'Aller au résultat' }).click(); await p.getByRole('button', { name: /Remettre le match/ }).click(); await p.getByRole('button', { name: 'Rentrer au club' }).click(); await p.waitForTimeout(1500);
+      check(await p.getByText(/se rejouera en entier/).count() > 0 && await p.locator('.v2-feuille').count() === 0, 'panne : le match remis n’a pas de résultat'); await x.shot('remis');
+    });
+    await jouer('radio', async (p, x) => {
+      await x.pin('La webradio'); await p.locator('.radio-voix button').nth(1).click(); await p.waitForTimeout(800); await x.large('webradio'); await x.shot('antenne'); await p.getByRole('button', { name: /prend le micro/ }).click();
+      await p.getByRole('button', { name: 'Retour au club' }).click(); await p.waitForTimeout(600); check(await p.locator('.relief-pin', { hasText: 'La webradio' }).count() === 0, 'webradio : lancée une seule fois');
+    });
+    await jouer('huis', async (p, x) => {
+      await x.pin('Huis clos'); await p.getByRole('button', { name: /On assume/ }).click(); await x.large('huis clos'); await x.shot('huisclos'); await p.getByRole('button', { name: 'Fermer le dossier' }).click(); await p.waitForTimeout(600);
+      check(await p.locator('.relief-pin', { hasText: 'Huis clos' }).count() === 0, 'huis clos : tranché une seule fois');
+    });
+    await jouer('huisjour', async (p, x) => { await partir(p); check(await p.getByRole('button', { name: 'Buvette' }).count() === 0, 'huis clos : pas de buvette pendant le match'); await x.shot('vide'); });
+    await jouer('derniere', async (p, x) => {
+      await partir(p); await p.locator('.ailleurs > button').click(); check(await p.locator('.ailleurs li').count() > 9, 'dernière journée : le classement en direct'); await x.large('dernière journée'); await x.shot('direct');
+      await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: 'Voir la feuille de match' }).waitFor().then(() => true), 'dernière journée : jouée');
+    });
     await jouer('pro', async (p, x) => { await accueil(p, x); await entree(p, x); await president(p, x); await p.locator('.v2-go').click(); await p.getByRole('button', { name: 'Aller au résultat' }).click(); check(await p.getByRole('button', { name: /Aider à la buvette/ }).count() === 0, 'pro : le traiteur tient le bar'); });
   } finally { await browser.close(); try { process.kill(-server.pid); } catch {} }
   console.log(failed ? `${failed} échec(s)` : 'OK'); process.exit(failed ? 1 : 0);

@@ -11,6 +11,7 @@
  * - cadre financier du football amateur (URBSFA, FFA, Voetbal Vlaanderen, depuis 2023-24) : primes de joueurs
  *   de 100 € par point au plus et 4 500 € par saison au plus, exonérées d'ONSS, payées par virement.
  */
+import { aHuisClos, apresHuisClos, matchHuisClos } from './huisclos.ts';
 import { effetHoraire } from './horaire.ts';
 import { famillesDuJour, reglerEntree } from './entree.ts';
 import { facteurPlan } from './dettes.ts';
@@ -422,6 +423,7 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
   ];
   const demande = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));
   const cap = capacite(p);
+  if (aHuisClos(p, awayId)) return { base: e.spect, total: 0, capacite: cap, demande: 0, facteurs: [{ nom: 'Match à huis clos', f: 0 }] };
   return { base: e.spect, total: Math.min(demande, cap), capacite: cap, demande, facteurs };
 }
 
@@ -446,7 +448,11 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     }
     if (total > 0) mouvement(p, 'défraiements', -total);
   }
-  if (dom) {
+  const ferme = matchHuisClos(p, m);
+  if (dom && ferme) {
+    const t = apresHuisClos(p, m.awayId); if (t) notes.push(t);
+    mouvement(p, 'arbitrage', -e.arbitre);
+  } else if (dom) {
     const rng = rngOf(p, 'match');
     const jm = p.jourMatch?.date === p.date ? p.jourMatch : null;
     const admis = admettre(p, Math.round(affluenceDetail(p, m.awayId).demande * (0.85 + rng.next() * 0.3) * (jm?.affluence ?? 1)) + famillesDuJour(p));
@@ -482,7 +488,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
   const poids = v.comite.objectif === 'montée' ? 1.3 : v.comite.objectif === 'maintien' ? 0.7 : 1;
   v.comite.confiance = clamp(v.comite.confiance + (gf > ga ? 2 : gf < ga ? -2.5 * poids : -0.5 * poids));
   if (dom) { const f = controleFilets(p); if (f) notes.push(f); }
-  supportersMatch(p, m, dom ? v.derniereAffluence : null);
+  supportersMatch(p, m, dom && !ferme ? v.derniereAffluence : null);
   return notes;
 }
 

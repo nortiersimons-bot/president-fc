@@ -2,6 +2,9 @@
  * Boucle de jeu de la nouvelle partie : création, bouton Continuer, matchs du club, fin de saison.
  */
 import { dateDuMatch } from './horaire.ts';
+import { resumerAilleurs, type MatchAilleurs } from './ailleurs.ts';
+import { radioApresMatch } from './radio.ts';
+import { tireursDuClub } from './tireurs.ts';
 import { feuilleApresMatch, feuilleJour } from './feuille.ts';
 import { arbitreApresMatch, severiteArbitre } from './arbitres.ts';
 import { choisirPasse } from './personnage.ts';
@@ -258,6 +261,7 @@ export function prochainMatch(p: Partie): { date: string; round: number; homeId:
 function playSeriesDay(p: Partie): MatchJoue | undefined {
   const rounds = p.pyramid.rounds[p.seriesId] ?? [];
   let mine: MatchJoue | undefined;
+  const ailleurs: MatchAilleurs[] = [];
   rounds.forEach((round, k) => {
     // Notre match peut avoir été avancé ou reculé d'un jour, en accord avec le visiteur.
     const notre = dateDuMatch(p, k, round.date);
@@ -276,9 +280,11 @@ function playSeriesDay(p: Partie): MatchJoue | undefined {
       });
       m[2] = result.homeGoals;
       m[3] = result.awayGoals;
+      if (k === rounds.length - 1) ailleurs.push(resumerAilleurs(m[0], m[1], result));
       afterMatch(p, result);
     });
   });
+  if (mine && ailleurs.length) mine.ailleurs = ailleurs;
   return mine;
 }
 
@@ -459,6 +465,7 @@ export function jouerMatchClub(
     detail: true,
     bench: banc(p, homeId, awayId),
     severity: severiteArbitre(p, homeId, awayId),
+    ...(tireursDuClub(p) ? { takers: { side: dom ? 'home' as const : 'away' as const, ...tireursDuClub(p) } } : {}),
     ...(o.knockout ? { knockout: o.knockout } : {}),
     ...(dom ? { injury: facteurBlessures(p), pitch: facteurJeu(p) } : {}),
     ...(compo ? (dom ? { homeLineup: compo.lineup } : { awayLineup: compo.lineup }) : {}),
@@ -486,6 +493,7 @@ export function jouerMatchClub(
   for (const texte of quotidienApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   for (const texte of memoireApresMatch(p, mine)) p.nouvelles.push({ date: p.date, type: 'club', texte });
   arbitreApresMatch(p, mine);
+  const radio = radioApresMatch(p, mine); if (radio) p.nouvelles.push({ date: p.date, type: 'club', texte: radio });
   const feuille = feuilleApresMatch(p, mine); if (feuille) p.nouvelles.push({ date: p.date, type: 'club', texte: feuille });
   if (dom) apresMatchDomicile(p, gf < ga);
   proApresMatch(p, gf, ga);
@@ -779,6 +787,7 @@ export function accepterOffre(p: Partie, clubId: string): { ok: boolean; texte: 
   k.offres = [];
   // Tout ce qui appartient au club quitté reste au club quitté.
   entourageDepart(p);
+  delete p.horaire; delete p.reports; delete p.huisClos; delete p.radio; delete p.radioProposee;
   delete p.visite; delete p.vie; delete p.terrain; delete p.stade; delete p.mercato; delete p.jeunes; delete p.reserve;
   delete p.federation; delete p.photoSaison; delete p.bilanAVoir; delete p.identite; delete p.sections; delete p.marche; delete p.commune;
   delete p.quotidien; delete p.courbes; delete p.village; delete p.histoires; delete p.jourMatch; delete p.consignes; delete p.sujetsRecents; delete p.rivalites; delete p.memoire;
@@ -843,6 +852,26 @@ export function apercuMatch(p: Partie): MatchJoue | null {
   const copie = (globalThis as unknown as { structuredClone: <T>(x: T) => T }).structuredClone(p);
   if (copie.terrain) { copie.terrain.miTemps = null; delete copie.terrain.ordres; }
   return continuer(copie).match ?? null;
+}
+
+/**
+ * Panne d'éclairage : le match est arrêté et se rejouera en entier. À appeler sur la partie telle qu'elle était avant le
+ * coup d'envoi. Les autres matchs du jour se jouent.
+ */
+export function remettreMatch(p: Partie): { ok: boolean; texte: string } {
+  bind();
+  const n = prochainMatch(p), rounds = p.pyramid.rounds[p.seriesId] ?? [], k = n ? n.round - 1 : -1;
+  if (!n || n.date !== p.date) return { ok: false, texte: 'Ce match ne peut plus être remis.' };
+  const suivant = rounds.slice(k + 1).flatMap((r, i) => (r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0) ? [dateDuMatch(p, k + 1 + i, r.date)] : [])).sort()[0];
+  const pris = new Set([prochainMatchCoupe(p)?.date, prochainMatchEurope(p)?.date]), libre = (d: string) => !pris.has(d) && (!suivant || d < suivant);
+  // Le mercredi de préférence, sinon le premier soir libre avant la journée suivante.
+  const jours = [1, 2, 3, 4, 5, 6].map((i) => addDays(p.date, i)), date = jours.find((d) => weekday(d) === 3 && d > addDays(p.date, 1) && libre(d)) ?? jours.find((d) => d > addDays(p.date, 1) && libre(d)) ?? jours[0]!;
+  p.reports = [...(p.reports ?? []).filter((x) => x.annee === p.pyramid.year && x.k !== k), { annee: p.pyramid.year, k, base: rounds[k]!.date, date }];
+  jouerJournee(p);
+  const s = assurerSupporters(p); s.humeur = Math.max(0, s.humeur - 2);
+  const texte = `Plus de lumière : l’arbitre renvoie tout le monde chez soi. Le match contre ${p.pyramid.clubs[n.awayId === p.clubId ? n.homeId : n.awayId]!.short} se rejouera en entier le ${date.split('-').reverse().slice(0, 2).join('/')}. Les billets restent valables.`;
+  p.nouvelles.push({ date: p.date, type: 'club', texte });
+  return { ok: true, texte };
 }
 
 /** Contrôle minimal d'une partie chargée (sauvegarde ou fichier importé). */

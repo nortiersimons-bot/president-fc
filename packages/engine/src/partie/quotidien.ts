@@ -12,6 +12,7 @@ import { meteoDu, prochainMatchCoupe } from './coupes.ts';
 import { amende } from './federation.ts';
 import { ageDe } from './mercato.ts';
 import { estDerby } from './rivalites.ts';
+import { matchHuisClos, sanctionHuisClos } from './huisclos.ts';
 import { facteurRemise } from './stade.ts';
 import { assurerSupporters } from './supporters.ts';
 import type { MatchJoue, Partie } from './types.ts';
@@ -188,7 +189,7 @@ export function coutDispositif(p: Partie, affluence: number, d: Dispositif): num
 }
 
 function securiteMatch(p: Partie, m: MatchJoue): string[] {
-  if (!securiteRequise(p) || m.homeId !== p.clubId) return [];
+  if (!securiteRequise(p) || m.homeId !== p.clubId || matchHuisClos(p, m)) return [];
   const q = assurerQuotidien(p);
   const v = assurerVie(p);
   const aff = v.derniereAffluence || ECHELLE[niveau(p)]!.spect;
@@ -209,7 +210,8 @@ function securiteMatch(p: Partie, m: MatchJoue): string[] {
   if (q.incidents.length > 20) q.incidents.shift();
   const s = assurerSupporters(p);
   s.humeur = clamp(s.humeur - 3);
-  return [`Incident au stade : ${quoi}. Amende de la fédération${saison ? ', doublée pour récidive' : ''}${q.dispositif === 'minimum' ? ' (le dispositif était au minimum)' : ''}.`];
+  const portes = sanctionHuisClos(p, quoi, saison);
+  return [`Incident au stade : ${quoi}. Amende de la fédération${saison ? ', doublée pour récidive' : ''}${q.dispositif === 'minimum' ? ' (le dispositif était au minimum)' : ''}.`, ...(portes ? [portes] : [])];
 }
 
 /* ---------------------------------------------------------------- sponsoring en nature */

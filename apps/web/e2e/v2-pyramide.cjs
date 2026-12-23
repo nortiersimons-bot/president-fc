@@ -87,6 +87,7 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
       return !r;
     };
 
+    for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
     await p.goto(BASE);
     await p.getByRole('button', { name: 'Nouvelle partie' }).click();
     await p.fill('.v2-field input', 'Test');
@@ -327,7 +328,8 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
     await p.getByRole('tab', { name: 'Réglages' }).click();
     await p.getByRole('button', { name: /Gestion totale/ }).click();
     await p.locator('.v2-nav button', { hasText: 'Effectif' }).click();
-    check(await p.locator('.v2-slot-j').count() === 11, 'composition : onze postes sur le terrain');
+    check(await p.locator('.v2-pitch:not(.tireurs) .v2-slot-j').count() === 11, 'composition : onze postes sur le terrain');
+    check(await p.locator('.tireurs .v2-slot-j').count() === 3, 'composition : les trois tireurs à choisir');
     await p.locator('.v2-slot-j').nth(10).click();
     await p.locator('.v2-pick button:not([disabled])').nth(1).click();
     check(await noOverflow(), 'composition sans défilement horizontal');

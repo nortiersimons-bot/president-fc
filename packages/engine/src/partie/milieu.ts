@@ -2,6 +2,7 @@
  * Le tir du milieu : à la mi-temps, un supporter tiré au sort essaie de marquer depuis le rond central. Un partenaire offre
  * le lot. Le président choisit qui descend de la tribune, et donne le signal.
  */
+import { matchHuisClos } from './huisclos.ts';
 import { Rng } from '../rng.ts';
 import { daysBetween } from '../world/dates.ts';
 import { estPrenomFeminin } from '../portrait.ts';
@@ -20,7 +21,7 @@ const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 const partenaire = (p: Partie) => assurerVie(p).sponsors.filter((s) => !s.nature && !s.part);
 /** Une fois par mois au plus, à domicile, quand un partenaire peut offrir le lot. */
 export function tirMilieuPossible(p: Partie, m: MatchJoue): boolean {
-  return m.homeId === p.clubId && partenaire(p).length > 0 && (!p.tirMilieu || daysBetween(p.tirMilieu.date, m.date) > JOURS_ENTRE);
+  return m.homeId === p.clubId && !matchHuisClos(p, m) && partenaire(p).length > 0 && (!p.tirMilieu || daysBetween(p.tirMilieu.date, m.date) > JOURS_ENTRE);
 }
 export function preparerTirMilieu(p: Partie, m: MatchJoue): { lot: string; sponsor: string; tireurs: TireurMilieu[] } {
   const r = Rng.fromSeed(`milieu:${p.seed}:${m.date}`), s = r.pick(partenaire(p)), nom = (l: readonly string[]) => r.pick(l), pro = enPro(p);

@@ -78,3 +78,14 @@ function foule(duree: number, fort: number, freq: number): void {
 export function clameur(nous: boolean): void { foule(nous ? 3.2 : 1.6, nous ? 0.5 : 0.18, nous ? 900 : 600); }
 /** « Ohhh » sur une grosse occasion. */
 export function occasion(): void { foule(1.4, 0.16, 500); }
+/** La tribune siffle : plusieurs sifflets de doigts, mal accordés. */
+export function huees(): void {
+  foule(2.6, 0.2, 420);
+  const c = audio(); if (!c) return;
+  for (let i = 0; i < 7; i++) {
+    const t = c.currentTime + i * 0.27, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(1500 + (i % 3) * 260, t); o.frequency.linearRampToValueAtTime(2100 + (i % 4) * 180, t + 0.5);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.06); g.gain.linearRampToValueAtTime(0, t + 0.6);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.62);
+  }
+}

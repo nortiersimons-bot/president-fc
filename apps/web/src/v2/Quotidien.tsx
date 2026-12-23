@@ -1,4 +1,6 @@
 /** Blessures longues (soins), sécurité au stade (dispositif) et sponsoring en nature. */
+import { huisClosATrancher, huisClosEnCours } from '@president-fc/engine';
+import { allerA } from './nav.ts';
 import {
   assurerQuotidien, choisirSoin, coutDispositif, assurerVie, ECHELLE, niveau, repondreNature, reglerDispositif, securiteRequise, SOINS,
   type Dispositif, type Partie, type Resultat, type Soin,
@@ -48,6 +50,7 @@ export function SecuriteVue({ p, onChange }: { p: Partie; onChange: (t?: string)
           return <button key={d} role="radio" aria-checked={q.dispositif === d} className={q.dispositif === d ? 'on' : ''} onClick={() => onChange(reglerDispositif(p, d).texte)}>{noms[d]}{c ? ` (${c > 0 ? '+' : '−'}${euros(Math.abs(c))} par match)` : ''}</button>;
         })}
       </div>
+      {huisClosEnCours(p) && <div className="v2-actions"><p><strong>Huis clos</strong> contre {huisClosEnCours(p)!.matchs.map((x) => p.pyramid.clubs[x.adversaire]!.short).join(' et ')}.</p>{huisClosATrancher(p) && <button className="v2-primary" onClick={() => allerA({ quoi: 'huisclos' })}>Répondre à la commission</button>}</div>}
       {q.incidents.length > 0 && <p className="v2-muted">Dernier incident : {q.incidents[q.incidents.length - 1]!.texte} ({q.incidents[q.incidents.length - 1]!.date.split('-').reverse().join('/')}).</p>}
     </Card>
   );

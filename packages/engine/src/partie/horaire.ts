@@ -27,6 +27,8 @@ const actif = (p: Partie): Horaire | null => { const h = p.horaire; return h && 
 
 /** La date à laquelle notre match de cette journée se joue vraiment. */
 export function dateDuMatch(p: Partie, k: number, date: string): string {
+  const r = p.reports?.find((x) => x.annee === p.pyramid.year && x.k === k && x.base === date);
+  if (r) return r.date;
   const h = actif(p);
   return h && h.k === k && h.base === date ? h.date : date;
 }

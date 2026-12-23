@@ -1,4 +1,6 @@
 /** Supporters : fidèles et humeur, cartes de saison, club de supporters, boutique. */
+import { voixRadio } from '@president-fc/engine';
+import { allerA } from './nav.ts';
 import { SecuriteVue } from './Quotidien.tsx';
 import { useState } from 'react';
 import {
@@ -53,6 +55,10 @@ export function SupportersVue({ p, onChange }: { p: Partie; onChange: (t?: strin
             <button className="v2-ghost" onClick={() => act(fonderClubSupporters(p, nom))}>Fonder le club de supporters</button>
           </>
         )}
+      </Card>
+      <Card title="La webradio du club">
+        <p>{p.radio && voixRadio(p) ? <><strong>{voixRadio(p)!.nom}</strong> commente les matchs · {p.radio.dernier || Math.round(p.radio.auditeurs)} auditeurs{p.radio.sponsor ? ` · offert par ${p.radio.sponsor.nom}` : ''}</> : 'Personne ne commente les matchs en ligne pour l’instant.'}</p>
+        <div className="v2-actions"><button className="v2-ghost" onClick={() => allerA({ quoi: 'radio' })}>{p.radio ? 'Passer à la cabine' : 'Trouver une voix'}</button></div>
       </Card>
       <Bloc title={`Boutique · ${euros(s.boutique.ventesSaison)} cette saison`}>
         <p className="v2-muted">{gerantBoutique(p) ? `${gerantBoutique(p)} recommande ce qui se vend${niveau(p) <= 3 ? ', selon ce que vous lui déléguez' : ''}. Vous gardez la main sur les prix et les commandes.` : niveau(p) <= 3 ? 'Sans responsable des supporters, c’est à vous de recommander.' : 'C’est vous qui commandez. Un club de supporters tiendrait le stand et recommanderait ce qui se vend.'}</p>

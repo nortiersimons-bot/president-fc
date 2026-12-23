@@ -13,3 +13,6 @@ export { creerTirs, type EtatTirs, type MondeTirs, type TirRelief } from './tirs
 export { creerArbitre, type EtatArbitre } from './arbitre.ts';
 export { creerEntree, type EtatEntree, type MiseEnScene, type MondeEntree } from './entree.ts';
 export { creerBar, type EtatBar } from './bar.ts';
+export { creerTableau, type EtatTableau, type MondeTableau, type VueTableau } from './tableau.ts';
+export { creerSalut, type EtatSalut, type MondeSalut } from './salut.ts';
+export { creerAntenne, type EtatAntenne } from './antenne.ts';

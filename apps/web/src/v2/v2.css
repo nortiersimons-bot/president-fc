@@ -644,3 +644,12 @@
 .loupe .i { width: 42px; display: grid; place-items: center; flex: none; } .loupe .relief-i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; } .loupe .t { min-width: 0; } .loupe .t strong, .loupe .t small { display: block; } .loupe .t small { color: var(--text-2); }
 .v2-trouve { animation: v2-trouve 2.6s ease-out; border-radius: 12px; } @keyframes v2-trouve { 0%, 55% { box-shadow: 0 0 0 3px var(--brand), 0 0 24px 4px var(--brand); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (max-width: 520px) { .v2-vite, .v2-loupe { width: 42px; height: 42px; margin-left: 0; } .v2-aide { margin-left: 0; } .v2-top { gap: .4rem !important; } .v2-go { padding: .55rem .8rem; font-size: 1.1rem; } }
+
+.v2-pitch.tireurs { aspect-ratio: 68 / 46; } .v2-pitch.tireurs::before { top: 100%; width: 34%; } .v2-pitch.tireurs::after { left: 20%; right: 20%; top: 0; bottom: auto; height: 46%; border: 2px solid rgb(255 255 255 / .35); border-top: 0; }
+.tireurs .surface { position: absolute; left: 35%; right: 35%; top: 0; height: 17%; border: 2px solid rgb(255 255 255 / .35); border-top: 0; } .tireurs .but { position: absolute; left: 42%; right: 42%; top: 0; height: 5px; background: #fff; } .tireurs .ballon { background: #fff !important; font-size: 20px !important; } .tireurs .nm { max-width: 96px; } .tireurs .qui { color: #ffe08a; }
+.v2-pick .nm small { display: block; font-weight: 500; }
+/* La soirée du club : le nom à côté du visage, rien qui dépasse. */
+.v2-bilan .v2-choice strong, .v2-bilan .v2-ca strong { text-align: left; }
+.v2-bilan .v2-sheet > * { min-width: 0; }
+.v2-bilan .v2-choice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v2-bilan .v2-ca li:has(> .p5-avatar) { grid-template-columns: auto minmax(0, 1fr); }

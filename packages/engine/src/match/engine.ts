@@ -12,7 +12,7 @@ import { Rng } from '../rng.ts';
 import { playerAbility } from '../world/positions.ts';
 import type { Club, Player, Position } from '../world/types.ts';
 import { matchReadiness, selectLineup } from './lineup.ts';
-import type { Lineup, MatchEvent, MatchResult, PenaltyKick, PlayerMatchLine, Side, TeamStats } from './types.ts';
+import type { ArretMatch, Lineup, MatchEvent, MatchResult, PenaltyKick, PlayerMatchLine, Side, TeamStats } from './types.ts';
 
 /** Paramètres de calibrage, ajustés par le script de simulation de masse. */
 export const MATCH_TUNING = {
@@ -147,6 +147,8 @@ export interface MatchInput {
   severity?: Record<Side, number>;
   /** Ordres en direct. Ils n'utilisent aucun tirage : ce qui précède un ordre reste identique. */
   orders?: TeamOrders;
+  /** Tireurs désignés d'une équipe. Sans eux, celui qui se trouve là frappe. */
+  takers?: { side: Side } & Partial<Record<ArretMatch, string>>;
 }
 
 /** Ordres donnés pendant le match à une équipe : changements et rythme de jeu, par tranche de cinq minutes. */
@@ -297,10 +299,15 @@ export function simulateMatch(input: MatchInput): MatchResult {
         const active = activeOf(team).filter((s) => s.position !== 'GK');
         if (active.length === 0) break;
         const shooterSlot = rng.weighted(active, active.map((s) => SHOOTER_WEIGHT[s.position] * (0.5 + players[s.playerId]!.attributes.finishing / 20)));
-        const shooter = players[shooterSlot.playerId]!;
         const xg = clamp(Math.exp(rng.normal(T.xgLogMean, T.xgLogSd)), 0.01, 0.85);
+        // L'origine de l'occasion se lit dans sa qualité, sans nouveau tirage : le reste du match ne change pas.
+        const h = Math.floor(xg * 1e7) % 100, arret: ArretMatch | null = xg >= 0.5 ? 'penalty' : xg < 0.16 && h < 7 ? 'coupFranc' : xg >= 0.05 && h >= 7 && h < 25 ? 'corner' : null;
+        const tireur = arret && input.takers?.side === team.side ? active.find((s) => s.playerId === input.takers![arret]) : undefined;
+        const shooter = players[(tireur && arret !== 'corner' ? tireur : shooterSlot).playerId]!;
+        // Un bon tireur de corner met le ballon sur la tête, un mauvais l'envoie dans les bras du gardien.
+        const service = tireur && arret === 'corner' ? Math.exp(0.05 * (players[tireur.playerId]!.attributes.passing - mean(active.map((s) => players[s.playerId]!.attributes.passing)))) : 1;
         const finishingSkill = (shooter.attributes.finishing + shooter.attributes.composure) / 2;
-        const pGoal = clamp(xg * Math.exp(T.finishingEffect * (finishingSkill - opp.gk)), 0.005, 0.95);
+        const pGoal = clamp(xg * service * Math.exp(T.finishingEffect * (finishingSkill - opp.gk)), 0.005, 0.95);
         team.stats.shots++;
         team.stats.xg += xg;
         shotsBy.set(shooter.id, (shotsBy.get(shooter.id) ?? 0) + 1);
@@ -314,14 +321,17 @@ export function simulateMatch(input: MatchInput): MatchResult {
           if (mates.length && rng.chance(T.assistProbability)) {
             const a = rng.weighted(mates, mates.map((s) => ASSIST_WEIGHT[s.position] * (0.5 + players[s.playerId]!.attributes.passing / 20)));
             assistId = a.playerId;
-            assistsBy.set(assistId, (assistsBy.get(assistId) ?? 0) + 1);
           }
-          events.push({ minute, type: 'goal', side: team.side, playerId: shooter.id, assistId, xg: Math.round(xg * 100) / 100 });
+          // Personne ne fait la passe d'un penalty ; sur corner, c'est le tireur désigné.
+          if (arret === 'penalty') assistId = null;
+          if (arret === 'corner' && tireur && tireur.playerId !== shooter.id) assistId = tireur.playerId;
+          if (assistId) assistsBy.set(assistId, (assistsBy.get(assistId) ?? 0) + 1);
+          events.push({ minute, type: 'goal', side: team.side, playerId: shooter.id, assistId, xg: Math.round(xg * 100) / 100, ...(arret ? { arret } : {}) });
         } else if (rng.chance(0.28 + xg * 0.6)) {
           team.stats.shotsOnTarget++;
-          if (input.detail) events.push({ minute, type: 'shot', side: team.side, playerId: shooter.id, xg: Math.round(xg * 100) / 100, onTarget: true });
+          if (input.detail) events.push({ minute, type: 'shot', side: team.side, playerId: shooter.id, xg: Math.round(xg * 100) / 100, onTarget: true, ...(arret ? { arret } : {}) });
         } else if (input.detail) {
-          events.push({ minute, type: 'shot', side: team.side, playerId: shooter.id, xg: Math.round(xg * 100) / 100, onTarget: false });
+          events.push({ minute, type: 'shot', side: team.side, playerId: shooter.id, xg: Math.round(xg * 100) / 100, onTarget: false, ...(arret ? { arret } : {}) });
         }
       }
 

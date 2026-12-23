@@ -10,6 +10,7 @@
  *   moyens, se disputent, et démissionnent quand on les ignore trop.
  * - Chaque lundi, un rapport : ce qui a été fait, l'argent engagé, les demandes à trancher.
  */
+import { aHuisClos } from './huisclos.ts';
 import { dateDuMatch, effetHoraire } from './horaire.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -311,6 +312,7 @@ export function previsionBuvette(p: Partie, qualite = 1): { visiteurs: number; m
   let visiteurs = 0;
   const motifs: string[] = [];
   for (const { adv, date } of recus(p, 7)) {
+    if (aHuisClos(p, adv)) continue;
     const aff = affluencePrevue(p, adv, date) + 30;
     visiteurs += Math.round(aff * (effetHoraire(p, date, adv)?.buvette ?? 1));
     motifs.push(`${aff} personnes attendues contre ${p.pyramid.clubs[adv]?.name ?? 'l’adversaire'}`);

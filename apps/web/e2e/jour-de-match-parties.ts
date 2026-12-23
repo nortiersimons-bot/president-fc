@@ -1,5 +1,6 @@
 /** Parties arrêtées un jour de match à domicile, pour le parcours « jour de match ». Usage : node --experimental-strip-types … <dossier> */
 import { writeFileSync } from 'node:fs';
+import * as E from '../../../packages/engine/src/index.ts';
 import { assurerStade, feuilleAControler, horairePossible, assurerVie, continuer, createPyramid, grandMatchDuJour, jourDeMatch, nouvellePartie, prochainRendezVous, takeoverCandidates, type Partie } from '../../../packages/engine/src/index.ts';
 
 const dossier = process.argv[2]!;
@@ -25,4 +26,24 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   const pyramid = createPyramid('visiteurs'), s = Object.values(pyramid.series).find((x) => x.level === 8)!, p = nouvellePartie({ seed: 'visiteurs', presidentNom: 'Test', titre: 'Président', clubId: takeoverCandidates(pyramid, s.id)[0]!.id, mode: 'president', bacASable: false, pyramid, guide: false });
   assurerStade(p).installations.eclairage.niveau = 1;
   for (let i = 0; i < 300; i++) { if (pret(p)) { writeFileSync(`${dossier}/${nom}.json`, JSON.stringify(p)); break; } continuer(p, 1); }
+}
+// Le direct : une panne de courant, un huis clos, une webradio à lancer, la dernière journée au micro.
+{
+  const partie = (seed: string, niv: number) => { const pyramid = createPyramid(seed), s = Object.values(pyramid.series).find((x) => x.level === niv)!; return nouvellePartie({ seed, presidentNom: 'Test', titre: 'Président', clubId: takeoverCandidates(pyramid, s.id)[0]!.id, mode: 'president', bacASable: false, pyramid, guide: false }); };
+  const garder = (nom: string, p: Partie) => writeFileSync(`${dossier}/${nom}.json`, JSON.stringify(p));
+  const chez = (p: Partie) => jourDeMatch(p) && prochainRendezVous(p)!.homeId === p.clubId && !prochainRendezVous(p)!.coupe;
+  graines: for (let g = 0; g < 30; g++) {
+    const p = partie(`p${g}`, 8);
+    for (let i = 0; i < 90; i++) {
+      const lampes = assurerStade(p).installations.eclairage; lampes.niveau = Math.max(1, lampes.niveau); lampes.etat = 20;
+      if (chez(p) && E.pannePrevue(p, prochainRendezVous(p)!) !== null && E.ouvrirTableau(p, prochainRendezVous(p)!).circuits.some((c) => c.grille)) { garder('panne', p); break graines; }
+      continuer(p);
+    }
+  }
+  const d = partie('d182', 8), fin = d.pyramid.rounds[d.seriesId]!.length;
+  for (let i = 0; i < 500; i++) { if (jourDeMatch(d) && !prochainRendezVous(d)!.coupe && E.prochainMatch(d)?.round === fin) { E.lancerRadio(d, E.candidatsRadio(d)[0]!.id); garder('derniere', d); break; } continuer(d); }
+  const h = partie('h182', 3); while (h.matchs.length < 4) continuer(h);
+  for (let i = 0; i < 80 && !h.huisClos; i++) { E.sanctionHuisClos(h, 'des jets de projectiles vers le banc adverse', 2); if (!h.huisClos) continuer(h, 1); }
+  garder('huis', h); for (let i = 0; i < 60 && !(chez(h) && E.aHuisClos(h, prochainRendezVous(h)!.awayId)); i++) continuer(h, 1); garder('huisjour', h);
+  const r = partie('r182', 8); while (!E.radioAProposer(r) || jourDeMatch(r)) continuer(r, 1); garder('radio', r);
 }

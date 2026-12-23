@@ -193,7 +193,7 @@ const ficheDe = (p: Partie, t: TypeSituation): Fiche => (enPro(p) ? SITUATIONS_P
 
 function prochainMatchDate(p: Partie): string | null {
   for (const [k, r] of (p.pyramid.rounds[p.seriesId] ?? []).entries()) {
-    if (r.date >= addDays(p.date, -1) && r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0)) return dateDuMatch(p, k, r.date);
+    if (dateDuMatch(p, k, r.date) >= addDays(p.date, -1) && r.matches.some((m) => (m[0] === p.clubId || m[1] === p.clubId) && m[2] < 0)) return dateDuMatch(p, k, r.date);
   }
   return null;
 }

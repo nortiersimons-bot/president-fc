@@ -82,6 +82,8 @@ export interface Terrain {
   miTemps?: CauserieMiTemps | null;
   /** Remplacements et consignes donnés pendant le direct, pour le match du jour. */
   ordres?: OrdreJeu[];
+  /** Tireurs désignés par le président. */
+  tireurs?: import('./tireurs.ts').Tireurs;
   /** Dernier coup de gueule à la mi-temps. */
   secoue?: string;
 }

@@ -40,6 +40,7 @@ import { RetrouvaillesEcran } from './relief/Retour.tsx';
 import { TableauPromesses } from './Entourage.tsx';
 import { LieuEcran, VisiteCarte } from './relief/Soirees.tsx';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
+import { pannePrevue, reglerPanne, remettreMatch } from '@president-fc/engine';
 import { ClubVie, euros, Jauge } from './ClubVie.tsx';
 import { LiveMatch, type Pilote } from './LiveMatch.tsx';
 import { BaladeEcran } from './relief/Balade.tsx';
@@ -50,7 +51,7 @@ import { PhotoEcran } from './relief/PhotoEquipe.tsx';
 import { BureauRelief } from './relief/Bureau.tsx';
 import { VousVue } from './Personnage.tsx';
 import { precharger, reliefPossible } from './relief/Relief.tsx';
-import { CauserieApresMatch, CauserieAvant, Composition, Entrainement } from './Terrain.tsx';
+import { CauserieApresMatch, CauserieAvant, Composition, Entrainement, TireursVue } from './Terrain.tsx';
 
 type Menu = 'accueil' | 'effectif' | 'competition' | 'club' | 'president';
 const MENUS: { id: Menu; label: string; icon: string }[] = [
@@ -81,6 +82,7 @@ export function AppV2() {
   const [vite, setVite] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
   const [live, setLive] = useState<MatchJoue | null>(null);
+  const panne = useRef<{ minute: number; avant: Partie } | null>(null);
   const [pilote, setPilote] = useState<Pilote | null>(null);
   const [direct, setDirectState] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
   const setDirect = (v: boolean) => { setDirectState(v); try { localStorage.setItem('pfc2-direct', v ? 'oui' : 'non'); } catch { /* sans gravité */ } };
@@ -164,10 +166,19 @@ export function AppV2() {
     setEcran('jeu');
   }
 
+  /** Le match arrêté dans le noir n'a pas eu lieu : on reprend la partie d'avant le coup d'envoi, et il se rejouera. */
+  function remettre() {
+    const q = panne.current?.avant; if (!q) return;
+    const r = remettreMatch(q); panne.current = null;
+    setPartie(q); setLive(null); setPilote(null); setMsg(r.texte); refresh(); void enregistrer(q);
+  }
   async function onContinuer() {
     if (!partie || busy) return;
     setBusy(true);
     await new Promise((r) => setTimeout(r, 20));
+    // Une panne d'éclairage peut arrêter le match : on garde la partie telle qu'elle était, au cas où il faudrait la remettre.
+    const jour = prochainRendezVous(partie), noir = jour && jour.date === partie.date && !jour.coupe ? pannePrevue(partie, jour) : null;
+    panne.current = direct && noir !== null ? { minute: noir, avant: partie.mode === 'total' ? partie : structuredClone(partie) } : null;
     // Gestion totale en direct : on regarde la première mi-temps avant de jouer pour de vrai (consigne de mi-temps).
     if (direct && partie.mode === 'total') {
       const n = prochainRendezVous(partie);
@@ -192,6 +203,7 @@ export function AppV2() {
     }
     setPilote(null);
     const av = continuer(partie);
+    if (av.match && noir !== null && !direct) reglerPanne(partie, av.match, { type: 'seul' });
     if (av.match) (direct ? setLive : setFeuille)(av.match);
     if (av.arret === 'nouvelle-saison' || av.arret === 'reunion' || av.arret === 'fin') setMenu('accueil');
     refresh();
@@ -335,7 +347,7 @@ export function AppV2() {
       {balade && !seance && !live && <BaladeEcran p={p} go={setMenu} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
       {lieu && !live && <LieuEcran p={p} lieu={lieu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setLieu(null)} />}
       {vestiaire && <CauserieAvant p={p} onChange={() => { refresh(); void enregistrer(p); }} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
-      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} onFin={(m, ordres, places, service, milieu) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places), bar = service && reglerMiTemps(p, m, service, ordres.includes('comptoir')); if (bar) suites.push(bar); const tir = milieu && reglerTirMilieu(p, m, milieu); if (tir) suites.push(tir); if (milieu) void enregistrer(p); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
+      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} {...(panne.current ? { panne: panne.current.minute, onRemis: remettre } : {})} onFin={(m, ordres, places, service, milieu, noir) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places), bar = service && reglerMiTemps(p, m, service, ordres.includes('comptoir')); if (bar) suites.push(bar); const tir = milieu && reglerTirMilieu(p, m, milieu); if (tir) suites.push(tir); if (noir) suites.push(reglerPanne(p, m, noir)); if (milieu || p.salut === m.date) void enregistrer(p); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
       {momentVu && !balade && !seance && !photo && !lieu && !retour && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}
@@ -558,7 +570,7 @@ function Effectif({ p, onChange }: { p: Partie; onChange: (t?: string) => void }
           <button key={id} role="tab" aria-selected={v === id} className={v === id ? 'on' : ''} onClick={() => setVue(id)}>{l}</button>
         ))}
       </div>
-      {v === 'compo' && <Composition p={p} onChange={onChange} />}
+      {v === 'compo' && <><Composition p={p} onChange={onChange} /><TireursVue p={p} onChange={onChange} /></>}
       {v === 'entrainement' && <Entrainement p={p} onChange={onChange} />}
       {v === 'vestiaire' && <VestiaireRelief p={p} onChange={onChange} repli={<Joueurs p={p} onChange={onChange} />} />}
       {v === 'joueurs' && <BlessuresLongues p={p} onChange={onChange} />}

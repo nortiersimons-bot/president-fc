@@ -1,6 +1,6 @@
 /** Le décor du match en direct : le stade de l'hôte, les vraies actions du résultat et la caméra. */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { niveau, portraitOf, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
+import { matchDuSoir, matchHuisClos, niveau, portraitOf, type PlaceMatch, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
 import type { MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
@@ -12,8 +12,8 @@ export type Camera = 'ballon' | 'stade' | PlaceMatch;
 const DEHORS: Camera[] = ['stade', 'loge', 'hote'];
 
 /** Le stade de l'hôte : le nôtre tel qu'il est, celui d'un adversaire à l'allure de son niveau. */
-function stadeHote(p: Partie, m: MatchJoue): EtatClub {
-  const e = etatClub(p), heure = 14.2;
+function stadeHote(p: Partie, m: MatchJoue, sombre = false): EtatClub {
+  const e = etatClub(p), heure = matchDuSoir(p, m) ? 20.7 : sombre ? 18 : 14.2;
   if (m.homeId === p.clubId) return { ...e, match: true, entrainement: false, heure };
   const c = p.pyramid.clubs[m.homeId]!, l = Object.values(p.pyramid.series).find((s) => s.clubIds.includes(m.homeId))?.level ?? niveau(p);
   const n = l <= 2 ? 2 : l <= 6 ? 1 : 0, etat = 70;
@@ -60,11 +60,11 @@ function depuis([x, y, z]: V3, [tx, ty, tz]: V3, aspect: number): Vue {
 const auTerrain = ([x, , z]: V3): V3 => [Math.max(-22, Math.min(30, x * .5)), 1.2, z * .1];
 const placeDe = (c: Camera): PlaceMatch | null => (c === 'ballon' || c === 'stade' ? null : c);
 
-export function MatchEnRelief({ p, m, base, kit, minute, camera, prise, perdu, marge }: {
+export function MatchEnRelief({ p, m, base, kit, minute, camera, prise, perdu, marge, sombre }: { /** On joue sous les projecteurs. */ sombre?: boolean;
   p: Partie; m: MatchJoue; base: Record<string, [number, number][]>; kit: { home: [string, string]; away: [string, string] };
   minute: () => number; camera: Camera; prise: { current: MatchRelief | null }; perdu: () => void; marge: () => [number, number];
 }) {
-  const e = useRef<EtatClub | null>(null); e.current ??= stadeHote(p, m);
+  const e = useRef<EtatClub | null>(null); e.current ??= stadeHote(p, m, sombre);
   const etat = e.current, monde = useRef<MondeClub | null>(null), lance = useRef<unknown>(null), nom = useRef<HTMLSpanElement>(null), cam = useRef(camera);
   cam.current = camera;
   useEffect(() => () => {
@@ -89,7 +89,7 @@ export function MatchEnRelief({ p, m, base, kit, minute, camera, prise, perdu, m
       famille={m.homeId === p.clubId ? 'club' : 'exterieur'} cle={empreinte(etat)} creer={(u) => u.creerClub(etat)} vif className="relief-match" label="Le match vu de la tribune"
       regler={(w) => {
         monde.current = w; prise.current = w.match; w.ouvrir(!DEHORS.includes(cam.current)); w.asseoir(placeDe(cam.current));
-        if (lance.current !== m) { lance.current = m; w.regler(etat); w.match.lancer(planDuMatch(p, m, base, kit), minute()); w.remplir(Math.max(.12, etat.remplissage)); }
+        if (lance.current !== m) { lance.current = m; w.regler(etat); w.match.lancer(planDuMatch(p, m, base, kit), minute()); w.remplir(matchHuisClos(p, m) ? 0 : Math.max(.12, etat.remplissage)); }
       }}
       vue={(w) => (cam.current === 'stade' ? w.vues.club! : placeDe(cam.current) ? depuis(w.places[placeDe(cam.current)!], auTerrain(w.places[placeDe(cam.current)!]), innerWidth / innerHeight) : w.vues.match!)} cleVue={camera} suivre={suivre} marge={marge}
       reperes={[{ id: 'porteur', ton: 'nom', contenu: <span ref={nom} />, at: (w) => { const q = cam.current === 'stade' ? null : w.match.porteur(); if (!q || !nom.current) return null; if (nom.current.textContent !== q.nom) nom.current.textContent = q.nom; nom.current.parentElement!.style.setProperty('--c', kit[q.camp ? 'away' : 'home'][0]); return q.at; } }]}

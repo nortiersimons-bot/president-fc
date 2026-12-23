@@ -3,6 +3,7 @@
  * le nombre de caisses et le parking, puis regarde la foule arriver. Ceux qui sont encore dehors au coup d'envoi râlent ou
  * font demi-tour ; ceux qui entrent tôt passent au bar. Sans préparation, tout se passe comme avant : ni gain ni perte.
  */
+import { aHuisClos } from './huisclos.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { modeJourMatch, tarifJobiste } from './benevoles.ts';
 import { depenseParVisiteur } from './buvette.ts';
@@ -26,7 +27,7 @@ const euros = (n: number) => `${Math.round(n).toLocaleString('fr-BE')} €`;
 /** Le grand match du jour, à domicile ; null si c'est un match comme un autre ou si l'accueil est déjà réglé. */
 export function grandMatchDuJour(p: Partie): GrandMatch | null {
   const n = prochainRendezVous(p);
-  if (!n || n.date !== p.date || n.homeId !== p.clubId || p.accueil?.date === p.date || p.matchs.some((m) => m.date === p.date)) return null;
+  if (!n || n.date !== p.date || n.homeId !== p.clubId || p.accueil?.date === p.date || aHuisClos(p, n.awayId) || p.matchs.some((m) => m.date === p.date)) return null;
   const habitude = Math.max(20, assurerVie(p).derniereAffluence || ECHELLE[niveau(p)]!.spect), attendus = affluencePrevue(p, n.awayId), derby = estDerby(p, n.awayId);
   if (!derby && attendus < habitude * 1.3) return null;
   return { adversaire: n.awayId, attendus, habitude, caisses: clamp(1 + Math.floor(habitude / 350), 1, 12), derby };
