@@ -32,6 +32,7 @@ import { PARTIE_VERSION } from './types.ts';
 import { appliquerCauserie, assurerTerrain, bonusCohesion, compositionAuto, compositionDuMatch, effetMiTemps, entrainementDuJour, SOIRS } from './terrain.ts';
 import { assurerStade, facteurBlessures, facteurJeu, stadeJour, terrainImpraticable } from './stade.ts';
 import { ordresMoteur } from './direct.ts';
+import { decorJour } from './decor.ts';
 import { equipeJour, faveurs, moralApresMatch, ECART_NOYAU, renouvelerAdversaires, reparerEffectifs } from './equipe.ts';
 import { reglageAnalyste, reglageMedecin, reglagePrepa } from './consignes.ts';
 import { mercatoFinSaison, mercatoJour, qualifie, tempsDeJeu } from './mercato.ts';
@@ -551,6 +552,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     responsablesJour(p);
     courbesJour(p);
     villageJour(p);
+    decorJour(p);
     mondeJour(p);
     placesJour(p);
     businessJour(p);

@@ -1,6 +1,6 @@
 /** Le décor du match en direct : le stade de l'hôte, les vraies actions du résultat et la caméra. */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { niveau, portraitOf, type MatchJoue, type Partie } from '@president-fc/engine';
+import { niveau, portraitOf, TRIBUNES_DEPART, type MatchJoue, type Partie } from '@president-fc/engine';
 import { animationsReduites } from '../reglages.ts';
 import type { MondeClub } from './club.ts';
 import { empreinte, etatClub, graineDe, placesDessinees, type EtatClub } from './etat.ts';
@@ -20,7 +20,7 @@ function stadeHote(p: Partie, m: MatchJoue): EtatClub {
   return {
     ...e, graine: graineDe(m.homeId), couleurs: [...c.colors] as [string, string], village: l > 2, assises: placesDessinees(assises!), debout: placesDessinees(debout!),
     inst: { terrain: { niveau: l <= 2 ? 1 : n, etat }, eclairage: { niveau: n, etat }, vestiaires: { niveau: n, etat }, tribune: { niveau: assises! >= 500 ? 2 : assises ? 1 : 0, etat }, buvette: { niveau: n, etat } },
-    chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure,
+    chantiers: [], equipements: [], panneaux: [], nomTribune: null, nomBuvette: null, match: true, entrainement: false, remplissage: .5, affluence: 200, heure, nomClub: '', decor: { jeux: false, terrasse: null, fresque: null, tribunes: TRIBUNES_DEPART }, fete: null,
   };
 }
 

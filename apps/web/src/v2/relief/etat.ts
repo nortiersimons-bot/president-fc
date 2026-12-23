@@ -1,7 +1,7 @@
 /** Ce que le monde en relief doit savoir de la partie : des données simples, sans rien de la bibliothèque de dessin. */
 import {
-  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, weekday,
-  type Installation, type Meteo, type Partie,
+  assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
+  type Decor, type IdFete, type Installation, type Meteo, type Partie,
 } from '@president-fc/engine';
 import { joursEntre } from '../ui.tsx';
 
@@ -31,6 +31,11 @@ export interface EtatClub {
   remplissage: number;
   affluence: number;
   heure: number;
+  nomClub: string;
+  /** Aménagements choisis par le président. */
+  decor: { jeux: boolean; terrasse: Decor['terrasse'] | null; fresque: import('@president-fc/engine').ThemeFresque | null; tribunes: import('@president-fc/engine').Tribunes };
+  /** Le village en fête à côté du stade, et le stand du club. */
+  fete: { id: IdFete; stand: boolean } | null;
 }
 
 export function graineDe(s: string): number {
@@ -60,6 +65,7 @@ export function etatClub(p: Partie): EtatClub {
   const mois = Number(p.date.slice(5, 7)), jour = weekday(p.date);
   const entrainement = !match && (mois >= 8 || mois <= 5) && SOIRS.some((x) => x.jour === jour);
   const nom = (e: string) => v.sponsors.find((x) => (x.emplacement ?? 'panneau') === e)?.nom ?? null;
+  const fete = feteDuJour(p), d = p.decor;
   const total = Math.max(1, pl.assises + pl.debout);
   return {
     graine: graineDe(p.clubId),
@@ -75,10 +81,13 @@ export function etatClub(p: Partie): EtatClub {
     entrainement, match,
     remplissage: Math.min(1, (v.derniereAffluence || 0) / total), affluence: v.derniereAffluence || 0,
     heure: entrainement ? 18.6 : match ? 14.2 : [9.5, 10.5, 16.2, 15, 11.5, 16.8, 13][jour % 7]!,
+    nomClub: c.short || c.name,
+    decor: { jeux: !!d?.jeux, terrasse: d?.terrasse ? { ...d.terrasse } : null, fresque: d?.fresque?.theme ?? null, tribunes: d?.tribunes ?? TRIBUNES_DEPART },
+    fete: fete ? { id: fete.id, stand: !!standTenu(p, fete) } : null,
   };
 }
 
 /** Ce qui oblige à reconstruire le décor (le reste change sans rien reconstruire). */
 export function empreinte(e: EtatClub): string {
-  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette]);
+  return JSON.stringify([e.graine, e.couleurs, e.village, e.assises, e.debout, e.inst, e.chantiers.map((x) => [x.ou, x.etape, Math.round(x.part * 8)]), e.equipements, e.friteuse, e.panneaux, e.nomTribune, e.nomBuvette, e.decor, e.fete]);
 }
