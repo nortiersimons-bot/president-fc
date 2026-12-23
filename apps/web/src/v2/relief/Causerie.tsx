@@ -4,7 +4,7 @@ import { assurerTerrain, CAUSERIES, choisirCauserie, direUnMot, effetsCauserie, 
 import { animationsReduites } from '../reglages.ts';
 import { POSTES } from '../ui.tsx';
 import { Visage } from '../Visage.tsx';
-import { CLE_VESTIAIRE, COULEUR_MORAL, joueursAssis } from './Ecrans.tsx';
+import { CLE_VESTIAIRE, COULEUR_MORAL, joueursAssis, vestiaireDe } from './Ecrans.tsx';
 import type { MondeVestiaire } from './lieux.ts';
 import { Scene } from './Relief.tsx';
 
@@ -13,7 +13,7 @@ const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '=');
 export function CauserieEcran({ p, onChange, onJouer, onClose }: { p: Partie; onChange: () => void; onJouer: () => void; onClose: () => void }) {
   // Les places ne bougent pas pendant qu'on parle : le moral, lui, change sous les yeux.
   const [l] = useState(() => joueursAssis(p)), [cle] = useState(() => CLE_VESTIAIRE(p, l)), [sel, setSel] = useState(-1), [, redessiner] = useState(0);
-  const total = p.mode === 'total', reste = motsEnReserve(p), choisi = l[sel], v = choisi ? joueurAuVestiaire(p, choisi.id) : null, inst = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 }, c = p.pyramid.clubs[p.clubId]!.colors;
+  const total = p.mode === 'total', reste = motsEnReserve(p), choisi = l[sel], v = choisi ? joueurAuVestiaire(p, choisi.id) : null;
   const effets = total ? effetsCauserie(p) : null, dispo = l.filter((x) => !x.blesse);
   const parler = (t: TonMot) => { if (choisi && direUnMot(p, choisi.id, t).ok) { onChange(); redessiner((n) => n + 1); } };
   const suivant = () => setSel(-1);
@@ -30,8 +30,8 @@ export function CauserieEcran({ p, onChange, onJouer, onClose }: { p: Partie; on
   return (
     <div className="relief-balade mots" role="dialog" aria-modal="true" aria-label="Causerie d’avant-match" onKeyDown={(e) => { if (e.key === 'Escape') { if (sel >= 0) suivant(); else onClose(); } }}>
       <Scene<MondeVestiaire>
-        famille="vestiaire" cle={cle} creer={(u) => u.creerVestiaire(l, [...c] as [string, string], inst.niveau, inst.etat)}
-        regler={(m) => { m.choisir(sel); m.lier([]); }} vue={(m) => (sel >= 0 ? m.vueDe(sel) : m.vues.equipe!)} cleVue={String(sel)} label="Le vestiaire avant le match" className="relief-plein"
+        famille="vestiaire" cle={cle} creer={vestiaireDe(p, l)}
+        regler={(m) => { m.numeroter(l.map((x) => x.num)); m.choisir(sel); m.lier([]); }} vue={(m) => (sel >= 0 ? m.vueDe(sel) : m.vues.equipe!)} cleVue={String(sel)} label="Le vestiaire avant le match" className="relief-plein"
         repli={<ul className="mots-liste">{dispo.map((x) => <li key={x.id}><button aria-pressed={choisi?.id === x.id} onClick={() => setSel(l.indexOf(x))}><Visage p={p} id={x.id} nom={`${x.j.firstName} ${x.nom}`} genre="player" moral={x.j.morale} taille={38} /><span>{x.j.firstName} {x.nom}</span></button></li>)}</ul>}
         marge={() => (innerWidth < 900 ? [0, sel >= 0 ? 300 : 200] : sel >= 0 ? [-360, 0] : [0, 60])}
         reperes={l.map((x, i) => {

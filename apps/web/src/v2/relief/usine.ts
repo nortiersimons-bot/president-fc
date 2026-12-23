@@ -27,3 +27,4 @@ export { creerInconnus, type EtatInconnus, type MondeInconnus } from './inconnus
 export { creerTable, type EtatTable, type MondeTable, type ReglageTable } from './table.ts';
 export { creerSoir, type EtatSoir, type MondeSoir, type ReglageSoir } from './soir.ts';
 export { creerRecrues, type EtatRecrues, type MondeRecrues } from './recrues.ts';
+export { creerTablee, type EtatTablee, type MondeTablee, type ReglageTablee } from './tablee.ts';

@@ -63,6 +63,9 @@ for (const [nom, pret] of [['feuille', (p: Partie) => jourDeMatch(p) && prochain
   E.assurerMercato(mc).candidats[0]!.convoite = Object.values(mc.pyramid.series).find((s) => s.level === 8)!.clubIds.find((x) => x !== mc.clubId)!; garder('mercato', mc);
   for (let i = 0; i < 200 && !E.soirPossible(mc); i++) continuer(mc, 1); garder('soir', mc); for (const c of [...E.assurerMercato(mc).candidats].slice(0, 3)) E.proposer(mc, c.playerId, 'rotation', true); if (!mc.affaires?.recrues.length) { E.prospecter(mc); for (const c of [...E.assurerMercato(mc).candidats]) E.proposer(mc, c.playerId, 'rotation', true); }
   for (let i = 0; i < 700 && !(E.bilanAVoirRecrues(mc) && !jourDeMatch(mc)); i++) continuer(mc, 1); garder('recrues', mc);
+  // Le vestiaire : deux joueurs pour un numéro, le souper du vendredi, un conseil de discipline.
+  const cb = partie('l188', 8); for (let i = 0; i < 4; i++) continuer(cb, 1); delete (cb as { visite?: unknown }).visite; E.assurerVie(cb).caisse = 15_000; for (let i = 0; i < 60 && !(E.conflitEnCours(cb) && !jourDeMatch(cb)); i++) continuer(cb, 1); garder('cabine', cb);
+  for (let i = 0; i < 90 && !(E.repasPossible(cb) && !jourDeMatch(cb)); i++) continuer(cb, 1); E.assurerCabine(cb).conseil = { id: E.monEffectif(cb)[4]!.id, faute: 'rouge', date: cb.date }; garder('souper', cb);
   // Devant le stade : le vieux fidèle arrêté aux marches ; et un match de Pro League où la vidéo intervient tôt.
   const dv = partie('d184', 8); for (let i = 0; i < 300 && !(E.abordsAProposer(dv) && !jourDeMatch(dv)); i++) continuer(dv, 1); assurerVie(dv).caisse += 20_000; garder('devant', dv);
   E.lancerOuvrage(dv, 'rampe', false); E.lancerOuvrage(dv, 'places', false); for (let i = 0; i < 40 && !E.fideleASaluer(dv); i++) continuer(dv, 1); garder('retour', dv);

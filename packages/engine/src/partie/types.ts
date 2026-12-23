@@ -210,6 +210,8 @@ export interface Partie {
   detection?: import('./detection.ts').Detection;
   /** Ventes, échanges, bonus, enchères et recrues. */
   affaires?: import('./affaires.ts').Affaires;
+  /** Numéros, brassard, charte, discipline, repas et décor du vestiaire. */
+  cabine?: import('./cabine.ts').Cabine;
   convocations?: import('./convocation.ts').Convocations;
   /** Devant le stade : accès pour tous, vélos, navette, tribune des familles. */
   abords?: import('./abords.ts').Abords;

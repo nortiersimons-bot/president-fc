@@ -1,6 +1,6 @@
 /** Les moments forts : la présentation d'une recrue, l'inauguration d'un bâtiment, la fête du titre ou de la montée. */
 import { useEffect, useRef, useState } from 'react';
-import { assurerMemoire, assurerVie, INSTALLATIONS, monEffectif, motsInstallation, portraitOf, type Installation, type Partie } from '@president-fc/engine';
+import { assurerMemoire, assurerVie, INSTALLATIONS, monEffectif, motsInstallation, numeroDe, portraitOf, type Installation, type Partie } from '@president-fc/engine';
 import { animationsReduites, lireReglages } from '../reglages.ts';
 import { POSTES } from '../ui.tsx';
 import type { MondeClub } from './club.ts';
@@ -47,7 +47,7 @@ export function MomentEcran({ p, m, onFin }: { p: Partie; m: Moment; onFin: () =
   useEffect(() => { bouton.current?.focus({ preventScroll: true }); const t = setTimeout(() => setVue('salle'), animationsReduites() ? 0 : 900); return () => clearTimeout(t); }, []);
   let scene, sur: string, titre: string, texte: string;
   if (m.quoi === 'recrue') {
-    const j = p.players[m.id]!, num = Math.min(99, monEffectif(p).length);
+    const j = p.players[m.id]!, num = numeroDe(p, m.id);
     const etat = { moi: moiDe(p), graine: graineDe(m.id), couleurs, nom: j.lastName, numero: num, ...peauDe(p, m.id), sponsors: assurerVie(p).sponsors.map((s) => s.nom).slice(0, 4), photographes: p.pyramid.series[p.seriesId]!.level <= 2 ? 8 : p.pyramid.series[p.seriesId]!.level <= 5 ? 5 : 3 };
     sur = 'Nouveau joueur'; titre = `${j.firstName} ${j.lastName}`; texte = `${POSTES[j.position]}. Il pose avec vous et le maillot de ${club.short}.`;
     scene = <Scene<MondeSalle> famille="presse" cle={JSON.stringify(etat)} creer={(u) => u.creerPresse(etat)} vue={(x) => x.vues[vue]!} cleVue={vue} label="Présentation du joueur" className="relief-plein" repli={null} marge={() => [0, innerWidth < 900 ? 170 : 120]} />;

@@ -200,6 +200,7 @@ export * from './partie/recruteur.ts';
 export * from './partie/informateurs.ts';
 export * from './partie/detection.ts';
 export * from './partie/affaires.ts';
+export * from './partie/cabine.ts';
 export * from './partie/encheres.ts';
 export * from './partie/derniersoir.ts';
 export * from './partie/video.ts';

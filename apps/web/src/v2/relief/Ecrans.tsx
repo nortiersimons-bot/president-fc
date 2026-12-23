@@ -4,6 +4,7 @@ import {
   bilanAVoirRecrues, offresListe, optionsOuvertes, soirPossible, detectionPossible, tuyauEnCours, assurerInformateurs, empechementBureau, liensDe, liensDuGroupe, reconcilier, huisClosATrancher, radioAEcouter, radioAProposer, fanzonePossible, gobeletsAProposer, abordsAProposer, fideleASaluer, vieuxFidele, gobeletsManquent, stadeAChoisir,
   equipeAuBar, feuilleAControler, presidentARecevoir, entreeDuJour, arbitreASaluer, grandMatchDuJour, jourDeMatch, motsEnReserve, abandonnerProjet, addDays, alertes, assurerSupporters, assurerTerrain, assurerVestiaire, assurerVie, choisirCapitaine, decisionsOuvertes, devis, enPro, ficheEvenement, humeur, INSTALLATIONS, lancerProjet, LEVEL_LABELS, NOMS_FETES,
   monEffectif, motsInstallation, niveau, organiserCar, organiserEvenement, playerAbility, photoAFaire, portraitOf, visiteAFaire, projetsEnCours, remettreEnEtat, rencontrerSupporters, rivalite, selonClub, type Evenement, type Installation, type Partie, type Player, type Resultat,
+  brassardARemettre, conflitEnCours, conseilEnCours, decorVestiaire, hommageAuNumero, numerosDe, repasPossible,
 } from '@president-fc/engine';
 import { animationsReduites, lireFinesse } from '../reglages.ts';
 import { allerA, demanderOnglet } from '../nav.ts';
@@ -60,6 +61,7 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (equipeAuBar(p)) poser('buvette', { id: 'bar', ton: 'or', contenu: bulle('biere', 'Au bar'), label: 'L’équipe adverse est à la porte du bar', onClick: () => allerA({ quoi: 'bar' }) });
   if (arbitreASaluer(p)) poser('tribune', { id: 'arbitre', contenu: bulle('sifflet', 'L’arbitre'), label: 'L’arbitre est arrivé : passer le saluer', onClick: () => allerA({ quoi: 'arbitre' }) });
   if (jourDeMatch(p) && motsEnReserve(p) > 0) poser('vestiaire', { id: 'mots', ton: 'or', contenu: bulle('maillot', 'Leur parler'), label: 'Parler aux joueurs avant le match', onClick: () => allerA({ quoi: 'mots' }) });
+  if (conseilEnCours(p) && !e.match) { const n = p.players[conseilEnCours(p)!.id]!.lastName; poser('vestiaire', { id: 'conseil', ton: 'alerte', contenu: bulle('carte', 'Le conseil'), label: `${n} attend devant la porte : tenir le conseil de discipline`, onClick: () => allerA({ quoi: 'conseil' }) }); }
   if (feuilleAControler(p) && !arbitreASaluer(p)) poser('tribune', { id: 'feuille', ton: 'or', contenu: bulle('lettre', 'Les feuilles'), label: 'Contrôler les feuilles de match', onClick: () => allerA({ quoi: 'arbitre' }) });
   if (huisClosATrancher(p)) poser('tribune', { id: 'huisclos', ton: 'alerte', contenu: bulle('alerte', 'Huis clos'), label: 'La commission ordonne un huis clos : répondre', onClick: () => allerA({ quoi: 'huisclos' }) });
   if (p.groupes?.suivre && !empechementBureau(p, p.groupes.suivre.id)) { const id = p.groupes.suivre.id; poser('bureau', { id: 'ami', ton: 'alerte', contenu: bulle('maillot', p.players[id]!.lastName), label: `${p.players[id]!.lastName} a perdu son ami et pense à partir : le recevoir`, onClick: () => allerA({ quoi: 'convoquer', id }) }); }
@@ -70,6 +72,10 @@ export function TeteAccueil({ p, go, repli, onBalade, onSeance, onPhoto }: { onP
   if (stadeAChoisir(p)) poser('pelouse', { id: 'stadecoupe', ton: 'or', contenu: bulle('billet', 'Grand match'), label: 'Un club professionnel tiré en coupe : choisir le stade', onClick: () => allerA({ quoi: 'stadecoupe' }) });
   if (fanzonePossible(p)) poser('parking', { id: 'fanzone', ton: 'or', contenu: bulle('chant', 'Fan-zone'), label: 'Grand match cette semaine : préparer la place', onClick: () => allerA({ quoi: 'fanzone' }) });
   if (fideleASaluer(p) || (!e.match && abordsAProposer(p))) poser('parking', { id: 'devant', ...(fideleASaluer(p) ? { ton: 'or' as const } : {}), contenu: bulle('fauteuil', vieuxFidele(p).prenom), label: fideleASaluer(p) ? `${vieuxFidele(p).nom} revient au stade` : `${vieuxFidele(p).nom} est arrêté devant les marches`, onClick: () => allerA({ quoi: 'devant' }) });
+  if (repasPossible(p) && !e.match) poser('buvette', { id: 'repas', contenu: bulle('frites', 'Le souper'), label: 'Vendredi soir : manger avec l’équipe', onClick: () => allerA({ quoi: 'repas' }) });
+  if (conflitEnCours(p) && !e.match) { const n = conflitEnCours(p)!.num; poser('vestiaire', { id: 'numero', ton: 'or', contenu: bulle('maillot', `Le ${n}`), label: `Deux joueurs veulent le numéro ${n}`, onClick: () => allerA({ quoi: 'cabine', onglet: 'numeros' }) }); }
+  if (hommageAuNumero(p) && !e.match) poser('vestiaire', { id: 'hommage', ton: 'or', contenu: bulle('maillot', `Le ${hommageAuNumero(p)!.num}`), label: `${hommageAuNumero(p)!.nom} est parti : que faire de son numéro ?`, onClick: () => allerA({ quoi: 'cabine', onglet: 'numeros' }) });
+  if (brassardARemettre(p) && !e.match) poser('vestiaire', { id: 'brassard', contenu: bulle('maillot', 'Le brassard'), label: 'Choisir le capitaine de la saison', onClick: () => allerA({ quoi: 'cabine', onglet: 'capitaine' }) });
   if (tuyauEnCours(p) && !e.match) poser('buvette', { id: 'tuyau', ton: 'or', contenu: bulle('cafe', 'Un tuyau'), label: `${assurerInformateurs(p).gens[tuyauEnCours(p)!.de].nom} a entendu parler d’un joueur`, onClick: () => allerA({ quoi: 'tuyau' }) });
   if (gobeletsManquent(p) || (!e.match && gobeletsAProposer(p))) poser('buvette', { id: 'gobelets', contenu: bulle('biere', 'Les gobelets'), label: p.gobelets ? 'Il manque des gobelets au bar' : 'Des gobelets que l’on rend au bar', onClick: () => allerA({ quoi: 'gobelets' }) });
   if (radioAEcouter(p) || (!e.match && radioAProposer(p))) poser('terrasse', { id: 'radio', ton: 'or', contenu: bulle('chant', 'La webradio'), label: p.radio ? 'La webradio du club attend une réponse' : 'Quelqu’un veut commenter les matchs en ligne', onClick: () => allerA({ quoi: 'radio' }) });
@@ -159,19 +165,21 @@ export function BatirRelief({ p, onChange, repli }: { p: Partie; onChange: Chang
 export const COULEUR_MORAL = (m: number) => (m >= 65 ? '#7fd67a' : m >= 45 ? '#ffc72c' : '#ff6a55');
 type Assis = JoueurVestiaire & { j: Player };
 const pas = (m: number) => (m < 45 ? 0 : m > 75 ? 2 : 1);
-export const CLE_VESTIAIRE = (p: Partie, l: Assis[]) => { const i = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 }; return JSON.stringify([p.seed, p.clubId, p.pyramid.clubs[p.clubId]!.colors, i.niveau, Math.round(i.etat / 20), l.map((x) => [x.id, pas(x.moral), x.blesse])]); };
+export const CLE_VESTIAIRE = (p: Partie, l: Assis[]) => { const i = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 }; return JSON.stringify([p.seed, p.clubId, p.pyramid.clubs[p.clubId]!.colors, i.niveau, Math.round(i.etat / 20), l.map((x) => [x.id, pas(x.moral), x.blesse]), decorVestiaire(p), p.cabine?.retires]); };
+/** Le même vestiaire partout : à la causerie, dans l'effectif et quand on l'aménage. */
+export const vestiaireDe = (p: Partie, l: Assis[]) => (u: typeof import('./usine.ts')): MondeVestiaire => { const i = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 }, c = p.pyramid.clubs[p.clubId]!.colors; return u.creerVestiaire(l, [c[0], c[1]], i.niveau, i.etat, { ...decorVestiaire(p), retires: p.cabine?.retires ?? [] }); };
 export function joueursAssis(p: Partie): Assis[] {
   const onze = p.mode === 'total' ? assurerTerrain(p).titulaires : (p.matchs.at(-1)?.result.lineups[p.matchs.at(-1)!.homeId === p.clubId ? 'home' : 'away'].starters.map((x) => x.playerId) ?? []);
   const eff = monEffectif(p), rang = new Map(onze.flatMap((id, i) => (id ? [[id, i] as const] : [])));
-  return eff.sort((a, b) => (rang.get(a.id) ?? 99) - (rang.get(b.id) ?? 99) || playerAbility(b) - playerAbility(a)).slice(0, 18).map((j, i) => {
+  const nums = numerosDe(p);
+  return eff.sort((a, b) => (rang.get(a.id) ?? 99) - (rang.get(b.id) ?? 99) || playerAbility(b) - playerAbility(a)).slice(0, 18).map((j) => {
     const t = portraitOf(`${p.seed}:${j.id}`, { kind: 'player' });
-    return { id: j.id, nom: j.lastName, num: i + 1, moral: j.morale, peau: t.skin, cheveux: t.hairColor, blesse: j.injuryDays > 0, j };
+    return { id: j.id, nom: j.lastName, num: nums[j.id] ?? 99, moral: j.morale, peau: t.skin, cheveux: t.hairColor, blesse: j.injuryDays > 0, j };
   });
 }
 export function VestiaireRelief({ p, onChange, repli }: { p: Partie; onChange: Changer; repli: ReactNode }) {
   const [sel, setSel] = useState(-1), [fiche, setFiche] = useState<string | null>(null), [tous, setTous] = useState(false);
-  const l = joueursAssis(p), v = assurerVestiaire(p), inst = p.stade?.installations.vestiaires ?? { niveau: 0, etat: 60 };
-  const c = p.pyramid.clubs[p.clubId]!.colors, choisi = l[sel];
+  const l = joueursAssis(p), v = assurerVestiaire(p), choisi = l[sel];
   const dispute = v.situation && v.situation.joueurs.length > 1 ? v.situation.joueurs.map((id) => l.findIndex((x) => x.id === id)) : [];
   const rang = new Map(l.map((x, i) => [x.id, i] as const)), eux = choisi ? liensDe(p, choisi.id) : null, nom = (id: string) => p.players[id]!.lastName, plusDe = (x: string[]) => x.slice(0, 3).map(nom).join(', ');
   const traits: [number, number, 1 | -1][] = eux ? [...eux.amis.map((x) => [x, 1] as const), ...eux.tensions.map((x) => [x, -1] as const)].flatMap(([x, k]) => (rang.has(x) ? [[sel, rang.get(x)!, k] as [number, number, 1 | -1]] : []))
@@ -180,16 +188,16 @@ export function VestiaireRelief({ p, onChange, repli }: { p: Partie; onChange: C
   return (
     <>
       <Scene<MondeVestiaire>
-        famille="vestiaire" cle={cle} creer={(u) => u.creerVestiaire(l, [...c] as [string, string], inst.niveau, inst.etat)}
-        regler={(m) => { m.choisir(sel); m.lier(traits); }}
+        famille="vestiaire" cle={cle} creer={vestiaireDe(p, l)}
+        regler={(m) => { m.numeroter(l.map((x) => x.num)); m.choisir(sel); m.lier(traits); }}
         vue={(m) => (sel >= 0 ? m.vueDe(sel) : m.vues.equipe!)} cleVue={String(sel)} label="Le vestiaire" className="relief-cadre relief-vestiaire" repli={repli}
         marge={() => (sel >= 0 && innerWidth < 900 ? [0, 210] : sel >= 0 ? [260, 0] : [0, 0])}
         reperes={l.map((x, i) => ({ id: x.id, ton: 'moral' as const, on: sel === i, at: (m: MondeVestiaire) => (sel >= 0 && sel !== i ? null : m.at[i] ?? null), label: `${x.j.firstName} ${x.nom}, moral ${Math.round(x.moral)}`, contenu: <span style={{ '--c': COULEUR_MORAL(x.moral) } as React.CSSProperties}>{v.capitaine === x.id ? '★ ' : ''}{x.blesse ? '✚' : Math.round(x.moral)}</span>, onClick: () => setSel(sel === i ? -1 : i) }))}
       >
-        <div className="relief-hud"><div><small>Ambiance du vestiaire</small><strong>{Math.round(v.ambiance)} %</strong>{barre(v.ambiance)}</div>{dispute.length > 1 && <div><small>Dispute</small><strong>À trancher sur l’accueil</strong></div>}{sel < 0 && <button className="sortir" aria-pressed={tous} onClick={() => setTous(!tous)}>{tous ? 'Cacher les liens' : 'Qui s’entend ?'}</button>}</div>
+        <div className="relief-hud"><div><small>Ambiance du vestiaire</small><strong>{Math.round(v.ambiance)} %</strong>{barre(v.ambiance)}</div>{dispute.length > 1 && <div><small>Dispute</small><strong>À trancher sur l’accueil</strong></div>}{sel < 0 && <button className="sortir" aria-pressed={tous} onClick={() => setTous(!tous)}>{tous ? 'Cacher les liens' : 'Qui s’entend ?'}</button>}{sel < 0 && <button className="sortir" onClick={() => allerA({ quoi: 'cabine' })}>Numéros, brassard, murs</button>}</div>
         {choisi && (
           <div className="relief-panneau" role="group" aria-label={`${choisi.j.firstName} ${choisi.nom}`}>
-            <div className="tete"><Visage p={p} id={choisi.id} nom={`${choisi.j.firstName} ${choisi.nom}`} genre="player" moral={choisi.moral} taille={58} /><div><h3>{choisi.j.firstName} {choisi.nom}</h3><p>{POSTES[choisi.j.position]} · {humeur(p, choisi.id)}{v.capitaine === choisi.id ? ' · capitaine' : ''}</p></div><button className="x" aria-label="Fermer" onClick={() => setSel(-1)}>✕</button></div>
+            <div className="tete"><Visage p={p} id={choisi.id} nom={`${choisi.j.firstName} ${choisi.nom}`} genre="player" moral={choisi.moral} taille={58} /><div><h3>{choisi.j.firstName} {choisi.nom}</h3><p>N° {choisi.num} · {POSTES[choisi.j.position]} · {humeur(p, choisi.id)}{v.capitaine === choisi.id ? ' · capitaine' : ''}</p></div><button className="x" aria-label="Fermer" onClick={() => setSel(-1)}>✕</button></div>
             <div className="faits relief-hud-faits"><div>Moral<strong>{Math.round(choisi.moral)}</strong></div><div>Forme<strong>{choisi.j.form > 0 ? '+' : ''}{Math.round(choisi.j.form)}</strong></div><div>{choisi.blesse ? 'Blessé' : 'Fatigue'}<strong>{choisi.blesse ? `${choisi.j.injuryDays} j` : Math.round(choisi.j.fatigue)}</strong></div></div>
             {eux && (eux.amis.length > 0 || eux.tensions.length > 0) && <p className="vestiaire-liens">{eux.amis.length > 0 && <span className="ami">Proche de {plusDe(eux.amis)}</span>}{eux.tensions.length > 0 && <span className="froid">En froid avec {plusDe(eux.tensions)}</span>}</p>}
             <div className="boutons serre"><button onClick={() => setFiche(choisi.id)}>Fiche</button><button disabled={!!empechementBureau(p, choisi.id)} onClick={() => allerA({ quoi: 'convoquer', id: choisi.id })}>Au bureau</button><button onClick={() => allerA({ quoi: 'travail', id: choisi.id })}>Travail en plus</button>{eux?.tensions[0] && <button onClick={() => onChange(reconcilier(p, choisi.id, eux.tensions[0]!).texte)}>À table avec {nom(eux.tensions[0])}</button>}{v.capitaine !== choisi.id && <button className="go" onClick={() => { choisirCapitaine(p, choisi.id); onChange(`${choisi.nom} porte le brassard.`); }}>Donner le brassard</button>}</div>

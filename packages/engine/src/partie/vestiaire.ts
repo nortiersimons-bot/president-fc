@@ -1,6 +1,7 @@
 /**
  * Vie du vestiaire : capitaine, ambiance, absences avec motif, situations à trancher par le président.
  */
+import { elanCabine } from './cabine.ts';
 import { liensDuGroupe } from './groupes.ts';
 import { dateDuMatch } from './horaire.ts';
 import { absentsExamens } from './quotidien.ts';
@@ -210,7 +211,7 @@ export function vestiaireJour(p: Partie): void {
   }
   const moy = ids.reduce((a, id) => a + (p.players[id]?.morale ?? 50), 0) / Math.max(1, ids.length);
   const cap = v.capitaine ? p.players[v.capitaine] : undefined;
-  const cible = moy + (cap ? (cap.morale - 50) * 0.1 + 3 : -5);
+  const cible = moy + (cap ? (cap.morale - 50) * 0.1 + 3 : -5) + elanCabine(p);
   v.ambiance = clamp(v.ambiance + (cible - v.ambiance) * 0.05);
   if (weekday(p.date) !== 3 || v.situation) return;
   if ((v.derniere && addDays(v.derniere, 9) > p.date) || semaineChargee(p)) return;
@@ -218,7 +219,7 @@ export function vestiaireJour(p: Partie): void {
   if (!rng.chance(0.55 * (1 - 0.4 * effetStaff(p, 'teamManager')))) return; // le team manager désamorce
   const joueurs = ids.map((id) => p.players[id]!).filter(Boolean);
   if (joueurs.length < 2) return;
-  const types: TypeSituation[] = ['dispute', 'retards', 'mariage'];
+  const types: TypeSituation[] = p.cabine?.charte?.regles.includes('heure') && p.cabine.charte.tenue >= 40 ? ['dispute', 'mariage'] : ['dispute', 'retards', 'mariage'];
   const frustres = joueurs.filter((j) => tempsDeJeu(p, j.id) < 0.3 && p.matchs.length >= 4);
   if (frustres.length) types.push('temps', 'temps');
   const jeunes = joueurs.filter((j) => ageDe(j, p.date) <= 20 && tempsDeJeu(p, j.id) < 0.4);

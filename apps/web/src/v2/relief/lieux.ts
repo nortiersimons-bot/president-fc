@@ -1,5 +1,5 @@
 /** Deux autres lieux en relief : le vestiaire et la région. */
-import { Builder, C, choix, clair, clamp, hasard, liberer, melange, solid, T, type V3, type Vue } from './kit.ts';
+import { Builder, C, choix, clair, clamp, hasard, liberer, melange, solid, T, textPlane, type V3, type Vue } from './kit.ts';
 
 export function lumieres(scene: T.Scene, fond: string, force: number, portee: number): void {
   scene.background = new T.Color(fond);
@@ -23,11 +23,12 @@ export function maillot(n: number, nom: string, [c1, c2]: [string, string]): T.M
 }
 
 export interface JoueurVestiaire { id: string; nom: string; num: number; moral: number; peau: string; cheveux: string; blesse: boolean }
-export interface MondeVestiaire { scene: T.Scene; at: V3[]; vues: Record<string, Vue>; vueDe: (i: number) => Vue; choisir: (i: number) => void; lier: (l: [number, number, 1 | -1][]) => void; update: (dt: number, t: number) => void; liberer: () => void }
+export interface MondeVestiaire { scene: T.Scene; at: V3[]; vues: Record<string, Vue>; vueDe: (i: number) => Vue; choisir: (i: number) => void; lier: (l: [number, number, 1 | -1][]) => void; /** Change les numéros au dos des maillots, sans toucher au reste. */ numeroter: (n: number[]) => void; update: (dt: number, t: number) => void; liberer: () => void }
+export interface AmenagementVestiaire { casiers: 'banc' | 'bois' | 'lumineux'; mur: 'sobre' | 'couleurs' | 'rayures'; phrase: string; massage?: boolean; sono?: boolean; retires?: { num: number; nom: string }[] }
 export const PLACES_VESTIAIRE = 18;
 const NORD = 11;
 
-export function creerVestiaire(joueurs: JoueurVestiaire[], couleurs: [string, string], niveau: number, etat: number): MondeVestiaire {
+export function creerVestiaire(joueurs: JoueurVestiaire[], couleurs: [string, string], niveau: number, etat: number, deco: AmenagementVestiaire = { casiers: 'banc', mur: 'sobre', phrase: '' }): MondeVestiaire {
   const scene = new T.Scene(), [c1, c2] = couleurs, u = (1 - etat / 100) * .55;
   lumieres(scene, '#2a2622', 2.1, 13);
   const mur = melange(niveau === 0 ? '#cfc6ae' : niveau === 1 ? '#e9e3d2' : '#f3f1ea', '#8d8468', u), bois = niveau === 2 ? '#c69a66' : '#a87b4f', b = new Builder();
@@ -39,9 +40,23 @@ export function creerVestiaire(joueurs: JoueurVestiaire[], couleurs: [string, st
   for (let z = -4; z <= 6.6; z += 2.4) b.block('#555', -8.2, 0, z, .8, .75, .12);
   b.block(C.wood, 0, 3.5, -7, 16.8, .2, .12).block(C.wood, -9, 3.5, .9, .12, .2, 12);
   // tableau tactique, table de soins, ballons
-  b.block('#54606a', 6.4, 0, 4.2, .1, 2.8, .1).block('#54606a', 8.4, 0, 3.2, .1, 2.8, .1).block('#3b7a45', 7.4, 1.2, 3.7, 2.7, 1.8, .12, .46).block('#c7d2cc', 1.6, 1, 1.4, 3.4, .22, 1.4).block('#6b757c', .3, 0, 1.4, .14, 1, 1.1).block('#6b757c', 2.9, 0, 1.4, .14, 1, 1.1);
+  b.block('#54606a', 6.4, 0, 4.2, .1, 2.8, .1).block('#54606a', 8.4, 0, 3.2, .1, 2.8, .1).block('#3b7a45', 7.4, 1.2, 3.7, 2.7, 1.8, .12, .46).block(deco.massage ? c1 : '#c7d2cc', 1.6, 1, 1.4, 3.4, .22, 1.4).block('#6b757c', .3, 0, 1.4, .14, 1, 1.1).block('#6b757c', 2.9, 0, 1.4, .14, 1, 1.1);
   for (const [x, z] of [[4.6, -1.6], [5.3, -1.2], [4.9, -.8]] as const) b.add('ball', '#f4f1e6', x, .3, z, .6, .6, .6);
-  scene.add(b.mesh());
+  if (deco.massage) b.block('#fdfbf4', 1.9, 1.22, 1.4, 1.7, .05, 1.42).block('#fdfbf4', .25, 1.22, 1.4, .5, .16, .8).block('#fdfbf4', 2.9, 1.27, 1.2, .5, .14, .5).block('#8a5f3a', 3.9, 0, 1.4, .7, 1.05, .7).add('cyl', '#e2a13c', 3.8, 1.2, 1.3, .16, .34, .16).add('cyl', '#6fa8a0', 4.05, 1.17, 1.5, .16, .28, .16);
+  if (deco.sono) { b.block('#1c2023', 7.9, 0, -3.6, .9, 1.9, .8); for (const [y, d] of [[.6, .62], [1.4, .4]] as const) b.add('cyl', '#59636a', 7.43, y, -3.6, d, .06, d, 0, 0, Math.PI / 2); b.block('#ffc72c', 7.9, 1.9, -3.6, .5, .05, .4); }
+  // Les murs peints, puis les casiers : un pan entre chaque place, une tablette au-dessus
+  if (deco.mur === 'couleurs') b.block(melange(c1, mur, .25), 0, 0, -7.045, 18, 1.9, .03).block(melange(c1, mur, .25), -9.045, 0, 0, .03, 1.9, 14.4);
+  if (deco.mur === 'rayures') { const a = melange(c1, mur, .35), z = melange(c2, mur, .35); for (let i = 0; i < 30; i++) b.block(i % 2 ? a : z, -8.7 + i * .6, 0, -7.045, .6, 5, .03); for (let i = 0; i < 24; i++) b.block(i % 2 ? a : z, -9.045, 0, -6.9 + i * .6, .03, 5, .6); }
+  const lueurs = new Builder(); if (deco.casiers !== 'banc') {
+    const lum = deco.casiers === 'lumineux', pan = lum ? '#23282c' : '#9a6a3f', fond = lum ? '#343b40' : '#b98a59';
+    for (let i = 0; i <= NORD; i++) b.block(pan, -8.25 + i * 1.5, .92, -6.55, .1, 2.95, .85); b.block(fond, 0, .92, -7.02, 16.6, 2.85, .04).block(pan, 0, 3.86, -6.55, 16.7, .14, .9);
+    for (let i = 0; i <= 7; i++) b.block(pan, -8.55, .92, -4.7 + i * 1.6, .85, 2.95, .1); b.block(fond, -9.02, .92, .9, .04, 2.85, 11.2).block(pan, -8.55, 3.86, .9, .9, .14, 11.3);
+    if (lum) { lueurs.block('#fff0c4', 0, 3.8, -6.16, 16.5, .06, .06).block('#fff0c4', -8.16, 3.8, .9, .06, .06, 11.2); for (let i = 0; i < NORD; i++) lueurs.block(clair(c1) ? c1 : melange(c1, '#ffffff', .35), -7.5 + i * 1.5, .7, -5.62, 1.3, .05, .03); }
+  }
+  if (deco.phrase) { const m = textPlane(deco.phrase, Math.min(12, 1.6 + deco.phrase.length * .46), .82, { bg: deco.mur === 'rayures' ? c1 : mur, fg: deco.mur === 'rayures' ? (clair(c1) ? '#16201a' : '#fff') : clair(c1) ? '#26332b' : c1 }); m.position.set(0, 4.5, -6.98); scene.add(m); }
+  (deco.retires ?? []).slice(-5).forEach((x, i) => { const z = 4.9 - i * 1.9; b.block('#c9a24d', -9, 3.98, z, .05, 1, .98); const m = maillot(x.num, x.nom, couleurs); m.scale.setScalar(.7); m.position.set(-8.95, 4.48, z); m.rotation.y = Math.PI / 2; scene.add(m); });
+  scene.add(b.mesh()); if (deco.casiers === 'lumineux') { const g = lueurs.mesh(); g.material = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); g.castShadow = false; scene.add(g); }
+  const dos: T.Mesh[] = [], portes: number[] = joueurs.map((p) => p.num);
   const gens: T.Mesh[] = [], at: V3[] = [], sol: { x: number; z: number; n: boolean }[] = [];
   joueurs.slice(0, PLACES_VESTIAIRE).forEach((p, i) => {
     const n = i < NORD, x = n ? -7.5 + i * 1.5 : -8, z = n ? -6 : -3.9 + (i - NORD) * 1.6, ry = n ? 0 : Math.PI / 2, f = new Builder(), sk = p.peau;
@@ -50,14 +65,14 @@ export function creerVestiaire(joueurs: JoueurVestiaire[], couleurs: [string, st
     for (const s of [-1, 1]) f.add('box', '#1c1512', s * .1, 2.38 - sl * .12, .36 + sl * .75, .06, .07, .03).add('box', sk, s * .17, .98, .55, .22, .22, .85).add('box', c1, s * .17, .45, .95, .2, .85, .22).add('box', '#1d1f22', s * .17, .08, 1.06, .22, .16, .46).add('box', sk, s * .44, 1.45, .28 + sl * .4, .17, .75, .2, 0, -.75);
     if (p.blesse) f.add('box', '#f4f4f0', .17, .62, .97, .27, .3, .3);
     const m = f.mesh(); m.position.set(x, 0, z); m.rotation.y = ry; scene.add(m); gens.push(m);
-    const t = maillot(p.num, p.nom, couleurs); t.position.set(n ? x : -8.95, 3.05, n ? -6.93 : z); t.rotation.y = ry; scene.add(t);
+    const t = maillot(p.num, p.nom, couleurs); t.position.set(n ? x : -8.95, 3.05, n ? -6.93 : z); t.rotation.y = ry; scene.add(t); dos.push(t);
     at.push([x, 3.9, z]); sol.push({ x, z, n });
   });
   const anneau = new T.Mesh(new T.RingGeometry(.78, .98, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd23f' }));
   anneau.visible = false; scene.add(anneau);
   const liens = new T.Group(); scene.add(liens);
   return {
-    scene, at, vues: { equipe: { t: [-1.4, 1.5, -1.8], az: .74, el: .8, p: 21, l: 32 } },
+    scene, at, vues: { equipe: { t: [-1.4, 1.5, -1.8], az: .74, el: .8, p: 21, l: 32 }, murs: { t: [-1.2, 2.5, -5], az: .4, el: .32, p: 13, l: 25 } },
     vueDe: (i) => ({ t: [sol[i]!.x + (sol[i]!.n ? 0 : .6), 1.9, sol[i]!.z + (sol[i]!.n ? .4 : 0)], az: sol[i]!.n ? .35 : 1.15, el: .24, p: 5.6, l: 10 }),
     choisir(i) { anneau.visible = i >= 0 && i < sol.length; const s = sol[i]; if (s) anneau.position.set(s.x + (s.n ? 0 : .6), .03, s.z + (s.n ? .6 : 0)); },
     lier(l) {
@@ -68,6 +83,7 @@ export function creerVestiaire(joueurs: JoueurVestiaire[], couleurs: [string, st
         liens.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(A, mid, B), 28, .075, 6), new T.MeshBasicMaterial({ color: k > 0 ? '#5fe06a' : '#ff4b3a', depthTest: false, toneMapped: false })));
       }
     },
+    numeroter(n) { dos.forEach((o, i) => { const j = joueurs[i]!, x = n[i]; if (x === undefined || portes[i] === x) return; portes[i] = x; const m = maillot(x, j.nom, couleurs); m.position.copy(o.position); m.rotation.copy(o.rotation); scene.remove(o); liberer(o); scene.add(m); dos[i] = m; }); },
     update(_dt, t) { gens.forEach((m, i) => { m.position.y = Math.sin(t * 1.7 + i) * .012; m.scale.y = 1 + Math.sin(t * 1.7 + i) * .008; }); anneau.scale.setScalar(1 + Math.sin(t * 4) * .05); },
     liberer() { liberer(scene); },
   };
