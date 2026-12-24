@@ -13,6 +13,12 @@ const faire: Record<string, () => E.Partie> = {
   eau: () => { for (let k = 0; ; k++) { const p = partie(`eau${k}`, 5); if (jusqua(p, () => E.deblaiPossible(p), 260)) { p.mains!.deblai!.type = 'pluie'; return p; } } },
   kicker: () => { const p = partie('kicker', 7); p.site = { ...p.site, salle: { fond: 'kicker' } } as unknown as NonNullable<E.Partie['site']>; jusqua(p, () => E.kickerPossible(p)); return p; },
   chien: () => { const p = partie('chien', 7); jusqua(p, () => E.chienPropose(p)); return p; },
+  car: () => { for (let k = 0; ; k++) { const p = partie(`car${k}`, 3); if (jusqua(p, () => E.carPossible(p) && E.carEnPanne(p), 260)) return p; } },
+  pari: () => { for (let k = 0; ; k++) { const p = partie(`pari${k}`, k % 2 ? 2 : 6); if (jusqua(p, () => E.pariPropose(p), 300)) return p; } },
+  pariperdu: () => { const p = faire.pari!(), x = p.avantMatch!.pari!; x.etat = 'perdu'; x.mise = 'echarpe'; x.expire = E.addDays(p.date, 20); return p; },
+  parigagne: () => { const p = faire.pari!(), x = p.avantMatch!.pari!; x.etat = 'gagne'; x.mise = 'tablier'; x.expire = E.addDays(p.date, 20); return p; },
+  police: () => { for (let k = 0; ; k++) { const p = partie(`police${k}`, 2); if (jusqua(p, () => E.policeEnCours(p), 260)) return p; } },
+  piquet: () => { const p = partie('piquet', 6); jusqua(p, () => { const n = E.prochainRendezVous(p); return n?.date === p.date && n.homeId === p.clubId && p.matchs.length > 3; }); p.avantMatch = { ...p.avantMatch, greve: { match: p.date, k: 0 } }; return p; },
   fugue: () => { const p = partie('chien', 7); jusqua(p, () => E.chienPropose(p)); E.repondreChien(p, 'Corner'); jusqua(p, () => E.chienDehors(p)); return p; },
 };
 for (const [nom, f] of Object.entries(faire)) if (!seul || seul.includes(nom)) writeFileSync(`${dossier}/${nom}.json`, JSON.stringify(f()));

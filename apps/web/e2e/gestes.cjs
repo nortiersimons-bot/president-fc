@@ -24,6 +24,27 @@ const GESTES = {
     await p.locator('nav button').filter({ hasText: 'Club' }).first().click(); await p.getByText('Stade', { exact: true }).first().click(); const c = p.locator('.v2-ecoles li', { hasText: 'La pompe à bière' }); await c.scrollIntoViewIfNeeded(); await shot('club'); check(await p.locator('.v2-ecoles li', { hasText: 'Le tournoi de kicker' }).count() === 1, 'carte : ce que font vos mains');
     await p.evaluate(() => { navigator.vibrate ??= () => true; }); await p.locator('nav button').filter({ hasText: 'Président' }).first().click(); await p.getByText('Réglages', { exact: false }).first().click(); const v = p.getByRole('radio', { name: 'Douces' }); await v.scrollIntoViewIfNeeded(); await v.click(); await shot('reglages'); check(await v.getAttribute('aria-checked') === 'true', 'vibrations : réglables');
   }],
+  car: ['car', async (p, { shot }) => {
+    await p.waitForTimeout(900); await shot('dedans'); const c = await ecran(p); await p.mouse.click(c.x + c.width * .7, c.y + c.height * .34); await p.waitForTimeout(900); console.log('  ', await dit(p)); check(!/Où vous asseyez/.test(await dit(p)), 'car : on touche quelqu’un, on s’assoit');
+    while (await p.locator('.live-places.corps button').count()) { await p.locator('.live-places.corps button').first().click(); await p.waitForTimeout(250); } await p.waitForTimeout(900); await shot('assis'); await cliquer(p, 'Regarder par la vitre'); await p.waitForTimeout(900); await shot('fume'); await cliquer(p, 'On pousse');
+    const r = await p.getByRole('button', { name: 'Pousser' }).boundingBox(); for (let k = 0; k < 9 && await p.getByRole('button', { name: 'Pousser' }).count(); k++) { const ok = await p.waitForFunction(() => { const x = parseFloat(document.querySelector('.barre-tonte i')?.style.width || '0'); return x > 80 && x < 96; }, null, { polling: 'raf', timeout: 5000 }).catch(() => 0); if (!ok) break; await p.mouse.click(r.x + 40, r.y + 20); if (k === 2) await shot('pousse'); await p.waitForTimeout(500); }
+    await p.waitForTimeout(1300); await shot('part'); check(/tousse, puis part/.test(await dit(p)), 'car : poussé en mesure, il repart');
+  }],
+  pari: ['pari', async (p, { shot }) => { await p.waitForTimeout(600); await shot('appel'); await cliquer(p, /^L’écharpe/); await p.waitForTimeout(700); await shot('serment'); check(/crachez/.test(await dit(p)), 'pari : tenu'); }],
+  pariperdu: ['pari', async (p, { shot }) => {
+    await p.waitForTimeout(600); await shot('avant'); const c = await ecran(p); await p.mouse.click(c.x + c.width * .42, c.y + c.height * .4); await p.waitForTimeout(400); check(/Un tour/.test(await dit(p)), 'pari : l’écharpe se noue en touchant'); await cliquer(p, 'Un tour d’écharpe'); await cliquer(p, 'Un tour d’écharpe'); await cliquer(p, 'La photo'); await p.waitForTimeout(700); await shot('photo'); await cliquer(p, 'Ranger la photo');
+    await p.locator('nav button').filter({ hasText: 'Club' }).first().click(); await p.getByText('Stade', { exact: true }).first().click(); const l = p.locator('.v2-ecoles li', { hasText: 'Les paris' }); await l.scrollIntoViewIfNeeded(); await shot('club'); check(/Vous portez/.test(await l.innerText()), 'pari : l’écharpe se porte une semaine');
+  }],
+  parigagne: ['pari', async (p, { shot }) => { await p.waitForTimeout(600); await shot('avant'); for (let k = 0; k < 3; k++) { await cliquer(p, 'Servir le suivant'); await p.waitForTimeout(700); if (k === 1) await shot('sert'); } await cliquer(p, 'La photo'); check(/sert très bien/.test(await dit(p)), 'pari : encaissé'); }],
+  police: ['police', async (p, { shot }) => {
+    await cliquer(p, 'Refaire le plan'); await p.waitForTimeout(1800); await shot('arrivee'); const c = await ecran(p); for (const [x, y] of [[.2, .19], [.82, .2], [.2, .45], [.83, .45]]) await p.mouse.click(c.x + c.width * x, c.y + c.height * y); await p.waitForTimeout(500); await shot('place'); console.log('  ', await p.locator('.mots-haut').innerText()); check(!/^6 /m.test(await p.locator('.mots-haut b').innerText()), 'police : une équipe part où l’on touche');
+    await cliquer(p, 'Et ensuite'); await p.waitForTimeout(1500); await shot('match'); await cliquer(p, 'Et ensuite'); await cliquer(p, 'Montrer au commissaire'); await p.waitForTimeout(700); await shot('juge'); check(/il y a qui/.test(await dit(p)), 'police : un trou dans le plan se voit');
+  }],
+  piquet: ['piquet', async (p, { shot }) => {
+    await p.waitForTimeout(700); await shot('avant'); await cliquer(p, 'Apporter la soupe'); const c = await ecran(p); await p.waitForTimeout(500); await shot('faim'); const lu = async () => p.locator('.mots-haut b').innerText().catch(() => '');
+    for (const t = Date.now(); Date.now() - t < 32000 && /bol/.test(await lu()); await p.waitForTimeout(120)) for (let y = .34; y < .52 && /bol/.test(await lu()); y += .06) for (let x = .08; x < .96; x += .1) await p.mouse.click(c.x + c.width * x, c.y + c.height * y).catch(() => {});
+    await p.waitForTimeout(2600); await shot('passe'); console.log('  ', await dit(p)); check(/passe|barrière/.test(await dit(p)), 'rond-point : la soupe ouvre la barrière');
+  }],
   neige: ['deblai', balayer], eau: ['deblai', balayer],
   kicker: ['kicker', async (p, { shot }) => {
     await cliquer(p, /^La lessive/); await cliquer(p, 'Cracher'); await p.waitForTimeout(1500); await shot('jeu'); await p.mouse.move(195, 420); await p.mouse.down(); const t0 = Date.now();

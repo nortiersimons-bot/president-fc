@@ -1,5 +1,5 @@
 /** Le président vu par le décor : ses traits et sa tenue, sans rien de la bibliothèque de dessin. */
-import { estPrenomFeminin, lookPresident, portraitDuLook, portraitOf, type Look, type Partie, type Portrait } from '@president-fc/engine';
+import { echarpeRivale, estPrenomFeminin, lookPresident, portraitDuLook, portraitOf, type Look, type Partie, type Portrait } from '@president-fc/engine';
 import type { Habit, Traits } from './relief/personnage.ts';
 import type { Quelquun } from './relief/soirees.ts';
 
@@ -11,7 +11,9 @@ export function habitDuLook(l: Look, [c1]: readonly [string, string]): Habit {
 }
 export function moiDe(p: Partie): { traits: Traits; habit: Habit } {
   const l = lookPresident(p);
-  return { traits: traitsDe(portraitDuLook(l)), habit: habitDuLook(l, p.pyramid.clubs[p.clubId]!.colors) };
+  const habit = habitDuLook(l, p.pyramid.clubs[p.clubId]!.colors), rival = p.pyramid.clubs[echarpeRivale(p) ?? '']?.colors;
+  if (rival) { habit.echarpe = true; habit.echarpeDe = [rival[0], rival[1]]; }
+  return { traits: traitsDe(portraitDuLook(l)), habit };
 }
 /** Quelqu'un d'autre, avec le visage de son portrait et des vêtements à lui. */
 const VESTES = ['#39424f', '#5a4a3b', '#2f4a3d', '#4a3b52', '#7a4038', '#3f5566'];

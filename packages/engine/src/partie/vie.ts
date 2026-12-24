@@ -13,6 +13,7 @@
  */
 import { publicDuCru } from './racines.ts';
 import { libreDuTravail } from './metiers.ts';
+import { facteurPolice } from './avantmatch.ts';
 import { aHuisClos, apresHuisClos, matchHuisClos } from './huisclos.ts';
 import { effetHoraire } from './horaire.ts';
 import { famillesDuJour, reglerEntree } from './entree.ts';
@@ -443,6 +444,7 @@ export function affluenceDetail(p: Partie, awayId: string, date = p.date): { bas
     ...(levier(p, 'public') ? [{ nom: 'Ce que vous avez mis en place', f: 1 + levier(p, 'public') }] : []),
     { nom: 'Météo', f: meteo },
     ...(heure ? [{ nom: heure.quand === 'samedi' ? 'Samedi, 20 h' : 'Dimanche, 15 h', f: heure.public }] : []),
+    ...(facteurPolice(p, awayId) !== 1 ? [{ nom: 'Accord avec la commune', f: facteurPolice(p, awayId) }] : []),
     ...(p.quotidien?.midi && estDerby(p, awayId) ? [{ nom: 'Coup d’envoi à midi, sans visiteurs', f: 0.8 }] : []),
   ];
   const demande = Math.max(10, Math.round(facteurs.reduce((a, x) => a * x.f, e.spect)));

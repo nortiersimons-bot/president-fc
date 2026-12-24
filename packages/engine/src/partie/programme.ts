@@ -14,6 +14,7 @@ import { venteRetroOuverte } from './garderobe.ts';
 import { nicolasPossible, samediPossible } from './gamins.ts';
 import { departTournoi, jeudiDevoirs, lavagePossible } from './jeunesse.ts';
 import { mercrediAVoir } from './racines.ts';
+import { pariAPayer } from './avantmatch.ts';
 import { pompePossible } from './mains.ts';
 import { equipeU23, pretesU23 } from './sorties.ts';
 import { lundiPossible } from './tablee.ts';
@@ -46,6 +47,7 @@ const RENDEZ_VOUS: [id: string, nom: (p: Partie) => string, ouvert: (p: Partie) 
   ['lavage', () => 'Le lavage de voitures', lavagePossible],
   ['centre', () => 'Une matinée au centre', (p) => [2, 3].includes(weekday(p.date)) && matineePossible(p)],
   ['u23', () => 'Le bus des U23', (p) => weekday(p.date) === 5 && !!equipeU23(p) && !pretesU23(p).length],
+  ['pari', (p) => `Payer le pari contre ${p.pyramid.clubs[pariAPayer(p)!.adv]!.short}`, (p) => pariAPayer(p)?.etat === 'perdu'],
   ['pompe', () => 'Vous, derrière la pompe', pompePossible],
   ['seance', () => 'L’entraînement du soir', (p) => enSaison(p) && SOIRS.some((s) => s.jour === weekday(p.date))],
 ];

@@ -14,6 +14,7 @@ import { amende } from './federation.ts';
 import { ageDe } from './mercato.ts';
 import { estDerby } from './rivalites.ts';
 import { rembourserRemise, rembourserSoins } from './protege.ts';
+import { risquePolice } from './avantmatch.ts';
 import { proposerDeblai } from './mains.ts';
 import { matchHuisClos, sanctionHuisClos } from './huisclos.ts';
 import { facteurRemise } from './stade.ts';
@@ -207,6 +208,7 @@ function securiteMatch(p: Partie, m: MatchJoue): string[] {
   if (p.protege?.cameras) risque *= 0.8;
   if (aDeja(p, 'stewards')) risque *= 0.6;
   if (aDeja(p, 'policePayee')) risque *= 0.75;
+  risque *= risquePolice(p, m.awayId);
   if (p.jourMatch?.date === m.date) risque *= p.jourMatch.securite;
   if (!rng.chance(risque * (p.realisme ? 1.4 : 1))) return [];
   const saison = q.incidents.filter((x) => x.date >= `${p.pyramid.year}-07-01`).length;

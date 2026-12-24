@@ -6,7 +6,7 @@ import type { MondeSalle } from './salles.ts';
 
 type Deux = [string, string];
 export type Traits = Pick<Look, 'coiffure' | 'barbe' | 'lunettes'> & { peau: string; cheveux: string };
-export interface Habit { type: TenuePresident | 'joueur'; haut: string; bas: string; echarpe?: boolean }
+export interface Habit { type: TenuePresident | 'joueur'; haut: string; bas: string; echarpe?: boolean; /** L'écharpe d'un autre club. */ echarpeDe?: [string, string] }
 
 /** La tête, centrée en (x, y, z), de largeur k. */
 export function tete(b: Builder, t: Traits, x: number, y: number, z: number, k: number): void {
@@ -63,7 +63,7 @@ export function personnage(t: Traits, h: Habit, couleurs: Deux, assis = false): 
   if (h.type === 'training') { b.add('box', c2, 0, 1.24 + dy, .152, .035, .62, .01).add('box', c2, 0, 1.55 + dy, 0, .32, .06, .28); for (const s of [-1, 1]) b.block(c2, s * .225, assis ? .6 : .2, 0, .02, assis ? .14 : .6, .06); }
   if (joueur) b.add('box', c2, 0, 1.55 + dy, 0, .26, .05, .24).add('box', c2, .13, 1.4 + dy, .152, .1, .11, .01);
   b.add('cyl', t.peau, 0, 1.58 + dy, 0, .18, .12, .18);
-  if (h.echarpe) echarpe(b, couleurs, dy);
+  if (h.echarpe) echarpe(b, h.echarpeDe ?? couleurs, dy);
   g.add(b.mesh());
   const T0 = new T.Group(), bt = new Builder(); tete(bt, t, 0, .2, .02, .42); T0.position.y = 1.56 + dy; T0.add(bt.mesh());
   const langue = new Builder().add('box', '#d9636b', 0, .06, .235, .07, .1, .03).mesh(); langue.visible = false; T0.add(langue); g.add(T0);
