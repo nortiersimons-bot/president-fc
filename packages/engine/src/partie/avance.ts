@@ -5,6 +5,8 @@
 import { rendezVousDuJour } from './agapes.ts';
 import { rendezVousVeillee } from './veillees.ts';
 import { rendezVousInstalles } from './installes.ts';
+import { rendezVousConfidences } from './confidences.ts';
+import { rendezVousVies } from './vies.ts';
 import { rendezVousPendant } from './pendant.ts';
 import { rendezVousAvant } from './avantmatch.ts';
 import { rendezVousMains } from './mains.ts';
@@ -68,7 +70,7 @@ export function avancerVite(p: Partie, jusqua: Jusqua): Resume {
     const a = continuer(p);
     if (a.match) matchs.push(a.match);
     if (a.arret === 'fin' || a.arret === 'reunion' || a.arret === 'nouvelle-saison') { raison = a.arret === 'reunion' ? 'Réunion du comité.' : a.arret === 'fin' ? 'Le comité a tranché.' : 'Nouvelle saison.'; break; }
-    const rdv = rendezVousDuJour(p) ?? rendezVousVeillee(p) ?? rendezVousInstalles(p) ?? rendezVousProtege(p) ?? rendezVousCommerces(p) ?? rendezVousGarderobe(p) ?? rendezVousSouvenirs(p) ?? rendezVousEntraide(p) ?? rendezVousMains(p) ?? rendezVousAvant(p) ?? rendezVousPendant(p); if (rdv) { raison = rdv; break; }
+    const rdv = rendezVousDuJour(p) ?? rendezVousVeillee(p) ?? rendezVousInstalles(p) ?? rendezVousProtege(p) ?? rendezVousCommerces(p) ?? rendezVousGarderobe(p) ?? rendezVousSouvenirs(p) ?? rendezVousEntraide(p) ?? rendezVousMains(p) ?? rendezVousAvant(p) ?? rendezVousPendant(p) ?? rendezVousVies(p) ?? rendezVousConfidences(p); if (rdv) { raison = rdv; break; }
     const nouveau = enAttente(p).find((x) => !deja.has(x.cle));
     if (nouveau) { raison = nouveau.texte; break; }
   }

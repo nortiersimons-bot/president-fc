@@ -16,6 +16,7 @@ import { estDerby } from './rivalites.ts';
 import { assurerSupporters } from './supporters.ts';
 import type { MatchJoue, Partie } from './types.ts';
 import { assurerVestiaire } from './vestiaire.ts';
+import { prevenirPapa } from './vies.ts';
 import { assurerVie, mouvement, type Resultat } from './vie.ts';
 
 const clamp = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
@@ -24,7 +25,7 @@ const jourMois = (d: string) => d.split('-').reverse().slice(0, 2).join('/');
 const nomClub = (p: Partie, id: string) => p.pyramid.clubs[id]?.short ?? 'le visiteur';
 const dire = (p: Partie, texte: string) => { p.nouvelles.push({ date: p.date, type: 'club', texte }); };
 
-export type TypeIncident = 'sonne' | 'cri' | 'arret';
+export type TypeIncident = 'sonne' | 'cri' | 'arret' | 'telephone';
 export type PlanReprise = Extract<ConsigneJeu, 'normal' | 'attaquer' | 'fermer'>;
 export type SecretControle = 'sirop' | 'fete';
 export interface EtatPendant {
@@ -43,6 +44,7 @@ const noter = (p: Partie, t: TypeIncident | 'controle') => { (etat(p).vus ??= {}
 export const repriseDuJour = (p: Partie): NonNullable<EtatPendant['arret']> | null => { const a = p.pendant?.arret; return a && a.annee === p.pyramid.year && a.date === p.date && prochainMatch(p)?.date === p.date ? a : null; };
 /** Ce qui va se passer pendant ce match, si le président est là pour le voir. Se lit avant le coup d'envoi. */
 export function incidentPrevu(p: Partie, m: { date: string; homeId: string; awayId: string; coupe: boolean }): { type: TypeIncident; minute: number } | null {
+  const pere = p.vies?.papa; if (pere?.date === m.date && pere.minute !== null && !pere.ne) return { type: 'telephone', minute: pere.minute };
   if (p.pendant?.arret || p.matchs.length < 2) return null; const r = (x: string) => Rng.fromSeed(`${x}:${p.seed}:${p.clubId}:${m.date}`), dom = m.homeId === p.clubId, ferme = dom && matchHuisClos(p, { homeId: m.homeId, awayId: m.awayId, seriesId: p.seriesId });
   if (dom && !ferme && !m.coupe && p.mode !== 'total' && repose(p, 'arret', 330)) {
     const h = assurerSupporters(p).humeur, d = p.quotidien?.dispositif, x = r('arret'); if (x.chance(.008 * (h < 35 ? 4 : h < 50 ? 2 : 1) * (estDerby(p, m.awayId) ? 2 : 1) * (d === 'renforce' ? .4 : d === 'minimum' ? 2 : 1)) && jourDeReport(p, 1)) return { type: 'arret', minute: 79 };
@@ -68,6 +70,12 @@ export function sonneDuMatch(p: Partie, m: MatchJoue, minute: number): Sonne | n
 }
 export const ordreSortie = (s: Sonne): OrdreJeu => ({ minute: minuteOrdre(s.minute), type: 'remplacement', sort: s.id, entre: s.entre });
 
+/** Le téléphone du futur papa a sonné : le remplacer sur-le-champ. Null : il n'est plus sur le terrain, ou le banc est vide. */
+export function relevePapa(p: Partie, m: MatchJoue, minute: number): OrdreJeu | null {
+  const id = p.vies?.papa?.id, b = bancEnDirect(p, m, minute); if (!id || !b.terrain.includes(id) || !b.restants) return null; const pos = p.players[id]!.position, banc = b.banc.filter((x) => p.players[x]!.position !== 'GK'), entre = banc.find((x) => p.players[x]!.position === pos) ?? banc[0];
+  return entre ? { minute: minuteOrdre(minute), type: 'remplacement', sort: id, entre } : null;
+}
+
 /* ---------- Un cri dans la tribune ---------- */
 /** Celui que l'on insulte, d'un camp ou de l'autre ; null : personne sur ce terrain. Les mots ne sont jamais écrits. */
 export function viseParLeCri(p: Partie, m: MatchJoue, minute: number): { id: string; anous: boolean } | null {
@@ -79,9 +87,11 @@ export function viseParLeCri(p: Partie, m: MatchJoue, minute: number): { id: str
 export type IssueIncident =
   | { type: 'sonne'; sonne: Sonne; sorti: boolean }
   | { type: 'cri'; id: string; anous: boolean; signale: boolean; trouve: boolean; mots: 'choix' | 'jouer' | null }
+  | { type: 'telephone'; prevenu: boolean }
   | { type: 'arret'; calme: true };
 export const coutCri = (p: Partie, signale: boolean): number => petit(p, signale ? 120 : 320);
 export function reglerIncident(p: Partie, m: MatchJoue, x: IssueIncident): string {
+  if (x.type === 'telephone') return prevenirPapa(p, x.prevenu);
   if (p.pendant?.vus?.[x.type] === m.date) return ''; noter(p, x.type); const v = assurerVestiaire(p), s = assurerSupporters(p);
   if (x.type === 'sonne') {
     const j = p.players[x.sonne.id]; if (!j) return ''; const jours = x.sorti ? (x.sonne.grave ? 12 : 5) : x.sonne.grave ? 45 : 0;

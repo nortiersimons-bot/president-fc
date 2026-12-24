@@ -6,11 +6,12 @@ import { tenueDuJour } from './relief/Garderobe.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORMATIONS, MI_TEMPS, STYLES_ARBITRE, arbitreDuMatch, tirMilieuPossible, type ResultatMilieu, buvettePossible, ordresPossibles, placesDuMatch, proposDuMatch, type PlaceMatch, type CauserieMiTemps, type MatchJoue, type OrdreJeu, type OrdreMatch, type Partie } from '@president-fc/engine';
 import { auditeursDuMatch, matchHuisClos, phraseRadio, salutPossible, voixRadio, type IssuePanne } from '@president-fc/engine';
-import { ordreSortie, sonneDuMatch, viseParLeCri, type IssueIncident, type Sonne, type TypeIncident } from '@president-fc/engine';
+import { ordreSortie, sonneDuMatch, viseParLeCri, type IssueIncident, type Sonne, type TypeIncident, relevePapa } from '@president-fc/engine';
 import { revuesVideo, type Revue } from '@president-fc/engine';
 import { RalentiEcran } from './relief/Ralenti.tsx';
 import { Banc } from './Banc.tsx';
 import { Ailleurs } from './relief/Ailleurs.tsx';
+import { TelephoneEcran } from './relief/Vies.tsx';
 import { CalmeEcran, CriEcran, SonneEcran } from './relief/Pendant.tsx';
 import { PanneEcran } from './relief/Panne.tsx';
 import { SalutEcran } from './relief/Salut.tsx';
@@ -96,6 +97,8 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis, incident, d
   const [issuePanne, setIssuePanne] = useState<IssuePanne | null>(null), noir = panne !== undefined && !issuePanne ? panne : null;
   // Un joueur sonné, un cri, des objets sur la pelouse : le match attend une réponse.
   const [issueIncident, setIssueIncident] = useState<IssueIncident | null>(null), sonne = useMemo<Sonne | null>(() => (incident?.type === 'sonne' && !issueIncident ? sonneDuMatch(p, m, incident.minute) : null), [m, issueIncident]), vise = useMemo(() => incident?.type !== 'cri' || !!viseParLeCri(p, m, incident.minute), [m]);
+  const releve = useMemo(() => (incident?.type === 'telephone' ? relevePapa(p, m, incident.minute) : null), [m]);
+  const repondreTelephone = (prevenu: boolean) => { if (prevenu && releve && incident) { if (pilote) ordonner(releve); else { const x = incident.sortir(releve); if (x) setM(x); } } setIssueIncident({ type: 'telephone', prevenu }); };
   const halte = incident && !issueIncident && vise && (incident.type !== 'sonne' || sonne) ? incident.minute : null;
   const etape = attente || pauseBar ? 45 : fin, butee = cible ? Math.min(fin, cible.minute + 1.5) : Math.min(etape, noir ?? etape, halte ?? etape);
   const reduit = animationsReduites();
@@ -385,6 +388,7 @@ export function LiveMatch({ p, m: m0, onFin, pilote, panne, onRemis, incident, d
       {video && <RalentiEcran p={p} m={m} revue={video} kit={kit} nous={video.side === nous} onFin={() => setVideo(null)} />}
       {dansLeNoir && <PanneEcran p={p} m={m} minute={Math.floor(noir!)} onFin={(x) => { if (x === 'remis') onRemis?.(); else setIssuePanne(x); }} />}
       {auBord && sonne && <SonneEcran p={p} m={m} sonne={sonne} onFin={repondreSonne} />}
+      {auBord && incident?.type === 'telephone' && <TelephoneEcran p={p} m={m} minute={incident.minute} remplacant={releve?.type === 'remplacement' ? p.players[releve.entre]?.lastName ?? null : null} onFin={repondreTelephone} />}
       {auBord && incident?.type === 'cri' && <CriEcran p={p} m={m} minute={incident.minute} onFin={setIssueIncident} />}
       {auBord && incident?.type === 'arret' && <CalmeEcran p={p} m={m} minute={incident.minute} onFin={(calme) => { if (calme) setIssueIncident({ type: 'arret', calme: true }); else incident.arreter(); }} />}
       {auSalut && <SalutEcran sombre={panne !== undefined} p={p} m={m} onFin={() => { setAuSalut(false); setSalue(p.salut === m.date); }} />}

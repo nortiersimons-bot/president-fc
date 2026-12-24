@@ -6,6 +6,7 @@ const dossier = process.argv[2]!, seul = process.env.SEUL?.split(',');
 const partie = (seed: string, n: number) => { const pyramid = E.createPyramid(seed), s = Object.values(pyramid.series).find((x) => x.level === n)!, p = E.nouvellePartie({ seed, presidentNom: 'Test', titre: 'Président', clubId: s.clubIds.find((x) => !pyramid.clubs[x]!.reserveOf)!, mode: 'gestion', pyramid }); E.continuer(p, 1); delete p.visite; return p; };
 const jusqua = (p: E.Partie, f: () => unknown, n = 700) => { for (let i = 0; i < n; i++) { if (f()) return true; E.continuer(p, 1); } return false; };
 const incident = (type: string) => { for (let k = 0; ; k++) { const p = partie(`${type}${k}`, 6); if (jusqua(p, () => { if (type === 'arret') E.assurerSupporters(p).humeur = 20; const n = E.prochainRendezVous(p); if (n?.date !== p.date) return false; const x = E.incidentPrevu(p, n); if (x?.type !== type) return false; const m = E.apercuMatch(p)!; return type === 'arret' || (type === 'cri' ? E.viseParLeCri(p, m, x.minute) : E.sonneDuMatch(p, m, x.minute)); }, 300)) return p; } };
+const dames = (p: E.Partie) => { p.sections = { liste: [{ type: 'dames', creee: E.addDays(p.date, -100), joueurs: 18, division: 0, ambiance: 65, resultats: [] }] }; E.assurerVie(p).caisse = 8000; };
 const faire: Record<string, () => E.Partie> = {
   pompe: () => { const p = partie('pompe', 7); E.assurerBuvette(p).stock.pils = 300; jusqua(p, () => E.pompePossible(p)); return p; },
   ronde: () => { const p = partie('ronde', 7); jusqua(p, () => p.date.slice(5) > '11-05' && p.date.slice(5) < '12-25' && E.rondePossible(p) && [1, 4].includes(E.weekday(p.date))); return p; },
@@ -21,6 +22,16 @@ const faire: Record<string, () => E.Partie> = {
   police: () => { for (let k = 0; ; k++) { const p = partie(`police${k}`, 2); if (jusqua(p, () => E.policeEnCours(p), 260)) return p; } },
   piquet: () => { const p = partie('piquet', 6); jusqua(p, () => { const n = E.prochainRendezVous(p); return n?.date === p.date && n.homeId === p.clubId && p.matchs.length > 3; }); p.avantMatch = { ...p.avantMatch, greve: { match: p.date, k: 0 } }; return p; },
   sonne: () => incident('sonne'), cri: () => incident('cri'), arret: () => incident('arret'),
+  maman: () => { const p = partie('maman', 6); dames(p); jusqua(p, () => E.annonceMaman(p), 330); return p; },
+  retourmaman: () => { const p = faire.maman!(); E.repondreMaman(p, 'petits'); p.confidences!.maman!.naissance = E.addDays(p.date, -99); p.confidences!.maman!.retour = E.addDays(p.date, -1); jusqua(p, () => E.retourMaman(p), 5); return p; },
+  parieur: () => { const p = partie('parieur', 6); jusqua(p, () => p.matchs.length > 4 && E.prochainRendezVous(p)!.date > E.addDays(p.date, 2)); p.confidences = { parieur: { id: p.squads[p.clubId]![7]!, expire: E.addDays(p.date, 6), etat: 'rumeur' } }; return p; },
+  invite: () => { const p = partie('groupe', 6); jusqua(p, () => { E.assurerVestiaire(p).ambiance = 75; return E.invitationGroupe(p); }); return p; },
+  groupe: () => { const p = faire.invite!(); E.repondreGroupe(p, true); const [a, b] = p.squads[p.clubId]!; p.players[a!]!.injuryDays = 30; p.players[b!]!.morale = 8; return p; },
+  papa: () => { for (let k = 0; ; k++) { const p = partie(`papa${k}`, 6); if (jusqua(p, () => E.papaDuJour(p), 300)) return p; } },
+  telephone: () => { const p = faire.papa!(); E.repondrePapa(p, 'joue'); p.vies!.papa!.minute = 34; return p; },
+  bebe: () => { const p = faire.papa!(); E.repondrePapa(p, 'part'); E.continuer(p); jusqua(p, () => E.bebeEnVisite(p)); return p; },
+  jeune: () => { const p = partie('jeune', 6); jusqua(p, () => E.jeunePropose(p)); return p; },
+  convoite: () => { for (let k = 0; ; k++) { const p = partie(`convoite${k}`, 5); if (jusqua(p, () => E.tractationEnCours(p), 300)) return p; } },
   dopage: () => { const p = partie('dopage', 6); jusqua(p, () => { const n = E.prochainRendezVous(p); return n?.date === p.date && p.matchs.length > 3; }); E.continuer(p); const l = p.squads[p.clubId]!; p.pendant = { controle: { date: p.date, joueurs: l.slice(0, 3), secret: { id: l[1]!, quoi: 'sirop' } } }; return p; },
   fugue: () => { const p = partie('chien', 7); jusqua(p, () => E.chienPropose(p)); E.repondreChien(p, 'Corner'); jusqua(p, () => E.chienDehors(p)); return p; },
 };

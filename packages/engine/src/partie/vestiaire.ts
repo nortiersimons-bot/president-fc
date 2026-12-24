@@ -74,6 +74,7 @@ const MOTIFS_JEUNES = ['examens', 'travail étudiant', 'voyage scolaire', 'malad
 export function motifAbsence(p: Partie, id: string, date: string): string {
   const j = p.players[id];
   const rng = Rng.fromSeed(`motif:${p.seed}:${id}:${date}`);
+  if (p.vies?.papa?.id === id && p.vies.papa.date === date) return 'naissance';
   if (absentsExamens(p, date).includes(id)) return 'examens';
   return j && ageDe(j, date) <= 21 ? rng.pick(MOTIFS_JEUNES) : rng.pick(MOTIFS_ADULTES);
 }

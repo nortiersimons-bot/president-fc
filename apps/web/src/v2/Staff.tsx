@@ -1,4 +1,5 @@
 /** Staff : qui encadre l'équipe, ce que ça coûte, recherche et engagement. */
+import { ViesCarte } from './relief/Vies.tsx';
 import { vibrer } from './vibration.ts';
 import { Visage } from './Visage.tsx';
 import { useState } from 'react';
@@ -27,6 +28,7 @@ export function StaffVue({ p, onChange }: { p: Partie; onChange: (t?: string) =>
   const total = e.membres.reduce((a, m) => a + m.mensuel, 0);
   return (
     <>
+      <ViesCarte p={p} />
       <Card title={`Staff · ${euros(total)} par mois`}>
         <ul className="v2-cands">
           {POSTES_STAFF.map((poste) => {

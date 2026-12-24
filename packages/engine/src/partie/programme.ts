@@ -2,6 +2,8 @@
  * Le programme : ce qui se passe au club d'ici au prochain match, un jour où « Continuer » ne s'arrête pas,
  * et l'arrivée peu à peu des petites choses à faire pendant la première saison.
  */
+import { retourMaman } from './confidences.ts';
+import { bebeEnVisite, jeunePropose } from './vies.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { brocanteDuJour, marcheDuJour } from './agapes.ts';
 import { repasPossible } from './cabine.ts';
@@ -47,6 +49,9 @@ const RENDEZ_VOUS: [id: string, nom: (p: Partie) => string, ouvert: (p: Partie) 
   ['lavage', () => 'Le lavage de voitures', lavagePossible],
   ['centre', () => 'Une matinée au centre', (p) => [2, 3].includes(weekday(p.date)) && matineePossible(p)],
   ['u23', () => 'Le bus des U23', (p) => weekday(p.date) === 5 && !!equipeU23(p) && !pretesU23(p).length],
+  ['bebe', (p) => `${bebeEnVisite(p)!.enfant} vient au club`, (p) => !!bebeEnVisite(p)],
+  ['retourmaman', (p) => `${retourMaman(p)!.nom.split(' ')[0]} recourt`, (p) => !!retourMaman(p)],
+  ['jeune', () => 'La table au coucher du soleil', jeunePropose],
   ['pari', (p) => `Payer le pari contre ${p.pyramid.clubs[pariAPayer(p)!.adv]!.short}`, (p) => pariAPayer(p)?.etat === 'perdu'],
   ['pompe', () => 'Vous, derrière la pompe', pompePossible],
   ['seance', () => 'L’entraînement du soir', (p) => enSaison(p) && SOIRS.some((s) => s.jour === weekday(p.date))],

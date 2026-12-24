@@ -31,6 +31,8 @@ export interface Membre {
   fin?: string;
   /** Entraîneur-joueur : il fait l'équipe et la joue. */
   joueur?: string;
+  /** Retenu contre son gré : il fait le minimum. */
+  boude?: boolean;
   /** Dernière discussion de prolongation refusée. */
   refus?: string;
 }
@@ -197,7 +199,7 @@ export function synchroniserCoach(p: Partie): void {
     c.manManagement = c.tactics;
     return;
   }
-  c.tactics = t1.competence;
+  c.tactics = Math.max(1, t1.competence - (t1.boude ? 1 : 0));
   c.attackingBias = t1.style;
   c.manManagement = clamp(Math.round(t1.competence + (membre(p, 'adjoint') ? 1 : -1)), 1, 20);
 }
