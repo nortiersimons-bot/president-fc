@@ -73,6 +73,12 @@ const check = (ok, label) => { console.log(`${ok ? '✓' : '✗'} ${label}`); if
         mitemps++;
       }
       await p.getByRole('button', { name: 'Aller au résultat' }).click();
+      // Un joueur sonné, un cri dans la tribune ou des objets sur la pelouse peuvent arrêter le match en route.
+      if (await p.locator('.v2-live .relief-balade, .v2-live-wrap .relief-balade').count()) {
+        const c = (t) => p.getByRole('button', { name: t }).first().click();
+        if (await p.getByRole('button', { name: 'Et le score ?' }).count()) { await c('Et le score ?'); await c(/^Il sort/); } else if (await p.getByRole('button', { name: /^Laisser jouer/ }).count()) await c(/^Laisser jouer/); else { await c(/^On arrête là/); await c('Rentrer au club'); return; }
+        await c('Reprendre le match'); await c('Aller au résultat');
+      }
       // Un match de coupe peut finir aux tirs au but.
       const tirs = p.getByRole('button', { name: 'Place aux tirs au but' });
       if (await tirs.count()) { await tirs.click(); await p.getByRole('button', { name: 'Passer' }).click(); }

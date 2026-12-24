@@ -5,6 +5,7 @@ import * as E from '../../../packages/engine/src/index.ts';
 const dossier = process.argv[2]!, seul = process.env.SEUL?.split(',');
 const partie = (seed: string, n: number) => { const pyramid = E.createPyramid(seed), s = Object.values(pyramid.series).find((x) => x.level === n)!, p = E.nouvellePartie({ seed, presidentNom: 'Test', titre: 'Président', clubId: s.clubIds.find((x) => !pyramid.clubs[x]!.reserveOf)!, mode: 'gestion', pyramid }); E.continuer(p, 1); delete p.visite; return p; };
 const jusqua = (p: E.Partie, f: () => unknown, n = 700) => { for (let i = 0; i < n; i++) { if (f()) return true; E.continuer(p, 1); } return false; };
+const incident = (type: string) => { for (let k = 0; ; k++) { const p = partie(`${type}${k}`, 6); if (jusqua(p, () => { if (type === 'arret') E.assurerSupporters(p).humeur = 20; const n = E.prochainRendezVous(p); if (n?.date !== p.date) return false; const x = E.incidentPrevu(p, n); if (x?.type !== type) return false; const m = E.apercuMatch(p)!; return type === 'arret' || (type === 'cri' ? E.viseParLeCri(p, m, x.minute) : E.sonneDuMatch(p, m, x.minute)); }, 300)) return p; } };
 const faire: Record<string, () => E.Partie> = {
   pompe: () => { const p = partie('pompe', 7); E.assurerBuvette(p).stock.pils = 300; jusqua(p, () => E.pompePossible(p)); return p; },
   ronde: () => { const p = partie('ronde', 7); jusqua(p, () => p.date.slice(5) > '11-05' && p.date.slice(5) < '12-25' && E.rondePossible(p) && [1, 4].includes(E.weekday(p.date))); return p; },
@@ -19,6 +20,8 @@ const faire: Record<string, () => E.Partie> = {
   parigagne: () => { const p = faire.pari!(), x = p.avantMatch!.pari!; x.etat = 'gagne'; x.mise = 'tablier'; x.expire = E.addDays(p.date, 20); return p; },
   police: () => { for (let k = 0; ; k++) { const p = partie(`police${k}`, 2); if (jusqua(p, () => E.policeEnCours(p), 260)) return p; } },
   piquet: () => { const p = partie('piquet', 6); jusqua(p, () => { const n = E.prochainRendezVous(p); return n?.date === p.date && n.homeId === p.clubId && p.matchs.length > 3; }); p.avantMatch = { ...p.avantMatch, greve: { match: p.date, k: 0 } }; return p; },
+  sonne: () => incident('sonne'), cri: () => incident('cri'), arret: () => incident('arret'),
+  dopage: () => { const p = partie('dopage', 6); jusqua(p, () => { const n = E.prochainRendezVous(p); return n?.date === p.date && p.matchs.length > 3; }); E.continuer(p); const l = p.squads[p.clubId]!; p.pendant = { controle: { date: p.date, joueurs: l.slice(0, 3), secret: { id: l[1]!, quoi: 'sirop' } } }; return p; },
   fugue: () => { const p = partie('chien', 7); jusqua(p, () => E.chienPropose(p)); E.repondreChien(p, 'Corner'); jusqua(p, () => E.chienDehors(p)); return p; },
 };
 for (const [nom, f] of Object.entries(faire)) if (!seul || seul.includes(nom)) writeFileSync(`${dossier}/${nom}.json`, JSON.stringify(f()));

@@ -474,7 +474,7 @@ export function vieMatch(p: Partie, m: MatchJoue): string[] {
     }
     if (total > 0) mouvement(p, 'défraiements', -total);
   }
-  const ferme = matchHuisClos(p, m);
+  const ferme = matchHuisClos(p, m) && p.pendant?.reprise?.date !== m.date;
   let public_ = 0;
   if (dom && ferme) {
     const t = apresHuisClos(p, m.awayId); if (t) notes.push(t);

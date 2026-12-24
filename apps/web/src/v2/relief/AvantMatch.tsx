@@ -1,7 +1,7 @@
 /** Avant le coup d'envoi : le car avec l'équipe, le pari entre présidents, le plan de la police et le rond-point bloqué. */
 import { useEffect, useRef, useState } from 'react';
 import {
-  ARRETS_CAR, besoinsPolice, carEnPanne, carPossible, coutRenfortPolice, coutSoupe, echarpeRivale, EQUIPES_POLICE, facteurPari, finirCar, grevePossible, GREVISTES, jourDeReport, LIEUX_POLICE, MISES_PARI, MOMENTS_POLICE, motDuCar, pariAPayer, pariPropose, passagersCar, passerRondPoint, payerPari, peutPayer, PLACES_CAR, policeEnCours, POUSSEES, presidentDe, prochainRendezVous, RENFORT_POLICE, repondrePari, repondrePolice, reportGreve, visagePresident,
+  ARRETS_CAR, banderoleTribune, repriseDuJour, besoinsPolice, carEnPanne, carPossible, coutRenfortPolice, coutSoupe, echarpeRivale, EQUIPES_POLICE, facteurPari, finirCar, grevePossible, GREVISTES, jourDeReport, LIEUX_POLICE, MISES_PARI, MOMENTS_POLICE, motDuCar, pariAPayer, pariPropose, passagersCar, passerRondPoint, payerPari, peutPayer, PLACES_CAR, policeEnCours, POUSSEES, presidentDe, prochainRendezVous, RENFORT_POLICE, repondrePari, repondrePolice, reportGreve, visagePresident,
   type MisePari, type Partie, type PlaceCar,
 } from '@president-fc/engine';
 import { euros } from '../ClubVie.tsx';
@@ -113,10 +113,14 @@ export function PiquetEcran({ p, onChange, onFin }: Props) {
 
 /** Les rendez-vous d'avant match, et les paris passés. */
 export function AvantMatchCarte({ p }: { p: Partie }) {
-  const e = p.avantMatch, a = pariAPayer(p), o = pariPropose(p), po = policeEnCours(p), s = e?.paris, porte = echarpeRivale(p); if (!a && !o && !po && !s && !e?.police && e?.pari?.etat !== 'tenu' && !porte && facteurPari(p) === 1) return null;
+  const pe = p.pendant, e = p.avantMatch, a = pariAPayer(p), o = pariPropose(p), po = policeEnCours(p), s = e?.paris, porte = echarpeRivale(p); if (!a && !o && !po && !s && !e?.police && e?.pari?.etat !== 'tenu' && !porte && facteurPari(p) === 1 && !pe?.repos && !pe?.labo && !pe?.arret && !pe?.exclus) return null;
   return (
-    <Card title="Avant le match">
+    <Card title="Autour du match">
       <ul className="v2-ecoles">
+        {pe?.arret && <li><div><strong>Un match à finir</strong><small>{insecable(`Contre ${court(p, pe.arret.adv)}, le ${pe.arret.date.split('-').reverse().slice(0, 2).join('/')}, à partir de la ${pe.arret.minute}e minute, sans public`)}</small></div>{repriseDuJour(p) && <button className="v2-ghost" onClick={() => allerA({ quoi: 'reprise' })}>Préparer</button>}</li>}
+        {pe?.repos && p.players[pe.repos.id] && <li><div><strong>Un choc à la tête</strong><small>{insecable(`${p.players[pe.repos.id]!.lastName} se repose jusqu’au ${pe.repos.jusqua.split('-').reverse().slice(0, 2).join('/')}`)}</small></div></li>}
+        {pe?.labo && p.players[pe.labo.id] && <li><div><strong>Le laboratoire</strong><small>{insecable(`Le flacon de ${p.players[pe.labo.id]!.lastName} est parti. Réponse vers le ${pe.labo.date.split('-').reverse().slice(0, 2).join('/')}`)}</small></div></li>}
+        {pe?.exclus && <li><div><strong>Exclus à vie</strong><small>{insecable(`${pe.exclus} personne${pe.exclus > 1 ? 's' : ''} qui ne franchira plus la grille${banderoleTribune(p) ? '. La banderole est toujours là' : ''}`)}</small></div></li>}
         {(po || e?.police) && <li><div><strong>La police</strong><small>{insecable(po ? 'Il manque des policiers pour le prochain match' : e!.police!.reponse === 'plan' ? 'Votre plan est accepté' : e!.police!.reponse === 'lundi' ? `Match déplacé au ${e!.police!.date!.split('-').reverse().slice(0, 2).join('/')}` : 'Pas de supporters visiteurs')}</small></div>{po && <button className="v2-ghost" onClick={() => allerA({ quoi: 'police' })}>Répondre</button>}</li>}
         {(a || o || s || e?.pari || porte || facteurPari(p) > 1) && <li><div><strong>Les paris entre présidents</strong><small>{insecable([e?.pari?.etat === 'tenu' ? `Contre ${court(p, e.pari.adv)} : ${MISES_PARI[e.pari.mise!].nom.toLowerCase()}` : a ? `${court(p, a.adv)} : ${a.etat === 'gagne' ? 'on vous doit' : 'vous devez'} ${a.mise === 'tablier' ? 'une soirée au bar' : 'une photo'}` : o ? `${presidentDe(p, o.adv)} vous attend au téléphone` : '', porte ? `Vous portez l’écharpe de ${court(p, porte)}` : '', facteurPari(p) > 1 ? 'Le bar se remplit pour voir où il a servi' : '', s ? `${s.gagnes} gagné${s.gagnes > 1 ? 's' : ''}, ${s.perdus} perdu${s.perdus > 1 ? 's' : ''}` : ''].filter(Boolean).join('. '))}</small></div>{(a || o) && <button className="v2-ghost" onClick={() => allerA({ quoi: 'pari' })}>{o ? 'Décrocher' : a!.etat === 'gagne' ? 'Encaisser' : 'Payer'}</button>}</li>}
       </ul>

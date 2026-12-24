@@ -9,6 +9,7 @@ import { BrocanteEcran, CartonsEcran, MarcheEcran, TablesEcran } from './Agapes.
 import { JoggingEcran, LocationEcran, VeilleeEcran } from './Veillees.tsx';
 import { ArrosageEcran, ControleEcran, PadelEcran, TerminalEcran } from './Installes.tsx';
 import { CarEcran, PariEcran, PiquetEcran, PoliceEcran } from './AvantMatch.tsx';
+import { DopageEcran, RepriseEcran } from './Pendant.tsx';
 import { ChienEcran, DeblaiEcran, KickerEcran, PompeEcran, RondeEcran } from './Mains.tsx';
 import { ExterieurEcran, RetroEcran, VenteRetroEcran, WebEcran } from './Garderobe.tsx';
 import { AnniversaireEcran, MenageEcran, MuseeEcran } from './Souvenirs.tsx';
@@ -173,6 +174,8 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'pari') return <PariEcran {...x} />;
   if (lieu.quoi === 'police') return <PoliceEcran {...x} />;
   if (lieu.quoi === 'piquet') return <PiquetEcran {...x} />;
+  if (lieu.quoi === 'reprise') return <RepriseEcran {...x} />;
+  if (lieu.quoi === 'dopage') return <DopageEcran {...x} />;
   if (lieu.quoi === 'pompe') return <PompeEcran {...x} />;
   if (lieu.quoi === 'ronde') return <RondeEcran {...x} />;
   if (lieu.quoi === 'deblai') return <DeblaiEcran {...x} />;

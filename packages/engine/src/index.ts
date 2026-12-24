@@ -219,6 +219,7 @@ export * from './partie/veillees.ts';
 export * from './partie/installes.ts';
 export * from './partie/mains.ts';
 export * from './partie/avantmatch.ts';
+export * from './partie/pendant.ts';
 export * from './partie/protege.ts';
 export * from './partie/commerces.ts';
 export * from './partie/garderobe.ts';

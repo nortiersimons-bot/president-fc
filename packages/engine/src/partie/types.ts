@@ -236,6 +236,7 @@ export interface Partie {
   agapes?: import('./agapes.ts').EtatAgapes;
   veillees?: import('./veillees.ts').EtatVeillees;
   installes?: import('./installes.ts').EtatInstalles;
+  pendant?: import('./pendant.ts').EtatPendant;
   avantMatch?: import('./avantmatch.ts').EtatAvant;
   mains?: import('./mains.ts').EtatMains;
   protege?: import('./protege.ts').EtatProtege;

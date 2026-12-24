@@ -45,7 +45,7 @@ import { activitesDuJour } from './relief/activites.ts';
 import { etatClub } from './relief/etat.ts';
 import { LieuEcran, VisiteCarte } from './relief/Soirees.tsx';
 import { couleurRepere, Card, Crest, dateCourte, dateLongue, Form, identiteDe, joursEntre, Maillot, MOTIFS_ECUSSON, MOTIFS_MAILLOT, POSTES, POSTES_COURTS, Stars, Pli } from './ui.tsx';
-import { lierPartie, pannePrevue, reglerPanne, remettreMatch } from '@president-fc/engine';
+import { arreterMatch, incidentPrevu, lierPartie, reglerIncident, repriseDuJour, type OrdreJeu, type TypeIncident, pannePrevue, reglerPanne, remettreMatch } from '@president-fc/engine';
 import { ClubVie, euros, eurosCourts, Jauge } from './ClubVie.tsx';
 import { LiveMatch, type Pilote } from './LiveMatch.tsx';
 import { BaladeEcran } from './relief/Balade.tsx';
@@ -91,6 +91,7 @@ export function AppV2() {
   const [vite, setVite] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
   const [live, setLive] = useState<MatchJoue | null>(null);
+  const incident = useRef<{ type: TypeIncident; minute: number; avant: Partie } | null>(null), depart = useRef(0);
   const panne = useRef<{ minute: number; avant: Partie } | null>(null);
   const [pilote, setPilote] = useState<Pilote | null>(null);
   const [direct, setDirectState] = useState(() => { try { return localStorage.getItem('pfc2-direct') !== 'non'; } catch { return true; } });
@@ -181,15 +182,30 @@ export function AppV2() {
     const r = remettreMatch(q); panne.current = null;
     setPartie(q); setLive(null); setPilote(null); setMsg(r.texte); refresh(); void enregistrer(q);
   }
+  /** Un joueur sonné sort : le match se rejoue avec ce changement, sans rien toucher à ce qui précède. */
+  function sortirSonne(o: OrdreJeu): MatchJoue | null {
+    const q = incident.current?.avant; if (!q) return null;
+    donnerOrdres(q, [o], null); const r = continuer(q); if (!r.match) return null;
+    setPartie(q); refresh(); void enregistrer(q); return r.match;
+  }
+  /** L'arbitre arrête tout : la fin se jouera un soir de semaine, sans public. */
+  function arreter() {
+    const q = incident.current?.avant; if (!q) return;
+    const r = arreterMatch(q, incident.current!.minute); incident.current = null; if (!r.ok) return;
+    setPartie(q); setLive(null); setPilote(null); setMsg(r.texte); refresh(); void enregistrer(q);
+  }
   async function onContinuer() {
     if (!partie || busy) return;
     setBusy(true);
     await new Promise((r) => setTimeout(r, 20));
     // Une panne d'éclairage peut arrêter le match : on garde la partie telle qu'elle était, au cas où il faudrait la remettre.
-    const jour = prochainRendezVous(partie), noir = jour && jour.date === partie.date && !jour.coupe ? pannePrevue(partie, jour) : null;
+    const jour = prochainRendezVous(partie), reprise = repriseDuJour(partie), noir = jour && jour.date === partie.date && !jour.coupe && !reprise ? pannePrevue(partie, jour) : null;
     panne.current = direct && noir !== null ? { minute: noir, avant: partie.mode === 'total' ? partie : structuredClone(partie) } : null;
+    // Ce qui peut arrêter le match n'arrive que sous les yeux du président : on garde aussi la partie d'avant.
+    const inc = direct && jour?.date === partie.date && noir === null && !reprise ? incidentPrevu(partie, jour) : null;
+    incident.current = inc ? { ...inc, avant: partie.mode === 'total' ? partie : structuredClone(partie) } : null; depart.current = reprise?.minute ?? 0;
     // Gestion totale en direct : on regarde la première mi-temps avant de jouer pour de vrai (consigne de mi-temps).
-    if (direct && partie.mode === 'total') {
+    if (direct && partie.mode === 'total' && !reprise) {
       const n = prochainRendezVous(partie);
       if (n && n.date === partie.date) {
         const apercu = apercuMatch(partie);
@@ -356,7 +372,7 @@ export function AppV2() {
       {balade && !seance && !live && <BaladeEcran p={p} go={setMenu} onSeance={() => setSeance(true)} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setBalade(false)} />}
       {lieu && !live && <LieuEcran p={p} lieu={lieu} onChange={(t) => { if (t) setMsg(t); refresh(); void enregistrer(p); }} onFin={() => setLieu(null)} />}
       {vestiaire && <CauserieAvant p={p} onChange={() => { refresh(); void enregistrer(p); }} onClose={() => setVestiaire(false)} onJouer={() => { setVestiaire(false); void onContinuer(); }} onCorriger={() => { setVestiaire(false); demanderOnglet('compo'); setMenu('effectif'); }} />}
-      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} {...(panne.current ? { panne: panne.current.minute, onRemis: remettre } : {})} onFin={(m, ordres, places, service, milieu, noir) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places), bar = service && reglerMiTemps(p, m, service, ordres.includes('comptoir')); if (bar) suites.push(bar); const tir = milieu && reglerTirMilieu(p, m, milieu); if (tir) suites.push(tir); if (noir) suites.push(reglerPanne(p, m, noir)); if (milieu || p.salut === m.date) void enregistrer(p); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
+      {live && <LiveMatch p={p} m={live} {...(pilote ? { pilote } : {})} {...(panne.current ? { panne: panne.current.minute, onRemis: remettre } : {})} {...(incident.current ? { incident: { type: incident.current.type, minute: incident.current.minute, sortir: sortirSonne, arreter } } : {})} depart={depart.current} onFin={(m, ordres, places, service, milieu, noir, inc) => { const suites = reglerOrdres(p, m, ordres), vu = reglerPlace(p, m, places), bar = service && reglerMiTemps(p, m, service, ordres.includes('comptoir')); if (bar) suites.push(bar); const tir = milieu && reglerTirMilieu(p, m, milieu); if (tir) suites.push(tir); if (noir) suites.push(reglerPanne(p, m, noir)); const ti = inc && reglerIncident(p, m, inc); if (ti) suites.push(ti); if (milieu || p.salut === m.date) void enregistrer(p); if (vu) suites.push(vu); if (suites.length) { setMsg(suites.join(' ')); void enregistrer(p); } setFeuille(m); setLive(null); setPilote(null); }} />}
       {momentVu && !balade && !seance && !photo && !lieu && !retour && <MomentEcran key={JSON.stringify(moment)} p={p} m={moment} onFin={finMoment} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && soireeEnAttente(p) && <SoireeEcran p={p} onFin={(t) => { fermerSoiree(p); setMsg(t); refresh(); void enregistrer(p); }} />}
       {!live && !feuille && !momentVu && !balade && !seance && !photo && !lieu && !retour && !soireeEnAttente(p) && bilanEnAttente(p) && <BilanSaisonEcran p={p} b={bilanEnAttente(p)!} onFin={() => { refresh(); void enregistrer(p); }} />}

@@ -50,7 +50,7 @@ export function jourDeReport(p: Partie, prefere: number): string | null {
   const pris = [prochainMatchCoupe(p)?.date, prochainMatchEurope(p)?.date], bon = (d: string) => !pris.includes(d) && (!suivant || d < addDays(suivant, -1));
   const jours = [1, 2, 3, 4, 5].map((i) => addDays(n.date, i)); return jours.find((d) => weekday(d) === prefere && bon(d)) ?? jours.find((d) => weekday(d) > 0 && weekday(d) < 5 && bon(d)) ?? null;
 }
-function deplacer(p: Partie, date: string): void {
+export function deplacerMatch(p: Partie, date: string): void {
   const n = prochainMatch(p)!, k = n.round - 1;
   p.reports = [...(p.reports ?? []).filter((x) => x.annee === p.pyramid.year && x.k !== k), { annee: p.pyramid.year, k, base: p.pyramid.rounds[p.seriesId]![k]!.date, date }];
 }
@@ -143,7 +143,7 @@ export function repondrePolice(p: Partie, c: ReponsePolice, plan: readonly (read
   }
   if (c === 'lundi') {
     const d = jourDeReport(p, 1); if (!d) return { ok: false, texte: 'Le calendrier est plein : aucun soir n’est libre.' };
-    deplacer(p, d); x.reponse = 'lundi'; x.date = d; v.commune.relation = clamp(v.commune.relation + 6); s.humeur = clamp(s.humeur - 2); dire(p, `À la demande de la commune, le match contre ${nomClub(p, x.adv)} se jouera le ${jourMois(d)}.`);
+    deplacerMatch(p, d); x.reponse = 'lundi'; x.date = d; v.commune.relation = clamp(v.commune.relation + 6); s.humeur = clamp(s.humeur - 2); dire(p, `À la demande de la commune, le match contre ${nomClub(p, x.adv)} se jouera le ${jourMois(d)}.`);
     return { ok: true, texte: `Ce sera le ${jourMois(d)}. Les policiers dormiront dimanche. Vos supporters, moins.` };
   }
   x.reponse = 'seuls'; v.commune.relation = clamp(v.commune.relation + 2); attiser(p, x.adv, 6); lierContact(p, `club:${x.adv}`, 'Leurs supporters sont restés à la porte', -8); dire(p, `Le match contre ${nomClub(p, x.adv)} se jouera sans supporters visiteurs.`);
@@ -162,7 +162,7 @@ export const reportGreve = (p: Partie): string | null => (grevePossible(p) ? jou
 /** `servis` : grévistes servis avant l'heure du match ; null : on demande plutôt à jouer un autre soir. */
 export function passerRondPoint(p: Partie, servis: number | null): Resultat {
   if (!grevePossible(p)) return NON; const n = prochainRendezVous(p)!, adv = n.homeId === p.clubId ? n.awayId : n.homeId, v = assurerVie(p), g = p.avantMatch!.greve!;
-  if (servis === null) { const d = reportGreve(p); if (!d) return { ok: false, texte: 'Aucun soir n’est libre : il faut jouer aujourd’hui.' }; deplacer(p, d); g.fait = true; lierContact(p, `club:${adv}`, 'Un match déplacé sans histoire', 3); dire(p, `Grève nationale : le match contre ${nomClub(p, adv)} est déplacé au ${jourMois(d)}, d’un commun accord.`); return { ok: true, texte: `${presidentDe(p, adv)} est d’accord : ce sera le ${jourMois(d)}.` }; }
+  if (servis === null) { const d = reportGreve(p); if (!d) return { ok: false, texte: 'Aucun soir n’est libre : il faut jouer aujourd’hui.' }; deplacerMatch(p, d); g.fait = true; lierContact(p, `club:${adv}`, 'Un match déplacé sans histoire', 3); dire(p, `Grève nationale : le match contre ${nomClub(p, adv)} est déplacé au ${jourMois(d)}, d’un commun accord.`); return { ok: true, texte: `${presidentDe(p, adv)} est d’accord : ce sera le ${jourMois(d)}.` }; }
   g.fait = true; const q = clamp(servis / GREVISTES, 0, 1); mouvement(p, 'événements', -coutSoupe(p)); v.commune.relation = clamp(v.commune.relation + (q >= .7 ? 3 : 1)); if (p.jourMatch?.date === p.date) p.jourMatch.affluence *= .97 + q * .13; bouger(p, 'supporters', q * 2); if (q >= .99) bouger(p, 'benevoles', 1);
   dire(p, q >= .7 ? `Grève nationale : le président a apporté la soupe au rond-point. Le car de ${nomClub(p, adv)} est passé, et les grévistes l’ont suivi.` : `Grève nationale : le match contre ${nomClub(p, adv)} a commencé avec une demi-heure de retard.`);
   return { ok: true, texte: q >= .99 ? 'La barrière se lève. Ils arrivent tous derrière, avec le brasero.' : q >= .7 ? 'Le car passe. On vous rend la louche.' : 'Le car passe enfin. Le coup d’envoi, lui, est passé depuis longtemps.' };

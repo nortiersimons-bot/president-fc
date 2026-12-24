@@ -29,10 +29,10 @@ export function sanctionHuisClos(p: Partie, quoi: string, deja: number): string 
 }
 /** Notre match à domicile contre ce club se joue-t-il devant des tribunes vides ? */
 export function aHuisClos(p: Partie, adversaire: string): boolean {
-  const h = p.huisClos;
+  const h = p.huisClos, a = p.pendant?.arret; if (a && a.adv === adversaire && a.date === p.date) return true;
   return !!h && !h.leve && h.annee === p.pyramid.year && h.matchs.some((x) => x.adversaire === adversaire);
 }
-export const matchHuisClos = (p: Partie, m: Pick<MatchJoue, 'homeId' | 'awayId' | 'seriesId'>): boolean => m.homeId === p.clubId && m.seriesId === p.seriesId && aHuisClos(p, m.awayId);
+export const matchHuisClos = (p: Partie, m: Pick<MatchJoue, 'homeId' | 'awayId' | 'seriesId'> & { date?: string }): boolean => m.homeId === p.clubId && m.seriesId === p.seriesId && (aHuisClos(p, m.awayId) || (!!m.date && p.pendant?.reprise?.date === m.date));
 /** La sanction qui reste à purger, ou null. */
 export function huisClosEnCours(p: Partie): HuisClos | null {
   const h = p.huisClos;

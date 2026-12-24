@@ -1,4 +1,5 @@
 /** Ce que le monde en relief doit savoir de la partie : des données simples, sans rien de la bibliothèque de dessin. */
+import { banderoleTribune } from '@president-fc/engine';
 import {
   assurerPlaces, assurerStade, assurerVie, INSTALLATIONS, feteDuJour, lignesDuPresident, maisonDe, padelOuvert, aDeja, banderoleDuMatch, fanionsDehors, propreDehors, bancOrphelin, eauAuVillage, planDuSite, meteoDu, niveau, prochainRendezVous, projetsEnCours, SOIRS, standTenu, TRIBUNES_DEPART, weekday,
   type Decor, type ElementSite, type IdFete, type PlanSite, type Installation, type Meteo, type Partie, enPro } from '@president-fc/engine';
@@ -95,7 +96,7 @@ export function etatClub(p: Partie): EtatClub {
     plan: planDuSite(p), demenage: p.site?.travaux ? { quoi: p.site.travaux.quoi, vers: p.site.travaux.vers } : null, lignes: lignesDuPresident(p),
     propre: propreDehors(p), fanions: fanionsDehors(p), crue: eauAuVillage(p), bornes: p.cap?.bornes ?? 0, banc: bancOrphelin(p),
     poses: { padel: p.installes?.padel?.place ?? null, mur: !!p.installes?.padel?.mur, ouvert: !!padelOuvert(p), citerne: aDeja(p, 'citerne'), solaire: !enPro(p) && !!p.commune?.energie.solaire, cameras: !!p.protege?.cameras, chien: p.mains?.chien?.robe ?? null, local: !enPro(p) && !!p.kop?.local },
-    drap: match ? drapDuJour(p) : null,
+    drap: (match ? drapDuJour(p) : null) ?? (banderoleTribune(p) ? { texte: 'TOUS LE MÊME MAILLOT', contre: false } : null),
     fete: fete ? { id: fete.id, stand: !!standTenu(p, fete) } : null,
   };
 }

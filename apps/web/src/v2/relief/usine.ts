@@ -107,6 +107,9 @@ export { creerAutocar, type EtatAutocar, type MondeAutocar } from './autocar.ts'
 export { creerPari, type EtatPariScene, type MondePari } from './pari.ts';
 export { creerDispositif, type EtatDispositif, type MondeDispositif } from './dispositif.ts';
 export { creerPiquet, type EtatPiquet, type MondePiquet } from './piquet.ts';
+export { creerSonne, type EtatSonne, type MondeSonne } from './sonne.ts';
+export { creerGradins, type EtatGradins, type MondeGradins } from './gradins.ts';
+export { creerControle, type EtatControle, type MondeControle } from './controle.ts';
 export { creerRonde, type EtatRonde, type MondeRonde } from './ronde.ts';
 export { creerRaclette, type EtatRaclette, type MondeRaclette } from './raclette.ts';
 export { creerBabyfoot, type EtatBabyfoot, type MondeBabyfoot } from './babyfoot.ts';

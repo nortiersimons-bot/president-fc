@@ -45,6 +45,22 @@ const GESTES = {
     for (const t = Date.now(); Date.now() - t < 32000 && /bol/.test(await lu()); await p.waitForTimeout(120)) for (let y = .34; y < .52 && /bol/.test(await lu()); y += .06) for (let x = .08; x < .96; x += .1) await p.mouse.click(c.x + c.width * x, c.y + c.height * y).catch(() => {});
     await p.waitForTimeout(2600); await shot('passe'); console.log('  ', await dit(p)); check(/passe|barrière/.test(await dit(p)), 'rond-point : la soupe ouvre la barrière');
   }],
+  sonne: [null, async (p, { shot }) => {
+    await enDirect(p); await p.getByRole('button', { name: 'On joue contre qui ?' }).waitFor(); await p.waitForTimeout(1200); await shot('assis'); for (const q of ['On joue contre qui ?', 'Et le score ?', 'Suis la lampe.']) { await cliquer(p, q); await p.waitForTimeout(300); console.log('  ', await dit(p)); } await p.waitForTimeout(1500); await shot('lampe');
+    await cliquer(p, /^Il sort/); await p.waitForTimeout(800); await shot('sort'); await cliquer(p, 'Reprendre le match'); await auBout(p); await p.waitForTimeout(800); await shot('apres'); check(await p.getByText(/repos/).count() > 0, 'sonné : il sort, le match continue, il se repose');
+  }],
+  cri: [null, async (p, { shot }) => {
+    await enDirect(p); await p.getByRole('button', { name: /^Prévenir/ }).waitFor(); await p.waitForTimeout(1200); await shot('choix'); await cliquer(p, /^Prévenir/); await p.waitForTimeout(1700); const c = await ecran(p); let k = 0; for (; k < 40 && !(await p.getByRole('button', { name: /^Aller vers/ }).count()); k++) { if (k < 16) await p.screenshot({ path: `${OUT}/cri-t${k % 8}.png` }); if (k > 15) await p.mouse.click(c.x + c.width * (.12 + (k % 7) * .125), c.y + c.height * (.2 + (k % 5) * .055)); await p.waitForTimeout(260); }
+    await p.waitForTimeout(1500); await shot('trouve'); console.log('  ', await dit(p)); await cliquer(p, /^Aller vers/); await p.waitForTimeout(1200); await cliquer(p, /vous qui décidez/); await p.waitForTimeout(900); await shot('joueur'); await cliquer(p, 'Reprendre le match'); await auBout(p); await p.waitForTimeout(800); await shot('apres'); check(await p.getByText(/insulte/).count() > 0, 'cri : arrêté, cherché, soutenu');
+  }],
+  arret: [null, async (p, { shot }) => {
+    await enDirect(p); await p.getByRole('button', { name: 'Prendre le micro' }).waitFor(); await cliquer(p, 'Prendre le micro'); await p.waitForTimeout(3200); await shot('vole'); await p.getByRole('button', { name: 'Rentrer au club' }).waitFor({ timeout: 30000 }); await shot('arrete'); await cliquer(p, 'Rentrer au club'); await p.waitForTimeout(900); await shot('accueil');
+    for (let k = 0; k < 6; k++) { if (await p.getByRole('button', { name: /La fin/ }).count()) break; await p.getByRole('button', { name: /^(continuer|jouer)/i }).first().click(); await p.waitForTimeout(900); } await p.evaluate(() => window.__jeu.aller({ quoi: 'reprise' })); await cliquer(p, 'Tout devant'); await p.waitForTimeout(900); await shot('vide'); await cliquer(p, 'Ouvrir la grille aux joueurs'); await p.getByRole('button', { name: /^(continuer|jouer)/i }).first().click(); await p.waitForSelector('.v2-live'); await p.waitForTimeout(1500); await shot('reprise'); const h = await p.locator('.v2-live-score .clock').last().innerText(); check(/^(79|8\d)/.test(h), `arrêté : la fin reprend à la même minute (${h})`);
+  }],
+  dopage: ['dopage', async (p, { shot }) => {
+    await cliquer(p, 'Ouvrir les bouteilles'); const c = await ecran(p), X = [.24, .5, .76]; await p.mouse.click(c.x + c.width * .5, c.y + c.height * .38); await p.waitForTimeout(700); await shot('boit'); console.log('  ', await dit(p)); check(/boit/.test(await dit(p)), 'contrôle : on sert à boire en touchant'); await p.waitForTimeout(1500);
+    for (let k = 0; k < 40 && !(await p.getByRole('button', { name: /^Tout dire/ }).count()); k++) { await p.mouse.click(c.x + c.width * X[k % 3], c.y + c.height * .38); await p.waitForTimeout(k % 3 === 2 ? 4200 : 120); if (k === 5) await shot('attend'); } await p.waitForTimeout(500); await shot('secret'); await cliquer(p, /^Tout dire/); check(/respire/.test(await dit(p)), 'contrôle : tout dire');
+  }],
   neige: ['deblai', balayer], eau: ['deblai', balayer],
   kicker: ['kicker', async (p, { shot }) => {
     await cliquer(p, /^La lessive/); await cliquer(p, 'Cracher'); await p.waitForTimeout(1500); await shot('jeu'); await p.mouse.move(195, 420); await p.mouse.down(); const t0 = Date.now();
@@ -57,6 +73,8 @@ const GESTES = {
     await p.getByRole('button', { name: 'Saluer' }).waitFor({ timeout: 45000 }); await shot('pris'); check(/dans vos bras/.test(await dit(p)), 'chien : attrapé avec une saucisse');
   }],
 };
+async function enDirect(p) { await p.getByRole('button', { name: /^continuer|jouer/i }).first().click(); await p.waitForSelector('.v2-live'); await p.waitForTimeout(600); for (let k = 0; k < 3; k++) { if (await p.locator('.relief-balade').count()) break; const b = p.getByRole('button', { name: /Aller au résultat|Reprendre le match/ }).first(); if (await b.count()) await b.click(); await p.waitForTimeout(700); } }
+async function auBout(p) { for (let k = 0; k < 6; k++) { const b = p.getByRole('button', { name: /Aller au résultat|Reprendre le match|Voir la feuille de match/ }).first(); if (!(await b.count())) break; const fini = /feuille/.test(await b.innerText()); await b.click(); await p.waitForTimeout(700); if (fini) break; } }
 async function balayer(p, { shot }) {
   await shot('avant'); await p.locator('.mots-bas .v2-primary').click(); const fini = () => p.locator('.mots-bas h3', { hasText: /hauteur|Le ballon|L’inspecteur/ }).count(); await p.waitForTimeout(300);
   for (let k = 0; k < 14 && !(await fini()); k++) for (let y = 110; y < 600 && !(await fini()); y += 38) { const s = (y / 38 + k) % 2 < 1; await p.mouse.move(195, y); await p.mouse.down(); await p.mouse.move(s ? 372 : 18, y, { steps: 9 }); await p.mouse.up(); if (k === 0 && y > 300 && y < 340) await shot('pousse'); }
