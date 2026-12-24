@@ -1,0 +1,25 @@
+/** Le match vu du toit de la tribune : l'image de la caméra suit le doigt, et le ballon ne tient pas en place. */
+import { Builder, clamp, crowd, hasard, liberer, People, T, type Vue } from './kit.ts';
+import { but, plaine } from './pre.ts';
+import type { MondeSalle } from './salles.ts';
+
+export interface EtatCadreur { graine: number; couleurs: [string, string]; eux: string }
+export interface MondeCadreur extends MondeSalle { vues: Record<string, Vue>; aller: (x: number, z: number) => void; part: () => number; dedans: () => boolean; regler: (r: { actif: boolean }) => void }
+const LX = 11, LZ = 16, CX = 3.9, CZ = 2.9;
+export function creerCadreur(e: EtatCadreur): MondeCadreur {
+  const { scene, b } = plaine(e.graine, { ciel: '#cfe2ea', portee: 24 }), r = hasard(e.graine), l = '#f4f7f2'; for (const s of [-1, 1]) b.block(l, s * LX / 2, .01, 0, .1, .012, LZ).block(l, 0, .01, s * LZ / 2, LX, .012, .1).block(l, 0, .01, s * (LZ / 2 - 2.5), 5.6, .012, .1).block(l, 2.8, .01, s * (LZ / 2 - 1.25), .1, .012, 2.5).block(l, -2.8, .01, s * (LZ / 2 - 1.25), .1, .012, 2.5); b.block(l, 0, .01, 0, LX, .012, .1); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; b.block(l, Math.sin(a) * 1.6, .01, Math.cos(a) * 1.6, .5, .012, .1, a); }
+  but(b, 0, -LZ / 2, 0, 3, 1.3); but(b, 0, LZ / 2, Math.PI, 3, 1.3); b.block('#8b949c', 0, 0, -LZ / 2 - 1.6, 16, .5, .2).block(e.couleurs[0], 0, .1, -LZ / 2 - 1.48, 16, .3, .03); scene.add(b.mesh()); const places: T.Vector3[] = []; for (let i = 0; i < 3; i++) for (let x = -7; x <= 7; x += .9) places.push(new T.Vector3(x + r() * .3, .3 + i * .5, -LZ / 2 - 2.6 - i)); const F = crowd(places, e.couleurs, r, 1.1); F.fill(38); scene.add(F.g);
+  const N = 14, gens = new People(N, r, 1.05); for (let i = 0; i < N; i++) { const q = gens.dress(i, { shirt: i % 2 ? e.eux : e.couleurs[0], shorts: i % 2 ? '#20262e' : '#f4f1e6' }); q.on = true; q.x = (r() - .5) * LX * .8; q.z = (r() - .5) * LZ * .8; } scene.add(gens.g); const base = gens.a.map((q) => [q.x, q.z] as const);
+  const ballon = new T.Mesh(new T.IcosahedronGeometry(.24, 1), new T.MeshStandardMaterial({ color: '#ffffff', flatShading: true, emissive: '#ffffff', emissiveIntensity: .25 })); ballon.castShadow = true; scene.add(ballon);
+  const mat = new T.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }), cadre = new T.Group(), barre = (x: number, z: number, w: number, d: number) => { const m = new T.Mesh(new T.BoxGeometry(w, .03, d), mat); m.position.set(x, 0, z); m.renderOrder = 9; cadre.add(m); }; for (const a of [-1, 1]) for (const c of [-1, 1]) { barre(a * (CX / 2 - .4), c * CZ / 2, .8, .13); barre(a * CX / 2, c * (CZ / 2 - .35), .13, .7); } barre(0, 0, .3, .05); barre(0, 0, .05, .3); const rec = new T.Mesh(new T.SphereGeometry(.13, 10, 8), new T.MeshBasicMaterial({ color: '#ff3b2a', depthTest: false, transparent: true })); rec.position.set(-CX / 2 + .4, .05, -CZ / 2 + .4); rec.renderOrder = 9; cadre.add(rec); cadre.position.set(0, .7, 3); scene.add(cadre);
+  let actif = false, bon = 0, tot = 0, de = new T.Vector3(0, .2, 0), vers = new T.Vector3(1, .2, -2), k = 0, duree = 1.4, cloche = 0, ici = false; const veut = new T.Vector3(0, .7, 3);
+  const passe = () => { de = vers.clone(); const loin = r() < .28; let x = 0, z = 0; for (let i = 0; i < 6; i++) { x = (r() - .5) * LX * .84; z = (r() - .5) * LZ * .84; const d = Math.hypot(x - de.x, z - de.z); if (loin ? d > 6 : d > 1.8 && d < 5) break; } vers = new T.Vector3(x, .2, z); const d = de.distanceTo(vers); duree = d / (loin ? 6.4 : 3.6) + .25; cloche = loin ? 1.6 : .1; k = 0; };
+  return {
+    scene, at: {}, vues: { toit: { t: [0, 0, .5], az: 0, el: .98, p: 14.2, l: 30 } }, aller(x, z) { veut.set(clamp(x, -LX / 2, LX / 2), .7, clamp(z, -LZ / 2, LZ / 2)); }, part: () => (tot ? bon / tot : 0), dedans: () => ici, regler(x) { if (x.actif && !actif) { bon = 0; tot = 0; } actif = x.actif; },
+    update(dt, t) {
+      k += dt / duree; if (k >= 1) passe(); const q = Math.min(1, k); ballon.position.lerpVectors(de, vers, q); ballon.position.y = .24 + Math.sin(q * Math.PI) * cloche; ballon.rotation.set(t * 6, 0, t * 4); cadre.position.lerp(veut, Math.min(1, dt * 7)); ici = Math.abs(ballon.position.x - cadre.position.x) < CX / 2 && Math.abs(ballon.position.z - cadre.position.z) < CZ / 2; if (actif) { tot += dt; if (ici) bon += dt; } mat.color.set(ici ? '#7dff8a' : '#ffffff'); rec.visible = actif && Math.sin(t * 6) > -.3;
+      let proche = 0, m = 99; gens.a.forEach((g, i) => { const d = Math.hypot(g.x - vers.x, g.z - vers.z); if (d < m) { m = d; proche = i; } }); gens.a.forEach((g, i) => { const [bx, bz] = base[i]!, x = i === proche ? vers.x : bx + ballon.position.x * .3 + Math.sin(t * .5 + i) * .5, z = i === proche ? vers.z : bz * .8 + ballon.position.z * .3, dx = x - g.x, dz = z - g.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * (i === proche ? 4.6 : 2.2)); if (d > .1) { g.x += dx / d * v; g.z += dz / d * v; g.h = Math.atan2(dx, dz); g.v = i === proche ? 4 : 2; } else { g.v = 0; g.h = Math.atan2(ballon.position.x - g.x, ballon.position.z - g.z); } }); gens.update(t);
+    },
+    liberer() { liberer(scene); },
+  };
+}

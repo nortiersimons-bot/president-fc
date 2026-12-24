@@ -1,4 +1,6 @@
 /** Menu Club : caisse, buvette et entrées, joueurs, bénévoles, sponsors, commune, comité, événements. */
+import { PlateauCarte } from './relief/Plateau.tsx';
+import { TresorCarte } from './relief/Tresor.tsx';
 import { AgapesCarte } from './relief/Agapes.tsx';
 import { NegoCarte } from './Nego.tsx';
 import { useEffect, useState } from 'react';
@@ -95,12 +97,12 @@ export function ClubVie({ p, onChange }: { p: Partie; onChange: (texte?: string)
       {onglet === 'commune' && <CommuneVue p={p} onChange={onChange} />}
       {onglet === 'carte' && <CarteVue p={p} onChange={onChange} />}
       {onglet === 'histoire' && <><LundiCarte p={p} /><SouvenirsCarte p={p} /><ParcoursClub p={p} /><MemoireClub p={p} /></>}
-      {onglet === 'caisse' && <Caisse p={p} onChange={onChange} />}
+      {onglet === 'caisse' && <><Caisse p={p} onChange={onChange} /><TresorCarte p={p} /></>}
       {onglet === 'comite' && <><CapCarte p={p} /><SiegeCarte p={p} /><ComiteVue p={p} onChange={onChange} /></>}
       {onglet === 'acquis' && <AcquisVue p={p} onChange={onChange} />}
       {onglet === 'buvette' && <Buvette p={p} onChange={onChange} />}
       {onglet === 'supporters' && <SupportersVue p={p} onChange={onChange} />}
-      {onglet === 'stade' && <><AvantMatchCarte p={p} /><MainsCarte p={p} /><InstallesCarte p={p} /><StadeVue p={p} onChange={onChange} /></>}
+      {onglet === 'stade' && <><AvantMatchCarte p={p} /><MainsCarte p={p} /><InstallesCarte p={p} /><PlateauCarte p={p} /><StadeVue p={p} onChange={onChange} /></>}
       {onglet === 'staff' && <StaffVue p={p} onChange={onChange} />}
       {onglet === 'benevoles' && <BenevolesVue p={p} onChange={onChange} />}
       {onglet === 'materiel' && <MaterielVue p={p} onChange={onChange} />}

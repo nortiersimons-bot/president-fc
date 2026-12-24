@@ -10,6 +10,7 @@
  * - licence : dossier à déposer pour le 16 février, contrôle des dettes échues au 2 mars (3 points de retrait),
  *   décision le 24 avril ; un club sans licence quitte le football professionnel.
  */
+import { verserTele } from './tresor.ts';
 import { Rng } from '../rng.ts';
 import { marketValueEuros, playerWageEuros, tvRightsEuros } from '../finance/economy.ts';
 import { seriesTable } from '../pyramid/season.ts';
@@ -351,7 +352,7 @@ export function proJour(p: Partie): void {
   if (l > 2) return;
   if (debutDeMois(p.date)) {
     mouvement(p, 'salaires', -masseSalariale(p));
-    mouvement(p, 'droits TV', droitsTV(p) / 12);
+    mouvement(p, 'droits TV', verserTele(p, droitsTV(p) / 12));
   }
   // Offres pour nos meilleurs joueurs pendant les fenêtres (le lundi).
   pr.offres = pr.offres.filter((o) => o.jusqua >= p.date);

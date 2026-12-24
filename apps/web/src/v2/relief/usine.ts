@@ -130,3 +130,9 @@ export { creerPapiers, type EtatPapiers, type MondePapiers } from './papiers.ts'
 export { creerChar, type EtatChar, type MondeChar } from './char.ts';
 export { creerBeauBut, type EtatBeauBut, type MondeBeauBut } from './beaubut.ts';
 export { creerGlorieux, type EtatGlorieux, type MondeGlorieux } from './glorieux.ts';
+export { creerFactures, type EtatFactures, type MondeFactures } from './factures.ts';
+export { creerGuichet, type EtatGuichet, type MondeGuichet } from './guichet.ts';
+export { creerMontage, type EtatMontage, type MondeMontage } from './montage.ts';
+export { creerBrosse, type EtatBrosse, type MondeBrosse } from './brosse.ts';
+export { creerCadreur, type EtatCadreur, type MondeCadreur } from './cadreur.ts';
+export { creerConcert, type EtatConcert, type MondeConcert } from './concert.ts';

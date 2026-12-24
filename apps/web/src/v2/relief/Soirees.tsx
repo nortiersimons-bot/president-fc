@@ -11,6 +11,8 @@ import { ArrosageEcran, ControleEcran, PadelEcran, TerminalEcran } from './Insta
 import { CarEcran, PariEcran, PiquetEcran, PoliceEcran } from './AvantMatch.tsx';
 import { GroupeEcran, MamanEcran, ParieurEcran, RetourMamanEcran } from './Confidences.tsx';
 import { BoiteEcran, SangliersEcran, TentesEcran } from './Dehors.tsx';
+import { ConcertEcran, SerieEcran, TapisEcran } from './Plateau.tsx';
+import { FactureEcran, PretEcran, TeleEcran } from './Tresor.tsx';
 import { AnciensEcran, ButAnneeEcran, CharEcran } from './Honneurs.tsx';
 import { BebeEcran, JeuneEcran, PapaEcran, TractationEcran } from './Vies.tsx';
 import { DopageEcran, RepriseEcran } from './Pendant.tsx';
@@ -178,6 +180,12 @@ export function LieuEcran({ lieu, ...x }: Props & { lieu: Lieu }) {
   if (lieu.quoi === 'pari') return <PariEcran {...x} />;
   if (lieu.quoi === 'police') return <PoliceEcran {...x} />;
   if (lieu.quoi === 'piquet') return <PiquetEcran {...x} />;
+  if (lieu.quoi === 'facture') return <FactureEcran {...x} />;
+  if (lieu.quoi === 'pret') return <PretEcran {...x} />;
+  if (lieu.quoi === 'tele') return <TeleEcran {...x} />;
+  if (lieu.quoi === 'serie') return <SerieEcran {...x} />;
+  if (lieu.quoi === 'concert') return <ConcertEcran {...x} />;
+  if (lieu.quoi === 'tapis') return <TapisEcran {...x} />;
   if (lieu.quoi === 'sangliers') return <SangliersEcran {...x} />;
   if (lieu.quoi === 'tentes') return <TentesEcran {...x} />;
   if (lieu.quoi === 'boite') return <BoiteEcran {...x} />;

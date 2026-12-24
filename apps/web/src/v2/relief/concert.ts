@@ -1,0 +1,33 @@
+/** Un soir de juin : la scène devant le but, la foule sur la pelouse, et la rue derrière dont les fenêtres s'allument. */
+import type { Groupe } from '@president-fc/engine';
+import { Builder, clamp, crowd, crowdU, hasard, liberer, T, textPlane, type Vue } from './kit.ts';
+import { personnage } from './personnage.ts';
+import { plaine } from './pre.ts';
+import { poser, type MondeSalle } from './salles.ts';
+import type { Quelquun } from './soirees.ts';
+
+export interface EtatConcert { graine: number; couleurs: [string, string]; groupe: Groupe; nom: string; plancher: boolean; gens: Quelquun[]; jour: boolean }
+/** `son` : le volume, de 0 à 1 ; `reveil` : les voisins réveillés, de 0 à 1 ; `bon` : la foule est contente. */
+export interface MondeConcert extends MondeSalle { vues: Record<string, Vue>; regler: (r: { son: number; reveil: number; bon: boolean; joue: boolean }) => void }
+const HABITS: Record<Groupe, [string, string]> = { fanfare: ['#b8352a', '#22282b'], rockeurs: ['#23272c', '#2f4a6b'], vedette: ['#e8c34a', '#4a2f5a'] };
+export function creerConcert(e: EtatConcert): MondeConcert {
+  const { scene, b } = plaine(e.graine, { ciel: e.jour ? '#f0d9b8' : '#232a4d', portee: 12 }), r = hasard(e.graine), [c1, c2] = e.couleurs, Z = -5.4; scene.fog = new T.Fog(e.jour ? '#f0d9b8' : '#232a4d', 24, 60); if (!e.jour) scene.traverse((x) => { if ((x as T.Light).isLight) (x as T.Light).intensity *= .34; });
+  if (e.plancher) for (let i = 0; i < 9; i++) b.block(i % 2 ? '#a99572' : '#9d8a68', 0, 0, -3 + i * 1.1, 13, .07, 1.06);
+  b.block('#2b2f36', 0, 0, Z, 6.6, 1, 3).block('#3d434c', 0, 1, Z, 6.8, .06, 3.2).block(c1, 0, .25, Z + 1.52, 6.6, .5, .03).block('#191c22', 0, 1, Z - 1.5, 6.6, 3.6, .15); for (const s of [-1, 1]) { b.block('#8b949c', s * 3.35, 0, Z + 1.3, .16, 5, .16).block('#8b949c', s * 3.35, 0, Z - 1.4, .16, 5, .16); for (let i = 0; i < 4; i++) b.block('#15181c', s * 4.15, .1 + i * .78, Z + 1.3, .95, .74, .8).add('cyl', '#4b5359', s * 4.15, .47 + i * .78, Z + 1.71, .52, .04, .52, 0, Math.PI / 2); } b.block('#8b949c', 0, 4.9, Z + 1.3, 6.9, .16, .16).block(c2, 0, 5, Z - .1, 7, .12, 3.1);
+  // La rue, derrière : six maisons et leurs fenêtres
+  const toits = ['#7a3b30', '#5b4a52', '#6d5540'], murs = ['#c9b79a', '#b7a58c', '#d3c3a8']; const maisons = Array.from({ length: 6 }, (_, i) => { const x = -10 + i * 4, h = 2.6 + r() * .9; b.block(murs[i % 3]!, x, 0, -12.5, 3.2, h, 2.4).add('prism', toits[i % 3]!, x, h, -12.5, 3.5, 1.5, 2.8); const m = new T.MeshBasicMaterial({ color: '#39405e' }), g = new T.Group(); for (const s of [-.8, .8]) { const f = new T.Mesh(new T.PlaneGeometry(.75, .9), m); f.position.set(x + s, h - .9, -11.27); g.add(f); } scene.add(g); return m; });
+  scene.add(b.mesh()); poser(scene, textPlane(e.nom.toUpperCase(), 5.6, .72, { bg: '#191c22', fg: '#ffd84a' }), 0, 4.1, Z - 1.4);
+  const [haut, bas] = HABITS[e.groupe], groupe = e.gens.map((n, i) => { const q = personnage(n.traits, { ...n.habit, haut, bas }, e.couleurs); q.g.scale.setScalar(1.02); const x = (i - (e.gens.length - 1) / 2) * (e.gens.length > 4 ? 1.1 : 1.6); poser(scene, q.g, x, 1.06, Z + (i % 2 ? -.4 : .5)); const o = new Builder(); if (e.groupe === 'fanfare') { if (i === 2) o.add('cyl', c1, 0, .85, .42, .8, .4, .8, 0, Math.PI / 2).add('cyl', '#f4f1e6', 0, .85, .63, .74, .03, .74, 0, Math.PI / 2); else o.add('cone', '#e6c25a', 0, 1.5, .72, .4, .4, .4, 0, -Math.PI / 2).add('cyl', '#e6c25a', 0, 1.5, .45, .07, .5, .07, 0, Math.PI / 2); } else if (i === 1) o.add('cyl', '#d8482f', 0, .45, .62, .8, .4, .8, 0, Math.PI / 2).add('cyl', '#f4f1e6', -.5, .75, .5, .42, .24, .42).add('cyl', '#f4f1e6', .5, .75, .5, .42, .24, .42).add('cyl', '#e6c25a', .72, 1.2, .4, .5, .02, .5); else if (i === 0 && e.groupe === 'vedette') o.add('cyl', '#30363b', 0, .75, .42, .04, 1.5, .04).add('sph', '#c9ced2', 0, 1.52, .42, .12, .14, .12); else o.add('sph', ['#d8482f', '#e6c25a', '#4f8fc0'][i % 3]!, -.1, .95, .3, .5, .42, .1).block('#5b3a22', .38, 1.03, .3, .6, .08, .05); q.g.add(o.mesh()); return q; });
+  const places: T.Vector3[] = []; for (let j = 0; j < 8; j++) for (let x = -6; x <= 6; x += .8) places.push(new T.Vector3(x + r() * .4 + (j % 2) * .3, .4, -2.4 + j * 1.02)); const F = crowd(places, e.couleurs, r, 1.12); F.fill(places.length); scene.add(F.g);
+  const faisceaux = ['#ff5f8a', '#5fd0ff', '#ffd84a', '#9a7dff'].map((c, i) => { const m = new T.Mesh(new T.ConeGeometry(.75, 6, 14, 1, true).translate(0, -3, 0), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .16, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })); m.position.set(-2.4 + i * 1.6, 4.85, Z + 1.3); scene.add(m); return m; }), devant = new T.PointLight('#ffd9a0', 30, 12, 1.5); devant.position.set(0, 3.6, Z + 2.6); scene.add(devant);
+  const notes = Array.from({ length: 10 }, (_, i) => { const m = new T.Mesh(new T.OctahedronGeometry(.13), new T.MeshBasicMaterial({ color: ['#ffd84a', '#ff5f8a', '#5fd0ff'][i % 3]!, transparent: true })); scene.add(m); return m; }), nuit = new T.Color('#39405e'), jaune = new T.Color('#ffd98a'); let R = { son: 0, reveil: 0, bon: false, joue: false }, s = 0;
+  return {
+    scene, at: {}, vues: { scene: { t: [0, 2.3, -4.6], az: 0, el: .2, p: 9, l: 15 }, large: { t: [0, 2, -4], az: .35, el: .34, p: 11.5, l: 18 } }, regler(x) { R = x; },
+    update(dt, t) {
+      s += ((R.joue ? R.son : 0) - s) * Math.min(1, dt * 5); crowdU.uT.value = t; crowdU.uJump.value = R.joue ? (R.bon ? .85 : .12 + s * .2) : .04; faisceaux.forEach((m, i) => { m.rotation.set(.35 + Math.sin(t * 1.3 + i) * .3, 0, Math.sin(t * (1 + s) + i * 1.5) * .55); (m.material as T.MeshBasicMaterial).opacity = e.jour ? .04 : .05 + s * .2; }); devant.intensity = 16 + s * 26 + Math.sin(t * 8) * 3 * s;
+      groupe.forEach((q, i) => { const f = R.joue ? .3 + s : .1; q.g.position.y = 1.06 + Math.abs(Math.sin(t * 6 + i)) * .12 * f; q.g.rotation.y = Math.sin(t * 1.4 + i) * .2; q.tete.rotation.x = Math.sin(t * 6 + i) * .22 * f; if (e.groupe === 'fanfare' && i !== 2) { q.bras[0].rotation.x = q.bras[1].rotation.x = -1.35; } else { q.bras[0].rotation.x = -1 + Math.sin(t * 12 + i) * .35 * f; q.bras[1].rotation.x = -1 - Math.sin(t * 12 + i) * .35 * f; } });
+      maisons.forEach((m, i) => { m.color.copy(nuit).lerp(jaune, clamp(R.reveil * 6 - [2, 0, 4, 1, 5, 3][i]!)); }); notes.forEach((m, i) => { const u = (t * .35 + i / 10) % 1; m.visible = R.joue && s > .15; m.position.set(-3 + (i * 1.7) % 6 + Math.sin(t * 2 + i) * .3, 2.6 + u * 3 * (.5 + s), Z + 1.6 + u); (m.material as T.MeshBasicMaterial).opacity = 1 - u; m.rotation.y = t * 2; });
+    },
+    liberer() { crowdU.uJump.value = 0; liberer(scene); },
+  };
+}

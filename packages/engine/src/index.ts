@@ -224,6 +224,8 @@ export * from './partie/vies.ts';
 export * from './partie/confidences.ts';
 export * from './partie/dehors.ts';
 export * from './partie/honneurs.ts';
+export * from './partie/tresor.ts';
+export * from './partie/plateau.ts';
 export * from './partie/protege.ts';
 export * from './partie/commerces.ts';
 export * from './partie/garderobe.ts';

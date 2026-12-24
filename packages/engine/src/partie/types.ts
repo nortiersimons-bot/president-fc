@@ -240,6 +240,8 @@ export interface Partie {
   confidences?: import('./confidences.ts').EtatConfidences;
   vies?: import('./vies.ts').EtatVies;
   dehors?: import('./dehors.ts').EtatDehors;
+  tresor?: import('./tresor.ts').EtatTresor;
+  plateau?: import('./plateau.ts').EtatPlateau;
   honneurs?: import('./honneurs.ts').EtatHonneurs;
   avantMatch?: import('./avantmatch.ts').EtatAvant;
   mains?: import('./mains.ts').EtatMains;
