@@ -1,0 +1,35 @@
+/** Le match des anciens, le ballon dans vos pieds : trouver celui qui est seul, puis viser le but. */
+import { Builder, hasard, lerp, liberer, T, type Vue } from './kit.ts';
+import { personnage } from './personnage.ts';
+import { but, haie, plaine } from './pre.ts';
+import { type MondeSalle } from './salles.ts';
+import type { Quelquun } from './soirees.ts';
+
+export interface EtatGlorieux { graine: number; couleurs: [string, string]; eux: [string, string]; moi: Quelquun; amis: Quelquun[]; rivaux: Quelquun[] }
+export interface ReglageGlorieux { etape: 'passe' | 'tir'; libre: number; /** Le ballon part vers lui, ou se fait prendre. */ passe: { i: number; ok: boolean } | null; tir: { x: number; y: number; but: boolean } | null; fete: boolean; assis: boolean }
+export interface MondeGlorieux extends MondeSalle { vues: Record<string, Vue>; viser: (r: T.Raycaster) => { ami: number } | { x: number; y: number; gardien: number } | null; regler: (r: ReglageGlorieux) => void }
+const AMIS: [number, number][] = [[-2.9, -2.5], [.15, -4.9], [2.9, -2.7]], ZB = -9;
+export function creerGlorieux(e: EtatGlorieux): MondeGlorieux {
+  const { scene, b, r } = plaine(e.graine, { portee: 11 }), q = hasard(e.graine + 1); haie(b, r, -14, 26); but(b, 0, ZB, 0, 5.4, 2.35); b.block('#f4f7f2', 0, .012, ZB, 30, .012, .1).block('#f4f7f2', 0, .012, -5.2, 8.6, .012, .1); for (const s of [-1, 1]) b.block('#f4f7f2', s * 4.3, .012, -7.1, .1, .012, 3.9);
+  // Le banc de touche, un fût, et trois spectateurs sur des chaises de jardin
+  b.block('#8a6240', 5.6, .4, -4.6, .5, .1, 3).add('cyl', '#aeb6bb', 5.3, .45, -2.3, .7, .9, .7).add('cyl', '#7d868c', 5.3, .92, -2.3, .5, .05, .5); for (let i = 0; i < 8; i++) b.add('cone', i % 2 ? e.couleurs[0] : e.couleurs[1], -6.6 + i * 1.9, 3.1 - Math.sin(i / 7 * Math.PI) * .4, -10.8, .4, .5, .05, 0, Math.PI); scene.add(b.mesh());
+  const faire = (x: Quelquun, c: [string, string]) => { const k = personnage(x.traits, x.habit, c); k.g.scale.set(1.2, 1.1, 1.28); scene.add(k.g); return k; }, moi = personnage(e.moi.traits, e.moi.habit, e.couleurs); moi.g.scale.setScalar(1.12); scene.add(moi.g); const amis = e.amis.map((x) => faire(x, e.couleurs)), rivaux = e.rivaux.slice(0, 3).map((x) => faire(x, e.eux)), gardien = faire(e.rivaux[3]!, e.eux);
+  const ballon = new T.Mesh(new T.IcosahedronGeometry(.17, 1), new T.MeshStandardMaterial({ color: '#fff', flatShading: true })); ballon.castShadow = true; scene.add(ballon); const zones = AMIS.map(([x, z], i) => { const m = new T.Mesh(new T.BoxGeometry(1.9, 2.9, 1.4), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); m.position.set(x, 1.3, z); m.userData.i = i; scene.add(m); return m; }), cadre = new T.Mesh(new T.PlaneGeometry(9, 5), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); cadre.position.set(0, 2, ZB); scene.add(cadre);
+  const rond = new T.Mesh(new T.RingGeometry(.5, .62, 28), new T.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: .9, side: T.DoubleSide })); rond.rotation.x = -Math.PI / 2; rond.position.y = .03; scene.add(rond); const pos = rivaux.map(() => new T.Vector3((q() - .5) * 4, 0, -1.5)), Z = new T.Vector3();
+  let R: ReglageGlorieux = { etape: 'passe', libre: 0, passe: null, tir: null, fete: false, assis: false }, kp = 0, kt = 0, gx = 0, mz = 1.7;
+  return {
+    scene, at: {}, vues: { jeu: { t: [0, 1.4, -3], az: 0, el: .24, p: 9.8, l: 14 }, tir: { t: [0, 1.35, -5.4], az: 0, el: .16, p: 9, l: 13 } },
+    viser(ray) { if (R.etape === 'passe') { const h = ray.intersectObjects(zones)[0]; return h ? { ami: h.object.userData.i as number } : null; } const h = ray.intersectObject(cadre)[0]; return h ? { x: h.point.x, y: h.point.y, gardien: gx } : null; }, regler(x) { if (!x.passe) kp = 0; if (!x.tir) kt = 0; R = x; },
+    update(dt, t) {
+      const cible = R.etape === 'tir' ? -2.6 : 1.7; mz += (cible - mz) * Math.min(1, dt * 3); const court = Math.abs(cible - mz) > .15; moi.g.position.set(-.35, court ? Math.abs(Math.sin(t * 9)) * .08 : 0, mz + .35); moi.g.rotation.set(0, R.fete ? 0 : Math.PI, 0); moi.bras[0].rotation.x = R.fete ? -2.8 : court ? Math.sin(t * 9) * .8 : -.25; moi.bras[1].rotation.x = R.fete ? -2.8 + Math.sin(t * 8) * .3 : court ? -Math.sin(t * 9) * .8 : -.25; if (R.fete) moi.g.position.y = Math.abs(Math.sin(t * 6)) * .18;
+      if (R.passe) kp = Math.min(1, kp + dt * 1.5); if (R.tir) kt = Math.min(1.6, kt + dt * 1.5);
+      amis.forEach((k, i) => { const [x, z] = AMIS[i]!, l = R.libre === i && R.etape === 'passe'; k.g.position.set(x, R.fete ? Math.abs(Math.sin(t * 6 + i)) * .14 : 0, z); k.g.rotation.y = R.etape === 'tir' && !R.fete ? Math.PI : Math.atan2(-.35 - x, mz - z); k.bras[1].rotation.x = R.fete ? -2.7 : l ? -2.7 + Math.sin(t * 12) * .3 : -.15; k.bras[0].rotation.x = R.fete ? -2.7 : -.15; k.tete.rotation.x = R.assis ? .4 : 0; });
+      rond.visible = R.etape === 'passe' && !R.passe && !R.fete; { const [x, z] = AMIS[R.libre]!; rond.position.set(x, .03, z); rond.scale.setScalar(1 + Math.sin(t * 7) * .08); }
+      const pris = AMIS.map((_, i) => i).filter((i) => i !== R.libre); rivaux.forEach((k, j) => { const c = R.etape === 'tir' ? [[-3, 3.1, -3.4][j]!, [-3.4, -4.2, -5.6][j]!] : j < 2 ? [AMIS[pris[j]!]![0] * .82, AMIS[pris[j]!]![1] + .95] : [-1.15, -1.1]; Z.set(c[0]!, 0, c[1]!); const d = pos[j]!.distanceTo(Z); pos[j]!.lerp(Z, Math.min(1, dt * 3.4)); k.g.position.copy(pos[j]!); k.g.position.y = d > .2 ? Math.abs(Math.sin(t * 10 + j)) * .07 : 0; k.g.rotation.y = Math.atan2(-pos[j]!.x, mz - pos[j]!.z); k.g.rotation.x = d > .2 ? .16 : .3 * Math.max(0, Math.sin(t * 1.3 + j)); k.bras[0].rotation.x = d > .2 ? Math.sin(t * 10 + j) : -.45; k.bras[1].rotation.x = d > .2 ? -Math.sin(t * 10 + j) : -.45; });
+      const part = R.tir && kt > .12; if (!part) gx = Math.sin(t * 1.5) * 1.75; const plonge = part ? Math.min(1, (kt - .12) * 2.4) : 0, s = R.tir ? Math.sign(R.tir.x - gx) || 1 : 1, arrive = R.tir ? (R.tir.but ? Math.min(.75, Math.abs(R.tir.x - gx) * .4) : Math.min(1.3, Math.abs(R.tir.x - gx) * .85)) : 0; gardien.g.position.set(gx + s * plonge * arrive, Math.sin(plonge * Math.PI * .7) * .4, ZB + .55); gardien.g.rotation.set(0, 0, -s * plonge * .95); gardien.bras[0].rotation.x = gardien.bras[1].rotation.x = -.6 - plonge * 2;
+      if (R.tir) { const k = Math.min(1, kt * 1.35), hors = Math.abs(R.tir.x) > 2.7 || R.tir.y > 2.35, z = R.tir.but ? ZB - .35 : hors ? ZB - 3 : ZB + .8; ballon.position.set(lerp(0, R.tir.x, k), Math.max(.17, lerp(.17, R.tir.y, k) + Math.sin(k * Math.PI) * .5 - Math.max(0, kt * 1.35 - 1) * (R.tir.but || !hors ? 2.4 : 0)), lerp(-2.7, z, k)); }
+      else if (R.passe) { const [x, z] = AMIS[R.passe.i]!, bout = R.passe.ok ? 1 : .68; const k = Math.min(bout, kp * 1.3); ballon.position.set(lerp(0, x, k), .17 + Math.abs(Math.sin(k * 7)) * .06, lerp(1.6, z + .3, k)); } else ballon.position.set(0, .17, mz); ballon.rotation.x -= dt * (R.tir || R.passe || court ? 11 : 0);
+    },
+    liberer() { liberer(scene); },
+  };
+}

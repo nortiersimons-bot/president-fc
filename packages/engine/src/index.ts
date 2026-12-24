@@ -222,6 +222,8 @@ export * from './partie/avantmatch.ts';
 export * from './partie/pendant.ts';
 export * from './partie/vies.ts';
 export * from './partie/confidences.ts';
+export * from './partie/dehors.ts';
+export * from './partie/honneurs.ts';
 export * from './partie/protege.ts';
 export * from './partie/commerces.ts';
 export * from './partie/garderobe.ts';

@@ -62,6 +62,8 @@ export function objetsMusee(p: Partie): ObjetMusee[] {
   if (g?.porte) l.push({ id: `retro:${g.epoque}`, nom: `Le maillot façon ${g.epoque}`, note: 'Porté un dimanche, taché pour toujours', forme: 'maillot', attire: 'anciens', force: 3 });
   for (const j of s?.jubiles ?? []) l.push({ id: `jubile:${j.age}`, nom: `La photo des ${j.age} ans`, note: 'Tout le village est dessus, sauf celui qui la prenait', forme: 'photo', attire: 'anciens', force: 4 });
   if (s?.jubiles?.some((j) => j.forme === 'livre')) l.push({ id: 'livre', nom: 'Le livre du club', note: 'Deux cents pages, onze fautes, une par joueur', forme: 'livre', attire: 'curieux', force: 3 });
+  for (const x of (p.honneurs?.chars ?? []).slice(-1)) l.push({ id: `char:${x.annee}`, nom: 'Le drap du char', note: `${x.titre}. Il y a encore un bonbon collé dedans`, forme: 'photo', attire: 'enfants', force: 4 });
+  if (p.honneurs?.affiche) l.push({ id: `but:${p.honneurs.affiche.annee}`, nom: `Le but de ${p.honneurs.affiche.nom}`, note: 'L’affiche du but de l’année, signée par le poteau', forme: 'photo', attire: 'curieux', force: 3 });
   if (p.entraide?.repos?.boite) l.push({ id: 'boite', nom: 'La boîte de Gaston', note: 'Des billets, des photos, une dent. Personne ne veut savoir pour la dent', forme: 'photo', attire: 'anciens', force: 3 });
   return l;
 }

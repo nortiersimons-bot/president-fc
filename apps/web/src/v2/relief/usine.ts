@@ -125,3 +125,8 @@ export { creerTractation, type EtatTractation, type MondeTractation } from './tr
 export { creerAllure, type EtatAllure, type MondeAllure } from './allure.ts';
 export { creerTelephones, type EtatTelephones, type MondeTelephones } from './telephones.ts';
 export { creerFil, type EtatFil, type MondeFil } from './fil.ts';
+export { creerNuit, type EtatNuit, type MondeNuit } from './nuitdehors.ts';
+export { creerPapiers, type EtatPapiers, type MondePapiers } from './papiers.ts';
+export { creerChar, type EtatChar, type MondeChar } from './char.ts';
+export { creerBeauBut, type EtatBeauBut, type MondeBeauBut } from './beaubut.ts';
+export { creerGlorieux, type EtatGlorieux, type MondeGlorieux } from './glorieux.ts';

@@ -3,6 +3,8 @@
  * et l'arrivée peu à peu des petites choses à faire pendant la première saison.
  */
 import { retourMaman } from './confidences.ts';
+import { degatsSangliers, tentesPossibles } from './dehors.ts';
+import { butsAVoter, matchAnciens, titreAFeter } from './honneurs.ts';
 import { bebeEnVisite, jeunePropose } from './vies.ts';
 import { addDays, weekday } from '../world/dates.ts';
 import { brocanteDuJour, marcheDuJour } from './agapes.ts';
@@ -51,6 +53,11 @@ const RENDEZ_VOUS: [id: string, nom: (p: Partie) => string, ouvert: (p: Partie) 
   ['u23', () => 'Le bus des U23', (p) => weekday(p.date) === 5 && !!equipeU23(p) && !pretesU23(p).length],
   ['bebe', (p) => `${bebeEnVisite(p)!.enfant} vient au club`, (p) => !!bebeEnVisite(p)],
   ['retourmaman', (p) => `${retourMaman(p)!.nom.split(' ')[0]} recourt`, (p) => !!retourMaman(p)],
+  ['char', () => 'Le tour du village, sur un char', (p) => !!titreAFeter(p)],
+  ['anciens', () => 'Le match des anciens', matchAnciens],
+  ['tentes', () => 'La nuit sous tente', tentesPossibles],
+  ['butannee', () => 'Le but de l’année', (p) => !!butsAVoter(p)],
+  ['sangliers', () => 'Des sangliers sur le terrain', (p) => !!degatsSangliers(p)],
   ['jeune', () => 'La table au coucher du soleil', jeunePropose],
   ['pari', (p) => `Payer le pari contre ${p.pyramid.clubs[pariAPayer(p)!.adv]!.short}`, (p) => pariAPayer(p)?.etat === 'perdu'],
   ['pompe', () => 'Vous, derrière la pompe', pompePossible],
@@ -80,7 +87,7 @@ export function allerAuJour(p: Partie, date: string): boolean {
 
 /* ---------- les nouveautés arrivent peu à peu ---------- */
 /** Les petites choses que l'on peut laisser passer sans suite, dans l'ordre où un nouveau président les découvre. */
-const DOUCEUR = ['visite', 'photo', 'seance', 'mots', 'tonte', 'president', 'samedi', 'entree', 'brassard', 'bar', 'lundi', 'arbitre', 'feuille', 'budget', 'accueil', 'detection', 'rue', 'cote', 'gobelets', 'journal', 'devant', 'repas', 'radio', 'fanzone', 'gamin', 'album', 'voyage', 'tuyau', 'arrosage', 'brocante-plan', 'menage', 'curieux', 'kop', 'pompe', 'ronde', 'kicker'];
+const DOUCEUR = ['visite', 'photo', 'seance', 'mots', 'tonte', 'president', 'samedi', 'entree', 'brassard', 'bar', 'lundi', 'arbitre', 'feuille', 'budget', 'accueil', 'detection', 'rue', 'cote', 'gobelets', 'journal', 'devant', 'repas', 'radio', 'fanzone', 'gamin', 'album', 'voyage', 'tuyau', 'arrosage', 'brocante-plan', 'menage', 'curieux', 'kop', 'pompe', 'ronde', 'kicker', 'boite', 'tentes', 'anciens'];
 const PAR_JOUR = 2, DUREE = 150;
 const jours = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
