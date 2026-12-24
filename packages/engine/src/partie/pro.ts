@@ -19,6 +19,7 @@ import { weekday } from '../world/dates.ts';
 import type { Player } from '../world/types.ts';
 import { echelleSalaires, mesureFrance, teleFrance } from './mesure.ts';
 import { aisance } from './dettes.ts';
+import { encaisserVente, netVente } from './partage.ts';
 import type { Partie } from './types.ts';
 import { competence } from './carriere.ts';
 import { ageDe, niveauDivision, tempsDeJeu } from './mercato.ts';
@@ -218,11 +219,11 @@ export function repondreOffre(p: Partie, offreId: string, accepter: boolean): Re
   delete pr.contrats[o.playerId];
   j.clubId = null;
   j.left = p.date;
-  mouvement(p, 'transferts', o.montant);
+  encaisserVente(p, o.montant);
   pr.ventes = { annee: p.pyramid.year, n: ventesSaison(p) + 1 };
   pr.offres = pr.offres.filter((x) => x.playerId !== o.playerId);
   p.nouvelles.push({ date: p.date, type: 'club', texte: `${nom} est vendu à ${o.club} pour ${o.montant.toLocaleString('fr-BE')} €.` });
-  return { ok: true, texte: `${nom} part à ${o.club} : ${o.montant.toLocaleString('fr-BE')} € dans la caisse.` };
+  return { ok: true, texte: `${nom} part à ${o.club} : ${netVente(p, o.montant).toLocaleString('fr-BE')} € dans la caisse, une fois l’agent et les clubs formateurs payés.` };
 }
 
 const ACHETEURS = ['un club néerlandais', 'un club français de Ligue 1', 'un club allemand de 2e division', 'un club anglais de Championship', 'un club suisse', 'un club danois', 'un club italien de Serie B', 'un club du top belge'];

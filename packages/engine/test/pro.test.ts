@@ -51,7 +51,7 @@ describe('football professionnel', () => {
     const avant = assurerVie(p).caisse;
     expect(repondreOffre(p, 'oX', true).ok).toBe(true);
     expect(p.squads[p.clubId]).not.toContain(id);
-    expect(assurerVie(p).caisse).toBe(avant + 1_000_000);
+    expect(assurerVie(p).caisse).toBe(avant + 850_000); // agent 10 %, clubs formateurs 5 %
   });
 
   it('licence : dossier exigé, retrait de points pour dettes, refus = classé dernier', () => {

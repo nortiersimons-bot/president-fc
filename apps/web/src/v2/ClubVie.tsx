@@ -6,7 +6,7 @@ import { NegoCarte } from './Nego.tsx';
 import { useEffect, useState } from 'react';
 import {
   assurerActionnaire, aidesFrance, salairesEffectif, assurerVie, negociation, ouvrirNegoSubside, modeJourMatch, REDEVANCE_TRAITEUR, ECHELLE, EVENEMENTS, enPro, ficheEvenement, selonClub, inviterEchevin, niveau,
-  organiserEvenement, reglerPrix, saisonsAuClub, resultatSaison, DUREES_PRET, emprunterPourInvestir, interetsPret, mensualitePret, montantsPret, refusPret, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
+  organiserEvenement, reglerPrix, saisonsAuClub, resultatSaison, DUREES_PRET, emprunterPourInvestir, interetsPret, mensualitePret, montantsPret, refusPret, impotEstime, aisance, appelAuxMembres, emprunterArgent, etalerDettes, interditDeRecruter, montantEmprunt, preteur, prochaineSanction,
   type Categorie, type Evenement, type Partie, type Resultat,
 } from '@president-fc/engine';
 import { Card, dateLongue, Pli } from './ui.tsx';
@@ -155,7 +155,7 @@ export function Jauge({ value, label, large }: { value: number; label: string; l
 
 export const LIBELLES: Record<Categorie, string> = {
   buvette: 'Ventes de la buvette', 'entrées': 'Entrées', cotisations: 'Cotisations', sponsors: 'Sponsors', subsides: 'Subsides', 'événements': 'Événements',
-  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)', europe: 'Primes UEFA (coupes d’Europe)', hospitalité: 'Sièges business et loges', emprunts: 'Prêts reçus et remboursés', 'train de vie': 'Dépenses d’un club riche',
+  'défraiements': 'Primes des joueurs', arbitrage: 'Arbitrage', 'frais fixes': 'Loyer, énergie, assurances', 'bénévoles': 'Bénévoles', jeunes: 'École des jeunes (frais et stages)', staff: 'Staff (défraiements)', locations: 'Location du terrain', travaux: 'Travaux et entretien', transferts: 'Transferts', comité: 'Apports du comité', matériel: 'Matériel', salaires: 'Salaires des joueurs', 'droits TV': 'Droits TV', agents: 'Commissions d’agents', personnel: 'Responsables du club', abonnements: 'Cartes de saison', boutique: 'Boutique', supporters: 'Supporters (car, animations)', 'achats buvette': 'Achats de la buvette (boissons, nourriture)', europe: 'Primes UEFA (coupes d’Europe)', hospitalité: 'Sièges business et loges', emprunts: 'Prêts reçus et remboursés', 'train de vie': 'Dépenses d’un club riche', 'impôts': 'Impôt sur les bénéfices',
 };
 
 const LIBELLES_PRO: Partial<Record<Categorie, string>> = { buvette: 'Bars et traiteur', cotisations: 'Cotisations des jeunes', jeunes: 'Centre de formation', staff: 'Staff sportif', 'bénévoles': 'Équipes d’appoint', supporters: 'Supporters (cars, animations)' };
@@ -231,6 +231,8 @@ function Caisse({ p, onChange }: { p: Partie; onChange: (t?: string) => void }) 
       </section>
       <Rouge p={p} onChange={onChange} />
       {aisance(p) > 0 && <p className="v2-muted">Le club est riche et cela se sait : les dépenses augmentent avec la caisse. Mieux vaut investir l’argent que le laisser dormir.</p>}
+      {p.fisc?.du && <p className="v2-warn">Impôt sur les bénéfices de la saison passée : {euros(p.fisc.du.montant)} à payer le 15 octobre.</p>}
+      {p.date.slice(5) < '07-01' && impotEstime(p) > 0 && <p className="v2-muted">Si la saison s’arrêtait aujourd’hui, le club paierait {euros(impotEstime(p))} d’impôt. Ce que vous investissez dans le club n’est pas taxé.</p>}
       <Card title="Bilan de la saison">
         {lignes.length === 0 ? <p className="v2-muted">Rien encore cette saison.</p> : (
           <ul className="v2-bilan">

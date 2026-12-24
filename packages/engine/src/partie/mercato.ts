@@ -10,6 +10,7 @@
  * - frais administratifs de 12,50 € à charge du club qui accueille.
  * La prime par point du club (cadre financier amateur) est ce que le joueur compare.
  */
+import { primeLibre } from './partage.ts';
 import { goutDuClub } from './tablee.ts';
 import { arriveDeLoin, attachement } from './racines.ts';
 import { emploiTenu } from './metiers.ts';
@@ -277,9 +278,10 @@ export function indemnite(p: Partie, playerId: string): number {
 }
 function indemnitePleine(p: Partie, playerId: string): number {
   const c = assurerMercato(p).candidats.find((x) => x.playerId === playerId);
-  if (!c?.origine) return 0;
+  if (!c) return 0;
   if (c.arrange !== undefined) return c.arrange;
   const j = p.players[playerId]!;
+  if (!c.origine) return primeLibre(p, j);
   if (estPro(p)) return indemnitePro(p, j, c.niveauOrigine);
   const age = ageDe(j, p.date);
   if (age <= 21) {

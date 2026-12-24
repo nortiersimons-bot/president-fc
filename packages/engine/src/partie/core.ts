@@ -53,6 +53,7 @@ import { placesJour } from './places.ts';
 import { enPro } from './grandclub.ts';
 import { businessJour, vendreSaison } from './business.ts';
 import { dettesJour } from './dettes.ts';
+import { impotJour, impotNouvelleSaison } from './partage.ts';
 import { apresMatchEurope, europeNouvelleSaison, libelleEurope, prochainMatchEurope, qualificationEurope, type MatchEurope } from './europe.ts';
 import { histoiresJour } from './histoires.ts';
 import { Rng } from '../rng.ts';
@@ -654,6 +655,7 @@ export function continuer(p: Partie, joursMax = Infinity): Avance {
     jours++;
     dailyRecovery(p);
     vieJour(p);
+    impotJour(p);
     dettesJour(p);
     buvetteJour(p); // avant les responsables : on commande après avoir jeté les invendus
     responsablesJour(p);
@@ -861,6 +863,7 @@ export function finDeSaison(p: Partie): void {
   coupesNouvelleSaison(p);
   europeNouvelleSaison(p);
   vieNouvelleSaison(p, false);
+  impotNouvelleSaison(p);
   federationNouvelleSaison(p, false);
   rivalitesNouvelleSaison(p);
   { const t = retourAncien(p); if (t) p.nouvelles.push({ date: p.date, type: 'club', texte: t }); }

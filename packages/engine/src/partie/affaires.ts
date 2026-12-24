@@ -2,6 +2,7 @@
  * Les affaires entre présidents : échanger deux joueurs, en vendre un au prix qu'on affiche, garder un joueur prêté, promettre des bonus.
  * Rien n'est gratuit : un joueur mis en vente le vit mal, un bonus promis se paie match après match.
  */
+import { encaisserVente, netVente } from './partage.ts';
 import { coteHorizon } from './horizon.ts';
 import { Rng } from '../rng.ts';
 import { addDays, weekday } from '../world/dates.ts';
@@ -121,8 +122,8 @@ export function repondreOffreListe(p: Partie, id: string, choix: 'accepter' | 'm
     o.montant = Math.max(o.montant + 25, nette(o.montant * 1.18)); return { ok: true, texte: `${club.short} monte à ${eur(o.montant)}. « Mais c’est notre dernier mot. »` };
   }
   if ((p.squads[p.clubId] ?? []).length <= EFFECTIF_MIN) return { ok: false, texte: `Il faut garder au moins ${EFFECTIF_MIN} joueurs.` };
-  quitterClub(p, o.playerId, o.clubId); mouvement(p, 'transferts', o.montant); dire(p, `${nom(j)} est vendu à ${club.name} pour ${eur(o.montant)}.`);
-  return { ok: true, texte: `${nom(j)} vide son casier et serre toutes les mains. ${eur(o.montant)} pour le club.` };
+  quitterClub(p, o.playerId, o.clubId); encaisserVente(p, o.montant); dire(p, `${nom(j)} est vendu à ${club.name} pour ${eur(o.montant)}.`);
+  return { ok: true, texte: `${nom(j)} vide son casier et serre toutes les mains. ${eur(netVente(p, o.montant))} pour le club.` };
 }
 
 /* ---------------------------------------------------------------- garder un joueur prêté */

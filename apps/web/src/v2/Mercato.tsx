@@ -123,7 +123,7 @@ export function Recrutement({ p, onChange }: { p: Partie; onChange: (t?: string)
                 <div className="v2-cand-row">
                   <Stars value={3 + (niveauEstime(p, c) - moy) * 0.9} />
                   <small>{c.observe ? 'vu jouer sur place' : c.essai != null ? 'vu à l’essai' : suiviDe(p, c.playerId)?.passages ? `à ${precision(p, c.playerId) < 0.9 ? 'peu de chose' : 'une étoile'} près` : 'simple estimation'}</small>
-                  {ind > 0 && <small>indemnité {euros(ind)}</small>}
+                  {ind > 0 && <small>{c.origine ? 'indemnité' : 'prime pour signer'} {euros(ind)}</small>}
                 </div>
                 {c.recale && !c.refus && <p className="v2-muted">Recalé par le centre de {c.recale}. Le talent est là, la confiance est partie.</p>}
                 {c.amical && !c.refus && <p className="v2-muted">Il jouera l’amical du {dateCourte(c.amical)} avec vous.</p>}

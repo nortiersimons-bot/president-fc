@@ -166,6 +166,7 @@ export * from './partie/courrier.ts';
 export * from './partie/defis.ts';
 export * from './partie/materiel.ts';
 export * from './partie/pro.ts';
+export * from './partie/partage.ts';
 export * from './partie/responsables.ts';
 export { CONSIGNES, consigneDe, reglerConsigne, type Consigne } from './partie/consignes.ts';
 export * from './partie/bilan.ts';

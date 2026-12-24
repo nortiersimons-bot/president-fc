@@ -2,6 +2,7 @@
  * Le dernier soir du mercato, au bureau, de 18 heures à minuit. Deux téléphones sonnent en même temps et on n'en décroche qu'un. Attendre fait
  * parfois monter le prix, parfois raccrocher l'autre ; et un papier envoyé trop tard n'arrive jamais.
  */
+import { encaisserVente, netVente } from './partage.ts';
 import { Rng } from '../rng.ts';
 import { generatePlayer } from '../world/generate.ts';
 import { playerAbility } from '../world/positions.ts';
@@ -65,13 +66,13 @@ export function repondreSoir(p: Partie, x: ReponseSoir): Resultat {
   if (a.nature === 'vente') {
     if ((p.squads[p.clubId] ?? []).length <= EFFECTIF_MIN) return { ok: false, texte: `Il faut garder au moins ${EFFECTIF_MIN} joueurs.` };
     if (rate) return finir(`Le papier part à 0 h 01. Refusé : ${j.lastName} reste chez vous.`, `${nom(j)} : papier refusé, il reste`);
-    quitterClub(p, j.id, a.club!); mouvement(p, 'transferts', a.montant); p.nouvelles.push({ date: p.date, type: 'club', texte: `Dernier soir du mercato : ${nom(j)} part à ${club!.name} pour ${eur(a.montant)}.` });
-    return finir(`${j.lastName} vient chercher ses chaussures. ${eur(a.montant)} pour le club.`, `${nom(j)} part, ${eur(a.montant)}`);
+    quitterClub(p, j.id, a.club!); encaisserVente(p, a.montant); p.nouvelles.push({ date: p.date, type: 'club', texte: `Dernier soir du mercato : ${nom(j)} part à ${club!.name} pour ${eur(a.montant)}.` });
+    return finir(`${j.lastName} vient chercher ses chaussures. ${eur(netVente(p, a.montant))} pour le club.`, `${nom(j)} part, ${eur(a.montant)}`);
   }
   if ((p.squads[p.clubId] ?? []).length >= EFFECTIF_MAX) return { ok: false, texte: `L’effectif est complet (${EFFECTIF_MAX} joueurs).` };
   if (!peutPayer(p, a.montant + 12.5)) return { ok: false, texte: `Vous n’avez pas ${eur(a.montant)} en caisse.` };
   if (rate) return finir('Le papier part à 0 h 01. Refusé : il ne jouera pas pour vous.', `${nom(j)} : papier refusé`);
-  const m = assurerMercato(p); m.candidats.push({ playerId: j.id, origine: null, niveauOrigine: niveau(p), distanceKm: r.int(5, 40), attente: 0, flou: 0, repere: p.date });
+  const m = assurerMercato(p); m.candidats.push({ playerId: j.id, origine: null, niveauOrigine: niveau(p), distanceKm: r.int(5, 40), attente: 0, flou: 0, repere: p.date, arrange: 0 });
   const y = proposer(p, j.id, 'rotation', true, estPro(p) ? { salaire: salaireDemande(p, j), annees: 1, prime: a.montant } : undefined); if (!y.ok) { m.candidats = m.candidats.filter((c) => c.playerId !== j.id); return y; }
   mouvement(p, 'transferts', -a.montant); const l = assurerAffaires(p).recrues.find((c) => c.id === j.id); if (l) l.cout += a.montant;
   return finir(`${j.lastName} signe sur un coin de table, encore en veste.`, `${nom(j)} arrive`);

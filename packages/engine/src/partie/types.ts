@@ -161,6 +161,8 @@ export interface Partie {
   photoSaison?: import('./bilan.ts').PhotoSaison;
   /** Bilans des saisons terminées (les dix dernières). */
   bilansSaison?: import('./bilan.ts').BilanSaison[];
+  /** Impôt sur les bénéfices : pertes à déduire, somme à payer. */
+  fisc?: import('./partage.ts').Fisc;
   /** Alertes prises en compte : clé → date jusqu'à laquelle elles sont masquées. */
   alertesReportees?: Record<string, string>;
   courbes?: import('./courbes.ts').Courbes;

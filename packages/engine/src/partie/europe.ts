@@ -11,6 +11,7 @@
  * échelle que la pyramide). Leur effectif est créé pour le match puis retiré, comme en coupe de Belgique.
  * Le rang en phase de ligue est déduit des points (seuils observés en 2024-25 et 2025-26).
  */
+import { PART_EUROPE } from './partage.ts';
 import { Rng } from '../rng.ts';
 import { belgianEntries, frenchEntries, calendrierEuropeen, COMP_NAME, niveauClubEuropeen, STAGE_NAME, type EuroStage } from '../competition/europe.ts';
 import { BELGIAN_ENTRIES_2026, EURO_CLUBS_2026, QUALIFYING_OPPONENTS, QUALIFYING_PRIZES, UEFA_PRIZES, type EuroClub, type EuroComp } from '../world/europeData.ts';
@@ -40,6 +41,8 @@ export interface Europe {
   /** Fin du parcours (élimination ou victoire finale). */
   fini?: string;
   gains: number;
+  /** Part des primes promise aux joueurs (de 0 à 1). */
+  partJoueurs?: number;
   /** Historique lisible du parcours. */
   journal: string[];
 }
@@ -171,6 +174,7 @@ function gagner(p: Partie, montant: number, texte: string): void {
   const e = p.europe!;
   if (montant <= 0) return;
   mouvement(p, 'europe', montant);
+  mouvement(p, 'salaires', -montant * (e.partJoueurs ?? PART_EUROPE));
   e.gains += montant;
   e.journal.push(`${texte} : ${Math.round(montant).toLocaleString('fr-BE')} €.`);
 }

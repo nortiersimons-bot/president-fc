@@ -19,6 +19,8 @@ import { nosRivaux } from './rivalites.ts';
 import { assurerQuotidien } from './quotidien.ts';
 import { membre } from './encadrement.ts';
 import { enMilliers, somme } from './grandclub.ts';
+import { PART_EUROPE } from './partage.ts';
+import { seuilAisance } from './dettes.ts';
 import type { ModeleSituation } from './situations.ts';
 
 type Programmer = (p: Partie, modele: string, jours: number, info?: string) => void;
@@ -38,6 +40,9 @@ const nomDuPresident = (p: Partie, d: number) => { const k = assurerCarriere(p);
 const forme = (p: Partie, d: number) => { for (const j of effectif(p)) j.form = Math.max(-5, Math.min(5, j.form + d)); };
 const moral = (j: Player | undefined, d: number) => { if (j) j.morale = clamp(j.morale + d); };
 const aJoueEnEurope = (p: Partie) => !!p.europe && !p.europe.fini && p.europe.matchs.some((m) => m.date > p.date && m.date <= addDays(p.date, 12));
+
+/** Ce que l'actionnaire réclame : quand la caisse déborde, il en veut sa part. */
+const dividende = (p: Partie): number => Math.max(enMilliers(p, 900), Math.round(((assurerVie(p).caisse - seuilAisance(p)) * 0.3) / 50_000) * 50_000);
 
 /** Le résultat du vote s'applique, que l'on réponde ou non. */
 function partageTV(p: Partie, objet: string): number {
@@ -136,10 +141,10 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
     proActionnaire: {
       possible: (p) => !!p.actionnaire,
       delai: 200,
-      ecrire: (p) => ({ de: 'Votre actionnaire', objet: 'Il est temps de parler rendement', texte: `J’ai soutenu ce projet sans compter. Je souhaite soit un premier retour de ${somme(enMilliers(p, 900))}, soit un siège au comité sportif pour suivre les transferts.`, choix: ['Verser le dividende', 'Lui ouvrir le comité sportif', 'Lui demander de patienter'] }),
+      ecrire: (p) => ({ de: 'Votre actionnaire', objet: 'Il est temps de parler rendement', texte: `J’ai soutenu ce projet sans compter. Je souhaite soit un retour de ${somme(dividende(p))}, soit un siège au comité sportif pour suivre les transferts.`, choix: ['Verser le dividende', 'Lui ouvrir le comité sportif', 'Lui demander de patienter'] }),
       repondre: (p, c) => {
         const a = p.actionnaire;
-        if (c === 0) { mouvement(p, 'comité', -enMilliers(p, 900)); if (a) a.patience = clamp(a.patience + 18); public_(p, -3); return 'L’actionnaire est satisfait. Les supporters font leurs comptes.'; }
+        if (c === 0) { mouvement(p, 'comité', -dividende(p)); if (a) a.patience = clamp(a.patience + 18); public_(p, -3); return 'L’actionnaire est satisfait. Les supporters font leurs comptes.'; }
         if (c === 1) { if (a) a.patience = clamp(a.patience + 10); amb(p, -4); conseil(p, -3); programmer(p, 'proActionnaireSuite', 45); acquerir(p, 'actionnaireSportif', 'Votre actionnaire demande un siège'); return 'Il assistera aux réunions de recrutement. L’entraîneur n’a rien dit, mais il a pâli.'; }
         if (a) a.patience = clamp(a.patience - 12); return 'Il patientera. Il a noté la date.';
       },
@@ -154,6 +159,18 @@ export function situationsPro(programmer: Programmer): Record<string, ModeleSitu
         if (c === 1) { mouvement(p, 'personnel', -enMilliers(p, 150)); mouvement(p, 'boutique', enMilliers(p, 110)); if (a) a.patience = clamp(a.patience + 4); return 'Il signe des autographes et vend des maillots, sans toucher un ballon.'; }
         mouvement(p, 'frais fixes', -enMilliers(p, 25)); if (a) a.patience = clamp(a.patience - 4); return 'Le rapport conclut qu’il a trente-cinq ans. L’affaire est close.';
       },
+    },
+    proPrimesEurope: {
+      possible: (p) => !!p.europe && !p.europe.fini && p.europe.partJoueurs === undefined,
+      delai: 200,
+      ecrire: () => ({ de: 'Le capitaine', objet: 'Et nous, sur l’Europe ?', texte: 'Le groupe voudrait savoir ce qu’il touchera sur les primes européennes. D’habitude, un quart va aux joueurs. Certains en espèrent un peu plus.', choix: ['Un quart, comme d’habitude', 'Un tiers, ils l’auront mérité', 'Un dixième, le club d’abord'] }),
+      repondre: (p, c) => {
+        if (p.europe) p.europe.partJoueurs = [PART_EUROPE, 1 / 3, 0.1][c]!;
+        if (c === 0) { amb(p, 1); return 'Poignée de main. Le capitaine n’en attendait pas moins.'; }
+        if (c === 1) { amb(p, 6); for (const j of effectif(p)) moral(j, 6); return 'Le vestiaire a crié si fort que le kiné a lâché son café.'; }
+        amb(p, -8); for (const j of effectif(p)) moral(j, -7); return 'Le capitaine a répété le chiffre deux fois, pour être sûr. Le club gardera presque tout.';
+      },
+      silence: (p) => { if (p.europe) p.europe.partJoueurs = PART_EUROPE; amb(p, -2); return 'les joueurs prendront un quart des primes, comme d’habitude.'; },
     },
     proEurope: {
       possible: aJoueEnEurope,
